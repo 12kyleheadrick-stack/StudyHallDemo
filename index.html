@@ -1,10 +1,465 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Smart Study Planner</title><link rel="stylesheet" href="style.css"></head><body>
-<header><div class="top"><b>Smart Study Planner</b><div class="nav"><button class="pill active" id="navDash" onclick="showView('dashboard')">Dashboard</button><button class="pill" id="navSet" onclick="showView('settings')">Settings</button></div></div></header>
-<div class="wrap"><div id="view-dashboard"><div class="grid2"><div>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Smart Study Planner</title><style>
+:root{--main:#FFFFFF;--card:#F2F2F2;--ink:#111111;--muted:#5C5C5C;--accent:#111111;--surface:#FFFFFF;--surface-ink:#111111;--surface-muted:#5C5C5C;--border:#DDDDDD;--input-bg:#FFFFFF;--input-ink:#111111;--pill-bg:#FFFFFF;--pill-ink:#111111;--pill-border:#D8D8D8;--pill-active-bg:#111111;--pill-active-ink:#FFFFFF;--shadow:0 1px 2px rgba(0,0,0,.06);--radius:14px}
+*{box-sizing:border-box} body{margin:0;font-family:Georgia,serif;background:var(--main);color:var(--ink)}
+button{font-family:inherit;cursor:pointer;color:inherit}
+header{position:sticky;top:0;background:var(--main);border-bottom:1px solid var(--border);z-index:10}
+.top{max-width:1100px;margin:0 auto;display:flex;justify-content:space-between;align-items:center;padding:12px 16px}
+.nav{display:flex;gap:8px}
+/* Sleeker pills: slimmer, lighter border, soft shadow, subtle lift on hover */
+.pill{border:1px solid var(--pill-border);background:var(--pill-bg);color:var(--pill-ink);border-radius:999px;padding:5px 11px;font-size:12px;font-weight:600;letter-spacing:.01em;line-height:1.2;display:inline-flex;align-items:center;gap:6px;box-shadow:none;transition:background .15s ease,border-color .15s ease,box-shadow .15s ease;white-space:nowrap}
+.pill.primary{background:var(--pill-active-bg);color:var(--pill-active-ink);border-color:var(--pill-active-bg)}
+.pill:hover{border-color:var(--muted);box-shadow:0 1px 4px rgba(0,0,0,.07)}
+.pill:active{transform:scale(.98)}
+.pill.active{background:var(--pill-active-bg);color:var(--pill-active-ink);border-color:var(--pill-active-bg)}
+.wrap{max-width:1100px;margin:0 auto;padding:20px 16px 60px}
+.grid2{display:grid;grid-template-columns:1.35fr .85fr;gap:18px;align-items:start}
+@media(max-width:820px){.grid2{grid-template-columns:1fr}}
+.card{background:var(--card);color:var(--ink);border:1px solid var(--border);border-radius:14px;padding:16px}
+.progress{height:10px;background:var(--border);border-radius:999px;overflow:hidden;margin-top:8px}
+.progress i{display:block;height:100%;background:var(--accent);width:0%}
+.small{font-size:12px;color:var(--muted)} .h{font-size:22px;font-weight:700;margin:0 0 6px;color:var(--ink)}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+input,select,textarea{width:100%;padding:11px 12px;border-radius:999px;border:1px solid var(--border);background:var(--input-bg);color:var(--input-ink);font-family:inherit;font-size:14px}
+input::placeholder,textarea::placeholder{color:var(--muted);opacity:.85}
+textarea{border-radius:14px;min-height:64px} label{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);display:block;margin:14px 0 6px}
+.daypill{border:1px solid var(--pill-border);background:var(--pill-bg);color:var(--pill-ink);border-radius:999px;padding:7px 10px;text-align:center;min-width:62px;font-size:12px;box-shadow:var(--shadow)}
+.daypill.active{background:var(--pill-active-bg);color:var(--pill-active-ink);border-color:var(--pill-active-bg)} .daypill b{display:block}
+.weekbar{border:1px solid var(--border);background:var(--card);color:var(--muted);border-radius:999px;padding:6px;text-align:center;font-size:12px;letter-spacing:.06em;text-transform:uppercase;margin:16px 0}
+.task{border:1px solid var(--border);border-radius:12px;padding:12px;background:var(--surface);color:var(--surface-ink);margin-top:10px}
+.video{border:1px solid var(--border);border-radius:12px;padding:12px;background:var(--surface);color:var(--surface-ink);margin-top:10px}
+.flash{border:1px solid var(--border);border-radius:12px;padding:18px;background:var(--surface);color:var(--surface-ink);min-height:120px;cursor:pointer}
+.quizq{border:1px solid var(--border);border-radius:12px;padding:12px;background:var(--surface);color:var(--surface-ink);margin-top:10px}
+.topicrow{display:flex;justify-content:space-between;gap:8px;align-items:center;background:var(--card);color:var(--ink);border:1px solid var(--border);border-radius:999px;padding:8px 10px;margin-top:8px;font-size:13px}
+.chip{border:1px solid var(--pill-border);background:var(--pill-bg);color:var(--pill-ink);border-radius:999px;padding:5px 10px;font-size:12px;font-weight:500;box-shadow:none;transition:box-shadow .15s ease}
+.chip:hover{transform:translateY(-1px);box-shadow:0 4px 10px rgba(0,0,0,.08)}
+.hidden{display:none} .stop{font-size:34px;font-weight:800;color:var(--ink)}
+.drop{border:2px dashed var(--border);border-radius:12px;padding:16px;text-align:center;background:var(--surface);color:var(--surface-ink)}
+a{color:var(--ink)}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+</style></head><body>
+<div id="jsError" class="hidden" style="background:#ffe0e0;color:#8a0000;padding:10px 16px;font-size:13px;font-family:Arial,sans-serif"></div><script>window.addEventListener("error",function(e){var el=document.getElementById("jsError"); if(el){ el.classList.remove("hidden"); el.textContent="JS error: "+(e.message||"unknown"); }});</script><header><div class="top"><b>Smart Study Planner</b> <span id="jsBadge" style="font-size:11px;font-family:Arial,sans-serif;background:#eee;padding:3px 8px;border-radius:999px">JS: loading…</span><div class="nav"><button class="pill active" id="navDash" onclick="showView('dashboard')">Dashboard</button><button class="pill" id="navSet" onclick="showView('settings')">Settings</button></div></div></header>
+<div class="wrap">
+<div id="view-dashboard"><div class="grid2"><div>
 <div class="card"><div id="dashProgressText" class="small">0.0h / 0.0h - 0%</div><div class="progress"><i id="dashProgressBar"></i></div></div>
-<div style="display:flex;justify-content:space-between;align-items:center;margin:18px 0 6px"><h2 class="h" style="font-size:18px;margin:0">Subjects</h2><button class="pill" onclick="openEdit(null)">+ Add Subject / Add Plan</button></div>
-<div id="subjectList"></div><div id="emptyDash" class="card"><b>No subjects yet.</b><p class="small">Click Add Subject / Add Plan to create your first plan. Nothing is prefilled.</p><button class="pill" onclick="openEdit(null)">+ Add Subject / Add Plan</button></div></div>
-<div class="card" id="plannerPanel"><div class="row" style="justify-content:space-between"><b>Planner</b><button class="pill" onclick="togglePlanner()">Collapse</button></div><div class="small" id="plannerDate"></div>
+<div style="display:flex;justify-content:space-between;align-items:center;margin:18px 0 6px"><h2 class="h" style="font-size:18px;margin:0">Subjects</h2><button class="pill primary" onclick="openEdit(null)">+ Add Subject / Add Plan</button></div>
+<div id="subjectList"></div><div id="emptyDash" class="card"><b>No subjects yet.</b><p class="small">Click Add Subject / Add Plan to create your first plan. Nothing is prefilled.</p><button class="pill primary" onclick="openEdit(null)">+ Add Subject / Add Plan</button></div></div>
+<div class="card" id="plannerPanel"><div class="row" style="justify-content:space-between"><b>Planner</b><button class="pill" onclick="togglePlanner()">Collapse</button></div><div id="plannerBody"><div class="small" id="plannerDate"></div>
 <div class="row" style="margin-top:10px"><button class="pill" onclick="changeWeek(-1)">&lt;</button><span class="pill" id="plannerWeekLabel"></span><button class="pill" onclick="changeWeek(1)">&gt;</button></div><button class="pill" style="margin-top:8px" onclick="goToday()">Today</button><div class="row" id="plannerDays" style="margin-top:10px"></div>
 <h3 style="font-size:15px;margin:16px 0 6px">Today</h3><div id="plannerToday"></div><h3 style="font-size:15px;margin:16px 0 6px">Tomorrow / Up Next</h3><div id="plannerTomorrow"></div>
-<h3 style="font-size:12px;margin:16px 0 6px">QUICK ADD</h3><div class="row"><input id="quickTaskInput" placeholder="Add a quick task for today..."><button class="pill" onclick="addQuickTask()">Add</button></div><div class="small" id="plannerSummary" style="margin-top:12px"></div><div class="progress"><i id="plannerProgress"></i></div></div></div></div>
+<h3 style="font-size:12px;margin:16px 0 6px">QUICK ADD</h3><div class="row"><input id="quickTaskInput" placeholder="Add a quick task for today..."><button class="pill" onclick="addQuickTask()">Add</button></div><div class="small" id="plannerSummary" style="margin-top:12px"></div><div class="progress"><i id="plannerProgress"></i></div></div></div></div></div>
+
+<div id="view-subject" class="hidden">
+<div class="card"><div class="row" style="justify-content:space-between"><h2 class="h" id="subjTitle" style="margin:0">Subject</h2><div class="row"><button class="pill" onclick="showView('dashboard')">Back</button><button class="pill" id="subjEditBtn">Edit</button><button class="pill" id="subjDelBtn">Delete</button></div></div>
+<div id="subjProgressText" class="small"></div><div class="progress"><i id="subjProgressBar"></i></div>
+<div class="row" style="margin-top:12px"><button class="pill" onclick="changeWeek(-1)">&lt;</button><span class="pill" id="subjWeekLabel"></span><button class="pill" onclick="changeWeek(1)">&gt;</button><button class="pill" onclick="goToday()">Today</button><button class="pill" onclick="loadEarlier()">Load earlier weeks</button></div>
+<div class="row" id="subjDays" style="margin-top:10px"></div></div>
+<div class="card" style="margin-top:14px"><b>Stopwatch</b><div class="stop" id="stopTime">00:00</div><div class="small" id="stopLabel">No task started</div><div class="small" id="stopLogged">Logged today: 0:00</div><div class="row" style="margin-top:10px"><button class="pill" onclick="toggleStop()">Start / Pause</button><button class="pill" onclick="resetStop()">Reset</button><label style="margin:0;text-transform:none;letter-spacing:0">Break <select id="breakLen" style="width:auto"><option>5 min</option><option>10 min</option><option>15 min</option></select></label><button class="pill" onclick="takeBreak()">Take Break</button></div></div>
+<div class="row" style="margin-top:14px"><button class="pill active" id="tabSchedule" onclick="setTab('schedule')">Schedule</button><button class="pill" id="tabFlash" onclick="setTab('flash')">Flashcards</button><button class="pill" id="tabQuiz" onclick="setTab('quiz')">Practice</button></div>
+<div id="panel-schedule"><div id="subjDaysList"></div></div>
+<div id="panel-flash" class="hidden"><div class="card" style="margin-top:10px"><label>Topic</label><select id="flashTopic" onchange="renderFlash()"></select><button class="pill" style="margin-top:10px" onclick="renderFlash()">New cards</button><div id="flashList"></div></div></div>
+<div id="panel-quiz" class="hidden"><div class="card" style="margin-top:10px"><label>Topic</label><select id="quizTopic" onchange="renderQuiz()"></select><button class="pill" style="margin-top:10px" onclick="renderQuiz()">New questions</button><div id="quizList"></div></div></div>
+</div>
+
+<div id="view-edit" class="hidden"><div class="card"><h2 class="h">Add / Edit Plan</h2>
+<label>Plan name</label><input id="fName" placeholder="e.g. Calc 2 Algebra Prep">
+<label>Mode</label><select id="fMode"><option>Exam</option><option>Course</option><option>Review</option></select>
+<label>End date</label><input id="fEnd" type="date">
+<label>Difficulty</label><select id="fDiff"><option>Easy</option><option selected>Moderate</option><option>Hard</option></select>
+<label>Notes / prompt</label><textarea id="fPrompt" placeholder="What do you want to focus on?"></textarea>
+<label>Preferred YouTube channels (comma separated)</label><input id="fChannels" placeholder="The Organic Chemistry Tutor, ...">
+<label>Topics — type one or more, comma separated, then Add Topics</label><textarea id="fTopics" placeholder="e.g. Factoring, Exponent Rules, Logs"></textarea><button class="pill" style="margin-top:8px" onclick="addTopicsFromInput()">Add Topics</button><div id="topicList"></div>
+<label>Files / links</label><div class="drop" id="dropZone">Drag files here, or choose a file<input id="fileInput" type="file" style="margin-top:8px"></div><div id="fileList"></div><div class="row" style="margin-top:10px"><input id="linkTitle" placeholder="Link title"><input id="linkUrl" placeholder="https://..."><button class="pill" onclick="addLink()">Add Link</button></div>
+<div class="row" style="margin-top:16px"><button class="pill primary" onclick="savePlan()">Save Plan</button><button class="pill" onclick="showView('dashboard')">Cancel</button></div></div></div>
+
+<div id="view-settings" class="hidden">
+<div class="card"><h2 class="h">Settings</h2>
+<h3 style="font-size:15px">Availability (hours per day)</h3><div id="availGrid"></div><button class="pill" style="margin-top:10px" onclick="saveSettings()">Save Availability</button>
+<h3 style="font-size:15px;margin-top:20px">Preferred YouTube channels</h3><div class="row"><input id="chanInput" placeholder="Channel name"><button class="pill" onclick="addChannel()">Add Channel</button></div><div id="chanList"></div>
+<h3 style="font-size:15px;margin-top:20px">YouTube API key (optional, stored in this browser only)</h3><input id="ytKey" placeholder="Paste YouTube Data API v3 key"><div class="small" id="ytStatus">No key saved</div><div class="row" style="margin-top:8px"><button class="pill" onclick="saveYTKey()">Save Key</button><button class="pill" onclick="testYTKey()">Test Key</button></div>
+</div>
+<div class="card" style="margin-top:14px"><h3 style="font-size:15px;margin-top:0">Theme</h3><div class="row"><div id="colorPreview" style="width:44px;height:44px;border-radius:10px;border:1px solid var(--border)"></div><b id="colorHexLabel">#FFFFFF</b></div>
+<label>Hex</label><input id="hexInput" value="#FFFFFF">
+<label>Red</label><input id="rRange" type="range" min="0" max="255" value="255"><span class="small" id="rVal">255</span>
+<label>Green</label><input id="gRange" type="range" min="0" max="255" value="255"><span class="small" id="gVal">255</span>
+<label>Blue</label><input id="bRange" type="range" min="0" max="255" value="255"><span class="small" id="bVal">255</span>
+<label style="text-transform:none;letter-spacing:0"><input type="checkbox" id="autoAccent" checked style="width:auto"> Auto accent</label>
+<div class="row" style="margin-top:10px"><button class="pill" onclick="setPreset('#FFFFFF')">White</button><button class="pill" onclick="setPreset('#000000')">Black</button><button class="pill" onclick="setPreset('#CCE0DD')">Mint</button><button class="pill" onclick="setPreset('#FFE9A8')">Yellow</button><button class="pill primary" onclick="applyThemeFromInputs()">Apply Theme</button></div>
+</div>
+<div class="card" style="margin-top:14px"><h3 style="font-size:15px;margin-top:0">Data</h3><div class="row"><button class="pill" onclick="exportData()">Export Data</button><button class="pill" onclick="prepareImport()">Show Current Data for Import</button></div><textarea id="importJson" placeholder="Paste exported JSON here to import"></textarea><label style="text-transform:none;letter-spacing:0"><input type="checkbox" id="confirmImport" style="width:auto"> I understand this will add these subjects</label><button class="pill" onclick="doImport()">Import</button><hr style="border-color:var(--border);margin:16px 0"><label style="text-transform:none;letter-spacing:0"><input type="checkbox" id="confirmClear" style="width:auto"> I understand this deletes everything</label><button class="pill" onclick="clearAll()">Clear All Data</button></div>
+</div>
+
+</div>
+<script>
+// Videos - verified only, no fake IDs, no cross-topic fallback
+// Sources: 1) public/videos.json (weekly scanner), 2) user-added verified links, 3) YouTube API v3 search when key is saved
+async function loadVideosJson(){
+  try{ const r=await fetch('public/videos.json'); if(r.ok){ const j=await r.json(); videoCache={...j, ...(state.videos||{})}; } else { videoCache={...(state.videos||{})}; } }catch(e){ videoCache={...(state.videos||{})}; }
+  // If API key exists, refresh videos for existing topics in background
+  if(state.settings.ytApiKey){ state.subjects.forEach(s=>{ [...new Set(s.tasks.map(t=>t.topic))].forEach(t=>searchYouTube(t)); }); }
+}
+function getCachedVideos(topic){ return videoCache[topic]||state.videos?.[topic]||[]; }
+function extractVideoId(url){
+  try{ const u=new URL(url); if(u.hostname.includes('youtu.be')) return u.pathname.slice(1); const v=u.searchParams.get('v'); if(v) return v; if(u.pathname.startsWith('/shorts/')) return u.pathname.split('/')[2]; }catch(e){} return null;
+}
+function addVerifiedVideo(topic, inputId){
+  const url=document.getElementById(inputId).value.trim(); const id=extractVideoId(url);
+  if(!id){ alert('Paste a full YouTube watch link'); return; }
+  // Verify via oEmbed - if YouTube says it does not exist, reject
+  fetch(`https://www.youtube.com/oembed?url=https://www.youtube.com/watch?v=${id}&format=json`).then(r=>{ if(!r.ok) throw new Error('Not found'); return r.json(); }).then(j=>{
+    if(!state.videos) state.videos={};
+    if(!state.videos[topic]) state.videos[topic]=[];
+    if(!state.videos[topic].find(v=>v.id===id)) state.videos[topic].push({id, title:j.title, channel:j.author_name});
+    videoCache[topic]=state.videos[topic]; save(); renderSubject(); alert('Verified video added for '+topic);
+  }).catch(()=>alert('That video could not be verified. Check the link.'));
+}
+// YouTube API - better search: preferred channels first, exact-topic filter, no cross-topic fallback
+async function searchYouTube(topic){
+  const key=state.settings.ytApiKey; if(!key) return [];
+  const channels=state.settings.preferredChannels||[];
+  const seen=new Set(); const out=[];
+  const queries=[];
+  channels.forEach(ch=>queries.push(topic+' '+ch));
+  queries.push(topic); // general fallback, still same topic only
+  for(const q of queries){
+    if(out.length>=3) break;
+    try{
+      const r=await fetch(`https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&maxResults=10&order=relevance&q=${encodeURIComponent(q)}&key=${encodeURIComponent(key)}`);
+      if(!r.ok) continue; const j=await r.json();
+      for(const it of (j.items||[])){
+        const id=it.id?.videoId; if(!id||seen.has(id)) continue; seen.add(id);
+        const title=it.snippet.title||''; const chName=it.snippet.channelTitle||'';
+        // exact-topic filter: title must share a keyword with topic, or channel is preferred
+        const topicWords=topic.toLowerCase().split(/[^a-z0-9]+/).filter(w=>w.length>2);
+        const titleLow=title.toLowerCase();
+        const matches=topicWords.some(w=>titleLow.includes(w)) || channels.some(c=>chName.toLowerCase().includes(c.toLowerCase().split(' ')[0]));
+        if(!matches) continue;
+        out.push({id, title, channel:chName});
+        if(out.length>=3) break;
+      }
+    }catch(e){}
+  }
+  if(out.length){ if(!state.videos) state.videos={}; state.videos[topic]=out; videoCache[topic]=out; save(); if(currentSubjectId) renderSubject(); }
+  return out;
+}
+// Flashcards & Quizzes - different numbers daily, harder topics harder questions
+function flashForTopic(topic){
+  const base=[
+    {q:'What is '+topic+'?', a:'Define it in your own words, then give one example. Check with a worked example.'},
+    {q:'Give one example of '+topic, a:'Work it step by step. If you get stuck, break it into smaller steps.'},
+    {q:'What is the most common mistake in '+topic+'?', a:'Skipping steps, sign errors, or forgetting the domain / restrictions.'}
+  ];
+  if(topic==='Evaluating Functions') return [
+    {q:'If f(x)=2x+3, what is f(4)?', a:'f(4)=2(4)+3=11'},
+    {q:'What does f(a) mean?', a:'Replace every x with a, then simplify.'},
+    {q:'If f(x)=x^2-1, what is f(-2)?', a:'(-2)^2-1=3'}
+  ];
+  if(topic==='Factoring') return [
+    {q:'Factor x^2+5x+6', a:'(x+2)(x+3)'},
+    {q:'Factor x^2-9', a:'(x-3)(x+3) — difference of squares'},
+    {q:'What do you look for first when factoring?', a:'A common factor, then pattern: trinomial, difference of squares, grouping.'}
+  ];
+  if(topic==='Exponent Rules') return [
+    {q:'Simplify x^3 * x^4', a:'x^7 — add exponents when bases match'},
+    {q:'Simplify (x^2)^3', a:'x^6 — multiply exponents'},
+    {q:'What is x^0?', a:'1 (for x != 0)'}
+  ];
+  return base;
+}
+function renderFlash(){
+  const sel=document.getElementById('flashTopic'); const topic=sel? sel.value:''; if(!topic) return;
+  const cards=flashForTopic(topic);
+  document.getElementById('flashList').innerHTML=cards.map((c,i)=>`<div class="flash" onclick="this.querySelector('.ans').classList.toggle('hidden')"><b>${c.q}</b><div class="ans hidden" style="margin-top:10px">${c.a}</div><div class="small">Click to flip</div></div>`).join('');
+}
+function genPractice(topic, dateStr){
+  const seed=hash(topic+dateStr); const R=rng(seed); const hard = topic==='Difference Quotient';
+  const out=[];
+  for(let i=0;i<5;i++){
+    const a=2+Math.floor(R()*8), b=2+Math.floor(R()*8), c=1+Math.floor(R()*9), x=1+Math.floor(R()*5);
+    if(topic==='Evaluating Functions' || topic==='Working with Fractions' && i%2===0){
+      const val=a*x*x+b*x+c; out.push({q:`If f(x)=${a}x^2+${b}x+${c}, find f(${x}).`, ans:String(val)});
+    } else if(topic==='Factoring'){
+      const p=1+Math.floor(R()*5), qv=1+Math.floor(R()*5); out.push({q:`Factor x^2+${p+qv}x+${p*qv}`, ans:`(x+${p})(x+${qv})`});
+    } else if(topic==='Exponent Rules'){
+      out.push({q:`Simplify x^${a} * x^${b}`, ans:`x^${a+b}`});
+    } else if(topic==='Logs, Ln, & Exponents'){
+      out.push({q:`Evaluate log_${a} (${Math.pow(a, 1+Math.floor(R()*3))})`, ans:String(1+Math.floor(R()*3))});
+    } else if(hard){
+      out.push({q:`Difference quotient: find [f(x+h)-f(x)]/h for f(x)=${a}x+${b} (simplify)`, ans:String(a)});
+    } else {
+      // generic: evaluating
+      const val=a*x+b; out.push({q:`If f(x)=${a}x+${b}, find f(${x}).`, ans:String(val)});
+    }
+  }
+  return out;
+}
+function renderQuiz(){
+  const sel=document.getElementById('quizTopic'); const topic=sel? sel.value:''; if(!topic) return;
+  const qs=genPractice(topic, todayStr());
+  document.getElementById('quizList').innerHTML=qs.map((q,i)=>`<div class="quizq"><b>Q${i+1}.</b> ${q.q}<br><input id="quizAns-${i}" placeholder="Your answer"><button class="pill" onclick="checkQuiz(${i},'${q.ans.replace(/'/g,"")}')">Check</button><span class="small" id="quizRes-${i}"></span></div>`).join('')+`<p class="small">Numbers change daily — come back tomorrow for a new set.</p>`;
+}
+function checkQuiz(i, correct){
+  const v=(document.getElementById('quizAns-'+i).value||'').trim().replace(/\s+/g,'');
+  const ok=v===String(correct).replace(/\s+/g,'') || v.replace(/^\(x\+/,'')===String(correct);
+  document.getElementById('quizRes-'+i).textContent= ok? ' Correct ✓' : ' Not yet — try again. Answer: '+correct;
+}
+
+
+// Smart Study Planner - base build, no prefilled data, no confidence cards
+const KEY='studyPlannerV2';
+let state = load();
+let currentSubjectId=null, currentTab='schedule', weekOffset=0, showAllWeeks=false, editingId=null, draftTopics=[], draftFiles=[], stopSec=0, stopTimer=null, stopRunning=false, activeTask=null;
+let videoCache = {};
+function load(){ try{ const s=JSON.parse(localStorage.getItem(KEY)); if(s&&s.subjects) return s; }catch(e){} return {subjects:[], settings:{availability:{Monday:2,Tuesday:2,Wednesday:2,Thursday:2,Friday:2,Saturday:2,Sunday:2}, theme:{hex:'#FFFFFF',autoAccent:true}, preferredChannels:[], ytApiKey:''}, quickTasks:[], videos:{}}; }
+function save(){ localStorage.setItem(KEY, JSON.stringify(state)); }
+function fmtDate(d){ return d.toISOString().slice(0,10); }
+function todayStr(){ return fmtDate(new Date()); }
+function addDays(d,n){ const x=new Date(d); x.setDate(x.getDate()+n); return x; }
+function mondayOf(d){ const x=new Date(d); const day=(x.getDay()+6)%7; x.setDate(x.getDate()-day); return x; }
+function hash(s){ let h=2166136261; for(let i=0;i<s.length;i++){ h^=s.charCodeAt(i); h=Math.imul(h,16777619);} return h>>>0; }
+function rng(seed){ let t=seed+0x6D2B79F5; return function(){ t=Math.imul(t^t>>>15,t|1); t^=t+Math.imul(t^t>>>7,t|61); return ((t^t>>>14)>>>0)/4294967296; }; }
+function esc(s){ return String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+// Topic normalization - messy input -> clean topic
+const ALIASES={
+'evaluating with messy inputs':'Evaluating Functions','evaluating functions':'Evaluating Functions','even/odd/neither':'Even Odd Neither','even odd neither':'Even Odd Neither',
+'working with 1/n factors':'Factoring','fraction/exponent manipulation':'Working with Fractions','solving polynomial/rational/radical equations':'Simplifying Rational Expressions',
+'rewriting radicals as powers':'Exponent Rules','ln vs. log10 vs. e':'Logs, Ln, & Exponents','area of a triangle with trig':'Trigonometry','solving systems/simultaneous equations':'Solving Systems Simultaneous Equations',
+'quadratic formula/completing the square':'Quadratic Formula Completing The Square','setting up one-variable models':'Setting up One Variable Models','area/volume/surface area':'Area Volume Surface Area',
+'limit algebra at infinity':'Limits','modeling from tables/word problems':'Modeling From Tables Word Problems','domain with fractions':'Domain','difference quotient':'Difference Quotient',
+'composition':'Composition and Decomposition','inverse':'Inverse Functions','transformations':'Transformations','factoring':'Factoring','absolute value':'Absolute Value','exponent rules':'Exponent Rules',
+'exponential functions':'Exponential Functions','logs':'Logs, Ln, & Exponents','unit circle':'Unit Circle Values and Special Angles','trigonometry':'Trigonometry','pythagorean':'Pythagorean Theorem',
+'distance formula':'Distance Formula','summation':'Summation Formulas','riemann':'Expanding Binomials Inside Riemann Sums','limits':'Limits','reading graphs':'Reading Graphs','intercepts':'Finding Intercepts and Zeros','piecewise':'Piecewise Functions','inequalities':'Inequalities and Sign Charts'};
+const HARD={'Difference Quotient':'Hard'};
+function normalizeTopic(raw){
+  const t=raw.trim().toLowerCase().replace(/\s+/g,' ');
+  if(!t) return null;
+  if(ALIASES[t]) return {name:ALIASES[t], difficulty:HARD[ALIASES[t]]||'Moderate', original:raw.trim(), note:''};
+  // partial match
+  for(const k in ALIASES){ if(t.includes(k)||k.includes(t)) return {name:ALIASES[k], difficulty:HARD[ALIASES[k]]||'Moderate', original:raw.trim(), note:''}; }
+  const name=t.split(' ').map(w=>w.charAt(0).toUpperCase()+w.slice(1)).join(' ');
+  return {name, difficulty:'Moderate', original:raw.trim(), note:''};
+}
+function titleCase(s){ return s.split(' ').map(w=>w.charAt(0).toUpperCase()+w.slice(1)).join(' '); }
+// Schedule generation
+function buildSchedule(plan){
+  const start=new Date(); start.setHours(0,0,0,0);
+  let end=plan.endDate? new Date(plan.endDate+'T00:00:00'): addDays(start,27);
+  if(end<start) end=addDays(start,27);
+  const tasks=[];
+  const avail=state.settings.availability||{};
+  // each topic: Watch 50, Practice 40, Review 30
+  let queue=[];
+  plan.topics.forEach(tp=>{ queue.push({topic:tp.name,type:'Watch',minutes:50}); queue.push({topic:tp.name,type:'Practice',minutes:40}); queue.push({topic:tp.name,type:'Review',minutes:30}); });
+  let day=new Date(start), qi=0;
+  while(qi<queue.length && day<=addDays(end,14)){
+    const dow=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'][day.getDay()];
+    const hrs=parseFloat(avail[dow]||0);
+    let budget=hrs*60;
+    if(budget<=0){ day=addDays(day,1); continue; }
+    while(budget>0 && qi<queue.length){
+      const q=queue[qi];
+      if(q.minutes<=budget){ tasks.push({id:'t'+hash(plan.id+q.topic+q.type+tasks.length)+'_'+tasks.length, topic:q.topic, type:q.type, minutes:q.minutes, date:fmtDate(day), done:false}); budget-=q.minutes; qi++; }
+      else break;
+    }
+    day=addDays(day,1);
+  }
+  return tasks;
+}
+// Views
+function showView(v){
+  ['dashboard','subject','edit','settings'].forEach(x=>{ const el=document.getElementById('view-'+x); if(el) el.classList.toggle('hidden', x!==v); });
+  const nd=document.getElementById('navDash'); if(nd) nd.classList.toggle('active', v==='dashboard');
+  const ns=document.getElementById('navSet'); if(ns) ns.classList.toggle('active', v==='settings');
+  if(v==='dashboard') renderDashboard();
+  if(v==='settings') renderSettings();
+}
+function togglePlanner(){ const b=document.getElementById('plannerBody'); if(b){ b.classList.toggle('hidden'); return; } const p=document.getElementById('plannerPanel'); if(p) p.classList.toggle('hidden'); }
+function goToday(){ weekOffset=0; renderDashboard(); if(currentSubjectId) renderSubject(); }
+function changeWeek(d){ weekOffset+=d; renderDashboard(); if(currentSubjectId) renderSubject(); }
+function loadEarlier(){ showAllWeeks=true; renderSubject(); }
+function setTab(t){ currentTab=t; ['schedule','flash','quiz'].forEach(x=>{ const tb=document.getElementById('tab'+(x==='schedule'?'Schedule':x==='flash'?'Flash':'Quiz')); if(tb) tb.classList.toggle('active', x===t); const pn=document.getElementById('panel-'+x); if(pn) pn.classList.toggle('hidden', x!==t); }); if(t==='flash' && typeof renderFlash==='function') renderFlash(); if(t==='quiz' && typeof renderQuiz==='function') renderQuiz(); }
+// Dashboard
+function totals(sub){ const total=sub.tasks.reduce((a,b)=>a+b.minutes,0)/60; const done=sub.tasks.filter(t=>t.done).reduce((a,b)=>a+b.minutes,0)/60; return {total,done,pct: total? Math.round(done/total*100):0}; }
+function renderDashboard(){
+  const subs=state.subjects||[];
+  const allTasks=subs.flatMap(s=>s.tasks||[]);
+  const total=allTasks.reduce((a,b)=>a+b.minutes,0)/60; const done=allTasks.filter(t=>t.done).reduce((a,b)=>a+b.minutes,0)/60; const pct=total?Math.round(done/total*100):0;
+  document.getElementById('dashProgressText').textContent=done.toFixed(1)+'h / '+total.toFixed(1)+'h - '+pct+'%';
+  document.getElementById('dashProgressBar').style.width=pct+'%';
+  document.getElementById('emptyDash').style.display=subs.length?'none':'block';
+  document.getElementById('subjectList').innerHTML=subs.map(s=>{ const t=totals(s); return `<div class="card subject"><div class="row" style="justify-content:space-between"><div><b>${esc(s.name)}</b><div class="small">${t.done.toFixed(1)}h / ${t.total.toFixed(1)}h - ${t.pct}%</div><div class="progress"><i style="width:${t.pct}%"></i></div></div><div class="row"><button class="pill" onclick="openEdit('${s.id}')">Edit</button><button class="pill" onclick="deleteSubject('${s.id}')">Delete</button><button class="pill" onclick="openSubject('${s.id}')">View Schedule</button></div></div></div>`; }).join('');
+  renderPlanner();
+}
+function weekStart(){ const base=mondayOf(new Date()); return addDays(base, weekOffset*7); }
+function weekLabel(){ const s=weekStart(); const e=addDays(s,6); const f=d=>d.toLocaleDateString('en-US',{month:'short',day:'numeric'}); return 'Week of '+f(s)+' - '+f(e); }
+function renderPlanner(){
+  const ws=weekStart(); document.getElementById('plannerDate').textContent=new Date().toLocaleDateString('en-US',{weekday:'long',month:'short',day:'numeric'});
+  document.getElementById('plannerWeekLabel').textContent=weekLabel();
+  const days=[]; for(let i=0;i<7;i++){ const d=addDays(ws,i); const isToday=fmtDate(d)===todayStr(); days.push(`<div class="daypill ${isToday?'active':''}"><b>${['Mon','Tue','Wed','Thu','Fri','Sat','Sun'][i]}</b>${d.getDate()}</div>`); }
+  document.getElementById('plannerDays').innerHTML=days.join('');
+  const all=state.subjects.flatMap(s=>s.tasks.map(t=>({...t,subject:s.name,subjectId:s.id})));
+  const todayTasks=all.filter(t=>t.date===todayStr()); const tomTasks=all.filter(t=>t.date===fmtDate(addDays(new Date(),1)));
+  const renderT=(t)=>`<div class="task"><label><input type="checkbox" ${t.done?'checked':''} onchange="toggleTask('${t.subjectId}','${t.id}',this.checked)"> <b>${esc(t.subject)}</b> — ${esc(t.topic)} • ${t.type} • ${t.minutes} min</label><br><button class="pill" onclick="openSubject('${t.subjectId}')">View</button></div>`;
+  document.getElementById('plannerToday').innerHTML=todayTasks.length? todayTasks.map(renderT).join(''):'<p class="small">No sessions today.</p>';
+  document.getElementById('plannerTomorrow').innerHTML=tomTasks.length? tomTasks.map(renderT).join(''):'<p class="small">Nothing up next.</p>';
+  const planned=todayTasks.reduce((a,b)=>a+b.minutes,0)/60; const done=todayTasks.filter(t=>t.done).reduce((a,b)=>a+b.minutes,0)/60;
+  document.getElementById('plannerSummary').textContent=planned.toFixed(1)+' hrs planned today • '+done.toFixed(1)+' hrs done';
+  document.getElementById('plannerProgress').style.width=(planned? Math.round(done/planned*100):0)+'%';
+  // quick tasks
+  const qt=(state.quickTasks||[]).filter(q=>q.date===todayStr());
+  if(qt.length){ document.getElementById('plannerToday').innerHTML+=qt.map(q=>`<div class="task"><label><input type="checkbox" ${q.done?'checked':''} onchange="toggleQuick('${q.id}',this.checked)"> ${esc(q.text)}</label></div>`).join(''); }
+}
+function toggleTask(sid,tid,checked){ const s=state.subjects.find(x=>x.id===sid); const t=s.tasks.find(x=>x.id===tid); t.done=checked; save(); renderDashboard(); if(currentSubjectId===sid) renderSubject(); }
+function toggleQuick(id,checked){ const q=state.quickTasks.find(x=>x.id===id); q.done=checked; save(); renderDashboard(); }
+function addQuickTask(){ const inp=document.getElementById('quickTaskInput'); const txt=inp.value.trim(); if(!txt) return; state.quickTasks.push({id:'q'+Date.now(), text:txt, date:todayStr(), done:false}); inp.value=''; save(); renderDashboard(); }
+function deleteSubject(id){ if(!confirm('Delete this plan?')) return; state.subjects=state.subjects.filter(s=>s.id!==id); save(); renderDashboard(); }
+// Subject view
+function openSubject(id){ currentSubjectId=id; weekOffset=0; showAllWeeks=false; showView('subject'); renderSubject(); }
+function renderSubject(){
+  const s=state.subjects.find(x=>x.id===currentSubjectId); if(!s) return showView('dashboard');
+  document.getElementById('subjTitle').textContent=s.name;
+  document.getElementById('subjEditBtn').onclick=()=>openEdit(s.id);
+  document.getElementById('subjDelBtn').onclick=()=>{ deleteSubject(s.id); showView('dashboard'); };
+  const t=totals(s); document.getElementById('subjProgressText').textContent=t.done.toFixed(1)+'h / '+t.total.toFixed(1)+'h - '+t.pct+'%'; document.getElementById('subjProgressBar').style.width=t.pct+'%';
+  document.getElementById('subjWeekLabel').textContent=weekLabel();
+  const ws=weekStart(); let daysHtml=''; for(let i=0;i<7;i++){ const d=addDays(ws,i); const isToday=fmtDate(d)===todayStr(); daysHtml+=`<div class="daypill ${isToday?'active':''}"><b>${['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'][i]}</b>${d.toLocaleDateString('en-US',{month:'short',day:'numeric'})}</div>`; }
+  document.getElementById('subjDays').innerHTML=daysHtml;
+  // day list: show current week, or all if showAllWeeks
+  const weeksToShow=showAllWeeks? 8:1;
+  let html='';
+  for(let w=0;w<weeksToShow;w++){
+    const ws2=addDays(weekStart(), w*7); const we=addDays(ws2,6);
+    html+=`<div class="weekbar">— Week of ${ws2.toLocaleDateString('en-US',{month:'short',day:'numeric'})} - ${we.toLocaleDateString('en-US',{month:'short',day:'numeric'})} • Week ${w+1} —</div>`;
+    for(let i=0;i<7;i++){ const d=addDays(ws2,i); const ds=fmtDate(d); const tasks=s.tasks.filter(t=>t.date===ds);
+      html+=`<div class="card" style="margin-top:10px"><b>${d.toLocaleDateString('en-US',{weekday:'long',month:'short',day:'numeric'})}${ds===todayStr()?' — Today':''}</b>${tasks.length?'':'<div class="small">No sessions — rest day</div>'}`;
+      tasks.forEach(task=>{
+        html+=`<div class="task"><label><input type="checkbox" ${task.done?'checked':''} onchange="toggleTask('${s.id}','${task.id}',this.checked)"> <b>${esc(task.type)}</b> — ${esc(task.type)}: ${esc(task.topic)} • ${task.minutes} min • ${esc(task.topic)}</label> <button class="pill" onclick="startTask('${s.id}','${task.id}')">Start</button> <button class="pill" onclick="openPractice('${esc(task.topic)}')">Practice</button></div>`;
+        if(task.type==='Watch'){ const vids=getCachedVideos(task.topic); if(vids.length){ vids.slice(0,3).forEach(v=>{ html+=`<div class="video"><b>${esc(v.title)}</b><div class="small">${esc(v.channel||'YouTube')}</div><a href="https://www.youtube.com/watch?v=${v.id}" target="_blank" rel="noopener"><button class="pill">Watch on YouTube</button></a></div>`; }); } else { html+=`<div class="video"><b>Practice-only</b><div class="small">No verified video for this topic yet. Add a YouTube API key in Settings to load 3 verified videos, or paste a verified watch link below.</div><div class="row"><input id="vid-${task.id}" placeholder="https://www.youtube.com/watch?v=..."><button class="pill" onclick="addVerifiedVideo('${esc(task.topic)}','vid-${task.id}')">Add verified video</button></div></div>`; } }
+      });
+      html+=`</div>`;
+    }
+  }
+  document.getElementById('subjDaysList').innerHTML=html;
+  // flash/quiz selects
+  const topics=[...new Set(s.tasks.map(t=>t.topic))];
+  document.getElementById('flashTopic').innerHTML=topics.map(t=>`<option>${esc(t)}</option>`).join('');
+  document.getElementById('quizTopic').innerHTML=topics.map(t=>`<option>${esc(t)}</option>`).join('');
+  document.getElementById('stopLogged').textContent='Logged today: '+Math.floor(stopSec/60)+':'+String(stopSec%60).padStart(2,'0');
+  updateStopDisplay();
+}
+function startTask(sid,tid){ const s=state.subjects.find(x=>x.id===sid); const t=s.tasks.find(x=>x.id===tid); activeTask=t; document.getElementById('stopLabel').textContent=t.type+': '+t.topic+' • study'; if(!stopRunning){ stopRunning=true; startStopTimer(); } }
+function startStopTimer(){ if(stopTimer) clearInterval(stopTimer); stopTimer=setInterval(()=>{ if(stopRunning){ stopSec++; updateStopDisplay(); } },1000); }
+function updateStopDisplay(){ const m=Math.floor(stopSec/60), sec=stopSec%60; document.getElementById('stopTime').textContent=String(m).padStart(2,'0')+':'+String(sec).padStart(2,'0'); }
+function toggleStop(){ stopRunning=!stopRunning; if(stopRunning) startStopTimer(); }
+function takeBreak(){ const len=document.getElementById('breakLen').value; alert('Break: '+len+' — timer paused.'); stopRunning=false; }
+function resetStop(){ stopSec=0; stopRunning=false; if(stopTimer) clearInterval(stopTimer); updateStopDisplay(); }
+// Edit
+function openEdit(id){ editingId=id; draftTopics=[]; draftFiles=[]; const s=id? state.subjects.find(x=>x.id===id):null;
+  document.getElementById('fName').value=s? s.name:''; document.getElementById('fMode').value=s? s.mode:'Exam'; document.getElementById('fEnd').value=s? (s.endDate||''):''; document.getElementById('fDiff').value=s? (s.difficulty||'Moderate'):'Moderate'; document.getElementById('fPrompt').value=s? (s.prompt||''):''; document.getElementById('fTopics').value=''; document.getElementById('fChannels').value=s? (s.channels||[]).join(', '): state.settings.preferredChannels.join(', ');
+  if(s){ draftTopics=s.topics.map(t=>({...t})); draftFiles=s.files||[]; }
+  renderDraftTopics(); renderDraftFiles(); showView('edit'); }
+function renderDraftTopics(){ document.getElementById('topicList').innerHTML=draftTopics.map((t,i)=>`<div class="topicrow"><span><b>${esc(t.name)}</b> • ${esc(t.difficulty)}${t.original&&t.original.toLowerCase()!==t.name.toLowerCase()?` • You typed: '${esc(t.original)}'`:''}</span><button onclick="removeDraftTopic(${i})">×</button></div>`).join(''); }
+function removeDraftTopic(i){ draftTopics.splice(i,1); renderDraftTopics(); }
+function addTopicsFromInput(){ const raw=document.getElementById('fTopics').value; if(!raw.trim()) return; raw.split(',').map(x=>x.trim()).filter(Boolean).forEach(r=>{ const n=normalizeTopic(r); if(n && !draftTopics.find(d=>d.name===n.name)) draftTopics.push(n); }); document.getElementById('fTopics').value=''; renderDraftTopics(); }
+function addLink(){ const title=document.getElementById('linkTitle').value.trim(); const url=document.getElementById('linkUrl').value.trim(); if(!url) return; draftFiles.push({name:title||url, url, type:'link'}); document.getElementById('linkTitle').value=''; document.getElementById('linkUrl').value=''; renderDraftFiles(); }
+function renderDraftFiles(){ document.getElementById('fileList').innerHTML=draftFiles.map((f,i)=>`<div class="topicrow"><span>${esc(f.name)} ${f.size?`• ${(f.size/1024).toFixed(1)} KB`:''} ${f.url?`<a href="${esc(f.url)}" target="_blank">Open</a>`:''} ${f.data?`<a href="${f.data}" download="${esc(f.name)}">Download</a>`:''}</span><button onclick="draftFiles.splice(${i},1);renderDraftFiles()">×</button></div>`).join(''); }
+function savePlan(){
+  const name=document.getElementById('fName').value.trim(); if(!name){ alert('Add a plan name'); return; }
+  if(!draftTopics.length){ alert('Add at least 1 topic'); return; }
+  const channels=document.getElementById('fChannels').value.split(',').map(x=>x.trim()).filter(Boolean);
+  const plan={id:editingId||'s'+Date.now(), name, mode:document.getElementById('fMode').value, endDate:document.getElementById('fEnd').value, difficulty:document.getElementById('fDiff').value, prompt:document.getElementById('fPrompt').value, topics:draftTopics, channels, files:draftFiles};
+  plan.tasks=buildSchedule(plan);
+  if(editingId){ const idx=state.subjects.findIndex(s=>s.id===editingId); // preserve done flags by topic+type
+    const old=state.subjects[idx]; plan.tasks.forEach(nt=>{ const o=old.tasks.find(ot=>ot.topic===nt.topic&&ot.type===nt.type); if(o) nt.done=o.done; }); state.subjects[idx]=plan; }
+  else state.subjects.push(plan);
+  if(channels.length) state.settings.preferredChannels=[...new Set([...state.settings.preferredChannels, ...channels])];
+  save(); showView('dashboard'); renderDashboard(); openSubject(plan.id);
+}
+// Settings
+function renderSettings(){
+  const av=state.settings.availability||{}; const days=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
+  document.getElementById('availGrid').innerHTML=days.map(d=>`<div><label>${d}</label><input id="av-${d}" value="${av[d]??2}"></div>`).join('');
+  document.getElementById('ytKey').value=state.settings.ytApiKey||'';
+  document.getElementById('ytStatus').textContent=state.settings.ytApiKey? 'Key saved (in this browser only)':'No key saved';
+  document.getElementById('chanList').innerHTML=(state.settings.preferredChannels||[]).map((c,i)=>`<div class="topicrow"><span>${i+1}. ${esc(c)}</span><span><button onclick="moveChannel(${i},-1)">↑</button> <button onclick="moveChannel(${i},1)">↓</button> <button onclick="removeChannel(${i})">Remove</button></span></div>`).join('')||'<p class="small">No preferred channels yet.</p>';
+  applyThemeUI();
+}
+function saveSettings(){ const days=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday']; days.forEach(d=>{ const v=parseFloat(document.getElementById('av-'+d).value); state.settings.availability[d]=isNaN(v)?0:v; }); save(); alert('Availability saved'); }
+function addChannel(){ const v=document.getElementById('chanInput').value.trim(); if(!v) return; state.settings.preferredChannels.push(v); document.getElementById('chanInput').value=''; save(); renderSettings(); }
+function removeChannel(i){ state.settings.preferredChannels.splice(i,1); save(); renderSettings(); }
+function moveChannel(i,d){ const a=state.settings.preferredChannels; const j=i+d; if(j<0||j>=a.length) return; [a[i],a[j]]=[a[j],a[i]]; save(); renderSettings(); }
+function saveYTKey(){ state.settings.ytApiKey=document.getElementById('ytKey').value.trim(); save(); document.getElementById('ytStatus').textContent='Key saved'; }
+async function testYTKey(){ const k=state.settings.ytApiKey||document.getElementById('ytKey').value.trim(); if(!k){ document.getElementById('ytStatus').textContent='Paste a key first'; return; } try{ const r=await fetch(`https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&maxResults=1&q=math&key=${encodeURIComponent(k)}`); const j=await r.json(); document.getElementById('ytStatus').textContent=r.ok?'Key works ✓':'Key error: '+(j.error?.message||r.status); }catch(e){ document.getElementById('ytStatus').textContent='Network error: '+e.message; } }
+// Theme - white default, contrast-checked readability
+// Every text color is picked by WCAG contrast against its background, so no
+// white-on-white or black-on-black can happen. Auto-accent OFF no longer
+// forces dark text on a dark background.
+function hexToRgb(h){ h=h.replace('#',''); return {r:parseInt(h.slice(0,2),16), g:parseInt(h.slice(2,4),16), b:parseInt(h.slice(4,6),16)}; }
+function rgbToHex(r,g,b){ return '#'+[r,g,b].map(x=>Math.max(0,Math.min(255,Math.round(x)))).map(x=>x.toString(16).padStart(2,'0')).join('').toUpperCase(); }
+function luminance(r,g,b){ const f=c=>{ c/=255; return c<=0.03928? c/12.92: Math.pow((c+0.055)/1.055,2.4); }; return 0.2126*f(r)+0.7152*f(g)+0.0722*f(b); }
+function contrastRatio(l1,l2){ const hi=Math.max(l1,l2), lo=Math.min(l1,l2); return (hi+0.05)/(lo+0.05); }
+function pickInk(bgHex){ const {r,g,b}=hexToRgb(bgHex); const lum=luminance(r,g,b); return contrastRatio(lum,0) >= contrastRatio(lum,1) ? '#111111' : '#FFFFFF'; }
+function mixHex(hex,target,amt){ const a=hexToRgb(hex), b=hexToRgb(target); return rgbToHex(a.r+(b.r-a.r)*amt, a.g+(b.g-a.g)*amt, a.b+(b.b-a.b)*amt); }
+function applyTheme(){
+  const hex=(state.settings.theme.hex||'#FFFFFF').toUpperCase(); const {r,g,b}=hexToRgb(hex);
+  const lum=luminance(r,g,b); const isLight = lum > 0.35;
+  const ink = pickInk(hex);
+  const muted = ink==='#111111' ? '#5C5C5C' : '#C7C7C7';
+  // Surfaces are always a step away from the background, in the right direction
+  const card = isLight ? mixHex(hex,'#000000',0.06) : mixHex(hex,'#FFFFFF',0.08);
+  const surface = isLight ? '#FFFFFF' : mixHex(hex,'#FFFFFF',0.13);
+  const surfaceInk = pickInk(surface);
+  const surfaceMuted = surfaceInk==='#111111' ? '#5C5C5C' : '#C7C7C7';
+  const border = isLight ? mixHex(hex,'#000000',0.14) : mixHex(hex,'#FFFFFF',0.22);
+  const inputBg = isLight ? '#FFFFFF' : mixHex(hex,'#FFFFFF',0.10);
+  const pillBg = isLight ? '#FFFFFF' : mixHex(hex,'#FFFFFF',0.10);
+  const pillInk = pickInk(pillBg);
+  const pillBorder = isLight ? mixHex(hex,'#000000',0.16) : mixHex(hex,'#FFFFFF',0.25);
+  // Active pill is inverted from the pill itself, so it always reads
+  const pillActiveBg = pillInk; const pillActiveInk = pillBg;
+  const root=document.documentElement.style;
+  root.setProperty('--main', hex);
+  root.setProperty('--ink', ink);
+  root.setProperty('--muted', muted);
+  root.setProperty('--card', card);
+  root.setProperty('--surface', surface);
+  root.setProperty('--surface-ink', surfaceInk);
+  root.setProperty('--surface-muted', surfaceMuted);
+  root.setProperty('--border', border);
+  root.setProperty('--input-bg', inputBg);
+  root.setProperty('--input-ink', pickInk(inputBg));
+  root.setProperty('--pill-bg', pillBg);
+  root.setProperty('--pill-ink', pillInk);
+  root.setProperty('--pill-border', pillBorder);
+  root.setProperty('--pill-active-bg', pillActiveBg);
+  root.setProperty('--pill-active-ink', pillActiveInk);
+  root.setProperty('--accent', ink);
+  root.setProperty('--shadow', isLight ? '0 1px 2px rgba(0,0,0,.06)' : '0 1px 2px rgba(0,0,0,.35)');
+  const pv=document.getElementById('colorPreview'); if(pv){ pv.style.background=hex; pv.style.borderColor=border; document.getElementById('colorHexLabel').textContent=hex; document.getElementById('hexInput').value=hex; document.getElementById('rRange').value=r; document.getElementById('gRange').value=g; document.getElementById('bRange').value=b; document.getElementById('rVal').textContent=r; document.getElementById('gVal').textContent=g; document.getElementById('bVal').textContent=b; document.getElementById('autoAccent').checked=state.settings.theme.autoAccent!==false; }
+}
+function applyThemeUI(){ applyTheme(); }
+function setPreset(hex){ state.settings.theme.hex=hex; save(); applyTheme(); }
+function applyThemeFromInputs(){
+  const hex=document.getElementById('hexInput').value.trim(); if(/^#[0-9A-Fa-f]{6}$/.test(hex)){ state.settings.theme.hex=hex.toUpperCase(); }
+  state.settings.theme.autoAccent=document.getElementById('autoAccent').checked; save(); applyTheme(); alert('Theme applied');
+}
+// Data
+function exportData(){ const blob=new Blob([JSON.stringify(state,null,2)],{type:'application/json'}); const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='study-planner-export.json'; a.click(); }
+function prepareImport(){ document.getElementById('importJson').value=JSON.stringify(state,null,2); }
+function doImport(){ if(!document.getElementById('confirmImport').checked){ alert('Check the understand box first'); return; } try{ const j=JSON.parse(document.getElementById('importJson').value); if(j.subjects) state.subjects=[...state.subjects, ...j.subjects]; if(j.settings) state.settings={...state.settings, ...j.settings}; save(); renderDashboard(); renderSettings(); alert('Imported'); }catch(e){ alert('Invalid JSON: '+e.message); } }
+function clearAll(){ if(!document.getElementById('confirmClear').checked){ alert('Check the understand box first'); return; } if(!confirm('Delete all data?')) return; localStorage.removeItem(KEY); state=load(); save(); renderDashboard(); renderSettings(); showView('dashboard'); }
+// Files - drag & drop
+document.addEventListener('DOMContentLoaded', ()=>{
+  const dz=document.getElementById('dropZone'); const fi=document.getElementById('fileInput');
+  if(dz){ dz.addEventListener('dragover',e=>{e.preventDefault();}); dz.addEventListener('drop',e=>{e.preventDefault(); handleFiles(e.dataTransfer.files);}); }
+  if(fi){ fi.addEventListener('change',()=>handleFiles(fi.files)); }
+  ['rRange','gRange','bRange'].forEach(id=>{ const el=document.getElementById(id); if(el) el.addEventListener('input',()=>{ const r=+document.getElementById('rRange').value, g=+document.getElementById('gRange').value, b=+document.getElementById('bRange').value; const hex=rgbToHex(r,g,b); document.getElementById('hexInput').value=hex; document.getElementById('colorHexLabel').textContent=hex; document.getElementById('colorPreview').style.background=hex; document.getElementById('rVal').textContent=r; document.getElementById('gVal').textContent=g; document.getElementById('bVal').textContent=b; }); });
+  loadVideosJson(); renderDashboard(); applyTheme(); const b=document.getElementById('jsBadge'); if(b){ b.textContent='JS: OK'; b.style.background='#d9f2d9'; b.style.color='#145a14'; }
+});
+function handleFiles(list){ [...list].forEach(f=>{ if(f.size<4*1024*1024){ const rd=new FileReader(); rd.onload=()=>{ draftFiles.push({name:f.name,size:f.size,type:f.type,data:rd.result}); renderDraftFiles(); }; rd.readAsDataURL(f); } else { draftFiles.push({name:f.name,size:f.size,type:f.type,note:'Name-only — over 4 MB'}); renderDraftFiles(); } }); }
+function openPractice(topic){ currentSubjectId=currentSubjectId; showView('subject'); setTab('quiz'); const sel=document.getElementById('quizTopic'); if(sel) sel.value=topic; renderQuiz(); }
+// Init
+window.addEventListener('load',()=>{ renderDashboard(); applyTheme(); });
+
+</script>
+</body></html>
