@@ -183,20 +183,52 @@ function removeChannel(i){ state.settings.preferredChannels.splice(i,1); save();
 function moveChannel(i,d){ const a=state.settings.preferredChannels; const j=i+d; if(j<0||j>=a.length) return; [a[i],a[j]]=[a[j],a[i]]; save(); renderSettings(); }
 function saveYTKey(){ state.settings.ytApiKey=document.getElementById('ytKey').value.trim(); save(); document.getElementById('ytStatus').textContent='Key saved'; }
 async function testYTKey(){ const k=state.settings.ytApiKey||document.getElementById('ytKey').value.trim(); if(!k){ document.getElementById('ytStatus').textContent='Paste a key first'; return; } try{ const r=await fetch(`https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&maxResults=1&q=math&key=${encodeURIComponent(k)}`); const j=await r.json(); document.getElementById('ytStatus').textContent=r.ok?'Key works ✓':'Key error: '+(j.error?.message||r.status); }catch(e){ document.getElementById('ytStatus').textContent='Network error: '+e.message; } }
-// Theme - white default, auto accent
+// Theme - white default, contrast-checked readability
+// Every text color is picked by WCAG contrast against its background, so no
+// white-on-white or black-on-black can happen. Auto-accent OFF no longer
+// forces dark text on a dark background.
 function hexToRgb(h){ h=h.replace('#',''); return {r:parseInt(h.slice(0,2),16), g:parseInt(h.slice(2,4),16), b:parseInt(h.slice(4,6),16)}; }
-function rgbToHex(r,g,b){ return '#'+[r,g,b].map(x=>x.toString(16).padStart(2,'0')).join('').toUpperCase(); }
+function rgbToHex(r,g,b){ return '#'+[r,g,b].map(x=>Math.max(0,Math.min(255,Math.round(x)))).map(x=>x.toString(16).padStart(2,'0')).join('').toUpperCase(); }
 function luminance(r,g,b){ const f=c=>{ c/=255; return c<=0.03928? c/12.92: Math.pow((c+0.055)/1.055,2.4); }; return 0.2126*f(r)+0.7152*f(g)+0.0722*f(b); }
+function contrastRatio(l1,l2){ const hi=Math.max(l1,l2), lo=Math.min(l1,l2); return (hi+0.05)/(lo+0.05); }
+function pickInk(bgHex){ const {r,g,b}=hexToRgb(bgHex); const lum=luminance(r,g,b); return contrastRatio(lum,0) >= contrastRatio(lum,1) ? '#111111' : '#FFFFFF'; }
+function mixHex(hex,target,amt){ const a=hexToRgb(hex), b=hexToRgb(target); return rgbToHex(a.r+(b.r-a.r)*amt, a.g+(b.g-a.g)*amt, a.b+(b.b-a.b)*amt); }
 function applyTheme(){
-  const hex=state.settings.theme.hex||'#FFFFFF'; const {r,g,b}=hexToRgb(hex);
-  document.documentElement.style.setProperty('--main', hex);
-  const lum=luminance(r,g,b); const auto=state.settings.theme.autoAccent!==false;
-  let ink = lum>0.6? '#111':'#FFFFFF'; let card = lum>0.6? '#f2f2f2':'rgba(255,255,255,0.12)';
-  if(!auto){ ink='#111'; card='#f2f2f2'; }
-  document.documentElement.style.setProperty('--ink', ink);
-  document.documentElement.style.setProperty('--card', card);
-  document.documentElement.style.setProperty('--accent', lum>0.6? '#111':'#FFFFFF');
-  const pv=document.getElementById('colorPreview'); if(pv){ pv.style.background=hex; document.getElementById('colorHexLabel').textContent=hex; document.getElementById('hexInput').value=hex; document.getElementById('rRange').value=r; document.getElementById('gRange').value=g; document.getElementById('bRange').value=b; document.getElementById('rVal').textContent=r; document.getElementById('gVal').textContent=g; document.getElementById('bVal').textContent=b; document.getElementById('autoAccent').checked=auto; }
+  const hex=(state.settings.theme.hex||'#FFFFFF').toUpperCase(); const {r,g,b}=hexToRgb(hex);
+  const lum=luminance(r,g,b); const isLight = lum > 0.35;
+  const ink = pickInk(hex);
+  const muted = ink==='#111111' ? '#5C5C5C' : '#C7C7C7';
+  // Surfaces are always a step away from the background, in the right direction
+  const card = isLight ? mixHex(hex,'#000000',0.06) : mixHex(hex,'#FFFFFF',0.08);
+  const surface = isLight ? '#FFFFFF' : mixHex(hex,'#FFFFFF',0.13);
+  const surfaceInk = pickInk(surface);
+  const surfaceMuted = surfaceInk==='#111111' ? '#5C5C5C' : '#C7C7C7';
+  const border = isLight ? mixHex(hex,'#000000',0.14) : mixHex(hex,'#FFFFFF',0.22);
+  const inputBg = isLight ? '#FFFFFF' : mixHex(hex,'#FFFFFF',0.10);
+  const pillBg = isLight ? '#FFFFFF' : mixHex(hex,'#FFFFFF',0.10);
+  const pillInk = pickInk(pillBg);
+  const pillBorder = isLight ? mixHex(hex,'#000000',0.16) : mixHex(hex,'#FFFFFF',0.25);
+  // Active pill is inverted from the pill itself, so it always reads
+  const pillActiveBg = pillInk; const pillActiveInk = pillBg;
+  const root=document.documentElement.style;
+  root.setProperty('--main', hex);
+  root.setProperty('--ink', ink);
+  root.setProperty('--muted', muted);
+  root.setProperty('--card', card);
+  root.setProperty('--surface', surface);
+  root.setProperty('--surface-ink', surfaceInk);
+  root.setProperty('--surface-muted', surfaceMuted);
+  root.setProperty('--border', border);
+  root.setProperty('--input-bg', inputBg);
+  root.setProperty('--input-ink', pickInk(inputBg));
+  root.setProperty('--pill-bg', pillBg);
+  root.setProperty('--pill-ink', pillInk);
+  root.setProperty('--pill-border', pillBorder);
+  root.setProperty('--pill-active-bg', pillActiveBg);
+  root.setProperty('--pill-active-ink', pillActiveInk);
+  root.setProperty('--accent', ink);
+  root.setProperty('--shadow', isLight ? '0 1px 2px rgba(0,0,0,.06)' : '0 1px 2px rgba(0,0,0,.35)');
+  const pv=document.getElementById('colorPreview'); if(pv){ pv.style.background=hex; pv.style.borderColor=border; document.getElementById('colorHexLabel').textContent=hex; document.getElementById('hexInput').value=hex; document.getElementById('rRange').value=r; document.getElementById('gRange').value=g; document.getElementById('bRange').value=b; document.getElementById('rVal').textContent=r; document.getElementById('gVal').textContent=g; document.getElementById('bVal').textContent=b; document.getElementById('autoAccent').checked=state.settings.theme.autoAccent!==false; }
 }
 function applyThemeUI(){ applyTheme(); }
 function setPreset(hex){ state.settings.theme.hex=hex; save(); applyTheme(); }
