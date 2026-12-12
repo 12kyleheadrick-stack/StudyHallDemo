@@ -3,12 +3,12 @@
 Reference for future development sessions. Verified against the code on 2026-12-12 (not against the READMEs).
 
 ## 1. What is live vs. legacy (read this first)
-The deployed app is **only `index.html`** (HTML, CSS and JS inlined; loads no other file). The earlier multi-file generation (`app.js`, `videos.js`, `style.css`, scanner, old READMEs; key `studyPlannerV2`, YouTube API key) was moved to `legacy/` and is not served by any page. Do not assume anything in `legacy/` describes the live app.
+The deployed app is **`index.html` + `app.js` + `style.css`** (the workflow copies only these three into the Pages artifact; `legacy/`, `tests/` and docs are not published). The earlier multi-file generation (`app.js`, `videos.js`, `style.css`, scanner, old READMEs; key `studyPlannerV2`, YouTube API key) was moved to `legacy/` and is not served by any page. Do not assume anything in `legacy/` describes the live app.
 
 ## 2. Architecture
 - Static site, no build step, no dependencies, no network calls. Deployed by `.github/workflows/deploy.yml` (uploads the repo root to GitHub Pages on push to `main`).
 - Single global mutable `state` object, persisted wholesale to `localStorage['studyHallDemo_v1']` by `save()`.
-- Rendering: `render()` rebuilds `#app.innerHTML` from string templates (`renderDashboard / renderPlan / renderSubject / renderSettings`) chosen by `state.view` (`dashboard|plan|subject|settings`). Handlers are inline `onclick="fn(...)"` attributes, so every handler must be a global function. Any state change = mutate, `save()`, `render()`.
+- Rendering: `render()` rebuilds `#app.innerHTML` from string templates (`renderDashboard / renderPlan / renderSubject / renderSettings`) chosen by `state.view` (`dashboard|plan|subject|settings`). Handlers are declarative: templates emit `data-click="name" data-a/b/c="args"` (plus `data-change` / `data-input`), and one delegated listener per event type at the bottom of `app.js` (`dispatchAction`) calls `ACT[name]` or the global function `name` with the dataset strings (numbers and booleans arrive as strings, so wrap them in `ACT`). There are no inline `on*=` attributes (CSP `script-src 'self'`). Escape every dynamic `data-*` value with `esc()`. Any state change = mutate, `save()`, `render()`.
 - Transient UI state (not persisted): `draft` (plan being edited), `weekOffset`, `selectedDayISO`, `subjectTab`, `flashIndex`, `flashFlipped`, `dragCounter`.
 - Note: `state.view` and `state.currentSubjectId` ARE persisted (view is reset to `dashboard` at startup).
 
@@ -27,18 +27,18 @@ Legacy values still possible in stored data and handled in `goEdit`: reviewAmoun
 
 ## 4. Key functions
 - Startup: `load()` → `normalizeState()` (fills defaults, repairs bad shapes; also run after import) → `render()`.
-- `generateSchedule(s)`: starts **today**, walks days with availability > 0, places `topicsPerDay` topics per day, each as Watch/Practice/Vocab/Review blocks whose minutes come from `learnMinutesFor / vocabMinutesFor / reviewMinutesFor`. Max 400 days. Ignores `endDate`, `difficulty`, `mode`.
+- `generateSchedule(s)`: starts **today**, walks days with availability > 0, places `topicsPerDay` topics per day, each as Watch/Practice/Vocab/Review blocks whose minutes come from `learnMinutesFor / vocabMinutesFor / reviewMinutesFor`. Max 400 days. `endDate` caps the last scheduled day, `difficulty` scales block minutes and `mode==='Review'` shortens Watch blocks.
 - `questionsFor(a)`: deterministic questions seeded by `topic|assignment id|practiceSet` (`rng`, `hashStr`); 5 questions mixing drill / word / concept by `drillCount`/`wordCount`. Used by Practice blocks and the Quizzes tab.
-- `handleFiles`: files < 4 MB become base64 `dataUrl` in localStorage; larger = name only.
+- `handleFiles`: files < 4 MB are stored as data URLs in IndexedDB (`stored:'idb'`); localStorage `dataUrl` is only the fallback when IndexedDB is unavailable; larger files = name only.
 - `safeUrl(u)`: returns '' for any non-http(s) scheme (blocks `javascript:`/`data:`); use it for every user-supplied URL rendered as href or opened.
-- `applyTheme()` derives CSS variables from `themeColor`. `pickSwatch`/`applySettings` change it.
+- `applyTheme()` derives CSS variables from `themeColor`, picks dark/light by WCAG luminance and nudges `--text/--muted/--accent-light/--danger` until they reach contrast >= 4.5:1 against bg/card/panel/input. `pickSwatch`/`applySettings` change it.
 - Stopwatch: `state.stopwatch` (wall-clock based, survives reload). A 1 s interval updates only `#swTime`.
 
 ## 5. External services
 None are called by the live app. Only outbound links (YouTube/Reddit/Google search URLs, user-pasted links). Legacy files call the YouTube Data API (key was stored in localStorage `studyPlannerV2`, never in repo; no secrets found in the repo).
 
 ## 6. Testing
-No test suite. Open `index.html` (file:// works) or `python3 -m http.server`. Workflows to check after any change: create plan with topics → view schedule → tick task → practice check → save video link → add material/link → stopwatch start/pause (type in a field while it runs) → flashcards → quiz (try a topic with an apostrophe) → settings colour + hours → export/import → reload persistence. Playwright is available in the cloud sandbox; a visual diff of the empty dashboard, plan form, populated dashboard and settings was byte-identical before/after the 2026-12-12 changes.
+`tests/e2e.js` (Playwright, see README). Manually: open `index.html` (file:// works) or `python3 -m http.server`. Workflows to check after any change: create plan with topics → view schedule → tick task → practice check → save video link → add material/link → stopwatch start/pause (type in a field while it runs) → flashcards → quiz (try a topic with an apostrophe) → settings colour + hours → export/import → reload persistence. Playwright is available in the cloud sandbox; a visual diff of the empty dashboard, plan form, populated dashboard and settings was byte-identical before/after the 2026-12-12 changes.
 
 ## 7. Known limitations (remaining)
 1. Files: stored in IndexedDB (files < 4 MB; larger = name only, by design/UI text). If IndexedDB is unavailable the old localStorage path is used and `save()` drops only the newest files on quota errors. GC at startup deletes IDB entries not referenced by any material (skipped when the stored data was corrupt or empty). Export embeds file data as `dataUrl`; import moves it into IDB *before* saving (never writes it to localStorage).
@@ -46,14 +46,14 @@ No test suite. Open `index.html` (file:// works) or `python3 -m http.server`. Wo
 3. Answer checking (`sameAnswer`): numbers/fractions compare by value; text answers are normalised (spaces, parentheses, `*`, √) and may list `alts`.
 4. Scheduler: one block set per topic per study day; days come from availability (> 0). End date: if topics will not fit at the chosen topics-per-day, the pace is raised (max 10) and a note is shown; difficulty scales Practice/Vocab/Review minutes (Easy x0.8, Hard x1.25); mode 'Review' halves Watch minutes. Availability *hours* still only decide which days are study days (they do not shrink block minutes).
 5. Full `render()` rebuilds the page; typed text in ids matching `KEEP` is preserved, other inputs are not.
-6. CSP is a meta tag allowing inline scripts (inline handlers need it); it blocks all network and external resources.
+6. CSP is a meta tag: `script-src 'self'` (no inline scripts or inline handlers), `style-src 'self' 'unsafe-inline'` (inline style attributes), no network or external resources.
 7. Deploy env name fixed to `github-pages` but not yet observed on a real run.
 
 ## 8. Must not change without approval
 Storage key and the shapes above; visual design (colors, spacing, fonts, pill/card styles); texts of controls; Export format (raw `state` JSON); schedule/practice generation outputs for existing plans; the single-file, no-build structure.
 
 ## 9. Guidelines
-Small diffs; run the workflows in §6 before and after; keep handlers global; escape every user string with `esc()` in templates and never put user text inside a JS string in an `onclick` (use indexes/ids); wrap user URLs with `safeUrl`.
+Small diffs; run the workflows in §6 before and after; keep handler functions global (or add them to `ACT`); escape every user string with `esc()` in templates and never put user text in a handler; pass ids or indexes via `data-a`/`data-b`; wrap user URLs with `safeUrl`.
 
 ## 10. Change log (this takeover)
 Fourth pass (UX study fixes; design system rewrite of the `<style>` block): Dashboard is now a cross-plan **Today** list (grouped by plan, nearest due date first, tick in place, Quick tasks with Enter, Up next, unfinished-from-earlier-days notice, day nav below tasks) with "Your plans" beside it. Plan page is Today-first with tabs Schedule/Flashcards/Quizzes/Materials and a one-row stopwatch. Plan form = name, date, topics (typed text is auto-added on save; inline errors) with a "Customize" fold. `fitHours()` caps each date at the entered hours across ALL plans (blocks keep `baseMin`; `loadNote` explains shortening); `generateSchedule` keeps past days as history and re-plans from today; changing hours in Settings re-plans upcoming days. Topics with no matching `QLIB` family get a self-check list, not generated questions (`topicCat`). Enter submits answers/links/tasks/cards; wrong answers reveal the solution on the 2nd miss (in-memory `tries`); `alert()` replaced by toasts. Flashcards: user-written cards (`subject.cards=[{id,q,a,streak,miss}]`, misses first). "Take a break" = 5-min countdown (`stopwatch.breakEnd`) with chime; "Logged today" ticks live. Light themes now get visible outlines. Data additions are all optional/additive (`cards`, `baseMin`, `breakEnd`, `loadNote`); no storage key changed. Tests consolidated into `tests/e2e.js` (60 checks).
