@@ -283,14 +283,34 @@ const AV = { Monday: 2.5, Tuesday: 2.5, Wednesday: 2.5, Thursday: 2.5, Friday: 2
   // ---------- stopwatch / break with a controlled clock
   const cp = await mk(); await cp.clock.install({ time: new Date('2026-12-14T15:00:00') }); await cp.goto(url);
   await cp.click('text=Try a sample plan');
-  await cp.click('.sw-bar >> text=Start'); await cp.clock.runFor(65000);
+  await cp.click('.sw-bar button:text-is("Start")'); await cp.clock.runFor(65000);
   const logged = await cp.locator('#swLogged').innerText(); ok('Logged today updates live while running', logged.startsWith('0:01:0'), logged);
   await cp.click('.sw-bar >> text=Take a break');
-  ok('break pauses the timer and shows a countdown', (await cp.locator('#swBreak').innerText()).startsWith('5:0') && await cp.locator('.sw-bar >> text=Start').count() === 1);
+  ok('break pauses the timer and shows a countdown', (await cp.locator('#swBreak').innerText()).startsWith('5:0') && await cp.locator('.sw-bar button:text-is("Resume")').count() === 1);
   await cp.clock.runFor(60000); ok('countdown ticks down', (await cp.locator('#swBreak').innerText()).startsWith('4:'), await cp.locator('#swBreak').innerText());
   await cp.clock.runFor(250000);
   ok('break ends by itself with a notice', await cp.locator('#swBreak').count() === 0 && (await toastText(cp)).includes('Break over'), await toastText(cp));
   await cp.click('.sw-bar >> text=Reset'); ok('reset keeps logged time', (await cp.locator('#swLogged').innerText()).startsWith('0:01:'));
+  // Pomodoro, 10-minute start, attribution of actual time
+  const tm = await mk(); await tm.clock.install({ time: new Date('2026-12-14T15:00:00') }); await tm.goto(url);
+  await tm.evaluate(() => { goAdd(); draft.name = 'Math'; draft.topics = ['Factoring']; savePlan() });
+  await tm.evaluate(() => { openTopic(state.subjects[0].id, 'Factoring', 'Practice') });
+  await tm.click('.sw-bar button:text-is("Pomodoro")'); ok('Pomodoro starts a 25-minute countdown', (await tm.locator('#swTime').innerText()) === '25:00' || (await tm.locator('#swTime').innerText()).startsWith('24:5'), await tm.locator('#swTime').innerText());
+  ok('timer shows which session it is timing', (await tm.locator('.sw-bar').innerText()).includes('Timing: Practice: Factoring'));
+  await tm.clock.runFor(61000); ok('countdown runs down', /^2[34]:/.test(await tm.locator('#swTime').innerText()), await tm.locator('#swTime').innerText());
+  await tm.click('.sw-bar button:text-is("Pause")'); const paused = await tm.locator('#swTime').innerText(); await tm.clock.runFor(30000);
+  ok('pause freezes the countdown', (await tm.locator('#swTime').innerText()) === paused);
+  await tm.click('.sw-bar button:text-is("Resume")'); await tm.clock.runFor(25 * 60 * 1000);
+  ok('Pomodoro ends with a notice and starts a short break', (await toastText(tm)).includes('Focus session done') && /^[0-5]:\d\d$/.test(await tm.locator('#swBreak').innerText()), await toastText(tm));
+  let stt = await LS(tm); const blk = Object.values(stt.subjects[0].schedule).flat().find(a => a.type === 'Practice');
+  ok('actual time is recorded on the session that was timed', blk.actualSec >= 1480 && blk.actualSec <= 1520, blk.actualSec + ' s');
+  ok('actual study time is kept in the activity log', Object.values(stt.activity).reduce((n, x) => n + (x.sec || 0), 0) >= 1480);
+  await tm.click('.sw-bar button:text-is("Reset")'); await tm.click('.sw-bar button:text-is("10 min start")');
+  ok('10 min start is a countdown from 10:00', (await tm.locator('#swTime').innerText()).startsWith('10:00') || (await tm.locator('#swTime').innerText()).startsWith('9:5'), await tm.locator('#swTime').innerText());
+  await tm.clock.runFor(10 * 60 * 1000 + 1500); ok('10 min start ends with a notice and no forced break', (await toastText(tm)).includes('10 minutes done') && await tm.locator('#swBreak').count() === 0, await toastText(tm));
+  await tm.evaluate(() => { const s = state.subjects[0]; Object.values(s.schedule).flat().filter(a => a.type === 'Practice').forEach(a => setDone(a, true)); save() });
+  await tm.click('.nav >> text=Progress'); ok('Progress compares estimated and actual time', /estimated .*actual/.test(await tm.locator('#app').innerText()), (await tm.locator('#app').innerText()).match(/Across[^\n]*/) + '');
+  ok('no page errors (timer)', tm.errs.length === 0, tm.errs.join(' | '));
   ok('no page errors (clock page)', cp.errs.length === 0, cp.errs.join(' | '));
 
   console.log(R.join('\n')); const fails = R.filter(r => r.startsWith('FAIL')).length; console.log(`\n${R.length - fails}/${R.length} passed`); await b.close(); process.exit(fails ? 1 : 0);
