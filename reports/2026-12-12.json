@@ -1,0 +1,71 @@
+{
+ "date": "2026-12-12",
+ "sessions": 5,
+ "attempted": 5,
+ "avgRating": 4,
+ "bugCount": 1,
+ "counts": {
+  "P0": 0,
+  "P1": 3,
+  "P2": 1,
+  "P3": 3
+ },
+ "issues": [
+  {
+   "key": "buried-feature|stopwatch",
+   "kind": "buried-feature",
+   "title": "A tool is only reachable from inside a plan",
+   "p": "P1",
+   "count": 5,
+   "types": 5
+  },
+  {
+   "key": "layout|stress inputs",
+   "kind": "layout",
+   "title": "Page scrolls sideways",
+   "p": "P1",
+   "count": 1,
+   "types": 1
+  },
+  {
+   "key": "no-feedback|practice questions",
+   "kind": "no-feedback",
+   "title": "No visible feedback after answering",
+   "p": "P1",
+   "count": 1,
+   "types": 1
+  },
+  {
+   "key": "unlabeled-input|settings",
+   "kind": "unlabeled-input",
+   "title": "Form fields without labels",
+   "p": "P2",
+   "count": 3,
+   "types": 2
+  },
+  {
+   "key": "tap-target|get a plan",
+   "kind": "tap-target",
+   "title": "Small tap targets on phones",
+   "p": "P3",
+   "count": 1,
+   "types": 1
+  },
+  {
+   "key": "tap-target|look at today",
+   "kind": "tap-target",
+   "title": "Small tap targets on phones",
+   "p": "P3",
+   "count": 1,
+   "types": 1
+  },
+  {
+   "key": "todo-first|quick to-do list",
+   "kind": "todo-first",
+   "title": "Some students only want a to-do list",
+   "p": "P3",
+   "count": 1,
+   "types": 1
+  }
+ ]
+}
