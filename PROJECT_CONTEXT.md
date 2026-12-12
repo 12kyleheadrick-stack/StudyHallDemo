@@ -51,9 +51,8 @@ In the sticky top bar between the brand and nav. Start / Pause / Resume, Break (
 
 ## 8. Video discovery (optional)
 Without configuration the topic page shows search links (YouTube, Khan Academy, CrashCourse) and a note saying live suggestions are off. To turn suggestions on:
-1. Deploy `server/youtube-proxy.js` (e.g. Cloudflare Worker). Set secret `YT_API_KEY` and variable `ALLOWED_ORIGIN` to the Pages origin. Never put the key in `index.html` or `app.js`.
-2. Set `window.STUDYHALL_CONFIG={videoApi:'https://your-proxy.example'}` (top of `app.js`).
-3. Add the proxy origin to `connect-src` in the CSP in `index.html`.
+1. Deploy `server/youtube-proxy.js` as a Cloudflare Worker (`wrangler.toml` is included): `npx wrangler secret put YT_API_KEY`, then `npx wrangler deploy`. `ALLOWED_ORIGIN` is set in `wrangler.toml`. Never put the key in `index.html` or `app.js`. The proxy caches each topic for 7 days with the free Cloudflare Cache API.
+2. In `index.html`, the marked "VIDEO PROXY SETTINGS" block: put the Worker URL in the `studyhall-video-api` meta tag and add the same origin as `connect-src` in the CSP. `tests/proxy.test.mjs` fails if the two disagree. (`window.STUDYHALL_CONFIG.videoApi` still overrides, for tests.)
 The client validates every item (`cleanVideo`: 11-character id, thumbnails only from `https://i.ytimg.com/`), caches results 7 days in `studyHallDemo_videoCache_v1` (max 60), embeds via `youtube-nocookie.com`, and falls back to links on errors, empty results or non-embeddable videos. Quota: the proxy caches; check Google's current quota limits (search.list is expensive).
 
 ## 9. Run and test
