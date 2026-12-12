@@ -233,3 +233,5 @@ fieldset.opts{border:0;padding:0;margin:0}
 .tlist li{padding:8px 0;border-top:1px solid var(--border)}
 .tlist li.is-done .tlink{text-decoration:line-through;color:var(--muted)}
 @media(max-width:520px){.daynav-cur{order:-1;flex-basis:100%}.daynav .btn-small{padding:6px 8px}}
+
+.tc.tc-flash{animation:tcflash 2.2s ease-out}@keyframes tcflash{0%,35%{box-shadow:0 0 0 3px var(--accent-strong);background:var(--panel)}100%{box-shadow:0 0 0 0 transparent}}

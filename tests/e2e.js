@@ -200,16 +200,8 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   ok('schedule days have a clear weekday + date heading', await page.locator('.day .day-title .day-wd').count() >= 1 && /^\w+$/.test((await page.locator('.day .day-wd').first().innerText()).trim()) && await page.locator('.day .day-md').count() >= 1);
   // plan page
   await page.evaluate(() => openSubject(state.subjects[0].id));
-  const firstAct = await page.evaluate(() => { const first = document.querySelector('.today .tc'); return first ? first.innerText : '' });
-  ok('plan tabs sit at the top of the plan page, above Today’s work', await page.evaluate(() => { const t = document.querySelector('.today'), tabs = document.querySelector('[role=tablist]'); return !!t && !!tabs && tabs.getBoundingClientRect().top < 330 && tabs.getBoundingClientRect().top < t.getBoundingClientRect().top }));
-  ok('Today’s work has no checkboxes', await page.locator('.today input[type=checkbox]').count() === 0);
-  { const nm = await page.evaluate(() => { const s = state.subjects[0]; return topicsOnDay(s, todayISO())[0].t });
-    ok('Today topic is not struck out before it is completed', await page.locator('.today li.is-done').count() === 0);
-    await page.evaluate(n => toggleTopic(state.subjects[0].id, n), nm);
-    ok('completing a topic strikes it out in Today', await page.locator('.today li.is-done').count() >= 1 && await page.locator('.today li.is-done .tlink').first().evaluate(e => getComputedStyle(e).textDecorationLine) === 'line-through');
-    await page.evaluate(n => toggleTopic(state.subjects[0].id, n), nm);
-    ok('unchecking removes the strikethrough', await page.locator('.today li.is-done').count() === 0);
-    const t0 = await page.locator('.daynav-cur').innerText();
+  ok('plan tabs sit at the top of the plan page and there is no Today’s work section or Topics tab', await page.evaluate(() => { const tabs = document.querySelector('[role=tablist]'); const names = [...tabs.querySelectorAll('[role=tab]')].map(x => x.textContent); return tabs.getBoundingClientRect().top < 330 && !document.querySelector('.today') && !names.includes('Topics') && names.join() === 'Schedule,Flashcards,Quizzes,Materials' }));
+  { const t0 = await page.locator('.daynav-cur').innerText();
     await page.locator('button[aria-label="Next day"]').click();
     ok('next day moves the plan to tomorrow', await page.evaluate(() => selectedDayISO) === addD(today, 1) && /Today/.test(t0) && !/Today/.test(await page.locator('.daynav-cur').innerText()), t0);
     await page.locator('button[aria-label="Next week"]').click();
@@ -217,9 +209,8 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     await page.locator('.daynav button:has-text("Today")').click();
     ok('Today button returns to today', await page.evaluate(() => selectedDayISO) === today);
     await page.locator('button[aria-label="Previous day"]').click(); await page.locator('button[aria-label="Previous day"]').click();
-    ok('previous day works and shows that day’s heading', await page.evaluate(() => selectedDayISO) === addD(today, -2) && !/Today/.test(await page.locator('.today h2').innerText()));
+    ok('previous day works', await page.evaluate(() => selectedDayISO) === addD(today, -2));
     await page.locator('.daynav button:has-text("Today")').click(); }
-  ok('Today’s work is near the top of the plan page', await page.evaluate(() => document.querySelector('.today').getBoundingClientRect().top) < 330);
   const cont = await page.evaluate(() => [...document.querySelectorAll('#app article.tc')].map(a => ({ name: a.getAttribute('aria-label'), acts: [...a.querySelectorAll('.act')].map(x => x.querySelector('.chip').textContent), est: [...a.querySelectorAll('.act .est')].every(e => /~\d+ (min|h)/.test(e.textContent)), box: a.querySelectorAll('input[type=checkbox]').length, radius: getComputedStyle(a).borderRadius, hue: a.className.match(/c\d/)[0] })));
   ok('each topic has one rounded container with video, practice, vocabulary and review', cont.length >= 3 && cont.every(c => c.acts.join() === 'Video,Practice,Vocabulary,Review' && c.est && parseInt(c.radius) >= 12), JSON.stringify(cont[0]));
   const perTopic = {}; cont.forEach(c => { perTopic[c.name] = (perTopic[c.name] || 0) + c.box });
@@ -231,10 +222,21 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   const split = await page.evaluate(() => { const topic = state.subjects[0].schedule[Object.keys(state.subjects[0].schedule).sort()[1]].slice(-1)[0].topic; return [...document.querySelectorAll('#app article.tc')].filter(a => a.getAttribute('aria-label') === 'Biology: ' + topic).map(a => a.querySelectorAll('input[type=checkbox]').length) });
   ok('a topic spread over two days still has a single checkbox', split.length === 2 && split.reduce((a, c) => a + c, 0) === 1, JSON.stringify(split));
   ok('a topic on two days is not complete just because one part is ticked', await page.evaluate(() => { const s = state.subjects[0]; return !topicDone(s, 'Mitosis') }));
-  await page.evaluate(() => subjectTab = 'topics'); await page.evaluate(() => render());
-  ok('module progress shows done count and estimated time', /\d+ of \d+ done · about/.test(await page.locator('.module').first().innerText()));
-  await page.evaluate(() => { toggleTopic(state.subjects[0].id, 'Mitosis') });
-  ok('module progress updates when a topic is completed', /1 of \d+ done/.test(await page.locator('.module').first().innerText()), await page.locator('.module').first().innerText());
+  // dashboard topic row opens the topic card in the plan's Schedule tab
+  await page.evaluate(() => { go('dashboard') });
+  { const nm = await page.evaluate(() => dayTopics(todayISO())[0].t);
+    await page.locator('.todo .trow2 .tlink').first().click();
+    ok('clicking a dashboard topic opens the plan on the Schedule tab', await page.evaluate(() => state.view === 'subject' && subjectTab === 'schedule') && await page.locator('[role=tab][aria-selected=true]').innerText() === 'Schedule');
+    ok('the clicked topic’s card is highlighted and in view', await page.evaluate(n => { const a = document.querySelector('article.tc.tc-flash'); if (!a) return false; const r = a.getBoundingClientRect(); return a.getAttribute('data-topic') === n && r.top >= 0 && r.bottom <= innerHeight }, nm));
+    ok('that card keeps the checkbox and the activity links (video, practice, vocabulary, review)', await page.evaluate(n => { const a = document.querySelector('article.tc.tc-flash'); return a.querySelectorAll('input[type=checkbox]').length === 1 && a.querySelectorAll('.act').length >= 3 }, nm));
+    await page.evaluate(() => { go('dashboard'); gotoDay(addDays(todayISO(), 9)); });
+    const far = await page.evaluate(() => { const l = dayTopics(selectedDayISO); return l.length ? l[0].t : null });
+    if (far) { await page.locator('.todo .trow2 .tlink').first().click();
+      ok('a topic on another week is shown in its own week', await page.evaluate(n => { const a = document.querySelector('article.tc.tc-flash'); return !!a && a.getAttribute('data-topic') === n }, far)); }
+    await page.evaluate(() => { goToday() });
+    await page.evaluate(n => openTopic(state.subjects[0].id, n, 'Practice'), nm);
+    await page.locator('.crumb').first().waitFor().catch(() => {}); await page.locator('button:has-text("‹")').first().click();
+    ok('Back from a topic page returns to its card in the Schedule tab', await page.evaluate(() => state.view === 'subject' && subjectTab === 'schedule' && !!document.querySelector('article.tc.tc-flash'))); }
   await page.ctx.close();
 
   // mobile containers
