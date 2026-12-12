@@ -1,0 +1,9 @@
+# Cloudflare Worker config for the YouTube proxy. Deploy with: npx wrangler deploy
+# The API key is NOT here: set it as a secret (npx wrangler secret put YT_API_KEY).
+name = "studyhall-youtube-proxy"
+main = "server/youtube-proxy.js"
+compatibility_date = "2025-01-01"
+
+[vars]
+# Origin of the GitHub Pages site (scheme + host, no path, no trailing slash).
+ALLOWED_ORIGIN = "https://12kyleheadrick-stack.github.io"

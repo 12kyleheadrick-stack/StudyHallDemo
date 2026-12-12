@@ -6,7 +6,7 @@
 //
 // Env: YT_API_KEY (secret), ALLOWED_ORIGIN (e.g. https://yourname.github.io), optional CACHE (KV namespace).
 // Quota: search.list costs 100 units per call and videos.list 1 unit; the default quota is 10,000 units a day
-// (check your Google Cloud console). Responses are cached for 24 h to stay inside it.
+// (check your Google Cloud console). Responses are cached for 7 days (Cloudflare Cache API, plus optional KV) to stay inside it.
 
 const ISO_DUR = /^P(?:(\d+)D)?T?(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?$/;
 export function parseDuration(iso) {
@@ -57,10 +57,15 @@ export default {
     if (!p.topic) return new Response(JSON.stringify({ error: 'topic required' }), { status: 400, headers: cors });
     const key = 'v1|' + p.subject + '|' + p.topic + '|' + p.level;
     try {
+      // Cache API (free, no setup) keyed by topic only, so every visitor shares one search. Optional KV adds a longer-lived copy.
+      const cacheKey = new Request('https://cache.invalid/' + encodeURIComponent(key));
+      const edge = typeof caches !== 'undefined' ? caches.default : null;
+      const hitEdge = edge && await edge.match(cacheKey);
+      if (hitEdge) return new Response(await hitEdge.text(), { headers: { ...cors, 'Content-Type': 'application/json', 'X-Cache': 'hit' } });
       const hit = env.CACHE && await env.CACHE.get(key);
-      if (hit) return new Response(hit, { headers: { ...cors, 'Content-Type': 'application/json' } });
-      const body = JSON.stringify({ items: await search(env, p) });
-      if (env.CACHE) await env.CACHE.put(key, body, { expirationTtl: 86400 });
+      const body = hit || JSON.stringify({ items: await search(env, p) });
+      if (env.CACHE && !hit) await env.CACHE.put(key, body, { expirationTtl: 604800 });
+      if (edge) await edge.put(cacheKey, new Response(body, { headers: { 'Cache-Control': 'public, max-age=604800' } }));
       return new Response(body, { headers: { ...cors, 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=3600' } });
     } catch (e) { return new Response(JSON.stringify({ error: 'upstream' }), { status: 502, headers: cors }); }
   }

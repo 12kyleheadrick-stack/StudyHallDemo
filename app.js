@@ -1,7 +1,7 @@
 /* StudyHall built-in knowledge library. Hand-written, offline: vocabulary and review questions for common topics.
    Entry: {k:kind, re:topic regex, mod:default module, desc, t:[term,definition,plain-language explanation,example?,ext?], q:[question,options,answerIndex,why]}
    t[4]=1 marks an extended (harder) term shown for Moderate/Hard difficulty. Add a topic = add an entry. */
-window.STUDYHALL_CONFIG=Object.assign({videoApi:'',vocabApi:''},window.STUDYHALL_CONFIG||{});
+window.STUDYHALL_CONFIG=Object.assign({videoApi:((document.querySelector('meta[name="studyhall-video-api"]')||{}).content||'').trim().replace(/\/+$/,''),vocabApi:''},window.STUDYHALL_CONFIG||{});
 const KINDS=[['math',/math|algebra|calcul|geometr|trig|statistic|arithmetic|precalc|pre-calc|linear/i],['biology',/biolog|anatom|ecolog|genetic|physiolog|life science/i],['chemistry',/chem/i],['physics',/physic|mechanics/i],['science',/science|\bsci\b/i],['history',/histor|civics|government|social studies|geograph|economics|politic|\bgov\b|\bapush\b|\bap us\b/i],['english',/english|literature|\blit\b|writing|composition|language arts|\bela\b|reading|grammar|rhetoric|poetry|shakespeare/i]];
 const KB=[
 {k:'biology',re:/mitosis|cell cycle|cell division/i,mod:'Cell biology',desc:'How one cell divides into two identical cells, and how the cell cycle controls it.',

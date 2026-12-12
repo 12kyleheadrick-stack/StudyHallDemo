@@ -11,4 +11,12 @@ const fake = async url => {
 const r = await search({ YT_API_KEY: 'k' }, { subject: 'Biology', topic: 'Mitosis', level: 'Moderate' }, fake);
 assert.equal(r[0].id, 'bbbbbbbbbbb'); assert.equal(r[0].durationSec, 600); assert.ok(r[0].thumb.startsWith('https://i.ytimg.com/'));
 assert.equal(rank([], 'x').length, 0);
+// index.html: the proxy URL meta and the CSP connect-src must agree (empty = off, no connect-src).
+import { readFileSync } from 'node:fs';
+const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+const api = (/<meta name="studyhall-video-api" content="([^"]*)">/.exec(html) || [])[1];
+assert.notEqual(api, undefined, 'video api meta missing');
+const csp = /Content-Security-Policy" content="([^"]*)"/.exec(html)[1];
+if (api.trim()) { assert.ok(/^https:\/\/[\w.-]+$/.test(api.trim().replace(/\/+$/, '')), 'proxy URL must be an https origin'); assert.ok(csp.includes('connect-src ' + api.trim().replace(/\/+$/, '')), 'CSP connect-src must include the proxy origin'); }
+else assert.ok(!/connect-src/.test(csp), 'connect-src set but no proxy URL');
 console.log('proxy tests passed');
