@@ -246,3 +246,4 @@ fieldset.opts{border:0;padding:0;margin:0}
 #tabpanel{padding-bottom:max(0px,calc(100vh - var(--tbh,56px) - var(--dnh,0px) - 260px))}
 @media(max-width:700px){.plan{padding:var(--s4)}.plan-title{font-size:18px}}
 .pill[hidden]{display:none}
+.timer[hidden]{display:none}
