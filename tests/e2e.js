@@ -180,18 +180,24 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   ok('dashboard does not list videos, practice, vocabulary or review sessions', !/Watch:|Practice:|Vocab:|Review:|Find a video/.test(bodyTxt));
   const estShown = await page.evaluate(() => { const s = state.subjects[0]; return topicEst(s, 'Mitosis') });
   ok('topic estimate equals the sum of its four activities', estShown === await page.evaluate(() => { const s = state.subjects[0]; const o = topicBlocks(s, 'Mitosis'); return [...o.Watch, ...o.Practice, ...o.Vocab, ...o.Review].reduce((n, x) => n + x.a.durationMin, 0) }));
+  ok('dashboard has no topic checkboxes at all', await page.locator('.todo input[type=checkbox]').count() === 0);
   const before = await page.locator('.main .progress >> nth=0').evaluate(e => e.firstElementChild.style.width);
-  await page.locator('.todo .trow2 input >> nth=0').click();
+  await page.evaluate(() => toggleTopic(state.subjects[0].id, 'Mitosis'));
   st = await LS(page);
-  ok('ticking a topic on the dashboard completes the topic', st.subjects[0].topicMeta.Mitosis.complete === true);
-  ok('dashboard shows it completed and progress moves', await page.locator('.todo .trow2.is-done').count() === 1 && (await page.locator('.main .progress >> nth=0').evaluate(e => e.firstElementChild.style.width)) !== before);
-  ok('focus stays on the checkbox after it is ticked', await page.evaluate(() => document.activeElement && document.activeElement.type === 'checkbox'));
+  ok('completing a topic in the plan completes it', st.subjects[0].topicMeta.Mitosis.complete === true);
+  ok('dashboard row crosses out automatically and progress moves', await page.locator('.todo .trow2.is-done').count() === 1 && (await page.locator('.main .progress >> nth=0').evaluate(e => e.firstElementChild.style.width)) !== before);
   ok('overall progress counts completed topics', /1 of 4 topics done/.test(await page.locator('.side').innerText()), await page.locator('.side').innerText());
   await page.reload();
   ok('completion persists after reload', (await LS(page)).subjects[0].topicMeta.Mitosis.complete === true && await page.locator('.todo .trow2.is-done').count() === 1);
-  await page.locator('.todo .trow2 input >> nth=0').click(); // untick
+  await page.evaluate(() => toggleTopic(state.subjects[0].id, 'Mitosis'));
   st = await LS(page);
   ok('unticking reverses completion and the sessions', st.subjects[0].topicMeta.Mitosis.complete === false && Object.values(st.subjects[0].schedule).flat().filter(a => a.topic.replace(/^Vocab: /, '') === 'Mitosis').every(a => !a.done));
+  // capitalization + day headings
+  await page.evaluate(() => { goAdd(); draft.name = 'Caps'; document.getElementById('topicsInput').value = 'difference quotient, domain'; addTopicsFromInput(); });
+  ok('topics are capitalised on entry (first letter only)', await page.evaluate(() => JSON.stringify(draft.topics) === JSON.stringify(['Difference quotient', 'Domain'])), await page.evaluate(() => JSON.stringify(draft.topics)));
+  ok('existing lower-case topics display capitalised', await page.evaluate(() => tn('algebra: domain') === 'Algebra: domain' && cap('') === '' && cap('3D shapes') === '3D shapes'));
+  await page.evaluate(() => { go('dashboard'); openSubject(state.subjects[0].id); });
+  ok('schedule days have a clear weekday + date heading', await page.locator('.day .day-title .day-wd').count() >= 1 && /^\w+$/.test((await page.locator('.day .day-wd').first().innerText()).trim()) && await page.locator('.day .day-md').count() >= 1);
   // plan page
   await page.evaluate(() => openSubject(state.subjects[0].id));
   const firstAct = await page.evaluate(() => { const first = document.querySelector('.today .tc'); return first ? first.innerText : '' });
