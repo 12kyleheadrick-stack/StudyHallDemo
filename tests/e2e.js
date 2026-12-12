@@ -186,7 +186,10 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   st = await LS(page);
   ok('completing a topic in the plan completes it', st.subjects[0].topicMeta.Mitosis.complete === true);
   ok('dashboard row crosses out automatically and progress moves', await page.locator('.todo .trow2.is-done').count() === 1 && (await page.locator('.main .progress >> nth=0').evaluate(e => e.firstElementChild.style.width)) !== before);
-  ok('overall progress counts completed topics', /1 of 4 topics done/.test(await page.locator('.side').innerText()), await page.locator('.side').innerText());
+  ok('overall progress counts completed topics', /1 of 4 topics done/.test(await page.locator('.main').innerText()), await page.locator('.main').innerText());
+  ok('dashboard: plans in the wide column, the day topics in the narrow column, Coming up above Quick tasks', await page.evaluate(() => { const m = document.querySelector('.main'), s = document.querySelector('.side'); const hs = [...m.querySelectorAll('b,h2')].map(x => x.textContent); return /Your plans/.test(m.textContent) && !!s.querySelector('.group.todo') && !m.querySelector('.group.todo') && hs.indexOf('Coming up') > -1 && hs.indexOf('Coming up') < hs.indexOf('Quick tasks') && m.getBoundingClientRect().width > s.getBoundingClientRect().width }));
+  { const pm = await mk({ viewport: { width: 390, height: 800 } }); await addPlan(pm, 'Mobile', ['A', 'B']); await pm.evaluate(() => go('dashboard'));
+    ok('dashboard on a phone: no sideways scroll and the day topics come first', await pm.evaluate(() => document.documentElement.scrollWidth <= innerWidth && document.querySelector('.side').getBoundingClientRect().top < document.querySelector('.main').getBoundingClientRect().top)); await pm.ctx.close(); }
   await page.reload();
   ok('completion persists after reload', (await LS(page)).subjects[0].topicMeta.Mitosis.complete === true && await page.locator('.todo .trow2.is-done').count() === 1);
   await page.evaluate(() => toggleTopic(state.subjects[0].id, 'Mitosis'));
@@ -211,6 +214,12 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     await page.locator('button[aria-label="Previous day"]').click(); await page.locator('button[aria-label="Previous day"]').click();
     ok('previous day works', await page.evaluate(() => selectedDayISO) === addD(today, -2));
     await page.locator('.daynav button:has-text("Today")').click(); }
+  ok('day picker is sticky under the timer and the tab bar scrolls away', await page.evaluate(() => getComputedStyle(document.querySelector('.daynav')).position === 'sticky' && getComputedStyle(document.querySelector('[role=tablist]')).position !== 'sticky'));
+  { await page.evaluate(() => { const s = curSubject(); const k = Object.keys(s.schedule).sort(); window.scrollTo(0, 0); });
+    await page.locator('button[aria-label="Next day"]').click(); await sleep(150);
+    const r = await page.evaluate(() => { const sec = document.querySelector('section.day[data-day="' + selectedDayISO + '"]'); if (!sec) return null; const hdr = document.querySelector('.topbar').getBoundingClientRect().bottom + document.querySelector('.daynav').getBoundingClientRect().height; const max = document.documentElement.scrollHeight - innerHeight; return { top: sec.getBoundingClientRect().top, hdr, atEnd: scrollY >= max - 2 } });
+    ok('next day brings that day to the top, just below the sticky bars', !r || (r.top >= r.hdr - 2 && (r.top <= r.hdr + 20 || r.atEnd)), JSON.stringify(r));
+    await page.locator('.daynav button:has-text("Today")').click(); await sleep(100); }
   const cont = await page.evaluate(() => [...document.querySelectorAll('#app article.tc')].map(a => ({ name: a.getAttribute('aria-label'), acts: [...a.querySelectorAll('.act')].map(x => x.querySelector('.chip').textContent), est: [...a.querySelectorAll('.act .est')].every(e => /~\d+ (min|h)/.test(e.textContent)), box: a.querySelectorAll('input[type=checkbox]').length, radius: getComputedStyle(a).borderRadius, hue: a.className.match(/c\d/)[0] })));
   ok('each topic has one rounded container with video, practice, vocabulary and review', cont.length >= 3 && cont.every(c => c.acts.join() === 'Video,Practice,Vocabulary,Review' && c.est && parseInt(c.radius) >= 12), JSON.stringify(cont[0]));
   const perTopic = {}; cont.forEach(c => { perTopic[c.name] = (perTopic[c.name] || 0) + c.box });
