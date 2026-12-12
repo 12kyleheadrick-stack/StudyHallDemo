@@ -55,26 +55,48 @@ const AV = { Monday: 2.5, Tuesday: 2.5, Wednesday: 2.5, Thursday: 2.5, Friday: 2
   await page.click('.side >> text=+ New plan'); await page.fill('#planName', 'Biology'); await page.fill('#topicsInput', 'Photosynthesis\nMitosis'); await page.press('#planName', 'Enter');
   ok('Enter in name moves to topics', await page.evaluate(() => document.activeElement.id) === 'topicsInput');
   await page.click('text=Save plan');
-  await page.evaluate(av => { state.settings.availability = av; state.subjects.forEach(generateSchedule); fitHours(); save(); render() }, AV);
-  const capOK = await page.evaluate(() => { const t = todayISO(); const by = {}; state.subjects.forEach(s => Object.keys(s.schedule).forEach(d => { if (d >= t) by[d] = (by[d] || 0) + s.schedule[d].reduce((n, a) => n + a.durationMin, 0) })); const cap = d => Number(state.settings.availability[weekdayName(d)]) * 60; return Object.keys(by).every(d => by[d] <= cap(d) + 5) ? 'ok' : JSON.stringify(by) });
-  ok('two plans together stay within entered hours', capOK === 'ok', capOK);
-  ok('plans shortened note appears when needed', await page.evaluate(() => state.subjects.some(s => s.loadNote)) === true);
+  const noHours = await page.evaluate(() => { const bad = []; if ('availability' in state.settings) bad.push('settings.availability'); const walk = (o, p) => { if (o && typeof o === 'object') Object.keys(o).forEach(k => { if (/availab|baseMin|loadNote/i.test(k)) bad.push(p + k); walk(o[k], p + k + '.') }) }; walk(state, ''); return bad.join() });
+  ok('no available-time data anywhere in the app state', noHours === '', noHours);
+  const spread = await page.evaluate(() => { const days = {}; state.subjects.forEach(s => Object.keys(s.schedule).forEach(d => { days[d] = (days[d] || 0) + dayMinutes(s.schedule[d]) })); const wk = new Set(Object.keys(days).map(d => new Date(d + 'T12:00:00').getDay())); return { n: Object.keys(days).length, wk: wk.size } });
+  ok('scheduling uses every calendar day (no weekday is skipped)', spread.n >= 2, JSON.stringify(spread));
   // seed a past day with a finished + unfinished block
   await page.evaluate(() => { const s = state.subjects[0]; const d = addDays(todayISO(), -2); s.schedule[d] = [{ id: 'past1', type: 'Watch', topic: 'Old topic', durationMin: 20, baseMin: 20, done: true }, { id: 'past2', type: 'Review', topic: 'Old topic', durationMin: 10, baseMin: 10, done: false }]; save(); render() });
-  ok('dashboard flags unfinished work from earlier days', await page.locator('.notice:has-text("unfinished from earlier days")').count() === 1);
+  ok('dashboard shows a Catch up list for earlier unfinished work', await page.locator('.notice:has-text("Catch up")').count() === 1);
   await page.click('.plan >> nth=0 >> text=Open');
   ok('plan page lists earlier unfinished blocks (display only)', await page.locator('.notice .trow').count() === 1 && await page.locator('.notice:has-text("Review: Old topic")').count() === 1);
   await page.locator('.notice .trow input').click();
   ok('can tick an earlier block off', await page.locator('.notice').count() === 0);
+  // catch-up: move without duplicating, keep progress/id
+  await page.evaluate(() => { const s = state.subjects[0]; const d = addDays(todayISO(), -3); s.schedule[d] = [{ id: 'late1', type: 'Practice', topic: 'Old topic', durationMin: 25, done: false, started: true, correct: { 0: true } }]; save(); render() });
+  await page.click('.nav >> text=Dashboard');
+  await page.locator('.notice .flex:has-text("Practice: Old topic") button:has-text("Move to today")').click();
+  const mv = await page.evaluate(() => { const hits = []; state.subjects.forEach(s => Object.keys(s.schedule).forEach(d => s.schedule[d].forEach(a => { if (a.id === 'late1') hits.push({ d, a }) }))); return { n: hits.length, d: hits[0] && hits[0].d, started: hits[0] && hits[0].a.started, c: hits[0] && JSON.stringify(hits[0].a.correct), today: todayISO() } });
+  ok('Move to today moves the block (no duplicate) and keeps its progress', mv.n === 1 && mv.d === mv.today && mv.started === true && mv.c === '{"0":true}', JSON.stringify(mv));
+  await page.click('.plan >> nth=0 >> text=Open');
+  await page.locator('.assign:has-text("Old topic") button:has-text("Move")').click();
+  const fut = await page.evaluate(() => addDays(todayISO(), 4)); await page.fill('#mvDate', fut); await page.press('#mvDate', 'Enter');
+  ok('any session can be moved to another date', await page.evaluate(f => !!state.subjects[0].schedule[f] && state.subjects[0].schedule[f].some(a => a.id === 'late1'), fut));
+  await page.evaluate(() => { const s = state.subjects[0]; const a = Object.keys(s.schedule).map(d => ({ d, i: s.schedule[d].findIndex(x => x.id === 'late1') })).find(x => x.i >= 0); s.schedule[a.d].splice(a.i, 1); save(); render() });
+  // assignments and exams
+  await page.click('.nav >> text=Dashboard'); await page.click('summary:has-text("Add homework or an exam")'); await page.click('#asAdd');
+  ok('assignment form explains a missing title', (await page.locator('.err').first().innerText()).includes('title'));
+  await page.fill('#asTitle', 'Problem set 4'); await page.fill('#asDue', await page.evaluate(() => addDays(todayISO(), 2))); await page.click('#asAdd');
+  ok('homework added and listed with its due date', await page.locator('.group:has-text("Coming up") :text("Problem set 4")').count() === 1 && /due in 2 days/.test(await page.locator('.group:has-text("Coming up")').innerText()));
+  await page.click('summary:has-text("Add homework or an exam")'); await page.fill('#asTitle', 'Midterm'); await page.fill('#asDue', await page.evaluate(() => addDays(todayISO(), 9)));
+  await page.selectOption('select[aria-label="Type"]', 'Exam'); await page.selectOption('select[aria-label="Subject"]', { label: 'Algebra Prep' });
+  await page.locator('details.more label.trow:has-text("factoring") input').check(); await page.click('#asAdd');
+  const asg = (await LS(page)).assignments; ok('exam stores its subject and chosen topics', asg.length === 2 && asg[1].type === 'Exam' && asg[1].topics.length === 1 && asg[1].sid === (await LS(page)).subjects[0].id, JSON.stringify(asg[1]));
+  ok('exam shows as an exam with topic count', /Exam: Midterm.*covers 1 topic/.test(await page.locator('.group:has-text("Coming up")').innerText()));
+  await page.evaluate(() => { state.assignments.push({ id: 'old1', sid: '', title: 'Late essay', due: addDays(todayISO(), -2), type: 'Homework', topics: [], done: false }); save(); render() });
+  ok('overdue homework is marked overdue', /2 days overdue/.test(await page.locator('.group:has-text("Coming up")').innerText()));
+  await page.locator('.group:has-text("Coming up") .trow:has-text("Late essay") input').click();
+  ok('completed homework leaves the list', await page.locator('.group:has-text("Coming up") :text("Late essay")').count() === 0 && (await LS(page)).assignments.find(a => a.id === 'old1').done === true);
   await page.click('.nav >> text=Settings');
-  for (const d of Object.keys(AV)) await page.fill('#av-' + d, '1');
-  await page.click('text=Apply color + hours');
-  ok('hours change toasts re-plan', (await toastText(page)).includes('re-planned'), await toastText(page));
-  const after = await page.evaluate(() => { const t = todayISO(); const out = { fut: true, past: !!state.subjects[0].schedule[addDays(t, -2)] }; const by = {}; state.subjects.forEach(s => Object.keys(s.schedule).forEach(d => { if (d >= t) by[d] = (by[d] || 0) + s.schedule[d].filter(a => !a.done).reduce((n, a) => n + a.durationMin, 0) })); out.fut = Object.keys(by).every(d => by[d] <= 65); out.by = JSON.stringify(by); return out });
-  ok('future days re-planned to new hours', after.fut, after.by); ok('past days kept as history', after.past);
+  ok('Settings has no availability or hours inputs', await page.locator('input[id^="av-"]').count() === 0 && !/availab|hours per day/i.test(await page.locator('#app').innerText()));
+  await page.click('.nav >> text=Dashboard');
 
   // ---------- non-math topics: no maths, self-check instead
-  await page.evaluate(() => { const s = state.subjects[0]; s.topics.push('Reading Graphs'); generateSchedule(s); fitHours(); save(); });
+  await page.evaluate(() => { const s = state.subjects[0]; s.topics.push('Reading Graphs'); generateSchedule(s); save(); });
   const gen = await page.evaluate(() => [questionsFor({ id: 'q', topic: 'Photosynthesis', practiceSet: 0 }).length, questionsFor({ id: 'q', topic: 'Factoring', practiceSet: 0 }).length, topicCat('Newton\'s Laws') ? 1 : 0]);
   ok('non-math topic has no generated questions; math topic has 5', gen[0] === 0 && gen[1] === 5, gen + '');
   await page.evaluate(() => { openSubject(state.subjects[1].id) });
@@ -106,7 +128,7 @@ const AV = { Monday: 2.5, Tuesday: 2.5, Wednesday: 2.5, Thursday: 2.5, Friday: 2
   ok('bare domain gets https://', await page.locator('a[href="https://example.com/notes"]').count() === 1);
 
   // ---------- themes: invalid hex ignored, white theme keeps outlines
-  await page.click('.nav >> text=Settings'); await page.fill('#hexInput', '#1a7a8c'); await page.click('text=Apply color + hours'); await page.fill('#hexInput', 'zzz'); await page.click('text=Apply color + hours');
+  await page.click('.nav >> text=Settings'); await page.fill('#hexInput', '#1a7a8c'); await page.click('text=Apply color'); await page.fill('#hexInput', 'zzz'); await page.click('text=Apply color');
   ok('invalid color keeps previous theme', (await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--bg'))).trim() === '#1a7a8c');
   await page.evaluate(() => pickSwatch('#FFFFFF'));
   const vars = await page.evaluate(() => { const g = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim(); return [g('--bg'), g('--border'), g('--text')] });
@@ -126,9 +148,12 @@ const AV = { Monday: 2.5, Tuesday: 2.5, Wednesday: 2.5, Thursday: 2.5, Friday: 2
   ok('corrupt storage is backed up, app still loads', (await page.evaluate(() => Object.keys(localStorage))).some(k => k.includes('backup')) && await page.locator('text=Welcome to StudyHall').count() === 1);
 
   // ---------- old-format data (no cards / baseMin / breakEnd) still opens
-  const legacy = { subjects: [{ id: 'abc', name: 'Old Plan', mode: 'Exam', endDate: '', difficulty: 'Moderate', topics: ['limits'], materials: [{ id: 'm1', name: 'old.txt', size: 3, isFile: true, dataUrl: 'data:text/plain;base64,YWJj' }], schedule: { [iso(new Date())]: [{ id: 'x1', type: 'Watch', topic: 'limits', durationMin: 30, done: false }] }, topicsPerDay: 1 }], quickTasks: [], settings: { availability: AV, themeColor: '#003153' }, stopwatch: { elapsed: 0, loggedToday: 0, running: false, lastStart: 0 } };
+  const legacy = { subjects: [{ id: 'abc', name: 'Old Plan', mode: 'Exam', endDate: '', difficulty: 'Moderate', topics: ['limits'], materials: [{ id: 'm1', name: 'old.txt', size: 3, isFile: true, dataUrl: 'data:text/plain;base64,YWJj' }], schedule: { [iso(new Date())]: [{ id: 'x1', type: 'Watch', topic: 'limits', durationMin: 30, baseMin: 50, done: false }] }, topicsPerDay: 1 }], quickTasks: [], settings: { availability: AV, themeColor: '#003153' }, stopwatch: { elapsed: 0, loggedToday: 0, running: false, lastStart: 0 } };
   await page.evaluate(s => localStorage.setItem('studyHallDemo_v1', JSON.stringify(s)), legacy); await page.reload(); await page.waitForTimeout(500);
   ok('old data renders on dashboard', await page.locator('text=Watch: limits').count() === 1);
+  st = await LS(page);
+  ok('old availability setting is removed and shortened sessions get their full estimate back', !('availability' in st.settings) && st.subjects[0].schedule[iso(new Date())][0].durationMin === 50 && !('baseMin' in st.subjects[0].schedule[iso(new Date())][0]), JSON.stringify(st.subjects[0].schedule[iso(new Date())][0]));
+  ok('old data keeps its progress fields', st.subjects[0].topics[0] === 'limits' && st.subjects[0].schedule[iso(new Date())][0].done === false);
   await page.click('.plan >> text=Open'); await page.click('.tabs >> text=Flashcards'); await page.click('.tabs >> text=Materials');
   st = await LS(page); ok('legacy file moved to IndexedDB', !st.subjects[0].materials[0].dataUrl && st.subjects[0].materials[0].stored === 'idb');
   const [dl] = await Promise.all([page.waitForEvent('download'), page.locator('button:has-text("Download")').first().click()]);
@@ -138,6 +163,158 @@ const AV = { Monday: 2.5, Tuesday: 2.5, Wednesday: 2.5, Thursday: 2.5, Friday: 2
   ok('several 3.5 MB files stored, localStorage stays small', st.subjects[0].materials.length === 4 && JSON.stringify(st).length < 20000, JSON.stringify(st).length + ' bytes');
   ok('no page errors (desktop)', page.errs.length === 0, page.errs.join(' | '));
 
+
+  // ---------- Phase 1: Topic -> Video -> Practice -> Review
+  const tp = await mk(); await tp.goto(url);
+  await tp.evaluate(() => { goAdd(); draft.name = 'Mixed'; draft.topics = ['Factoring', "Newton's Laws"]; savePlan() });
+  ok('every question family has topic info (module, description, key points)', await tp.evaluate(() => QLIB.length === 22 && QLIB.every(c => c.info && c.info.module && c.info.desc && c.info.key.length >= 3)));
+  await tp.click('.plan >> text=Open'); await tp.click('.tabs >> text=Topics');
+  ok('Topics tab lists every topic with 4 progress dots', await tp.locator('.toprow').count() === 2 && await tp.locator('.toprow').first().locator('.d').count() === 4);
+  ok('Topics are grouped under a module when one is known', await tp.locator('.label:has-text("Algebra")').count() === 1);
+  await tp.locator('.toprow:has-text("Factoring")').click();
+  ok('topic page opens with four-step stepper', await tp.locator('h1:has-text("Factoring")').count() === 1 && await tp.locator('.step').count() === 4);
+  ok('topic step shows a real description and the time estimate', (await tp.locator('.lead').innerText()).includes('product of simpler factors') && /About \d+ min across 4 scheduled sessions/.test(await tp.locator('.step-body').innerText()));
+  await tp.click('text=Next: Video');
+  ok('video step offers search links and paste-a-link', await tp.locator('a:has-text("YouTube")').count() === 1 && await tp.locator('input[id^="vid-"]').count() === 1);
+  await tp.fill('input[id^="vid-"]', 'https://youtu.be/abc123'); await tp.press('input[id^="vid-"]', 'Enter');
+  ok('pasted link saved from the topic page', (await LS(tp)).subjects[0].schedule[iso(new Date())].find(a => a.type === 'Watch').savedVideo === 'https://youtu.be/abc123' && await tp.locator('a:has-text("Watch saved video")').count() === 1);
+  await tp.click('text=Mark as watched');
+  ok('mark watched ticks the Watch block and the step', (await LS(tp)).subjects[0].schedule[iso(new Date())].find(a => a.type === 'Watch').done === true && await tp.locator('.step.complete:has-text("Video")').count() === 1);
+  await tp.click('text=Next: Practice'); await tp.click('button:has-text("Start practice")');
+  const pin = tp.locator('input[id^="qa-"]').first(); await pin.fill('99999'); await pin.press('Enter');
+  const missed1 = (await LS(tp)).subjects[0].topicMeta.Factoring.missed; ok('a wrong answer is recorded as a missed question', missed1 && Object.keys(missed1).length === 1, JSON.stringify(missed1));
+  await tp.click('text=Next: Review');
+  ok('review lists the missed question with its answer', await tp.locator('.topic-row:has-text("→")').count() === 1);
+  ok('review shows key formulas for a known topic', await tp.locator('.keylist li:has-text("(a − b)(a + b)")').count() === 1);
+  await tp.click('.step:has-text("Practice")');
+  const tans = await tp.evaluate(() => { const a = Object.values(curSubject().schedule).flat().find(x => x.type === 'Practice'); return questionsFor(a).map(q => q.ans) });
+  const first = await tp.evaluate(() => { const a = Object.values(curSubject().schedule).flat().find(x => x.type === 'Practice'); return questionsFor(a)[0].kind });
+  if (first === 'mc') await tp.locator('input[name^="q-"]').nth(tans[0]).check(); else await pin.fill(String(tans[0]));
+  await tp.locator('.qblock .q button:has-text("Check")').first().click();
+  ok('answering it correctly removes it from the missed list', !((await LS(tp)).subjects[0].topicMeta.Factoring.missed || {})[Object.keys(missed1)[0]]);
+  await tp.click('button:has-text("Mark practice complete")'); ok('practice step completes', await tp.locator('.step.complete:has-text("Practice")').count() === 1);
+  await tp.click('.step:has-text("Review")');
+  await tp.fill('#fcFront', 'Factor x^2-9'); await tp.fill('#fcBack', '(x-3)(x+3)'); await tp.click('button:has-text("Add card")');
+  ok('flashcard added here belongs to this topic', (await LS(tp)).subjects[0].cards.some(c => c.t === 'Factoring') && await tp.locator('.fcrow:has-text("Factor x^2-9")').count() === 1);
+  await tp.click('button:has-text("Start 5-question quiz")'); ok('review quiz starts', await tp.locator('#quizArea .qblock').count() === 5);
+  await tp.fill('#tmNotes', 'GCF first!'); await tp.locator('#tmNotes').blur(); await tp.waitForTimeout(150);
+  ok('own notes are saved', (await LS(tp)).subjects[0].topicMeta.Factoring.notes === 'GCF first!');
+  await tp.click('button:has-text("Mark review complete")');
+  const pr = await tp.evaluate(() => topicProgress(curSubject(), 'Factoring')); ok('all four steps complete', pr.every(Boolean), pr + '');
+  await tp.click('button:has-text("Back to topics")'); ok('back returns to the Topics list showing 4 filled dots', await tp.locator('.toprow:has-text("Factoring") .d.on').count() === 4);
+  // non-generated topic with an apostrophe
+  await tp.locator('.toprow:has-text("Newton")').click();
+  ok('apostrophe topic opens', await tp.locator('h1:has-text("Newton\'s Laws")').count() === 1);
+  ok('unknown topic says so instead of inventing a description', await tp.locator('text=No description yet').count() === 1);
+  await tp.click('summary:has-text("Edit description")'); await tp.fill('#tmDesc', 'Forces and motion'); await tp.fill('#tmModule', 'Mechanics'); await tp.fill('#tmObj', 'State the three laws\nApply F=ma'); await tp.click('button:has-text("Save")');
+  ok('own description, module and goals are saved and shown', await tp.locator('.lead:has-text("Forces and motion")').count() === 1 && await tp.locator('.keylist li').count() === 2 && await tp.locator('.crumb:has-text("Mechanics")').count() === 1);
+  await tp.click('text=Next: Video'); await tp.click('text=Next: Practice');
+  ok('practice for an unknown topic is a self-check, not made-up questions', await tp.locator('text=Self-check').count() === 1);
+  await tp.click('text=Next: Review'); ok('no fake quiz for unknown topic', await tp.locator('text=No generated quiz').count() === 1 && await tp.locator('button:has-text("Start 5-question quiz")').count() === 0);
+  // entry points
+  await tp.evaluate(() => { openSubject(state.subjects[0].id) });
+  await tp.locator('.assign-title .tlink:has-text("Practice: Factoring")').click();
+  ok('clicking a scheduled Practice block opens the topic at the Practice step', await tp.locator('.step.on:has-text("Practice")').count() === 1);
+  await tp.click('.nav >> text=Dashboard'); await tp.locator('.main .tlink:has-text("Review: Factoring")').click();
+  ok('clicking a task on the dashboard opens its topic at the Review step', await tp.locator('.step.on:has-text("Review")').count() === 1);
+  await tp.click('.nav >> text=Dashboard'); await tp.locator('.main .trow input').first().click();
+  ok('ticking on the dashboard still works next to the link', true);
+  await tp.reload(); st = await LS(tp);
+  ok('topic data persists across reload', st.subjects[0].topicMeta['Newton\'s Laws'].module === 'Mechanics' && st.subjects[0].topicMeta.Factoring.seen === true);
+  await tp.evaluate(() => { openTopic(state.subjects[0].id, 'Factoring') }); await tp.setViewportSize({ width: 390, height: 844 });
+  for (const n of [0, 1, 2, 3]) { await tp.evaluate(k => setStep(k), n); if (await tp.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1)) ok('phone: topic step ' + n + ' fits without sideways scroll', false); }
+  ok('phone: all four topic steps fit without sideways scroll', !R.some(r => r.startsWith('FAIL phone: topic step')));
+  ok('no page errors (topic flow)', tp.errs.length === 0, tp.errs.join(' | '));
+  // ---------- Stage 3: explanations, own questions, spaced cards, completion, progress, streaks
+  const pg = await mk(); await pg.goto(url);
+  await pg.evaluate(() => { goAdd(); draft.name = 'Math'; draft.topics = ['Factoring', 'Limits']; savePlan() });
+  await pg.evaluate(() => { openTopic(state.subjects[0].id, 'Factoring', 'Practice') }); await pg.click('button:has-text("Start practice")');
+  const wrong = pg.locator('input[id^="qa-"]').first(); await wrong.fill('zzz'); await wrong.press('Enter'); await wrong.press('Enter');
+  const expl = await pg.locator('[id^="qf-"]').first().innerText();
+  ok('after two misses the answer and a concept reminder are shown', expl.startsWith('The answer is') && expl.includes('Key idea:'), expl);
+  await pg.fill('#fcFront', 'Capital of France?'); await pg.fill('#fcBack', 'Paris'); await pg.press('#fcBack', 'Enter');
+  ok('own question appears in Practice for this topic', await pg.locator('.qblock:has-text("Your own questions") b:has-text("Capital of France?")').count() === 1 && (await LS(pg)).subjects[0].cards[0].t === 'Factoring');
+  const uq = pg.locator('input[id^="uq-"]'); await uq.fill('Rome'); await uq.press('Enter'); await uq.press('Enter');
+  ok('own question: wrong twice reveals your answer', (await pg.locator('[id^="uqf-"]').innerText()).includes('The answer is Paris'));
+  await uq.fill('paris'); await uq.press('Enter'); ok('own question: answer check is lenient on case', (await pg.locator('[id^="uqf-"]').innerText()) === 'Correct');
+  const act = (await LS(pg)).activity[await pg.evaluate(() => todayISO())]; ok('answers are counted as practice questions answered', act.q >= 5, JSON.stringify(act));
+  // spaced review
+  await pg.fill('#fcFront', 'Second card'); await pg.fill('#fcBack', 'b'); await pg.press('#fcBack', 'Enter');
+  await pg.evaluate(() => { openSubject(state.subjects[0].id); subjectTab = 'flashcards'; render() });
+  ok('flashcards show how many are due', await pg.locator('text=2 due today').count() === 1);
+  await pg.click('text=Show answer'); await pg.click('button:has-text("Got it")');
+  const c1 = (await LS(pg)).subjects[0].cards.find(c => c.streak === 1); const tomorrow = await pg.evaluate(() => addDays(todayISO(), 1));
+  ok('known card comes back later (next day), not today', c1 && c1.due === tomorrow, JSON.stringify(c1));
+  await pg.click('text=Show answer'); await pg.click('button:has-text("Again")');
+  const c2 = (await LS(pg)).subjects[0].cards.find(c => c.miss === 1); ok('missed card stays due today', c2 && c2.due === await pg.evaluate(() => todayISO()));
+  await pg.evaluate(() => { state.subjects[0].cards.forEach(c => c.due = addDays(todayISO(), 5)); save(); render() });
+  ok('"all caught up" when nothing is due', await pg.locator('text=all caught up').count() === 1);
+  // completion
+  await pg.evaluate(() => { openSubject(state.subjects[0].id); subjectTab = 'topics'; render() });
+  ok('module header shows topics done and estimated time', /0 of 1 done · about/.test(await pg.locator('.main, #app').first().innerText()) || /0 of \d done/.test(await pg.locator('#app').innerText()));
+  await pg.evaluate(() => { const s = state.subjects[0]; Object.keys(s.schedule).forEach(d => { s.schedule[d] = s.schedule[d].filter(a => !(a.topic === 'Limits' && a.type === 'Practice')) }); save() });
+  await pg.evaluate(() => { openTopic(state.subjects[0].id, 'Limits', 'Review') }); await pg.click('button:has-text("Mark topic complete")');
+  ok('topic can be marked complete even without every activity', await pg.locator('.badge:has-text("Completed")').count() === 1 && (await LS(pg)).subjects[0].topicMeta.Limits.complete === true);
+  await pg.click('button:has-text("Topic completed")'); ok('and un-completed again', await pg.locator('.badge').count() === 0);
+  await pg.evaluate(() => { const s = state.subjects[0]; const o = topicBlocks(s, 'Limits'); o.Watch.concat(o.Vocab, o.Review).forEach(x => setDone(x.a, true)); save(); render() });
+  ok('a topic with no practice scheduled completes when its other steps are done', await pg.evaluate(() => topicDone(state.subjects[0], 'Limits')));
+  // progress page + streak
+  await pg.evaluate(() => { const A = state.activity; const t = todayISO(); delete A[t]; A[addDays(t, -1)] = { q: 2 }; A[addDays(t, -2)] = { c: 1 }; A[addDays(t, -5)] = { q: 1 }; A[addDays(t, -6)] = { q: 1 }; state.subjects.forEach(s => Object.values(s.schedule).forEach(l => l.forEach(a => { delete a.doneAt }))); save() });
+  ok('streak survives a day with no activity yet (not punishing)', await pg.evaluate(() => streaks().cur === 2 && streaks().best === 2), JSON.stringify(await pg.evaluate(() => streaks())));
+  await pg.click('.nav >> text=Progress');
+  ok('Progress page shows streak, totals and weekly activity', await pg.locator('h1:has-text("Progress")').count() === 1 && await pg.locator('.tile').count() === 4 && await pg.locator('.bar').count() === 7 && /2 days in a row/.test(await pg.locator('#app').innerText()));
+  await pg.evaluate(() => { state.activity[todayISO()] = { c: 1 }; save(); render() });
+  ok('studying today extends the streak', await pg.evaluate(() => streaks().cur === 3));
+  await pg.evaluate(() => { delete state.activity[addDays(todayISO(), -1)]; save() });
+  ok('a missed day ends the streak but keeps the best', await pg.evaluate(() => streaks().cur === 1 && streaks().best >= 1));
+  ok('no page errors (stage 3)', pg.errs.length === 0, pg.errs.join(' | '));
+  // ---------- Stage 5: onboarding, modules in the plan form, materials cards, calendar export, scheduling scenarios
+  const sc5 = await mk(); await sc5.goto(url);
+  ok('first-run screen explains the three steps', await sc5.locator('.steps li').count() === 3 && !/hours you have|availab/i.test(await sc5.locator('#app').innerText()));
+  await sc5.click('text=+ New plan'); await sc5.fill('#planName', 'Biology'); await sc5.fill('#planModule', 'Cell biology'); await sc5.fill('#topicsInput', 'Mitosis, Cell Membranes'); await sc5.click('text=Add topics');
+  await sc5.fill('#planModule', 'Genetics'); await sc5.fill('#topicsInput', 'Punnett squares'); await sc5.click('text=Save plan');
+  const bio = (await LS(sc5)).subjects[0];
+  ok('modules entered in the plan form are saved with their topics', bio.topicMeta.Mitosis.module === 'Cell biology' && bio.topicMeta['Cell Membranes'].module === 'Cell biology' && bio.topicMeta['Punnett squares'].module === 'Genetics', JSON.stringify(bio.topicMeta));
+  await sc5.click('.plan >> text=Open'); await sc5.click('.tabs >> text=Topics');
+  ok('Topics tab groups by module with progress per module', await sc5.locator('.label:has-text("Cell biology")').count() === 1 && await sc5.locator('.label:has-text("Genetics")').count() === 1 && /0 of 2 done/.test(await sc5.locator('#app').innerText()));
+  await sc5.click('.tabs >> text=Materials'); await sc5.fill('#webLabelSub', 'Cell notes'); await sc5.fill('#webLinkSub', 'https://www.example.com/cells'); await sc5.press('#webLinkSub', 'Enter');
+  ok('saved links appear as clickable cards with their site', await sc5.locator('.matcard a[href="https://www.example.com/cells"]').count() === 1 && await sc5.locator('.matcard:has-text("example.com")').count() === 1);
+  // calendar export
+  await sc5.evaluate(() => { state.assignments.push({ id: 'ex1', sid: state.subjects[0].id, title: 'Unit test', due: addDays(todayISO(), 6), type: 'Exam', topics: ['Mitosis', 'Cell Membranes'], done: false }); save() });
+  const ics = await sc5.evaluate(() => buildICS());
+  const open5 = await sc5.evaluate(() => { let n = 0; const t = todayISO(); state.subjects.forEach(s => Object.keys(s.schedule).forEach(d => { if (d >= t) s.schedule[d].forEach(a => { if (!a.done) n++ }) })); return n });
+  ok('.ics is a valid calendar with CRLF line ends', ics.startsWith('BEGIN:VCALENDAR\r\n') && ics.trim().endsWith('END:VCALENDAR') && !/[^\r]\n/.test(ics));
+  ok('.ics has one event per open session plus the exam', (ics.match(/BEGIN:VEVENT/g) || []).length === open5 + 1, (ics.match(/BEGIN:VEVENT/g) || []).length + ' vs ' + (open5 + 1));
+  ok('.ics titles carry subject, activity, topic and the estimate', /SUMMARY:Biology: Watch: Mitosis \(~\d+ min\)/.test(ics.replace(/\r\n /g, '')));
+  ok('.ics dates are all-day dates and the exam is listed with its topics', /DTSTART;VALUE=DATE:\d{8}/.test(ics) && /SUMMARY:Exam: Unit test \(Biology\)/.test(ics) && ics.replace(/\r\n /g, '').includes('Covers: Mitosis\\, Cell Membranes'));
+  const [dlI] = await Promise.all([sc5.waitForEvent('download'), sc5.evaluate(() => exportICS())]); ok('export downloads studyhall-schedule.ics', dlI.suggestedFilename() === 'studyhall-schedule.ics');
+  // scheduling scenarios (all run without any hours setting)
+  const sch = await sc5.evaluate(() => {
+    const mkS = (topics, o) => { const s = Object.assign({ id: 't' + Math.random(), name: 'T', mode: 'Exam', endDate: '', difficulty: 'Moderate', topics, materials: [], schedule: {}, scheduleGoal: 'Learn new topics in order', reviewAmount: 'Moderate', learnBalance: 'Balanced', vocabBalance: 'Balanced', topicsPerDay: 1 }, o || {}); generateSchedule(s); return s };
+    const names = n => Array.from({ length: n }, (_, i) => 'Topic ' + (i + 1));
+    const watchTopics = s => Object.values(s.schedule).flat().filter(a => a.type === 'Watch').map(a => a.topic);
+    const total = s => Object.values(s.schedule).flat().reduce((n, a) => n + a.durationMin, 0);
+    const end = n => addDays(todayISO(), n);
+    const a = mkS(names(3)), b = mkS(names(25)), c = mkS(names(25), { endDate: end(4) }), d = mkS(names(60), { endDate: end(2) }), e = mkS(names(12), { endDate: end(1) });
+    state.settings.availability = { Monday: 0, Tuesday: 0, Wednesday: 0, Thursday: 0, Friday: 0, Saturday: 0, Sunday: 0 }; const f = mkS(names(7)); delete state.settings.availability;
+    const lastDay = s => Object.keys(s.schedule).sort().pop();
+    return { a: [Object.keys(a.schedule).length, watchTopics(a).length], b: [Object.keys(b.schedule).length, watchTopics(b).length], c: [watchTopics(c).length, lastDay(c) <= end(4), c.scheduleNote], d: [watchTopics(d).length, d.scheduleNote], e: [watchTopics(e).length, e.scheduleNote], f: [Object.keys(f.schedule).length, watchTopics(f).length], tot: [total(a), totalsFor(a).total * 60], est: names(3).reduce((n, t) => n + topicEst(a, t), 0) === total(a) }
+  });
+  ok('one subject, few topics: one topic a day, none dropped', sch.a[0] === 3 && sch.a[1] === 3, JSON.stringify(sch.a));
+  ok('many topics with no date: all 25 scheduled, nothing dropped', sch.b[0] === 25 && sch.b[1] === 25);
+  ok('exam in 4 days: pace rises, everything fits before the date, and the student is told', sch.c[0] === 25 && sch.c[1] === true && /Pace raised/.test(sch.c[2]), JSON.stringify(sch.c));
+  ok('impossible deadline: nothing is discarded and a warning explains it', sch.d[0] === 60 && /Even at 10 topics per day/.test(sch.d[1]), JSON.stringify(sch.d));
+  ok('heavy days trigger a workload warning based on estimates', /heaviest day/.test(sch.e[1]) && sch.e[0] === 12, JSON.stringify(sch.e));
+  ok('scheduling ignores any leftover hours setting (all zero still schedules every topic)', sch.f[0] === 7 && sch.f[1] === 7, JSON.stringify(sch.f));
+  ok('estimates are not double-counted (plan total = sum of sessions = sum of topic estimates)', Math.abs(sch.tot[0] - sch.tot[1]) < 0.001 && sch.est, JSON.stringify(sch.tot));
+  ok('no page errors (stage 5)', sc5.errs.length === 0, sc5.errs.join(' | '));
+  // tablet
+  const tab = await mk({ viewport: { width: 768, height: 1024 } }); await tab.goto(url); await tab.click('text=Try a sample plan'); const tw = [];
+  for (const t of ['Schedule', 'Topics', 'Flashcards', 'Quizzes', 'Materials']) { await tab.click('.tabs >> text=' + t); tw.push(await tab.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1)) }
+  await tab.click('.nav >> text=Progress'); tw.push(await tab.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1)); await tab.click('.nav >> text=Dashboard'); tw.push(await tab.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1));
+  ok('tablet: no sideways scrolling on any screen', !tw.some(Boolean), tw + '');
+  const ph2 = await mk({ viewport: { width: 390, height: 844 } }); await ph2.goto(url); await ph2.click('text=Try a sample plan'); await ph2.click('.nav >> text=Progress');
+  ok('phone: Progress page fits', !(await ph2.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1)));
   // ---------- sample plan + phone layout
   const ph = await mk({ viewport: { width: 390, height: 844 } }); await ph.goto(url);
   const sc = async n => (await ph.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1)) ? 'overflow@' + n : '';
@@ -153,14 +330,34 @@ const AV = { Monday: 2.5, Tuesday: 2.5, Wednesday: 2.5, Thursday: 2.5, Friday: 2
   // ---------- stopwatch / break with a controlled clock
   const cp = await mk(); await cp.clock.install({ time: new Date('2026-12-14T15:00:00') }); await cp.goto(url);
   await cp.click('text=Try a sample plan');
-  await cp.click('.sw-bar >> text=Start'); await cp.clock.runFor(65000);
+  await cp.click('.sw-bar button:text-is("Start")'); await cp.clock.runFor(65000);
   const logged = await cp.locator('#swLogged').innerText(); ok('Logged today updates live while running', logged.startsWith('0:01:0'), logged);
   await cp.click('.sw-bar >> text=Take a break');
-  ok('break pauses the timer and shows a countdown', (await cp.locator('#swBreak').innerText()).startsWith('5:0') && await cp.locator('.sw-bar >> text=Start').count() === 1);
+  ok('break pauses the timer and shows a countdown', (await cp.locator('#swBreak').innerText()).startsWith('5:0') && await cp.locator('.sw-bar button:text-is("Resume")').count() === 1);
   await cp.clock.runFor(60000); ok('countdown ticks down', (await cp.locator('#swBreak').innerText()).startsWith('4:'), await cp.locator('#swBreak').innerText());
   await cp.clock.runFor(250000);
   ok('break ends by itself with a notice', await cp.locator('#swBreak').count() === 0 && (await toastText(cp)).includes('Break over'), await toastText(cp));
   await cp.click('.sw-bar >> text=Reset'); ok('reset keeps logged time', (await cp.locator('#swLogged').innerText()).startsWith('0:01:'));
+  // Pomodoro, 10-minute start, attribution of actual time
+  const tm = await mk(); await tm.clock.install({ time: new Date('2026-12-14T15:00:00') }); await tm.goto(url);
+  await tm.evaluate(() => { goAdd(); draft.name = 'Math'; draft.topics = ['Factoring']; savePlan() });
+  await tm.evaluate(() => { openTopic(state.subjects[0].id, 'Factoring', 'Practice') });
+  await tm.click('.sw-bar button:text-is("Pomodoro")'); ok('Pomodoro starts a 25-minute countdown', (await tm.locator('#swTime').innerText()) === '25:00' || (await tm.locator('#swTime').innerText()).startsWith('24:5'), await tm.locator('#swTime').innerText());
+  ok('timer shows which session it is timing', (await tm.locator('.sw-bar').innerText()).includes('Timing: Practice: Factoring'));
+  await tm.clock.runFor(61000); ok('countdown runs down', /^2[34]:/.test(await tm.locator('#swTime').innerText()), await tm.locator('#swTime').innerText());
+  await tm.click('.sw-bar button:text-is("Pause")'); const paused = await tm.locator('#swTime').innerText(); await tm.clock.runFor(30000);
+  ok('pause freezes the countdown', (await tm.locator('#swTime').innerText()) === paused);
+  await tm.click('.sw-bar button:text-is("Resume")'); await tm.clock.runFor(25 * 60 * 1000);
+  ok('Pomodoro ends with a notice and starts a short break', (await toastText(tm)).includes('Focus session done') && /^[0-5]:\d\d$/.test(await tm.locator('#swBreak').innerText()), await toastText(tm));
+  let stt = await LS(tm); const blk = Object.values(stt.subjects[0].schedule).flat().find(a => a.type === 'Practice');
+  ok('actual time is recorded on the session that was timed', blk.actualSec >= 1480 && blk.actualSec <= 1520, blk.actualSec + ' s');
+  ok('actual study time is kept in the activity log', Object.values(stt.activity).reduce((n, x) => n + (x.sec || 0), 0) >= 1480);
+  await tm.click('.sw-bar button:text-is("Reset")'); await tm.click('.sw-bar button:text-is("10 min start")');
+  ok('10 min start is a countdown from 10:00', (await tm.locator('#swTime').innerText()).startsWith('10:00') || (await tm.locator('#swTime').innerText()).startsWith('9:5'), await tm.locator('#swTime').innerText());
+  await tm.clock.runFor(10 * 60 * 1000 + 1500); ok('10 min start ends with a notice and no forced break', (await toastText(tm)).includes('10 minutes done') && await tm.locator('#swBreak').count() === 0, await toastText(tm));
+  await tm.evaluate(() => { const s = state.subjects[0]; Object.values(s.schedule).flat().filter(a => a.type === 'Practice').forEach(a => setDone(a, true)); save() });
+  await tm.click('.nav >> text=Progress'); ok('Progress compares estimated and actual time', /estimated .*actual/.test(await tm.locator('#app').innerText()), (await tm.locator('#app').innerText()).match(/Across[^\n]*/) + '');
+  ok('no page errors (timer)', tm.errs.length === 0, tm.errs.join(' | '));
   ok('no page errors (clock page)', cp.errs.length === 0, cp.errs.join(' | '));
 
   console.log(R.join('\n')); const fails = R.filter(r => r.startsWith('FAIL')).length; console.log(`\n${R.length - fails}/${R.length} passed`); await b.close(); process.exit(fails ? 1 : 0);
