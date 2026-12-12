@@ -19,7 +19,9 @@ state = { subjects:[Subject], quickTasks:[{id,text,done,date}], settings:{availa
 Subject = { id, name, mode, endDate, difficulty, topics:[string], materials:[Material], schedule:{ 'YYYY-MM-DD':[Assignment] },
             scheduleGoal, reviewAmount(Light|Moderate|Heavy), learnBalance, vocabBalance, topicsPerDay(1-10), expanded:{date:bool} }
 Assignment = { id, type:'Watch|Practice|Vocab|Review', topic, durationMin, done, savedVideo?, practiceSet?, started?, correct?{qi:true}, drillCount?, wordCount? }
-Material = { id, name, size, isFile, dataUrl|null }  or  { id, name, url, isFile:false }
+Material = { id, name, size, isFile, stored:'idb' }   // file bytes live in IndexedDB db 'studyHallDemo_files', store 'files', key = material id
+         | { id, name, size, isFile, dataUrl|null }  // legacy/fallback: base64 inside localStorage (auto-migrated to IDB at startup)
+         | { id, name, url, isFile:false }
 ```
 Legacy values still possible in stored data and handled in `goEdit`: reviewAmount `None`/`Extra Heavy`, old vocabBalance names, learnBalance/vocabBalance `'Balanced - Inbetween'`.
 
@@ -39,11 +41,13 @@ None are called by the live app. Only outbound links (YouTube/Reddit/Google sear
 No test suite. Open `index.html` (file:// works) or `python3 -m http.server`. Workflows to check after any change: create plan with topics → view schedule → tick task → practice check → save video link → add material/link → stopwatch start/pause (type in a field while it runs) → flashcards → quiz (try a topic with an apostrophe) → settings colour + hours → export/import → reload persistence. Playwright is available in the cloud sandbox; a visual diff of the empty dashboard, plan form, populated dashboard and settings was byte-identical before/after the 2026-12-12 changes.
 
 ## 7. Known limitations (remaining)
-1. Files are stored as base64 in localStorage (~5 MB quota). `save()` now drops only the newest files (name kept) until it fits and tells the user; the real fix would be IndexedDB.
-2. Schedule generation ignores `endDate`, `difficulty`, `mode`; practice questions are generic templates (not topic-specific math).
-3. Full `render()` rebuilds the page; typed text in ids matching `KEEP` (video link, practice answers, material/link fields, topics, quick add, import box) is preserved, other inputs are not.
-4. CSP is a meta tag allowing inline scripts (needed by inline handlers); it blocks all network/connect and external resources.
-5. Deploy env name fixed to `github-pages` but not yet observed on a real run.
+1. Files: stored in IndexedDB (files < 4 MB; larger = name only, by design/UI text). If IndexedDB is unavailable the old localStorage path is used and `save()` drops only the newest files on quota errors. GC at startup deletes IDB entries not referenced by any material (skipped when the stored data was corrupt or empty). Export embeds file data as `dataUrl`; import moves it into IDB *before* saving (never writes it to localStorage).
+2. Practice/quiz questions: `QLIB` has generators for ~22 topic families matched by regex on the topic name (factoring, logs, exponents, trig, domain, limits, systems, quadratics, fractions, inequalities, difference quotient, sums, geometry, intercepts, composition/inverse, transformations, even/odd, piecewise, models, evaluating functions, exponential). Unknown topics fall back to the older generic templates. Difficulty (Easy/Moderate/Hard) changes number ranges. Add a family = add an entry to `QLIB` (each generator returns `{q,ans,alts?,val?}`, or `{kind:'mc',q,opts,ans:index}`) and test with a fuzz loop.
+3. Answer checking (`sameAnswer`): numbers/fractions compare by value; text answers are normalised (spaces, parentheses, `*`, √) and may list `alts`.
+4. Scheduler: one block set per topic per study day; days come from availability (> 0). End date: if topics will not fit at the chosen topics-per-day, the pace is raised (max 10) and a note is shown; difficulty scales Practice/Vocab/Review minutes (Easy x0.8, Hard x1.25); mode 'Review' halves Watch minutes. Availability *hours* still only decide which days are study days (they do not shrink block minutes).
+5. Full `render()` rebuilds the page; typed text in ids matching `KEEP` is preserved, other inputs are not.
+6. CSP is a meta tag allowing inline scripts (inline handlers need it); it blocks all network and external resources.
+7. Deploy env name fixed to `github-pages` but not yet observed on a real run.
 
 ## 8. Must not change without approval
 Storage key and the shapes above; visual design (colors, spacing, fonts, pill/card styles); texts of controls; Export format (raw `state` JSON); schedule/practice generation outputs for existing plans; the single-file, no-build structure.
@@ -52,6 +56,8 @@ Storage key and the shapes above; visual design (colors, spacing, fonts, pill/ca
 Small diffs; run the workflows in §6 before and after; keep handlers global; escape every user string with `esc()` in templates and never put user text inside a JS string in an `onclick` (use indexes/ids); wrap user URLs with `safeUrl`.
 
 ## 10. Change log (this takeover)
+Third pass (approved): files moved to IndexedDB with automatic migration of existing localStorage files, export/import embed files; scheduler honours end date, difficulty, mode (+ pace note); topic-specific practice/quiz question library with lenient answer checking. Tests: `tests/e2e-storage-schedule-questions.js`.
+
 Second pass (approved): editing a plan keeps done/video/practice progress (`keepProgress`); Import adds plans and skips existing ids; local-date `todayISO`; planner hours done + working Collapse; day pills expand the day; stopwatch logged-today resets daily (`rollDay`); quota fallback no longer drops all files; typed text survives re-render; keyboard/ARIA pass (`a11y`); CSP meta; legacy files moved to `legacy/`; tests in `tests/`.
 
 First pass:
