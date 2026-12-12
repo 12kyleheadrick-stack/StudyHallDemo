@@ -1,0 +1,22 @@
+# Decision and knowledge log
+
+Read this before recommending anything. Do not re-propose a rejected or deferred idea unless there is new evidence, and say what the new evidence is. Add an entry whenever a decision is made, an approach fails, or a recommendation is declined. Newest first. Status: **Done**, **Proposed** (waiting for Kyle), **Deferred**, **Rejected**, **Failed**.
+
+| Date | Topic | Status | What and why |
+|---|---|---|---|
+| 2026-12-12 | Feature flags (`flag()` in app.js) | Done | Tiny built-in helper: defaults, `?flag=name:on|off`, percent rollout by a per-browser bucket. A paid or hosted flag service was rejected: no server exists, nothing to roll out to centrally. No flag is in use yet. |
+| 2026-12-12 | Regression baseline (`tests/baseline.json`, `tests/run-all.js`) | Done | CI fails if a test or library count drops below the recorded minimum, so tests cannot be removed quietly. Raise the numbers when adding tests. |
+| 2026-12-12 | Provider-independent AI layer | Deferred | App makes no model calls. An adapter layer with one provider is speculative. Designed in MODERNIZATION_ROADMAP.md (E1); build only when a first AI feature is approved. |
+| 2026-12-12 | Client-side telemetry / analytics | Rejected | Would collect study data of students (often minors) and needs a collector. Use Worker logs and CI records instead (see roadmap). Reconsider only with an opt-in design and Kyle's approval. |
+| 2026-12-12 | Adding an LLM for vocabulary | Rejected for now | Cost, accuracy and safety work with no verified free fit. The hand-written library plus "add your own terms" stays. |
+| 2026-12-12 | Six specialist agents | Done as five | API modernization merged into system-architect, evaluation kept separate as ai-quality-evaluator; too small a codebase for six. |
+| 2026-12-12 | CI test workflow, library checks (PR #21) | Done | First CI run caught a real 1px mobile overflow (fixed: `.day-head .grow`). Found because CI fonts differ from local ones; test locally with `font-family: 'DejaVu Sans'` when layout tests are flaky. |
+| 2026-12-12 | Worker hardening (quota, cache key, abuse) | Proposed | MODERNIZATION_ROADMAP.md R1. Needs Worker redeploy approval. |
+| 2026-12-12 | Claude Code hooks (PR #22) | Proposed | Run on Kyle's computer; waiting for review. |
+| 2026-12-12 | Video suggestions live (PRs #17-18) | Done | Cloudflare Worker + YouTube Data API; key is a Worker secret. |
+
+## Known limitations (kept current)
+Single device, no sync. Library covers 36 topics. About 100 new video searches a day. No offline mode. `app.js` is one large file. See SYSTEM_AUDIT.md.
+
+## API and platform migration history
+- 2026-12: Google's YouTube quota page lists a default of 100 `search.list` calls a day; older material said 100 units each of 10,000. Code comment and docs updated.

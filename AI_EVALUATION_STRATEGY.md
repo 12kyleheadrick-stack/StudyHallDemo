@@ -23,3 +23,13 @@ What *can* be wrong, and what checks it:
 1. **R3 golden video set:** 20 topics with 2-3 known-good and known-bad titles each; assert `rank()` puts good first. Runs offline, free.
 2. **Latency log:** record proxy `X-Cache` hit rate and response time from simtest runs.
 3. **Expert review pass** of `KB` by a teacher for the library topics, tracked in a checklist.
+
+## Evaluation infrastructure (design; what exists vs what waits for a model)
+| Capability | Today | When a model-backed feature exists |
+|---|---|---|
+| Repeatable runs | `tests/run-all.js` runs e2e, library and proxy checks | Same runner gains an `evals` step |
+| Baseline and regression detection | `tests/baseline.json` minimum counts; CI fails if counts drop or anything fails | Per-metric floors (accuracy, refusal rate, latency) in the same file |
+| Historical records | CI uploads `test-record.json` (90 days) and writes a job summary | Dated JSON records appended on the `simtest-data` branch |
+| Model and prompt comparison | Not applicable | One dataset (`evals/<task>.json`, real student-style inputs plus expected properties), run for each candidate `{provider, model, prompt}`; report accuracy, instruction following, hallucination (claims not in the source), consistency (3 runs), latency, tokens and estimated cost side by side |
+| Judging | Deterministic assertions first | Deterministic checks and human spot checks first; model-as-judge only as a secondary signal, never alone |
+| Rules | Never lower a baseline, drop a case or loosen a criterion to pass. Lowering needs Kyle's approval and a DECISIONS.md entry | Same |
