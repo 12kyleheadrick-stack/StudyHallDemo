@@ -23,7 +23,7 @@ jobs:
     needs: build
     runs-on: ubuntu-latest
     environment:
-      name: 【entity-github¦canonical_name=GitHub】-pages
+      name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - id: deployment
