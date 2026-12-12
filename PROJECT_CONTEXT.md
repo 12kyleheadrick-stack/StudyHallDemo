@@ -1,65 +1,62 @@
-# PROJECT_CONTEXT.md — StudyHallDemo / Smart Study Planner
+# StudyHall: project context
 
-Reference for future development sessions. Verified against the code on 2026-12-12 (not against the READMEs).
+A static study planner for GitHub Pages. No build step, no framework, no runtime dependencies. All data stays in the visitor's browser.
 
-## 1. What is live vs. legacy (read this first)
-The deployed app is **`index.html` + `app.js` + `style.css`** (the workflow copies only these three into the Pages artifact; `legacy/`, `tests/` and docs are not published). The earlier multi-file generation (`app.js`, `videos.js`, `style.css`, scanner, old READMEs; key `studyPlannerV2`, YouTube API key) was moved to `legacy/` and is not served by any page. Do not assume anything in `legacy/` describes the live app.
+## 1. Files
+| File | Role |
+|---|---|
+| `index.html` | Markup shell, Content-Security-Policy, sticky top bar (brand, timer, nav), `#app`, confirm dialog, scroll-to-top button |
+| `app.js` | Everything else: state, scheduling, vocabulary library, practice, video discovery, timer, rendering |
+| `style.css` | Styles, themes, mobile rules |
+| `server/youtube-proxy.js` | Optional video-search proxy (not deployed to Pages) |
+| `tests/e2e.js`, `tests/proxy.test.mjs` | Test suites (not deployed) |
+| `.github/workflows/deploy.yml` | Publishes only `index.html app.js style.css` |
+| `legacy/` | Old multi-file version, no longer loaded |
 
-## 2. Architecture
-- Static site, no build step, no dependencies, no network calls. Deployed by `.github/workflows/deploy.yml` (uploads the repo root to GitHub Pages on push to `main`).
-- Single global mutable `state` object, persisted wholesale to `localStorage['studyHallDemo_v1']` by `save()`.
-- Rendering: `render()` rebuilds `#app.innerHTML` from string templates (`renderDashboard / renderPlan / renderSubject / renderSettings`) chosen by `state.view` (`dashboard|plan|subject|settings`). Handlers are declarative: templates emit `data-click="name" data-a/b/c="args"` (plus `data-change` / `data-input`), and one delegated listener per event type at the bottom of `app.js` (`dispatchAction`) calls `ACT[name]` or the global function `name` with the dataset strings (numbers and booleans arrive as strings, so wrap them in `ACT`). There are no inline `on*=` attributes (CSP `script-src 'self'`). Escape every dynamic `data-*` value with `esc()`. Any state change = mutate, `save()`, `render()`.
-- Transient UI state (not persisted): `draft` (plan being edited), `weekOffset`, `selectedDayISO`, `subjectTab`, `flashIndex`, `flashFlipped`, `dragCounter`.
-- Note: `state.view` and `state.currentSubjectId` ARE persisted (view is reset to `dashboard` at startup).
+## 2. How the page works
+A single mutable `state` object is saved to `localStorage['studyHallDemo_v1']` by `save()`. `render()` rebuilds `#app` from string templates. Views: `dashboard | plan | subject | topic | progress | flash | settings`.
+The CSP forbids inline handlers (`script-src 'self'`). Templates still write `onclick="fn('a','b')"`, and `hx()` rewrites those to `data-click` / `data-a/b/c` attributes before `innerHTML` is set; one delegated listener (`dispatchAction`) calls the function. Handlers take at most three arguments. Focus is restored after each render. Files (materials) live in IndexedDB. `studyPlannerV2` belongs to `legacy/` and is never touched.
 
-## 3. Data model (`studyHallDemo_v1`)
-```
-state = { subjects:[Subject], quickTasks:[{id,text,done,date}], settings:{availability:{Monday..Sunday: hours}, themeColor:'#rrggbb', autoAccent:bool},
-          logged:{} (unused), stopwatch:{elapsed(ms),loggedToday(sec),running,lastStart(ms epoch)}, view, currentSubjectId }
-Subject = { id, name, mode, endDate, difficulty, topics:[string], materials:[Material], schedule:{ 'YYYY-MM-DD':[Assignment] },
-            scheduleGoal, reviewAmount(Light|Moderate|Heavy), learnBalance, vocabBalance, topicsPerDay(1-10), expanded:{date:bool} }
-Assignment = { id, type:'Watch|Practice|Vocab|Review', topic, durationMin, done, savedVideo?, practiceSet?, started?, correct?{qi:true}, drillCount?, wordCount? }
-Material = { id, name, size, isFile, stored:'idb' }   // file bytes live in IndexedDB db 'studyHallDemo_files', store 'files', key = material id
-         | { id, name, size, isFile, dataUrl|null }  // legacy/fallback: base64 inside localStorage (auto-migrated to IDB at startup)
-         | { id, name, url, isFile:false }
-```
-Legacy values still possible in stored data and handled in `goEdit`: reviewAmount `None`/`Extra Heavy`, old vocabBalance names, learnBalance/vocabBalance `'Balanced - Inbetween'`.
+## 3. Data model
+`state = { subjects[], quickTasks[], assignments[], activity{date:{sec,...}}, settings{themeColor}, stopwatch{...}, logged{} }`.
+Subject → Module → Topic → Activities:
+- `subject.topics[]`, `subject.moduleOf` style module names and `subject.moduleDesc{}` group topics; `subject.schedule{ISO date: [block]}` holds blocks (`Watch`, `Practice`, `Vocab`, `Review`) with `durationMin` (estimate), `done`, `actualSec`, and for video `video{id,title,channel,durationSec,thumb,embeddable}`.
+- `subject.topicMeta[topic]`: `complete` (the one checkbox per topic), `difficulty`, `priority` (High/Low), notes, missed practice questions.
+- `subject.cards[]`: flashcards. Auto vocabulary has `auto:1`, `key:'topic|term'`, `x` (explanation), `t` topic, `m` module. Custom vocabulary `v:1`, own practice questions `pq:1`. `subject.vocabGone[]` lists deleted auto terms, which are never recreated.
+Migrations are in `normalizeState()` / `migrateTopics()` and run on load: a legacy daily-hours setting is deleted, shortened sessions get their full estimate back, topics whose blocks were all done become `complete`. Nothing user-written is removed.
 
-## 4. Key functions
-- Startup: `load()` → `normalizeState()` (fills defaults, repairs bad shapes; also run after import) → `render()`.
-- `generateSchedule(s)`: starts **today**, walks days with availability > 0, places `topicsPerDay` topics per day, each as Watch/Practice/Vocab/Review blocks whose minutes come from `learnMinutesFor / vocabMinutesFor / reviewMinutesFor`. Max 400 days. `endDate` caps the last scheduled day, `difficulty` scales block minutes and `mode==='Review'` shortens Watch blocks.
-- `questionsFor(a)`: deterministic questions seeded by `topic|assignment id|practiceSet` (`rng`, `hashStr`); 5 questions mixing drill / word / concept by `drillCount`/`wordCount`. Used by Practice blocks and the Quizzes tab.
-- `handleFiles`: files < 4 MB are stored as data URLs in IndexedDB (`stored:'idb'`); localStorage `dataUrl` is only the fallback when IndexedDB is unavailable; larger files = name only.
-- `safeUrl(u)`: returns '' for any non-http(s) scheme (blocks `javascript:`/`data:`); use it for every user-supplied URL rendered as href or opened.
-- `applyTheme()` derives CSS variables from `themeColor`, picks dark/light by WCAG luminance and nudges `--text/--muted/--accent-light/--danger` until they reach contrast >= 4.5:1 against bg/card/panel/input. `pickSwatch`/`applySettings` change it.
-- Stopwatch: `state.stopwatch` (wall-clock based, survives reload). A 1 s interval updates only `#swTime`.
+## 4. Time
+Three different times are kept apart:
+- **Estimated** (`estimateFor`): Watch = real video length when one is chosen, else a default by level; Practice scaled by level and priority; Vocab by term count (rounded up to 5 min, 5 to 30); Review by the review amount. Always shown as "about" or "est.". Topic, module, day and dashboard totals are sums.
+- **Scheduled**: which day a block sits on (`generateSchedule`).
+- **Actual**: the timer's recorded seconds, credited to `activity[date].sec` and to the topic block's `actualSec`.
 
-## 5. External services
-None are called by the live app. Only outbound links (YouTube/Reddit/Google search URLs, user-pasted links). Legacy files call the YouTube Data API (key was stored in localStorage `studyPlannerV2`, never in repo; no secrets found in the repo).
+## 5. Scheduling
+`generateSchedule(s)` starts today, places `topicsPerDay` topics a day, orders High priority first, raises the pace (max 10 a day) if the end date is close, and writes `scheduleNote` for: more topics than days, an end date in the past, or a heaviest day over about 5 hours. Every topic gets all four activities. Topics already started keep their future sessions and their progress. Sessions can be moved or rescheduled from the topic and dashboard views.
 
-## 6. Testing
-`tests/e2e.js` (Playwright, see README). Manually: open `index.html` (file:// works) or `python3 -m http.server`. Workflows to check after any change: create plan with topics → view schedule → tick task → practice check → save video link → add material/link → stopwatch start/pause (type in a field while it runs) → flashcards → quiz (try a topic with an apostrophe) → settings colour + hours → export/import → reload persistence. Playwright is available in the cloud sandbox; a visual diff of the empty dashboard, plan form, populated dashboard and settings was byte-identical before/after the 2026-12-12 changes.
+## 6. Timer
+In the sticky top bar between the brand and nav. Start / Pause / Resume, Break (5 min), Reset (clears the display, the time stays in today's total), More: Pomodoro (25 min), 10-minute quick start. On phones the brand shortens to "Study Planner". Starting from a topic page logs time to that topic.
 
-## 7. Known limitations (remaining)
-1. Files: stored in IndexedDB (files < 4 MB; larger = name only, by design/UI text). If IndexedDB is unavailable the old localStorage path is used and `save()` drops only the newest files on quota errors. GC at startup deletes IDB entries not referenced by any material (skipped when the stored data was corrupt or empty). Export embeds file data as `dataUrl`; import moves it into IDB *before* saving (never writes it to localStorage).
-2. Practice/quiz questions: `QLIB` has generators for ~22 topic families matched by regex on the topic name (factoring, logs, exponents, trig, domain, limits, systems, quadratics, fractions, inequalities, difference quotient, sums, geometry, intercepts, composition/inverse, transformations, even/odd, piecewise, models, evaluating functions, exponential). Unknown topics fall back to the older generic templates. Difficulty (Easy/Moderate/Hard) changes number ranges. Add a family = add an entry to `QLIB` (each generator returns `{q,ans,alts?,val?}`, or `{kind:'mc',q,opts,ans:index}`) and test with a fuzz loop.
-3. Answer checking (`sameAnswer`): numbers/fractions compare by value; text answers are normalised (spaces, parentheses, `*`, √) and may list `alts`.
-4. Scheduler: one block set per topic per study day; days come from availability (> 0). End date: if topics will not fit at the chosen topics-per-day, the pace is raised (max 10) and a note is shown; difficulty scales Practice/Vocab/Review minutes (Easy x0.8, Hard x1.25); mode 'Review' halves Watch minutes. Availability *hours* still only decide which days are study days (they do not shrink block minutes).
-5. Full `render()` rebuilds the page; typed text in ids matching `KEEP` is preserved, other inputs are not.
-6. CSP is a meta tag: `script-src 'self'` (no inline scripts or inline handlers), `style-src 'self' 'unsafe-inline'` (inline style attributes), no network or external resources.
-7. Deploy env name fixed to `github-pages` but not yet observed on a real run.
+## 7. Vocabulary, practice, flashcards
+- **Offline library `KB`** (top of `app.js`): hand-written entries for 36 topics (Biology, Chemistry, Physics, History, English, Math), 258 terms, each with definition, plain-language explanation and sometimes a multiple-choice question with a `why`. Topics not in the library get **no invented vocabulary**; the page says so and the student can add terms. This is not AI generation.
+- `subjectKind` / `kbFor` decide the subject. Math problem generators (`QLIB`) only run for math or unknown plans, so History or Biology never get equations.
+- Practice: immediate feedback, a nudge on the first miss, the idea explained plus the answer on the second, Enter submits, Retry / New set, missed questions collected for review, own questions.
+- Flashcards tab: topic dropdown (all topics and each topic that has cards) replaces "Next Topic".
+- Optional `window.STUDYHALL_CONFIG.vocabApi`: client POST contract exists (`generateMoreVocab`) but is **not verified against a real service**.
 
-## 8. Must not change without approval
-Storage key and the shapes above; visual design (colors, spacing, fonts, pill/card styles); texts of controls; Export format (raw `state` JSON); schedule/practice generation outputs for existing plans; the single-file, no-build structure.
+## 8. Video discovery (optional)
+Without configuration the topic page shows search links (YouTube, Khan Academy, CrashCourse) and a note saying live suggestions are off. To turn suggestions on:
+1. Deploy `server/youtube-proxy.js` (e.g. Cloudflare Worker). Set secret `YT_API_KEY` and variable `ALLOWED_ORIGIN` to the Pages origin. Never put the key in `index.html` or `app.js`.
+2. Set `window.STUDYHALL_CONFIG={videoApi:'https://your-proxy.example'}` (top of `app.js`).
+3. Add the proxy origin to `connect-src` in the CSP in `index.html`.
+The client validates every item (`cleanVideo`: 11-character id, thumbnails only from `https://i.ytimg.com/`), caches results 7 days in `studyHallDemo_videoCache_v1` (max 60), embeds via `youtube-nocookie.com`, and falls back to links on errors, empty results or non-embeddable videos. Quota: the proxy caches; check Google's current quota limits (search.list is expensive).
 
-## 9. Guidelines
-Small diffs; run the workflows in §6 before and after; keep handler functions global (or add them to `ACT`); escape every user string with `esc()` in templates and never put user text in a handler; pass ids or indexes via `data-a`/`data-b`; wrap user URLs with `safeUrl`.
+## 9. Run and test
+Open `index.html` (or `python3 -m http.server`). Tests: `npm i -g playwright`, then `NODE_PATH=$(npm root -g) node tests/e2e.js` and `node tests/proxy.test.mjs`. The video tests use a mocked service and a temporary copy of `index.html` with an extended CSP.
 
-## 10. Change log (this takeover)
-Fourth pass (UX study fixes; design system rewrite of the `<style>` block): Dashboard is now a cross-plan **Today** list (grouped by plan, nearest due date first, tick in place, Quick tasks with Enter, Up next, unfinished-from-earlier-days notice, day nav below tasks) with "Your plans" beside it. Plan page is Today-first with tabs Schedule/Flashcards/Quizzes/Materials and a one-row stopwatch. Plan form = name, date, topics (typed text is auto-added on save; inline errors) with a "Customize" fold. `fitHours()` caps each date at the entered hours across ALL plans (blocks keep `baseMin`; `loadNote` explains shortening); `generateSchedule` keeps past days as history and re-plans from today; changing hours in Settings re-plans upcoming days. Topics with no matching `QLIB` family get a self-check list, not generated questions (`topicCat`). Enter submits answers/links/tasks/cards; wrong answers reveal the solution on the 2nd miss (in-memory `tries`); `alert()` replaced by toasts. Flashcards: user-written cards (`subject.cards=[{id,q,a,streak,miss}]`, misses first). "Take a break" = 5-min countdown (`stopwatch.breakEnd`) with chime; "Logged today" ticks live. Light themes now get visible outlines. Data additions are all optional/additive (`cards`, `baseMin`, `breakEnd`, `loadNote`); no storage key changed. Tests consolidated into `tests/e2e.js` (60 checks).
-Third pass (approved): files moved to IndexedDB with automatic migration of existing localStorage files, export/import embed files; scheduler honours end date, difficulty, mode (+ pace note); topic-specific practice/quiz question library with lenient answer checking. Tests: `tests/e2e-storage-schedule-questions.js`.
-
-Second pass (approved): editing a plan keeps done/video/practice progress (`keepProgress`); Import adds plans and skips existing ids; local-date `todayISO`; planner hours done + working Collapse; day pills expand the day; stopwatch logged-today resets daily (`rollDay`); quota fallback no longer drops all files; typed text survives re-render; keyboard/ARIA pass (`a11y`); CSP meta; legacy files moved to `legacy/`; tests in `tests/`.
-
-First pass:
-Defensive/safe fixes in `index.html`: `normalizeState` (import no longer crashes on partial data), corrupt-storage backup (`studyHallDemo_v1_corrupt_backup`), stopwatch ticks no longer re-render the page (typing no longer lost), quiz start by index (apostrophes), `safeUrl` for links/videos/materials, `<option value="Balanced">` fix, invalid hex ignored, `window.open(...,'noopener')`. `deploy.yml` environment name fixed.
+## 10. Known limitations
+- The video proxy has not been run against the real YouTube API or deployed.
+- Vocabulary covers only the hand-written library; other topics need the student's own terms.
+- Single device, no sync. Export/import is manual.
+- Practice questions for non-math subjects exist only for library topics.
+- Contrast on the preset themes is auto-adjusted (`applyTheme`), but custom colours rely on that adjustment.
