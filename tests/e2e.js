@@ -204,22 +204,46 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   // plan page
   await page.evaluate(() => openSubject(state.subjects[0].id));
   ok('plan tabs sit at the top of the plan page and there is no Today’s work section or Topics tab', await page.evaluate(() => { const tabs = document.querySelector('[role=tablist]'); const names = [...tabs.querySelectorAll('[role=tab]')].map(x => x.textContent); return tabs.getBoundingClientRect().top < 330 && !document.querySelector('.today') && !names.includes('Topics') && names.join() === 'Schedule,Flashcards,Quizzes,Materials' }));
-  { const t0 = await page.locator('.daynav-cur').innerText();
-    await page.locator('button[aria-label="Next day"]').click();
-    ok('next day moves the plan to tomorrow', await page.evaluate(() => selectedDayISO) === addD(today, 1) && /Today/.test(t0) && !/Today/.test(await page.locator('.daynav-cur').innerText()), t0);
-    await page.locator('button[aria-label="Next week"]').click();
-    ok('next week jumps 7 days', await page.evaluate(() => selectedDayISO) === addD(today, 8));
-    await page.locator('.daynav button:has-text("Today")').click();
-    ok('Today button returns to today', await page.evaluate(() => selectedDayISO) === today);
-    await page.locator('button[aria-label="Previous day"]').click(); await page.locator('button[aria-label="Previous day"]').click();
-    ok('previous day works', await page.evaluate(() => selectedDayISO) === addD(today, -2));
-    await page.locator('.daynav button:has-text("Today")').click(); }
   ok('day picker is sticky under the timer and the tab bar scrolls away', await page.evaluate(() => getComputedStyle(document.querySelector('.daynav')).position === 'sticky' && getComputedStyle(document.querySelector('[role=tablist]')).position !== 'sticky'));
-  { await page.evaluate(() => { const s = curSubject(); const k = Object.keys(s.schedule).sort(); window.scrollTo(0, 0); });
-    await page.locator('button[aria-label="Next day"]').click(); await sleep(150);
-    const r = await page.evaluate(() => { const sec = document.querySelector('section.day[data-day="' + selectedDayISO + '"]'); if (!sec) return null; const hdr = document.querySelector('.topbar').getBoundingClientRect().bottom + document.querySelector('.daynav').getBoundingClientRect().height; const max = document.documentElement.scrollHeight - innerHeight; return { top: sec.getBoundingClientRect().top, hdr, atEnd: scrollY >= max - 2 } });
-    ok('next day brings that day to the top, just below the sticky bars', !r || (r.top >= r.hdr - 2 && (r.top <= r.hdr + 20 || r.atEnd)), JSON.stringify(r));
-    await page.locator('.daynav button:has-text("Today")').click(); await sleep(100); }
+  { // Schedule tab: one continuous page, bounded to the plan's dates, day changer follows the scroll
+    const pg = await mk(); const topics = Array.from({ length: 44 }, (_, i) => 'Topic ' + (i + 1));
+    await addPlan(pg, 'Long plan', topics, { topicsPerDay: 1 });
+    await pg.evaluate(() => { go('dashboard'); openSubject(state.subjects[0].id); }); await sleep(100);
+    const last = await pg.evaluate(() => Object.keys(curSubject().schedule).sort().pop());
+    const dayTop = d => pg.evaluate(d => { const e = document.querySelector('section.day[data-day="' + d + '"]'); const h = document.querySelector('.topbar').getBoundingClientRect().bottom + document.querySelector('.daynav').offsetHeight; return e ? e.getBoundingClientRect().top - h : null }, d);
+    ok('Schedule shows every week of a 44-topic plan on one page', await pg.locator('section.day').count() >= 44 && await pg.locator('.week-label').count() >= 6 && await pg.locator('.daynav-week').innerText().then(t => /^Week 1 of \d+/.test(t)));
+    ok('on the first day the previous arrows are disabled', await pg.locator('button[aria-label="Previous day"]').isDisabled() && await pg.locator('button[aria-label="Previous week"]').isDisabled() && await pg.locator('button[aria-label="Next day"]').isEnabled());
+    ok('date picker min and max are the plan start and end', await pg.locator('.daynav input[type=date]').evaluate((e, l) => e.min === todayISO() && e.max === l, last));
+    await pg.evaluate(d => pickDay(d), addD(today, -5)); await sleep(100);
+    ok('jumping before the plan start is clamped to the first day', await pg.evaluate(() => selectedDayISO) === today);
+    await pg.evaluate(d => pickDay(addDays(d, 9)), last); await sleep(1500);
+    ok('jumping past the plan end is clamped to the last day', await pg.evaluate(() => selectedDayISO) === last && await pg.locator('button[aria-label="Next day"]').isDisabled() && await pg.locator('button[aria-label="Next week"]').isDisabled() && await pg.locator('button[aria-label="Previous week"]').isEnabled());
+    await pg.locator('.daynav button:has-text("Today")').click(); await sleep(1800);
+    await pg.locator('button[aria-label="Next week"]').click(); await sleep(1800);
+    ok('Next week scrolls down the page to that week', await pg.evaluate(() => selectedDayISO) === addD(today, 7) && Math.abs(await dayTop(addD(today, 7))) < 24, String(await dayTop(addD(today, 7))));
+    await pg.locator('button[aria-label="Previous week"]').click(); await sleep(1800);
+    ok('Previous week scrolls back up', await pg.evaluate(() => selectedDayISO) === today && Math.abs(await dayTop(today)) < 24 || await pg.evaluate(() => scrollY) < 400);
+    // manual scrolling keeps the day changer in sync, without re-rendering
+    const d20 = addD(today, 20);
+    await pg.evaluate(d => { window.__marker = 1; const e = document.querySelector('section.day[data-day="' + d + '"]'); const h = document.querySelector('.topbar').getBoundingClientRect().bottom + document.querySelector('.daynav').offsetHeight; scrollTo(0, scrollY + e.getBoundingClientRect().top - h - 4) }, d20); await sleep(400);
+    ok('scrolling the page updates the day changer to the day at the top', await pg.evaluate(() => selectedDayISO) === d20 && (await pg.locator('.daynav-day').innerText()).length > 4 && await pg.locator('.daynav input[type=date]').inputValue() === d20, await pg.evaluate(() => selectedDayISO));
+    ok('week label follows the scroll', /^Week 3 of/.test(await pg.locator('.daynav-week').innerText()) || /^Week [34] of/.test(await pg.locator('.daynav-week').innerText()), await pg.locator('.daynav-week').innerText());
+    ok('scroll sync does not rebuild the page', await pg.evaluate(() => window.__marker === 1 && !!document.querySelector('.daynav')));
+    // keyboard
+    await pg.locator('button[aria-label="Next day"]').focus(); await pg.keyboard.press('Enter'); await sleep(900);
+    ok('keyboard Enter on Next day moves one day and keeps focus on the button', await pg.evaluate(() => selectedDayISO) === addD(today, 21) && await pg.evaluate(() => document.activeElement.getAttribute('aria-label')) === 'Next day');
+    await pg.evaluate(() => scrollTo(0, 0)); await sleep(300);
+    ok('page start shows day 1 again', await pg.evaluate(() => selectedDayISO) === today);
+    // performance
+    const ms = await pg.evaluate(() => { const t = performance.now(); render(); return performance.now() - t });
+    ok('rendering the whole 44-topic plan stays fast', ms < 600, String(Math.round(ms)));
+    // phone
+    await pg.setViewportSize({ width: 390, height: 800 }); await sleep(200);
+    await pg.locator('button[aria-label="Next week"]').click(); await sleep(1800);
+    ok('on a phone, Next week brings that week just below the sticky bars', await pg.evaluate(() => selectedDayISO) === addD(today, 7) && Math.abs(await dayTop(addD(today, 7))) < 24, String(await dayTop(addD(today, 7))));
+    ok('no horizontal overflow on a phone', await pg.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+    await pg.ctx.close();
+  }
   const cont = await page.evaluate(() => [...document.querySelectorAll('#app article.tc')].map(a => ({ name: a.getAttribute('aria-label'), acts: [...a.querySelectorAll('.act')].map(x => x.querySelector('.chip').textContent), est: [...a.querySelectorAll('.act .est')].every(e => /~\d+ (min|h)/.test(e.textContent)), box: a.querySelectorAll('input[type=checkbox]').length, radius: getComputedStyle(a).borderRadius, hue: a.className.match(/c\d/)[0] })));
   ok('each topic has one rounded container with video, practice, vocabulary and review', cont.length >= 3 && cont.every(c => c.acts.join() === 'Video,Practice,Vocabulary,Review' && c.est && parseInt(c.radius) >= 12), JSON.stringify(cont[0]));
   const perTopic = {}; cont.forEach(c => { perTopic[c.name] = (perTopic[c.name] || 0) + c.box });
