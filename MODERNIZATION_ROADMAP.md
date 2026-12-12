@@ -10,6 +10,43 @@ Check DECISIONS.md before adding an item. Done items move to DECISIONS.md.
 
 Nothing here is implemented unless marked. Each item lists the fields requested. Costs verified against official pages on 2026-12-12 (see COST_OPTIMIZATION.md).
 
+## Compatibility assessment (required before any replacement)
+Copy this into the PR description and fill it in. A change that improves one part and breaks another is not done.
+| Question | StudyHall answer to check |
+|---|---|
+| Dependent components | Which of `state`, `generateSchedule`, `render` views, timer, `KB`/`QLIB`, flashcards use it? (`grep` the function and its data) |
+| API contracts | Worker request `?subject&topic&level&desc` and response `{items:[{id,title,channel,thumb,durationSec,description,embeddable}]}`; `cleanVideo` on the client; `vocabApi` POST shape |
+| Stored data | `studyHallDemo_v1` shape (migrations only), IndexedDB `studyHallDemo_files`, `studyHallDemo_videoCache_v1`, `studyHallDemo_flags/bucket` |
+| Frontend | CSP, `hx()` handler rewrite (max 3 args), focus restore, phone layout at 390px |
+| Integrations | GitHub Pages deploy file list, Cloudflare Worker + secret, simtest locators (text-based), tests |
+| User workflows | Make plan -> schedule -> topic page -> practice -> flashcards -> progress; export/import; timer |
+| Regressions | `node tests/run-all.js index.html` against `tests/baseline.json`, simtest hourly run after merge |
+After the change: run the full suite, then watch the next simtest run for new P0/P1 items.
+
+## Validation method per kind of change
+| Change | Evidence required before claiming success |
+|---|---|
+| API / Worker | `tests/proxy.test.mjs` plus a live call after deploy; response shape unchanged |
+| Content or AI quality | Same dataset before and after (library check, golden video set R3, later `evals/`); report both numbers |
+| Performance | Before/after numbers: page weight (baseline below), e2e time, cache hit rate |
+| UX | A scripted workflow in e2e or simtest plus a before/after screenshot; real student feedback where possible |
+| Cost / quota | Actual usage: search calls per day versus the budget (needs R1 counter), Actions minutes |
+| Architecture | Full regression suite, simtest run, manual phone check |
+No improvement is reported as "measured" without one of these.
+
+## Prioritization scorecard
+Each item scored 1 (low) to 3 (high) for value (UX, AI/content quality, reliability, performance, cost savings) and 1 to 3 for burden (complexity, security risk, compatibility risk, upkeep). Do items with high value and low burden first. Do not build something only because it is newer.
+| Item | Value | Burden | Call |
+|---|---|---|---|
+| R1 Worker hardening | 3 (reliability, cost) | 2 (redeploy) | Do first, needs approval |
+| U1 backup reminder | 3 (data safety) | 1 | Do next |
+| R3 golden video set | 2 | 1 | Cheap, do with R1 |
+| R2 curated videos | 3 (quota, quality) | 2 | After R1 |
+| R4 offline/PWA | 2 | 2 | Later |
+| R5 ES modules | 1 now | 3 | Wait until it hurts |
+| R6 IndexedDB state | 1 now | 3 (user data) | Only if storage limit is hit |
+| E1 provider layer | 0 today | 2 | Only with a first AI feature |
+
 ## R1. Harden the video Worker (recommended first)
 - **Existing:** CORS-only protection; cache key `subject|topic|level`; any caller can force uncached searches.
 - **Limits:** about 100 new searches/day total; one script can exhaust it; level in the key triples searches.

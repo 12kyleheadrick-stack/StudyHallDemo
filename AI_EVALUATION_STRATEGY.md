@@ -33,3 +33,15 @@ What *can* be wrong, and what checks it:
 | Model and prompt comparison | Not applicable | One dataset (`evals/<task>.json`, real student-style inputs plus expected properties), run for each candidate `{provider, model, prompt}`; report accuracy, instruction following, hallucination (claims not in the source), consistency (3 runs), latency, tokens and estimated cost side by side |
 | Judging | Deterministic assertions first | Deterministic checks and human spot checks first; model-as-judge only as a secondary signal, never alone |
 | Rules | Never lower a baseline, drop a case or loosen a criterion to pass. Lowering needs Kyle's approval and a DECISIONS.md entry | Same |
+
+## Measured baseline (2026-12-12, commit a957f82)
+There is no model output to score, so the baseline is what exists. Compare future changes with these numbers.
+| Measure | Value |
+|---|---|
+| End-to-end checks | 190 passed, 0 failed, about 30 s locally |
+| Library | 36 entries, 258 terms, 78 questions, 0 structural problems |
+| Proxy unit tests | pass |
+| Page weight (gzip) | app.js 66.9 KB, style.css 4.7 KB, index.html 1.4 KB; about 73 KB total |
+| Video suggestions | Relevance not yet measured (needs golden set R3); latency and cache-hit rate not recorded (needs R1/E3) |
+| Instruction following, consistency, hallucination, token use, tool accuracy, retrieval | Not applicable: no model, no tools, no retrieval |
+| Human evaluation | Not done. Needed for: factual accuracy of library entries (a teacher review) and video picks |
