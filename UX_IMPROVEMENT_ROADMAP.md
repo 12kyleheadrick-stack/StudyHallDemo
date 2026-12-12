@@ -1,0 +1,14 @@
+# UX improvement roadmap
+
+Evidence base: reading the code and tests, plus the app's own simulated-student probes. Simulated feedback is not real user feedback; confirm with real students before large redesigns. Ranked by impact for effort.
+
+| # | Opportunity | Why | Effort | Risk |
+|---|---|---|---|---|
+| U1 | **Back-up reminder.** Show a gentle "Export a backup" prompt weekly and after big changes; show last backup date in Settings. | All data is in one browser (SYSTEM_AUDIT #6). Biggest harm a student can suffer is losing a term of work. | Small | Low, additive |
+| U2 | **Installable offline app (PWA).** Add `manifest` + small service worker caching the three files. | Works on bad Wi-Fi, home-screen icon on phones. Needs deploy.yml to copy two new files. | Medium | Low-medium (cache invalidation) |
+| U3 | **First-run guided start.** A new visitor should get to a first scheduled day in under a minute (sample plan or template by subject). | Faster time to value; today the dashboard starts empty. | Medium | Low |
+| U4 | **Clear video-off and error messages.** When the daily search budget is used, say "Suggestions are resting until tomorrow" next to the search links. | Today failures fall back quietly to links. | Small | Low |
+| U5 | **Accessibility pass.** Add visible focus styles audit, check contrast of custom colors, test with a screen reader; only one `prefers-reduced-motion` rule exists. | Only automated probes were run. | Medium | Low |
+| U6 | **Spaced-review nudges.** Surface "due flashcards" on the dashboard. | Uses existing card data; supports retention. | Small-medium | Low |
+
+Already good: sticky day changer with scroll spy, one-checkbox-per-topic model, phone layout tests at 390px, estimated vs actual time.

@@ -53,13 +53,13 @@ In the sticky top bar between the brand and nav. Start / Pause / Resume, Break (
 Without configuration the topic page shows search links (YouTube, Khan Academy, CrashCourse) and a note saying live suggestions are off. To turn suggestions on:
 1. Deploy `server/youtube-proxy.js` as a Cloudflare Worker (`wrangler.toml` is included): `npx wrangler secret put YT_API_KEY`, then `npx wrangler deploy`. `ALLOWED_ORIGIN` is set in `wrangler.toml`. Never put the key in `index.html` or `app.js`. The proxy caches each topic for 7 days with the free Cloudflare Cache API.
 2. In `index.html`, the marked "VIDEO PROXY SETTINGS" block: put the Worker URL in the `studyhall-video-api` meta tag and add the same origin as `connect-src` in the CSP. `tests/proxy.test.mjs` fails if the two disagree. (`window.STUDYHALL_CONFIG.videoApi` still overrides, for tests.)
-The client validates every item (`cleanVideo`: 11-character id, thumbnails only from `https://i.ytimg.com/`), caches results 7 days in `studyHallDemo_videoCache_v1` (max 60), embeds via `youtube-nocookie.com`, and falls back to links on errors, empty results or non-embeddable videos. Quota: the proxy caches; check Google's current quota limits (search.list is expensive).
+The client validates every item (`cleanVideo`: 11-character id, thumbnails only from `https://i.ytimg.com/`), caches results 7 days in `studyHallDemo_videoCache_v1` (max 60), embeds via `youtube-nocookie.com`, and falls back to links on errors, empty results or non-embeddable videos. Quota: the proxy caches; the free daily search budget is small, see COST_OPTIMIZATION.md. Other docs: SYSTEM_ARCHITECTURE.md, SYSTEM_AUDIT.md, MODERNIZATION_ROADMAP.md, AI_EVALUATION_STRATEGY.md, UX_IMPROVEMENT_ROADMAP.md.
 
 ## 9. Run and test
-Open `index.html` (or `python3 -m http.server`). Tests: `npm i -g playwright`, then `NODE_PATH=$(npm root -g) node tests/e2e.js` and `node tests/proxy.test.mjs`. The video tests use a mocked service and a temporary copy of `index.html` with an extended CSP.
+Open `index.html` (or `python3 -m http.server`). Tests: `npm i -g playwright`, then `NODE_PATH=$(npm root -g) node tests/e2e.js` and `node tests/proxy.test.mjs`, `node tests/kb-integrity.js index.html` (library checks). The video tests use a mocked service and a temporary copy of `index.html` with an extended CSP.
 
 ## 10. Known limitations
-- The video proxy has not been run against the real YouTube API or deployed.
+- The video proxy is deployed and verified live (PRs #17-18). Its YouTube quota is small (Google's page lists a default of 100 `search.list` calls a day, see COST_OPTIMIZATION.md); hardening is proposed in MODERNIZATION_ROADMAP.md R1.
 - Vocabulary covers only the hand-written library; other topics need the student's own terms.
 - Single device, no sync. Export/import is manual.
 - Practice questions for non-math subjects exist only for library topics.

@@ -1,0 +1,32 @@
+# System architecture
+
+Short map of the whole platform. Details of data and scheduling are in `PROJECT_CONTEXT.md`; this file does not repeat them.
+
+## Components
+| Part | What it is | Runs where | Recurring cost |
+|---|---|---|---|
+| `index.html`, `app.js` (~200 KB, one file), `style.css` | The whole app: one `state` object, `render()` rebuilds `#app` from strings | Visitor's browser | $0 (GitHub Pages) |
+| Browser storage | `localStorage['studyHallDemo_v1']` (state), IndexedDB `studyHallDemo_files` (course files), `studyHallDemo_videoCache_v1` (video results, 7 days) | Visitor's device only | $0 |
+| `server/youtube-proxy.js` | Cloudflare Worker: searches YouTube, ranks results, caches 7 days. Holds the secret `YT_API_KEY` | Cloudflare edge | $0 on free tiers (see COST_OPTIMIZATION.md) |
+| `tests/` | Playwright end-to-end suite, proxy unit tests, knowledge-library checks | Dev machine and `tests.yml` CI | $0 |
+| `simtest/` + 2 workflows | Hourly scripted "students", daily GitHub issue report | GitHub Actions | $0 (public repo) |
+| `legacy/` | Earlier multi-file version, not loaded | Nowhere | $0 |
+
+## Flow
+```
+Visitor -> GitHub Pages (index.html, app.js, style.css)
+        -> browser storage (all user data)
+        -> [optional] Worker -> YouTube Data API (video suggestions only)
+```
+There is no database, no login, no server-side user data and **no AI model calls**. Vocabulary and practice come from the hand-written library `KB`/`QLIB`. `STUDYHALL_CONFIG.vocabApi` is an unused hook whose contract was never tested against a real service.
+
+## Deploy and safety
+- Push to `main` -> `deploy.yml` publishes only the three site files. PRs run `tests.yml`.
+- CSP: `script-src 'self'`, `default-src 'none'`, `connect-src` only the Worker, images only `i.ytimg.com`, frames only `youtube-nocookie.com`.
+- The key never leaves the Worker. The Worker answers only with CORS for the Pages origin.
+
+## Must be preserved
+Local-only data, no build step, saved-data compatibility (`normalizeState` migrations), the CSP, the four activity types per topic, `legacy/` untouched.
+
+## Constraints that shape every proposal
+No build step means no imports or bundling; `script-src 'self'` allows native ES modules from the same origin. One browser, one device, about 5 MB `localStorage` (browser dependent).

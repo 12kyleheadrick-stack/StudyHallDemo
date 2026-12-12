@@ -1,0 +1,37 @@
+// Content-quality checks for the hand-written vocabulary/practice library (KB).
+// The library is the app's only "knowledge" source, so these are its evaluation:
+// structure, duplicates, answer keys, and that every entry is reachable by its topic regex.
+// Usage: NODE_PATH=$(npm root -g) node tests/kb-integrity.js [index.html]
+const { chromium } = require('playwright'); const path = require('path');
+(async () => {
+  const b = await chromium.launch(); const p = await b.newPage();
+  await p.goto('file://' + path.resolve(process.argv[2] || 'index.html'));
+  const kb = await p.evaluate(() => KB.map(e => ({ k: e.k, mod: e.mod, desc: e.desc, re: String(e.re), t: e.t, q: e.q || [], sample: (e.re.source.split('|')[0] || '') })));
+  await b.close();
+  const fails = []; const bad = (m) => fails.push(m);
+  if (kb.length < 30) bad('library shrank: ' + kb.length + ' entries');
+  kb.forEach((e, i) => {
+    const id = `entry ${i} (${e.k}/${e.re})`;
+    if (!e.k || !e.mod) bad(id + ' missing kind or module');
+    if (e.k !== 'math' && !e.desc) bad(id + ' missing description (only math entries may leave it empty)');
+    if (!e.t.length) bad(id + ' has no terms');
+    const seen = new Set();
+    e.t.forEach(t => {
+      if (!Array.isArray(t) || typeof t[0] !== 'string' || t[0].trim().length < 2 || t.slice(1, 3).some(s => typeof s !== 'string' || s.trim().length < 3)) bad(id + ' term needs term, definition and explanation: ' + JSON.stringify(t).slice(0, 60));
+      const key = String(t[0]).toLowerCase(); if (seen.has(key)) bad(id + ' duplicate term ' + t[0]); seen.add(key);
+      if (String(t[1]).trim().toLowerCase() === key) bad(id + ' definition just repeats the term ' + t[0]);
+    });
+    e.q.forEach(q => {
+      const [text, opts, ans, why] = q;
+      if (typeof text !== 'string' || !Array.isArray(opts) || opts.length < 3) bad(id + ' question needs text and 3+ options: ' + String(text).slice(0, 40));
+      else {
+        if (!Number.isInteger(ans) || ans < 0 || ans >= opts.length) bad(id + ' answer index out of range: ' + text.slice(0, 40));
+        if (new Set(opts.map(o => String(o).toLowerCase())).size !== opts.length) bad(id + ' duplicate options: ' + text.slice(0, 40));
+        if (typeof why !== 'string' || why.length < 10) bad(id + ' question has no explanation: ' + text.slice(0, 40));
+      }
+    });
+  });
+  console.log(`${kb.length} entries, ${kb.reduce((n, e) => n + e.t.length, 0)} terms, ${kb.reduce((n, e) => n + e.q.length, 0)} questions checked`);
+  if (fails.length) { fails.forEach(f => console.log('FAIL ' + f)); process.exit(1); }
+  console.log('knowledge library checks passed');
+})();

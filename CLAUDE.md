@@ -28,3 +28,10 @@ StudyHall is a static study planner served from GitHub Pages: `index.html` + `ap
 - Pushing to `main` runs `.github/workflows/deploy.yml`, which publishes only `index.html`, `app.js` and `style.css`. Anything else (tests, server, simtest, docs) is not deployed, so new runtime files must be added to that copy step.
 - Work goes through a PR, never straight to `main`.
 - `simtest/` plus the two `simtest-*` workflows run scripted "student" browsers hourly against the app and write results to the `simtest-data` branch (never `main`) and a daily GitHub issue. It only reads the app. Its output is simulated feedback, not real user feedback. Pause with repo variable `SIMTEST_ENABLED=false`. See `SIMULATED_USER_TESTING.md`.
+
+## Engineering system (specialists, skills, docs)
+- You are the coordinator and stay responsible for the final change. Specialists live in `.claude/agents/` (system-architect, ai-quality-evaluator, ux-engineer, performance-cost-engineer, security-reliability-engineer). Use one only when its area is touched; they advise, you implement and resolve conflicts.
+- Skills in `.claude/skills/`: `pre-pr-check` (all tests), `verify-external-claims` (quotas/prices/APIs from official docs only), `improvement-review` (end-of-task look beyond the diff). Path rules are in `.claude/rules/`.
+- After a substantial task, check whether a better approach exists, report only meaningful findings, and put risky or architectural ideas in `MODERNIZATION_ROADMAP.md` for approval instead of building them. Zero recurring cost is a goal.
+- Living docs (update when behavior changes): `SYSTEM_ARCHITECTURE.md`, `SYSTEM_AUDIT.md`, `MODERNIZATION_ROADMAP.md`, `AI_EVALUATION_STRATEGY.md`, `COST_OPTIMIZATION.md`, `UX_IMPROVEMENT_ROADMAP.md`. Detail on data and scheduling stays in `PROJECT_CONTEXT.md`.
+- Extra test: `NODE_PATH=$(npm root -g) node tests/kb-integrity.js index.html` checks the vocabulary/practice library. CI (`.github/workflows/tests.yml`) runs all three test commands on every PR.
