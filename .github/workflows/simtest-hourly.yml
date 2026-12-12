@@ -26,6 +26,7 @@ jobs:
         with: { node-version: 22 }
       - name: Prepare data branch worktree
         run: |
+          git config --global user.name "studyhall-simtest[bot]"; git config --global user.email "simtest@users.noreply.github.com"
           git fetch origin simtest-data:refs/remotes/origin/simtest-data || true
           if git rev-parse --verify -q origin/simtest-data >/dev/null; then
             git worktree add -B simtest-data _data origin/simtest-data
