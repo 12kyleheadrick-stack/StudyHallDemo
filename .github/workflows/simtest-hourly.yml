@@ -1,0 +1,58 @@
+# Simulated-student testing: runs 5-10 scripted students against the app every hour.
+# Results are committed to the `simtest-data` branch (never to main). Pause: set repo variable SIMTEST_ENABLED=false
+# (Settings > Secrets and variables > Actions > Variables) or disable this workflow in the Actions tab.
+name: Simulated users (hourly)
+on:
+  schedule:
+    - cron: '12 * * * *'
+  workflow_dispatch:
+    inputs:
+      count: { description: 'Students this run (5-10, blank = random 5-10)', required: false }
+      target_url: { description: 'Test a deployed URL instead of main checkout (optional)', required: false }
+permissions:
+  contents: write
+concurrency:
+  group: simtest-hourly
+  cancel-in-progress: false
+jobs:
+  simulate:
+    if: ${{ vars.SIMTEST_ENABLED != 'false' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: main }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Prepare data branch worktree
+        run: |
+          git fetch origin simtest-data:refs/remotes/origin/simtest-data || true
+          if git rev-parse --verify -q origin/simtest-data >/dev/null; then
+            git worktree add -B simtest-data _data origin/simtest-data
+          else
+            git worktree add --detach _data && (cd _data && git checkout --orphan simtest-data && git rm -rf -q . && git commit -q --allow-empty -m "init simtest-data")
+          fi
+      - name: Install Playwright
+        run: |
+          mkdir -p /tmp/pw && cd /tmp/pw && npm init -y >/dev/null && npm i playwright >/dev/null
+          npx playwright install --with-deps chromium >/dev/null
+      - name: Run simulated students
+        env:
+          NODE_PATH: /tmp/pw/node_modules
+        run: |
+          TARGET="${{ inputs.target_url }}"
+          if [ -z "$TARGET" ]; then python3 -m http.server 8123 >/dev/null 2>&1 & sleep 1; TARGET=http://127.0.0.1:8123/index.html; fi
+          ARGS=""; [ -n "${{ inputs.count }}" ] && ARGS="--count ${{ inputs.count }}"
+          node simtest/run.js --target "$TARGET" --out _data/runs $ARGS
+      - name: Commit results to simtest-data
+        if: always()
+        run: |
+          cd _data
+          git config user.name "studyhall-simtest[bot]"; git config user.email "simtest@users.noreply.github.com"
+          git add -A runs 2>/dev/null || true
+          git diff --cached --quiet && { echo "nothing to commit"; exit 0; }
+          git commit -q -m "simtest: hourly run $(date -u +%FT%TZ)"
+          for i in 1 2 3; do git push origin simtest-data && break || { git pull --rebase origin simtest-data; sleep 3; }; done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: simtest-run, path: _data/runs, retention-days: 7 }
