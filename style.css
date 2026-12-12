@@ -74,7 +74,7 @@ button:disabled{opacity:.5;cursor:default}
 .day-pill.selected{background:var(--accent-strong);border-color:transparent;color:#fff}
 .day{margin-top:var(--s6,32px);padding-top:var(--s3);border-top:3px solid var(--accent-strong)}
 .day-head{display:flex;align-items:center;gap:var(--s3);flex-wrap:wrap;margin-bottom:var(--s2)}
-.day-head .grow{flex:1}
+.day-head .grow{flex:1 1 9rem;min-width:0}
 .day-title{margin:0;font-size:1.15rem;display:flex;align-items:baseline;gap:var(--s2);flex-wrap:wrap}
 .day-wd{font-weight:700}
 .day-md{color:var(--muted);font-weight:500}
