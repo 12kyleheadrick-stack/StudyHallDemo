@@ -5,8 +5,8 @@
 //   -> { items: [{ id, title, channel, thumb, durationSec, description, embeddable }] }
 //
 // Env: YT_API_KEY (secret), ALLOWED_ORIGIN (e.g. https://yourname.github.io), optional CACHE (KV namespace).
-// Quota: search.list costs 100 units per call and videos.list 1 unit; the default quota is 10,000 units a day
-// (check your Google Cloud console). Responses are cached for 7 days (Cloudflare Cache API, plus optional KV) to stay inside it.
+// Quota: Google's quota page (developers.google.com/youtube/v3/determine_quota_cost, checked 2026-12-12) lists a default of
+// 100 search.list calls a day and 10,000 units for other endpoints (check your Google Cloud console). Responses are cached for 7 days (Cloudflare Cache API, plus optional KV) to stay inside it.
 
 const ISO_DUR = /^P(?:(\d+)D)?T?(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?$/;
 export function parseDuration(iso) {
