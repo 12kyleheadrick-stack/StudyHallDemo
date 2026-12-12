@@ -1,0 +1,58 @@
+# Builds the daily report at 8:00 PM America/New_York and posts it as a GitHub issue (you get notified).
+# Two UTC crons cover daylight saving; the "gate" step lets only the one that is 8 PM in New York proceed.
+name: Simulated users (daily report, 8 PM ET)
+on:
+  schedule:
+    - cron: '3 0 * * *'
+    - cron: '3 1 * * *'
+  workflow_dispatch:
+    inputs:
+      date: { description: 'Report date YYYY-MM-DD (blank = today in New York)', required: false }
+permissions:
+  contents: write
+  issues: write
+concurrency:
+  group: simtest-daily
+  cancel-in-progress: false
+jobs:
+  report:
+    if: ${{ vars.SIMTEST_ENABLED != 'false' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Gate on New York 8 PM
+        id: gate
+        run: |
+          H=$(TZ=America/New_York date +%H)
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] || [ "$H" = "20" ]; then echo "go=1" >> $GITHUB_OUTPUT; else echo "New York hour is $H, not 20: skipping"; fi
+      - uses: actions/checkout@v4
+        if: steps.gate.outputs.go == '1'
+        with: { ref: main }
+      - uses: actions/setup-node@v4
+        if: steps.gate.outputs.go == '1'
+        with: { node-version: 22 }
+      - name: Generate report
+        if: steps.gate.outputs.go == '1'
+        run: |
+          git fetch origin simtest-data:refs/remotes/origin/simtest-data || { echo "No simtest-data branch yet: hourly job has not produced results"; exit 1; }
+          git worktree add -B simtest-data _data origin/simtest-data
+          D="${{ inputs.date }}"; [ -z "$D" ] && D=$(TZ=America/New_York date +%F)
+          echo "DATE=$D" >> $GITHUB_ENV
+          node simtest/report.js --date "$D" --data _data
+      - name: Commit report
+        if: steps.gate.outputs.go == '1'
+        run: |
+          cd _data; git config user.name "studyhall-simtest[bot]"; git config user.email "simtest@users.noreply.github.com"
+          git add -A reports; git diff --cached --quiet || git commit -q -m "simtest: daily report $DATE"
+          for i in 1 2 3; do git push origin simtest-data && break || { git pull --rebase origin simtest-data; sleep 3; }; done
+      - name: Deliver as GitHub issue
+        if: steps.gate.outputs.go == '1'
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          F=_data/reports/$DATE.md
+          head -c 60000 "$F" > body.md
+          echo -e "\n\n_Full report: branch \`simtest-data\`, \`simtest/data/reports/$DATE.md\`. AI-generated simulated feedback, not real student reviews._" >> body.md
+          gh issue create --title "StudyHall simulated-user report $DATE" --body-file body.md
+      - uses: actions/upload-artifact@v4
+        if: steps.gate.outputs.go == '1'
+        with: { name: 'simtest-report', path: _data/reports }
