@@ -3,7 +3,7 @@
 A static, single-file study planner. Everything lives in `index.html` (HTML + CSS + JS). No build step, no dependencies, no server. Data is stored only in the visitor's browser (`localStorage` key `studyHallDemo_v1`).
 
 ## Features
-Dashboard with overall progress · Subjects/plans (topics, mode, end date, difficulty, topics per day, video/practice and vocab/concept balance, review amount) · Generated daily schedule (Watch / Practice / Vocab / Review) that respects end date, difficulty and mode · Planner side panel (week, today, up next, quick add, hours planned/done) · Topic-specific practice problems and quizzes (about 20 topic families, difficulty-aware) · Flashcards · Stopwatch · Course materials (files under 4 MB kept in IndexedDB, links, names) · YouTube search links and saved video links · Settings: availability per day, theme color · Export / Import (import adds plans, never overwrites) / Clear all.
+Today view across all plans (with catch-up: move unfinished work to today) · Plans with topics, optional modules and a test date · Generated schedule with an estimated time for every session (no hours/availability settings; scheduling never depends on them) · Topic pages that walk Topic → Video → Practice → Review · Generated practice for maths topics, self-check and your own questions for others · Flashcards with simple spaced review · Homework and exams with due dates · Progress page with streaks and weekly activity · Stopwatch, Pomodoro and 10-minute start with actual time per session · Course materials as cards · Calendar export (.ics) · Themes · Export/import. Video links: search links and paste-a-link (live search/embedding needs a server-side key, see `PROJECT_CONTEXT.md` §8).
 
 ## Run locally
 Open `index.html` in a browser, or `python3 -m http.server`.
@@ -12,7 +12,7 @@ Open `index.html` in a browser, or `python3 -m http.server`.
 Push to `main`; `.github/workflows/deploy.yml` publishes the repo root to GitHub Pages (Settings → Pages → Source: GitHub Actions).
 
 ## Tests
-`tests/e2e.js` is one Playwright suite (`npm i -g playwright`, then `NODE_PATH=$(npm root -g) node tests/e2e.js index.html`). It drives the real page (desktop, 390px phone, fake clock for the break timer) and prints PASS/FAIL lines.
+`tests/e2e.js` is one Playwright suite (`npm i -g playwright`, then `NODE_PATH=$(npm root -g) node tests/e2e.js index.html`). It drives the real page (desktop, tablet, 390px phone, fake clock for the timers) and prints PASS/FAIL lines.
 
 ## More
 `PROJECT_CONTEXT.md` documents architecture, data model and cautions. `legacy/` holds the earlier multi-file version (key `studyPlannerV2`, YouTube API scanner) which is no longer loaded.
