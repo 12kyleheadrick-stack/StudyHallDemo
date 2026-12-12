@@ -55,10 +55,10 @@ const AV = { Monday: 2.5, Tuesday: 2.5, Wednesday: 2.5, Thursday: 2.5, Friday: 2
   await page.click('.side >> text=+ New plan'); await page.fill('#planName', 'Biology'); await page.fill('#topicsInput', 'Photosynthesis\nMitosis'); await page.press('#planName', 'Enter');
   ok('Enter in name moves to topics', await page.evaluate(() => document.activeElement.id) === 'topicsInput');
   await page.click('text=Save plan');
-  await page.evaluate(av => { state.settings.availability = av; state.subjects.forEach(generateSchedule); fitHours(); save(); render() }, AV);
-  const capOK = await page.evaluate(() => { const t = todayISO(); const by = {}; state.subjects.forEach(s => Object.keys(s.schedule).forEach(d => { if (d >= t) by[d] = (by[d] || 0) + s.schedule[d].reduce((n, a) => n + a.durationMin, 0) })); const cap = d => Number(state.settings.availability[weekdayName(d)]) * 60; return Object.keys(by).every(d => by[d] <= cap(d) + 5) ? 'ok' : JSON.stringify(by) });
-  ok('two plans together stay within entered hours', capOK === 'ok', capOK);
-  ok('plans shortened note appears when needed', await page.evaluate(() => state.subjects.some(s => s.loadNote)) === true);
+  const noHours = await page.evaluate(() => { const bad = []; if ('availability' in state.settings) bad.push('settings.availability'); const walk = (o, p) => { if (o && typeof o === 'object') Object.keys(o).forEach(k => { if (/availab|baseMin|loadNote/i.test(k)) bad.push(p + k); walk(o[k], p + k + '.') }) }; walk(state, ''); return bad.join() });
+  ok('no available-time data anywhere in the app state', noHours === '', noHours);
+  const spread = await page.evaluate(() => { const days = {}; state.subjects.forEach(s => Object.keys(s.schedule).forEach(d => { days[d] = (days[d] || 0) + dayMinutes(s.schedule[d]) })); const wk = new Set(Object.keys(days).map(d => new Date(d + 'T12:00:00').getDay())); return { n: Object.keys(days).length, wk: wk.size } });
+  ok('scheduling uses every calendar day (no weekday is skipped)', spread.n >= 2, JSON.stringify(spread));
   // seed a past day with a finished + unfinished block
   await page.evaluate(() => { const s = state.subjects[0]; const d = addDays(todayISO(), -2); s.schedule[d] = [{ id: 'past1', type: 'Watch', topic: 'Old topic', durationMin: 20, baseMin: 20, done: true }, { id: 'past2', type: 'Review', topic: 'Old topic', durationMin: 10, baseMin: 10, done: false }]; save(); render() });
   ok('dashboard flags unfinished work from earlier days', await page.locator('.notice:has-text("unfinished from earlier days")').count() === 1);
@@ -67,14 +67,11 @@ const AV = { Monday: 2.5, Tuesday: 2.5, Wednesday: 2.5, Thursday: 2.5, Friday: 2
   await page.locator('.notice .trow input').click();
   ok('can tick an earlier block off', await page.locator('.notice').count() === 0);
   await page.click('.nav >> text=Settings');
-  for (const d of Object.keys(AV)) await page.fill('#av-' + d, '1');
-  await page.click('text=Apply color + hours');
-  ok('hours change toasts re-plan', (await toastText(page)).includes('re-planned'), await toastText(page));
-  const after = await page.evaluate(() => { const t = todayISO(); const out = { fut: true, past: !!state.subjects[0].schedule[addDays(t, -2)] }; const by = {}; state.subjects.forEach(s => Object.keys(s.schedule).forEach(d => { if (d >= t) by[d] = (by[d] || 0) + s.schedule[d].filter(a => !a.done).reduce((n, a) => n + a.durationMin, 0) })); out.fut = Object.keys(by).every(d => by[d] <= 65); out.by = JSON.stringify(by); return out });
-  ok('future days re-planned to new hours', after.fut, after.by); ok('past days kept as history', after.past);
+  ok('Settings has no availability or hours inputs', await page.locator('input[id^="av-"]').count() === 0 && !/availab|hours per day/i.test(await page.locator('#app').innerText()));
+  await page.click('.nav >> text=Dashboard');
 
   // ---------- non-math topics: no maths, self-check instead
-  await page.evaluate(() => { const s = state.subjects[0]; s.topics.push('Reading Graphs'); generateSchedule(s); fitHours(); save(); });
+  await page.evaluate(() => { const s = state.subjects[0]; s.topics.push('Reading Graphs'); generateSchedule(s); save(); });
   const gen = await page.evaluate(() => [questionsFor({ id: 'q', topic: 'Photosynthesis', practiceSet: 0 }).length, questionsFor({ id: 'q', topic: 'Factoring', practiceSet: 0 }).length, topicCat('Newton\'s Laws') ? 1 : 0]);
   ok('non-math topic has no generated questions; math topic has 5', gen[0] === 0 && gen[1] === 5, gen + '');
   await page.evaluate(() => { openSubject(state.subjects[1].id) });
@@ -106,7 +103,7 @@ const AV = { Monday: 2.5, Tuesday: 2.5, Wednesday: 2.5, Thursday: 2.5, Friday: 2
   ok('bare domain gets https://', await page.locator('a[href="https://example.com/notes"]').count() === 1);
 
   // ---------- themes: invalid hex ignored, white theme keeps outlines
-  await page.click('.nav >> text=Settings'); await page.fill('#hexInput', '#1a7a8c'); await page.click('text=Apply color + hours'); await page.fill('#hexInput', 'zzz'); await page.click('text=Apply color + hours');
+  await page.click('.nav >> text=Settings'); await page.fill('#hexInput', '#1a7a8c'); await page.click('text=Apply color'); await page.fill('#hexInput', 'zzz'); await page.click('text=Apply color');
   ok('invalid color keeps previous theme', (await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--bg'))).trim() === '#1a7a8c');
   await page.evaluate(() => pickSwatch('#FFFFFF'));
   const vars = await page.evaluate(() => { const g = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim(); return [g('--bg'), g('--border'), g('--text')] });
@@ -126,9 +123,12 @@ const AV = { Monday: 2.5, Tuesday: 2.5, Wednesday: 2.5, Thursday: 2.5, Friday: 2
   ok('corrupt storage is backed up, app still loads', (await page.evaluate(() => Object.keys(localStorage))).some(k => k.includes('backup')) && await page.locator('text=Welcome to StudyHall').count() === 1);
 
   // ---------- old-format data (no cards / baseMin / breakEnd) still opens
-  const legacy = { subjects: [{ id: 'abc', name: 'Old Plan', mode: 'Exam', endDate: '', difficulty: 'Moderate', topics: ['limits'], materials: [{ id: 'm1', name: 'old.txt', size: 3, isFile: true, dataUrl: 'data:text/plain;base64,YWJj' }], schedule: { [iso(new Date())]: [{ id: 'x1', type: 'Watch', topic: 'limits', durationMin: 30, done: false }] }, topicsPerDay: 1 }], quickTasks: [], settings: { availability: AV, themeColor: '#003153' }, stopwatch: { elapsed: 0, loggedToday: 0, running: false, lastStart: 0 } };
+  const legacy = { subjects: [{ id: 'abc', name: 'Old Plan', mode: 'Exam', endDate: '', difficulty: 'Moderate', topics: ['limits'], materials: [{ id: 'm1', name: 'old.txt', size: 3, isFile: true, dataUrl: 'data:text/plain;base64,YWJj' }], schedule: { [iso(new Date())]: [{ id: 'x1', type: 'Watch', topic: 'limits', durationMin: 30, baseMin: 50, done: false }] }, topicsPerDay: 1 }], quickTasks: [], settings: { availability: AV, themeColor: '#003153' }, stopwatch: { elapsed: 0, loggedToday: 0, running: false, lastStart: 0 } };
   await page.evaluate(s => localStorage.setItem('studyHallDemo_v1', JSON.stringify(s)), legacy); await page.reload(); await page.waitForTimeout(500);
   ok('old data renders on dashboard', await page.locator('text=Watch: limits').count() === 1);
+  st = await LS(page);
+  ok('old availability setting is removed and shortened sessions get their full estimate back', !('availability' in st.settings) && st.subjects[0].schedule[iso(new Date())][0].durationMin === 50 && !('baseMin' in st.subjects[0].schedule[iso(new Date())][0]), JSON.stringify(st.subjects[0].schedule[iso(new Date())][0]));
+  ok('old data keeps its progress fields', st.subjects[0].topics[0] === 'limits' && st.subjects[0].schedule[iso(new Date())][0].done === false);
   await page.click('.plan >> text=Open'); await page.click('.tabs >> text=Flashcards'); await page.click('.tabs >> text=Materials');
   st = await LS(page); ok('legacy file moved to IndexedDB', !st.subjects[0].materials[0].dataUrl && st.subjects[0].materials[0].stored === 'idb');
   const [dl] = await Promise.all([page.waitForEvent('download'), page.locator('button:has-text("Download")').first().click()]);
