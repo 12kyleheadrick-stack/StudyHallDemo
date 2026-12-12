@@ -128,7 +128,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   await page.click('#swStart'); await sleep(1300); await page.click('#swStart');
   st = await LS(page); const pr = Object.values(st.subjects[0].schedule).flat().find(a => a.type === 'Practice' && a.topic === 'Factoring');
   ok('timer started on a topic page logs actual time to that topic’s session', pr.actualSec >= 1, pr.actualSec);
-  ok('timer survives navigation (still in the top bar on every view)', await (async () => { for (const v of ['dashboard', 'flash', 'progress', 'settings']) { await page.evaluate(v => go(v), v); if (!(await page.locator('#timer #swTime').isVisible())) return false } return true })());
+  ok('timer survives navigation (in the top bar on every view except the dashboard, where it is hidden)', await (async () => { for (const v of ['flash', 'progress', 'settings']) { await page.evaluate(v => go(v), v); if (!(await page.locator('#timer #swTime').isVisible())) return false } await page.evaluate(() => go('dashboard')); return !(await page.locator('#timer #swTime').isVisible()) })());
   ok('timer buttons are real buttons with text', (await page.locator('#timer button').allInnerTexts()).slice(0, 3).join().replace(/^(Start|Pause|Resume),/, 'S,') === 'S,Break,Reset');
   await page.ctx.close();
 
@@ -452,7 +452,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   await page.ctx.close();
 
   // short-session student: 10-minute start from a fresh page, data survives reload
-  page = await mk();
+  page = await mk(); await page.evaluate(() => go('progress'));
   await page.click('#timer summary'); await page.click('text=10-minute quick start'); await sleep(1100);
   await page.click('#swStart');
   await page.reload();
