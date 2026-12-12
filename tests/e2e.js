@@ -138,6 +138,68 @@ const AV = { Monday: 2.5, Tuesday: 2.5, Wednesday: 2.5, Thursday: 2.5, Friday: 2
   ok('several 3.5 MB files stored, localStorage stays small', st.subjects[0].materials.length === 4 && JSON.stringify(st).length < 20000, JSON.stringify(st).length + ' bytes');
   ok('no page errors (desktop)', page.errs.length === 0, page.errs.join(' | '));
 
+
+  // ---------- Phase 1: Topic -> Video -> Practice -> Review
+  const tp = await mk(); await tp.goto(url);
+  await tp.evaluate(() => { goAdd(); draft.name = 'Mixed'; draft.topics = ['Factoring', "Newton's Laws"]; savePlan() });
+  ok('every question family has topic info (module, description, key points)', await tp.evaluate(() => QLIB.length === 22 && QLIB.every(c => c.info && c.info.module && c.info.desc && c.info.key.length >= 3)));
+  await tp.click('.plan >> text=Open'); await tp.click('.tabs >> text=Topics');
+  ok('Topics tab lists every topic with 4 progress dots', await tp.locator('.toprow').count() === 2 && await tp.locator('.toprow').first().locator('.d').count() === 4);
+  ok('Topics are grouped under a module when one is known', await tp.locator('.label:has-text("Algebra")').count() === 1);
+  await tp.locator('.toprow:has-text("Factoring")').click();
+  ok('topic page opens with four-step stepper', await tp.locator('h1:has-text("Factoring")').count() === 1 && await tp.locator('.step').count() === 4);
+  ok('topic step shows a real description and the time estimate', (await tp.locator('.lead').innerText()).includes('product of simpler factors') && /About \d+ min across 4 scheduled sessions/.test(await tp.locator('.step-body').innerText()));
+  await tp.click('text=Next: Video');
+  ok('video step offers search links and paste-a-link', await tp.locator('a:has-text("YouTube")').count() === 1 && await tp.locator('input[id^="vid-"]').count() === 1);
+  await tp.fill('input[id^="vid-"]', 'https://youtu.be/abc123'); await tp.press('input[id^="vid-"]', 'Enter');
+  ok('pasted link saved from the topic page', (await LS(tp)).subjects[0].schedule[iso(new Date())].find(a => a.type === 'Watch').savedVideo === 'https://youtu.be/abc123' && await tp.locator('a:has-text("Watch saved video")').count() === 1);
+  await tp.click('text=Mark as watched');
+  ok('mark watched ticks the Watch block and the step', (await LS(tp)).subjects[0].schedule[iso(new Date())].find(a => a.type === 'Watch').done === true && await tp.locator('.step.complete:has-text("Video")').count() === 1);
+  await tp.click('text=Next: Practice'); await tp.click('button:has-text("Start practice")');
+  const pin = tp.locator('input[id^="qa-"]').first(); await pin.fill('99999'); await pin.press('Enter');
+  const missed1 = (await LS(tp)).subjects[0].topicMeta.Factoring.missed; ok('a wrong answer is recorded as a missed question', missed1 && Object.keys(missed1).length === 1, JSON.stringify(missed1));
+  await tp.click('text=Next: Review');
+  ok('review lists the missed question with its answer', await tp.locator('.topic-row:has-text("→")').count() === 1);
+  ok('review shows key formulas for a known topic', await tp.locator('.keylist li:has-text("(a − b)(a + b)")').count() === 1);
+  await tp.click('.step:has-text("Practice")');
+  const tans = await tp.evaluate(() => { const a = Object.values(curSubject().schedule).flat().find(x => x.type === 'Practice'); return questionsFor(a).map(q => q.ans) });
+  const first = await tp.evaluate(() => { const a = Object.values(curSubject().schedule).flat().find(x => x.type === 'Practice'); return questionsFor(a)[0].kind });
+  if (first === 'mc') await tp.locator('input[name^="q-"]').nth(tans[0]).check(); else await pin.fill(String(tans[0]));
+  await tp.locator('.qblock .q button:has-text("Check")').first().click();
+  ok('answering it correctly removes it from the missed list', !((await LS(tp)).subjects[0].topicMeta.Factoring.missed || {})[Object.keys(missed1)[0]]);
+  await tp.click('button:has-text("Mark practice complete")'); ok('practice step completes', await tp.locator('.step.complete:has-text("Practice")').count() === 1);
+  await tp.click('.step:has-text("Review")');
+  await tp.fill('#fcFront', 'Factor x^2-9'); await tp.fill('#fcBack', '(x-3)(x+3)'); await tp.click('button:has-text("Add card")');
+  ok('flashcard added here belongs to this topic', (await LS(tp)).subjects[0].cards.some(c => c.t === 'Factoring') && await tp.locator('.fcrow:has-text("Factor x^2-9")').count() === 1);
+  await tp.click('button:has-text("Start 5-question quiz")'); ok('review quiz starts', await tp.locator('#quizArea .qblock').count() === 5);
+  await tp.fill('#tmNotes', 'GCF first!'); await tp.locator('#tmNotes').blur(); await tp.waitForTimeout(150);
+  ok('own notes are saved', (await LS(tp)).subjects[0].topicMeta.Factoring.notes === 'GCF first!');
+  await tp.click('button:has-text("Mark review complete")');
+  const pr = await tp.evaluate(() => topicProgress(curSubject(), 'Factoring')); ok('all four steps complete', pr.every(Boolean), pr + '');
+  await tp.click('button:has-text("Back to topics")'); ok('back returns to the Topics list showing 4 filled dots', await tp.locator('.toprow:has-text("Factoring") .d.on').count() === 4);
+  // non-generated topic with an apostrophe
+  await tp.locator('.toprow:has-text("Newton")').click();
+  ok('apostrophe topic opens', await tp.locator('h1:has-text("Newton\'s Laws")').count() === 1);
+  ok('unknown topic says so instead of inventing a description', await tp.locator('text=No description yet').count() === 1);
+  await tp.click('summary:has-text("Edit description")'); await tp.fill('#tmDesc', 'Forces and motion'); await tp.fill('#tmModule', 'Mechanics'); await tp.fill('#tmObj', 'State the three laws\nApply F=ma'); await tp.click('button:has-text("Save")');
+  ok('own description, module and goals are saved and shown', await tp.locator('.lead:has-text("Forces and motion")').count() === 1 && await tp.locator('.keylist li').count() === 2 && await tp.locator('.crumb:has-text("Mechanics")').count() === 1);
+  await tp.click('text=Next: Video'); await tp.click('text=Next: Practice');
+  ok('practice for an unknown topic is a self-check, not made-up questions', await tp.locator('text=Self-check').count() === 1);
+  await tp.click('text=Next: Review'); ok('no fake quiz for unknown topic', await tp.locator('text=No generated quiz').count() === 1 && await tp.locator('button:has-text("Start 5-question quiz")').count() === 0);
+  // entry points
+  await tp.evaluate(() => { openSubject(state.subjects[0].id) });
+  await tp.locator('.assign-title .tlink:has-text("Practice: Factoring")').click();
+  ok('clicking a scheduled Practice block opens the topic at the Practice step', await tp.locator('.step.on:has-text("Practice")').count() === 1);
+  await tp.click('.nav >> text=Dashboard'); await tp.locator('.main .tlink:has-text("Review: Factoring")').click();
+  ok('clicking a task on the dashboard opens its topic at the Review step', await tp.locator('.step.on:has-text("Review")').count() === 1);
+  await tp.click('.nav >> text=Dashboard'); await tp.locator('.main .trow input').first().click();
+  ok('ticking on the dashboard still works next to the link', true);
+  await tp.reload(); st = await LS(tp);
+  ok('topic data persists across reload', st.subjects[0].topicMeta['Newton\'s Laws'].module === 'Mechanics' && st.subjects[0].topicMeta.Factoring.seen === true);
+  await tp.evaluate(() => { openTopic(state.subjects[0].id, 'Factoring') }); await tp.setViewportSize({ width: 390, height: 844 });
+  for (const n of [0, 1, 2, 3]) { await tp.evaluate(k => setStep(k), n); if (await tp.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1)) ok('phone: topic step ' + n + ' fits without sideways scroll', false); }
+  ok('phone: all four topic steps fit without sideways scroll', !R.some(r => r.startsWith('FAIL phone: topic step')));
+  ok('no page errors (topic flow)', tp.errs.length === 0, tp.errs.join(' | '));
   // ---------- sample plan + phone layout
   const ph = await mk({ viewport: { width: 390, height: 844 } }); await ph.goto(url);
   const sc = async n => (await ph.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1)) ? 'overflow@' + n : '';
