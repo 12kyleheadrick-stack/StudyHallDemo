@@ -58,6 +58,9 @@ The client validates every item (`cleanVideo`: 11-character id, thumbnails only 
 ## 9. Run and test
 Open `index.html` (or `python3 -m http.server`). Tests: `npm i -g playwright`, then `NODE_PATH=$(npm root -g) node tests/e2e.js` and `node tests/proxy.test.mjs`, `node tests/kb-integrity.js index.html` (library checks). The video tests use a mocked service and a temporary copy of `index.html` with an extended CSP.
 
+## 9b. Feature flags and regression baseline
+`flag(name)` (see SYSTEM_ARCHITECTURE.md) gates experimental features. `node tests/run-all.js index.html` runs every test script and fails if a count drops below `tests/baseline.json`; raise the baseline when you add tests. Decisions are logged in `DECISIONS.md`.
+
 ## 10. Known limitations
 - The video proxy is deployed and verified live (PRs #17-18). Its YouTube quota is small (Google's page lists a default of 100 `search.list` calls a day, see COST_OPTIMIZATION.md); hardening is proposed in MODERNIZATION_ROADMAP.md R1.
 - Vocabulary covers only the hand-written library; other topics need the student's own terms.

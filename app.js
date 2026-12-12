@@ -2,6 +2,13 @@
    Entry: {k:kind, re:topic regex, mod:default module, desc, t:[term,definition,plain-language explanation,example?,ext?], q:[question,options,answerIndex,why]}
    t[4]=1 marks an extended (harder) term shown for Moderate/Hard difficulty. Add a topic = add an entry. */
 window.STUDYHALL_CONFIG=Object.assign({videoApi:((document.querySelector('meta[name="studyhall-video-api"]')||{}).content||'').trim().replace(/\/+$/,''),vocabApi:''},window.STUDYHALL_CONFIG||{});
+/* Feature flags (no service, no cost). FLAG_DEFAULTS: name -> true | false | {percent:0-100}. A percent flag is on for that share of browsers,
+   by a stable random bucket kept in studyHallDemo_bucket. Overrides for testing and rollback: ?flag=name:on|off in the URL (kept in localStorage
+   key studyHallDemo_flags; ?flag=name:default clears it). Not part of saved study data. Unknown flags are off. */
+const FLAG_DEFAULTS={};
+function flag(name){try{const q=new URLSearchParams(location.search).get('flag');let o={};try{o=JSON.parse(localStorage.getItem('studyHallDemo_flags')||'{}')||{}}catch(e){o={}}
+if(q){const m=/^([\w-]+):(on|off|default)$/.exec(q);if(m){if(m[2]==='default')delete o[m[1]];else o[m[1]]=m[2]==='on';localStorage.setItem('studyHallDemo_flags',JSON.stringify(o))}}
+if(Object.prototype.hasOwnProperty.call(o,name))return !!o[name];const d=FLAG_DEFAULTS[name];if(d&&typeof d==='object'){let b=parseInt(localStorage.getItem('studyHallDemo_bucket'),10);if(!(b>=0&&b<100)){b=Math.floor(Math.random()*100);localStorage.setItem('studyHallDemo_bucket',String(b))}return b<(+d.percent||0)}return d===true}catch(e){return false}}
 const KINDS=[['math',/math|algebra|calcul|geometr|trig|statistic|arithmetic|precalc|pre-calc|linear/i],['biology',/biolog|anatom|ecolog|genetic|physiolog|life science/i],['chemistry',/chem/i],['physics',/physic|mechanics/i],['science',/science|\bsci\b/i],['history',/histor|civics|government|social studies|geograph|economics|politic|\bgov\b|\bapush\b|\bap us\b/i],['english',/english|literature|\blit\b|writing|composition|language arts|\bela\b|reading|grammar|rhetoric|poetry|shakespeare/i]];
 const KB=[
 {k:'biology',re:/mitosis|cell cycle|cell division/i,mod:'Cell biology',desc:'How one cell divides into two identical cells, and how the cell cycle controls it.',

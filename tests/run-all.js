@@ -1,0 +1,20 @@
+#!/usr/bin/env node
+// Runs every check, compares the counts with tests/baseline.json and prints a JSON record.
+// Usage: NODE_PATH=$(npm root -g) node tests/run-all.js [index.html]
+// Fails on any failing check OR if a count fell below the baseline (a removed test or library entry is a regression).
+const { spawnSync } = require('child_process'); const fs = require('fs'); const path = require('path');
+const page = process.argv[2] || 'index.html'; const base = JSON.parse(fs.readFileSync(path.join(__dirname, 'baseline.json'), 'utf8'));
+const run = (name, args) => { const t = Date.now(); const r = spawnSync('node', args, { encoding: 'utf8', maxBuffer: 1 << 26 }); return { name, ok: r.status === 0, seconds: +((Date.now() - t) / 1000).toFixed(1), out: (r.stdout || '') + (r.stderr || '') }; };
+const checks = [run('e2e', [path.join(__dirname, 'e2e.js'), page]), run('library', [path.join(__dirname, 'kb-integrity.js'), page]), run('proxy', [path.join(__dirname, 'proxy.test.mjs')])];
+const m = (re, s) => { const x = re.exec(s); return x ? x.slice(1).map(Number) : null; };
+const e2e = m(/(\d+) passed, (\d+) failed/, checks[0].out); const kb = m(/(\d+) entries, (\d+) terms, (\d+) questions/, checks[1].out);
+const counts = { e2ePassed: e2e ? e2e[0] : 0, e2eFailed: e2e ? e2e[1] : -1, kbEntries: kb ? kb[0] : 0, kbTerms: kb ? kb[1] : 0, kbQuestions: kb ? kb[2] : 0 };
+const regress = Object.keys(base).filter(k => k[0] !== '_' && counts[k] < base[k]).map(k => `${k}: ${counts[k]} is below baseline ${base[k]}`);
+const failed = checks.filter(c => !c.ok).map(c => c.name); const fails = checks.flatMap(c => c.out.split('\n').filter(l => /^FAIL/.test(l)));
+const rec = { date: new Date().toISOString(), counts, baseline: base, seconds: Object.fromEntries(checks.map(c => [c.name, c.seconds])), failedChecks: failed, regressions: regress };
+console.log(JSON.stringify(rec, null, 2)); fails.forEach(l => console.log(l));
+const raised = Object.keys(base).filter(k => k[0] !== '_' && counts[k] > base[k]);
+if (raised.length) console.log('Note: ' + raised.map(k => `${k} ${counts[k]} > baseline ${base[k]}`).join(', ') + ' (raise tests/baseline.json)');
+if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, '### Test results\n```json\n' + JSON.stringify(rec, null, 2) + '\n```\n');
+if (process.env.RECORD_PATH) fs.writeFileSync(process.env.RECORD_PATH, JSON.stringify(rec, null, 2));
+process.exit(failed.length || regress.length ? 1 : 0);

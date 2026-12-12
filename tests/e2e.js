@@ -479,6 +479,17 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   ok('nav marks the current page', (await page.locator('#navDash').getAttribute('aria-current')) === 'page');
   ok('every form control has an accessible name', await page.evaluate(() => [...document.querySelectorAll('input,select,textarea')].filter(e => e.type !== 'hidden' && !(e.getAttribute('aria-label') || (e.labels && e.labels.length) || e.getAttribute('aria-labelledby'))).length) === 0);
   ok('progress bars expose their value to assistive tech', await page.locator('[role=progressbar][aria-valuenow]').count() >= 1);
+  // feature flags: unknown = off, URL override persists, default clears it, percent rollout uses a stable bucket
+  { const fp = await mk(); const F = () => fp.evaluate(() => [flag('nope'), flag('exp')]);
+    ok('flags: unknown or unset flag is off', JSON.stringify(await F()) === '[false,false]');
+    await fp.goto(url + '?flag=exp:on'); ok('flags: ?flag=name:on turns it on and remembers it', JSON.stringify(await F()) === '[false,true]');
+    await fp.goto(url); ok('flags: override persists without the URL', (await F())[1] === true);
+    await fp.goto(url + '?flag=exp:off'); ok('flags: ?flag=name:off turns it off (rollback)', (await F())[1] === false);
+    await fp.goto(url + '?flag=exp:default'); ok('flags: default clears the override', (await F())[1] === false && await fp.evaluate(() => !('exp' in JSON.parse(localStorage.getItem('studyHallDemo_flags') || '{}'))));
+    const pct = await fp.evaluate(() => { FLAG_DEFAULTS.r = { percent: 50 }; localStorage.setItem('studyHallDemo_bucket', '49'); const a = flag('r'); localStorage.setItem('studyHallDemo_bucket', '50'); const b = flag('r'); FLAG_DEFAULTS.r = { percent: 0 }; const c = flag('r'); FLAG_DEFAULTS.r = { percent: 100 }; localStorage.setItem('studyHallDemo_bucket', '99'); return [a, b, c, flag('r')] });
+    ok('flags: percent rollout follows the browser bucket (49<50 on, 50 off, 0% off, 100% on)', JSON.stringify(pct) === '[true,false,false,true]', JSON.stringify(pct));
+    ok('flags: study data is untouched by flag storage', await fp.evaluate(() => !localStorage.getItem('studyHallDemo_v1') || !('flags' in JSON.parse(localStorage.getItem('studyHallDemo_v1')))));
+    await fp.ctx.close(); }
   ok('no browser alerts or console errors across the session', page.errs.length === 0, page.errs.join(' | '));
   await page.ctx.close();
 
