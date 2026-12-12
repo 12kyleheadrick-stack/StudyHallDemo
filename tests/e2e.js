@@ -2,7 +2,14 @@
 // Usage: NODE_PATH=$(npm root -g) node tests/e2e.js [path/to/index.html]
 // Prints PASS/FAIL lines and exits 1 if anything failed.
 const { chromium } = require('playwright'); const fs = require('fs'); const path = require('path'); const os = require('os');
-const indexPath = path.resolve(process.argv[2] || 'index.html'); const url = 'file://' + indexPath;
+let indexPath = path.resolve(process.argv[2] || 'index.html'); let url = 'file://' + indexPath;
+// The shipped page may have a live video proxy configured. The suite tests the "off" state and a mocked service,
+// so run it against a temporary copy with the proxy URL and its connect-src removed (never calls the real proxy).
+{ const o = fs.readFileSync(indexPath, 'utf8');
+  const n = o.replace(/(<meta name="studyhall-video-api" content=")[^"]*(">)/, '$1$2').replace(/(Content-Security-Policy" content="[^"]*?) connect-src [^;"]*;/, '$1');
+  if (n !== o) { const d = fs.mkdtempSync(path.join(os.tmpdir(), 'sh-off-')); const src = path.dirname(indexPath);
+    ['app.js', 'style.css'].forEach(f => fs.copyFileSync(path.join(src, f), path.join(d, f)));
+    fs.writeFileSync(path.join(d, 'index.html'), n); indexPath = path.join(d, 'index.html'); url = 'file://' + indexPath; } }
 const R = []; const ok = (n, c, d) => R.push((c ? 'PASS ' : 'FAIL ') + n + (d !== undefined && !c ? '  [' + d + ']' : ''));
 const LS = p => p.evaluate(() => JSON.parse(localStorage.getItem('studyHallDemo_v1')));
 const iso = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
