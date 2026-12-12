@@ -12,7 +12,7 @@ Open `index.html` in a browser, or `python3 -m http.server`.
 Push to `main`; `.github/workflows/deploy.yml` publishes the repo root to GitHub Pages (Settings → Pages → Source: GitHub Actions).
 
 ## Tests
-`tests/` has Playwright scripts (`npm i -g playwright`): `node tests/e2e-workflows.js index.html run1`, `node tests/e2e-features.js index.html`, `node tests/e2e-storage-schedule-questions.js index.html`. They run real workflows against the page and print PASS/FAIL lines.
+`tests/e2e.js` is one Playwright suite (`npm i -g playwright`, then `NODE_PATH=$(npm root -g) node tests/e2e.js index.html`). It drives the real page (desktop, 390px phone, fake clock for the break timer) and prints PASS/FAIL lines.
 
 ## More
 `PROJECT_CONTEXT.md` documents architecture, data model and cautions. `legacy/` holds the earlier multi-file version (key `studyPlannerV2`, YouTube API scanner) which is no longer loaded.
