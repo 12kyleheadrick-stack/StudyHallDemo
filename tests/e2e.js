@@ -268,6 +268,53 @@ const AV = { Monday: 2.5, Tuesday: 2.5, Wednesday: 2.5, Thursday: 2.5, Friday: 2
   await pg.evaluate(() => { delete state.activity[addDays(todayISO(), -1)]; save() });
   ok('a missed day ends the streak but keeps the best', await pg.evaluate(() => streaks().cur === 1 && streaks().best >= 1));
   ok('no page errors (stage 3)', pg.errs.length === 0, pg.errs.join(' | '));
+  // ---------- Stage 5: onboarding, modules in the plan form, materials cards, calendar export, scheduling scenarios
+  const sc5 = await mk(); await sc5.goto(url);
+  ok('first-run screen explains the three steps', await sc5.locator('.steps li').count() === 3 && !/hours you have|availab/i.test(await sc5.locator('#app').innerText()));
+  await sc5.click('text=+ New plan'); await sc5.fill('#planName', 'Biology'); await sc5.fill('#planModule', 'Cell biology'); await sc5.fill('#topicsInput', 'Mitosis, Cell Membranes'); await sc5.click('text=Add topics');
+  await sc5.fill('#planModule', 'Genetics'); await sc5.fill('#topicsInput', 'Punnett squares'); await sc5.click('text=Save plan');
+  const bio = (await LS(sc5)).subjects[0];
+  ok('modules entered in the plan form are saved with their topics', bio.topicMeta.Mitosis.module === 'Cell biology' && bio.topicMeta['Cell Membranes'].module === 'Cell biology' && bio.topicMeta['Punnett squares'].module === 'Genetics', JSON.stringify(bio.topicMeta));
+  await sc5.click('.plan >> text=Open'); await sc5.click('.tabs >> text=Topics');
+  ok('Topics tab groups by module with progress per module', await sc5.locator('.label:has-text("Cell biology")').count() === 1 && await sc5.locator('.label:has-text("Genetics")').count() === 1 && /0 of 2 done/.test(await sc5.locator('#app').innerText()));
+  await sc5.click('.tabs >> text=Materials'); await sc5.fill('#webLabelSub', 'Cell notes'); await sc5.fill('#webLinkSub', 'https://www.example.com/cells'); await sc5.press('#webLinkSub', 'Enter');
+  ok('saved links appear as clickable cards with their site', await sc5.locator('.matcard a[href="https://www.example.com/cells"]').count() === 1 && await sc5.locator('.matcard:has-text("example.com")').count() === 1);
+  // calendar export
+  await sc5.evaluate(() => { state.assignments.push({ id: 'ex1', sid: state.subjects[0].id, title: 'Unit test', due: addDays(todayISO(), 6), type: 'Exam', topics: ['Mitosis', 'Cell Membranes'], done: false }); save() });
+  const ics = await sc5.evaluate(() => buildICS());
+  const open5 = await sc5.evaluate(() => { let n = 0; const t = todayISO(); state.subjects.forEach(s => Object.keys(s.schedule).forEach(d => { if (d >= t) s.schedule[d].forEach(a => { if (!a.done) n++ }) })); return n });
+  ok('.ics is a valid calendar with CRLF line ends', ics.startsWith('BEGIN:VCALENDAR\r\n') && ics.trim().endsWith('END:VCALENDAR') && !/[^\r]\n/.test(ics));
+  ok('.ics has one event per open session plus the exam', (ics.match(/BEGIN:VEVENT/g) || []).length === open5 + 1, (ics.match(/BEGIN:VEVENT/g) || []).length + ' vs ' + (open5 + 1));
+  ok('.ics titles carry subject, activity, topic and the estimate', /SUMMARY:Biology: Watch: Mitosis \(~\d+ min\)/.test(ics.replace(/\r\n /g, '')));
+  ok('.ics dates are all-day dates and the exam is listed with its topics', /DTSTART;VALUE=DATE:\d{8}/.test(ics) && /SUMMARY:Exam: Unit test \(Biology\)/.test(ics) && ics.replace(/\r\n /g, '').includes('Covers: Mitosis\\, Cell Membranes'));
+  const [dlI] = await Promise.all([sc5.waitForEvent('download'), sc5.evaluate(() => exportICS())]); ok('export downloads studyhall-schedule.ics', dlI.suggestedFilename() === 'studyhall-schedule.ics');
+  // scheduling scenarios (all run without any hours setting)
+  const sch = await sc5.evaluate(() => {
+    const mkS = (topics, o) => { const s = Object.assign({ id: 't' + Math.random(), name: 'T', mode: 'Exam', endDate: '', difficulty: 'Moderate', topics, materials: [], schedule: {}, scheduleGoal: 'Learn new topics in order', reviewAmount: 'Moderate', learnBalance: 'Balanced', vocabBalance: 'Balanced', topicsPerDay: 1 }, o || {}); generateSchedule(s); return s };
+    const names = n => Array.from({ length: n }, (_, i) => 'Topic ' + (i + 1));
+    const watchTopics = s => Object.values(s.schedule).flat().filter(a => a.type === 'Watch').map(a => a.topic);
+    const total = s => Object.values(s.schedule).flat().reduce((n, a) => n + a.durationMin, 0);
+    const end = n => addDays(todayISO(), n);
+    const a = mkS(names(3)), b = mkS(names(25)), c = mkS(names(25), { endDate: end(4) }), d = mkS(names(60), { endDate: end(2) }), e = mkS(names(12), { endDate: end(1) });
+    state.settings.availability = { Monday: 0, Tuesday: 0, Wednesday: 0, Thursday: 0, Friday: 0, Saturday: 0, Sunday: 0 }; const f = mkS(names(7)); delete state.settings.availability;
+    const lastDay = s => Object.keys(s.schedule).sort().pop();
+    return { a: [Object.keys(a.schedule).length, watchTopics(a).length], b: [Object.keys(b.schedule).length, watchTopics(b).length], c: [watchTopics(c).length, lastDay(c) <= end(4), c.scheduleNote], d: [watchTopics(d).length, d.scheduleNote], e: [watchTopics(e).length, e.scheduleNote], f: [Object.keys(f.schedule).length, watchTopics(f).length], tot: [total(a), totalsFor(a).total * 60], est: names(3).reduce((n, t) => n + topicEst(a, t), 0) === total(a) }
+  });
+  ok('one subject, few topics: one topic a day, none dropped', sch.a[0] === 3 && sch.a[1] === 3, JSON.stringify(sch.a));
+  ok('many topics with no date: all 25 scheduled, nothing dropped', sch.b[0] === 25 && sch.b[1] === 25);
+  ok('exam in 4 days: pace rises, everything fits before the date, and the student is told', sch.c[0] === 25 && sch.c[1] === true && /Pace raised/.test(sch.c[2]), JSON.stringify(sch.c));
+  ok('impossible deadline: nothing is discarded and a warning explains it', sch.d[0] === 60 && /Even at 10 topics per day/.test(sch.d[1]), JSON.stringify(sch.d));
+  ok('heavy days trigger a workload warning based on estimates', /heaviest day/.test(sch.e[1]) && sch.e[0] === 12, JSON.stringify(sch.e));
+  ok('scheduling ignores any leftover hours setting (all zero still schedules every topic)', sch.f[0] === 7 && sch.f[1] === 7, JSON.stringify(sch.f));
+  ok('estimates are not double-counted (plan total = sum of sessions = sum of topic estimates)', Math.abs(sch.tot[0] - sch.tot[1]) < 0.001 && sch.est, JSON.stringify(sch.tot));
+  ok('no page errors (stage 5)', sc5.errs.length === 0, sc5.errs.join(' | '));
+  // tablet
+  const tab = await mk({ viewport: { width: 768, height: 1024 } }); await tab.goto(url); await tab.click('text=Try a sample plan'); const tw = [];
+  for (const t of ['Schedule', 'Topics', 'Flashcards', 'Quizzes', 'Materials']) { await tab.click('.tabs >> text=' + t); tw.push(await tab.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1)) }
+  await tab.click('.nav >> text=Progress'); tw.push(await tab.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1)); await tab.click('.nav >> text=Dashboard'); tw.push(await tab.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1));
+  ok('tablet: no sideways scrolling on any screen', !tw.some(Boolean), tw + '');
+  const ph2 = await mk({ viewport: { width: 390, height: 844 } }); await ph2.goto(url); await ph2.click('text=Try a sample plan'); await ph2.click('.nav >> text=Progress');
+  ok('phone: Progress page fits', !(await ph2.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1)));
   // ---------- sample plan + phone layout
   const ph = await mk({ viewport: { width: 390, height: 844 } }); await ph.goto(url);
   const sc = async n => (await ph.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1)) ? 'overflow@' + n : '';
