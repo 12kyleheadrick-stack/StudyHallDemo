@@ -132,7 +132,7 @@ const AV = { Monday: 2.5, Tuesday: 2.5, Wednesday: 2.5, Thursday: 2.5, Friday: 2
   ok('invalid color keeps previous theme', (await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--bg'))).trim() === '#1a7a8c');
   await page.evaluate(() => pickSwatch('#FFFFFF'));
   const vars = await page.evaluate(() => { const g = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim(); return [g('--bg'), g('--border'), g('--text')] });
-  ok('white theme has visible outlines and dark text', vars[1] !== vars[0] && vars[1] !== '#FFFFFF' && vars[2] === '#111111', vars + '');
+  ok('white theme has visible outlines and dark text', vars[1] !== vars[0] && vars[1] !== '#FFFFFF' && (vars[2] === '#111111' || vars[2] === 'rgb(17,17,17)'), vars + '');
   await page.evaluate(() => pickSwatch('#121214'));
 
   // ---------- persistence, export/import, corrupt data
@@ -161,6 +161,15 @@ const AV = { Monday: 2.5, Tuesday: 2.5, Wednesday: 2.5, Thursday: 2.5, Friday: 2
   fs.mkdirSync('/tmp/up', { recursive: true }); const files = []; for (let i = 0; i < 3; i++) { const f = '/tmp/up/big' + i + '.bin'; fs.writeFileSync(f, Buffer.alloc(3.5 * 1024 * 1024, 65 + i)); files.push(f) }
   await page.setInputFiles('#subFile', files); await page.waitForTimeout(1500); st = await LS(page);
   ok('several 3.5 MB files stored, localStorage stays small', st.subjects[0].materials.length === 4 && JSON.stringify(st).length < 20000, JSON.stringify(st).length + ' bytes');
+  // ---------- accessibility regressions
+  await page.evaluate(() => { subjectTab = 'schedule'; render(); });
+  await page.focus('.assign input[type=checkbox]'); await page.keyboard.press('Space');
+  ok('keyboard focus survives a re-render (checkbox)', await page.evaluate(() => document.activeElement.type === 'checkbox'));
+  await page.click('.tabs [role=tab]:nth-child(2)');
+  ok('tabs expose role=tab and aria-selected', await page.evaluate(() => { const t = [...document.querySelectorAll('.tabs [role=tab]')]; return t.length === 4 && t.filter(x => x.getAttribute('aria-selected') === 'true').length === 1; }));
+  ok('nav marks the current page and a main landmark exists', await page.evaluate(() => !!document.querySelector('nav [aria-current=page]') && !!document.querySelector('main')));
+  const lowContrast = await page.evaluate(() => { const bad = []; ['#121214', '#003153', '#FFFFFF', '#1a7a8c', '#2e7d4f', '#e8c84a', '#000000'].forEach(c => { pickSwatch(c); const g = n => parseColor(getComputedStyle(document.documentElement).getPropertyValue(n)); const S = ['--bg', '--card', '--panel', '--input'].map(g); ['--text', '--muted', '--accent-light', '--danger'].forEach(k => { const m = Math.min(...S.map(s => contrastOf(g(k), s))); if (m < 4.5) bad.push(c + ' ' + k + ' ' + m.toFixed(2)); }); }); pickSwatch('#121214'); return bad; });
+  ok('all built-in themes keep text/muted/link colors at 4.5:1 or better', lowContrast.length === 0, lowContrast.join('; '));
   ok('no page errors (desktop)', page.errs.length === 0, page.errs.join(' | '));
 
 
