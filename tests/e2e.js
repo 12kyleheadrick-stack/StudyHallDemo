@@ -52,7 +52,8 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   ok('save tells the student typed topics were included', /including 2 you had typed/.test(await page.locator('#toast').innerText()));
   const s0 = st.subjects[0]; const types = {};
   Object.values(s0.schedule).forEach(l => l.forEach(a => { const t = a.topic.replace(/^Vocab: /, ''); (types[t] = types[t] || new Set()).add(a.type) }));
-  ok('every topic gets video, practice, vocabulary and review', s0.topics.every(t => types[t] && ['Watch', 'Practice', 'Vocab', 'Review'].every(k => types[t].has(k))), JSON.stringify(Object.fromEntries(Object.entries(types).map(([k, v]) => [k, [...v]]))));
+  const hasTerms = await page.evaluate(sid => { const s = state.subjects.find(x => x.id === sid); return Object.fromEntries(s.topics.map(t => [t, vocabTerms(s, t).length > 0])); }, s0.id);
+  ok('every topic gets video, practice and review; vocabulary only when the topic has terms', s0.topics.every(t => types[t] && ['Watch', 'Practice', 'Review'].every(k => types[t].has(k)) && types[t].has('Vocab') === hasTerms[t]), JSON.stringify(Object.fromEntries(Object.entries(types).map(([k, v]) => [k, [...v]]))));
   ok('estimates are positive numbers on every session', Object.values(s0.schedule).every(l => l.every(a => a.durationMin > 0)));
   await page.reload();
   ok('plan persists after reload', (await LS(page)).subjects[0].topics.length === 5);
@@ -343,9 +344,8 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   ok('Enter submits a typed answer', /Not quite/.test(await page.locator('[id^="qf-"]').first().innerText()));
   await inp.press('Enter');
   ok('math: second miss explains the rule then shows the answer', /Here is the idea:.*The answer is/.test(await page.locator('[id^="qf-"]').first().innerText()));
-  // own question
-  await page.fill('#uqFront', 'What is 2+2?'); await page.fill('#uqBack', '4'); await page.press('#uqBack', 'Enter');
-  ok('students can add their own practice question with Enter', await page.locator('text=What is 2+2?').count() >= 1 && (await LS(page)).subjects[1].cards.some(c => c.q === 'What is 2+2?' && c.pq));
+  // removed features stay removed
+  ok('no own-question form or Mark practice done button on practice', await page.locator('#uqFront, button:has-text("Mark practice done")').count() === 0);
   // vocab section on topic page
   await page.evaluate(() => { const s = state.subjects[0]; openTopic(s.id, 'Cellular Respiration', 'Vocab') });
   ok('Vocabulary section lists the generated terms with definitions', await page.locator('.termlist .term').count() >= 6 && /Glycolysis/.test(await page.locator('.termlist').innerText()));
