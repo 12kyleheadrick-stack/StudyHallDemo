@@ -1,0 +1,10 @@
+{
+ "seed": "2026-12-12T15",
+ "target": "http://127.0.0.1:8123/index.html",
+ "startedAt": "2026-12-12T20:26:38.824Z",
+ "status": "complete",
+ "attempted": 5,
+ "completed": 5,
+ "errors": [],
+ "finishedAt": "2026-12-12T20:27:03.602Z"
+}
