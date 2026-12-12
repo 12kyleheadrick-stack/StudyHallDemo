@@ -34,6 +34,9 @@ Three different times are kept apart:
 ## 5. Scheduling
 `generateSchedule(s)` starts today, places `topicsPerDay` topics a day, orders High priority first, raises the pace (max 10 a day) if the end date is close, and writes `scheduleNote` for: more topics than days, an end date in the past, or a heaviest day over about 5 hours. Every topic gets all four activities. Topics already started keep their future sessions and their progress. Sessions can be moved or rescheduled from the topic and dashboard views.
 
+## 5b. Navigation
+Plan tabs: Schedule, Flashcards, Quizzes, Materials (there is no Topics tab and no "Today's work" block; the Schedule tab's topic cards carry the topic checkbox, Move, and the Video / Practice / Vocabulary / Review links that open the topic page). Clicking a topic row on the Dashboard calls `openInSchedule(sid, topic)`: it opens that plan's Schedule tab on the selected day (or the topic's first day), scrolls to the card and highlights it briefly (`.tc-flash`). Back from a topic page returns to its card the same way. Module descriptions are no longer editable in the UI (stored data is kept).
+
 ## 6. Timer
 In the sticky top bar between the brand and nav. Start / Pause / Resume, Break (5 min), Reset (clears the display, the time stays in today's total), More: Pomodoro (25 min), 10-minute quick start. On phones the brand shortens to "Study Planner". Starting from a topic page logs time to that topic.
 
