@@ -36,6 +36,8 @@ Three different times are kept apart:
 
 ## 5b. Navigation
 Plan tabs: Schedule, Flashcards, Quizzes, Materials (there is no Topics tab and no "Today's work" block; the Schedule tab's topic cards carry the topic checkbox, Move, and the Video / Practice / Vocabulary / Review links that open the topic page). Clicking a topic row on the Dashboard calls `openInSchedule(sid, topic)`: it opens that plan's Schedule tab on the selected day (or the topic's first day), scrolls to the card and highlights it briefly (`.tc-flash`). Back from a topic page returns to its card the same way. Module descriptions are no longer editable in the UI (stored data is kept).
+Plan page: the day/week changer (`.daynav`) is sticky under the top bar; the tab bar scrolls away with the page. `shiftDay`, the date picker (`pickDay`) and Today call `scrollToDay()`, which scrolls that day's `section.day[data-day]` to just below the top bar and day changer (`--tbh` + `--dnh`, kept up to date by `syncTopbarH` / `syncDaynavH`; extra space under the schedule lets the last day reach the top).
+Dashboard layout: wide left column = Your plans, Coming up, Quick tasks, Up next, week strip; narrow right column = the selected day's topics (heading, progress, catch-up, topic list). On phones the day's topics come first, then the wide column.
 
 ## 6. Timer
 In the sticky top bar between the brand and nav. Start / Pause / Resume, Break (5 min), Reset (clears the display, the time stays in today's total), More: Pomodoro (25 min), 10-minute quick start. On phones the brand shortens to "Study Planner". Starting from a topic page logs time to that topic.
