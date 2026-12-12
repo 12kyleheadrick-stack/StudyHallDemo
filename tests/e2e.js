@@ -61,11 +61,36 @@ const AV = { Monday: 2.5, Tuesday: 2.5, Wednesday: 2.5, Thursday: 2.5, Friday: 2
   ok('scheduling uses every calendar day (no weekday is skipped)', spread.n >= 2, JSON.stringify(spread));
   // seed a past day with a finished + unfinished block
   await page.evaluate(() => { const s = state.subjects[0]; const d = addDays(todayISO(), -2); s.schedule[d] = [{ id: 'past1', type: 'Watch', topic: 'Old topic', durationMin: 20, baseMin: 20, done: true }, { id: 'past2', type: 'Review', topic: 'Old topic', durationMin: 10, baseMin: 10, done: false }]; save(); render() });
-  ok('dashboard flags unfinished work from earlier days', await page.locator('.notice:has-text("unfinished from earlier days")').count() === 1);
+  ok('dashboard shows a Catch up list for earlier unfinished work', await page.locator('.notice:has-text("Catch up")').count() === 1);
   await page.click('.plan >> nth=0 >> text=Open');
   ok('plan page lists earlier unfinished blocks (display only)', await page.locator('.notice .trow').count() === 1 && await page.locator('.notice:has-text("Review: Old topic")').count() === 1);
   await page.locator('.notice .trow input').click();
   ok('can tick an earlier block off', await page.locator('.notice').count() === 0);
+  // catch-up: move without duplicating, keep progress/id
+  await page.evaluate(() => { const s = state.subjects[0]; const d = addDays(todayISO(), -3); s.schedule[d] = [{ id: 'late1', type: 'Practice', topic: 'Old topic', durationMin: 25, done: false, started: true, correct: { 0: true } }]; save(); render() });
+  await page.click('.nav >> text=Dashboard');
+  await page.locator('.notice .flex:has-text("Practice: Old topic") button:has-text("Move to today")').click();
+  const mv = await page.evaluate(() => { const hits = []; state.subjects.forEach(s => Object.keys(s.schedule).forEach(d => s.schedule[d].forEach(a => { if (a.id === 'late1') hits.push({ d, a }) }))); return { n: hits.length, d: hits[0] && hits[0].d, started: hits[0] && hits[0].a.started, c: hits[0] && JSON.stringify(hits[0].a.correct), today: todayISO() } });
+  ok('Move to today moves the block (no duplicate) and keeps its progress', mv.n === 1 && mv.d === mv.today && mv.started === true && mv.c === '{"0":true}', JSON.stringify(mv));
+  await page.click('.plan >> nth=0 >> text=Open');
+  await page.locator('.assign:has-text("Old topic") button:has-text("Move")').click();
+  const fut = await page.evaluate(() => addDays(todayISO(), 4)); await page.fill('#mvDate', fut); await page.press('#mvDate', 'Enter');
+  ok('any session can be moved to another date', await page.evaluate(f => !!state.subjects[0].schedule[f] && state.subjects[0].schedule[f].some(a => a.id === 'late1'), fut));
+  await page.evaluate(() => { const s = state.subjects[0]; const a = Object.keys(s.schedule).map(d => ({ d, i: s.schedule[d].findIndex(x => x.id === 'late1') })).find(x => x.i >= 0); s.schedule[a.d].splice(a.i, 1); save(); render() });
+  // assignments and exams
+  await page.click('.nav >> text=Dashboard'); await page.click('summary:has-text("Add homework or an exam")'); await page.click('#asAdd');
+  ok('assignment form explains a missing title', (await page.locator('.err').first().innerText()).includes('title'));
+  await page.fill('#asTitle', 'Problem set 4'); await page.fill('#asDue', await page.evaluate(() => addDays(todayISO(), 2))); await page.click('#asAdd');
+  ok('homework added and listed with its due date', await page.locator('.group:has-text("Coming up") :text("Problem set 4")').count() === 1 && /due in 2 days/.test(await page.locator('.group:has-text("Coming up")').innerText()));
+  await page.click('summary:has-text("Add homework or an exam")'); await page.fill('#asTitle', 'Midterm'); await page.fill('#asDue', await page.evaluate(() => addDays(todayISO(), 9)));
+  await page.selectOption('select[aria-label="Type"]', 'Exam'); await page.selectOption('select[aria-label="Subject"]', { label: 'Algebra Prep' });
+  await page.locator('details.more label.trow:has-text("factoring") input').check(); await page.click('#asAdd');
+  const asg = (await LS(page)).assignments; ok('exam stores its subject and chosen topics', asg.length === 2 && asg[1].type === 'Exam' && asg[1].topics.length === 1 && asg[1].sid === (await LS(page)).subjects[0].id, JSON.stringify(asg[1]));
+  ok('exam shows as an exam with topic count', /Exam: Midterm.*covers 1 topic/.test(await page.locator('.group:has-text("Coming up")').innerText()));
+  await page.evaluate(() => { state.assignments.push({ id: 'old1', sid: '', title: 'Late essay', due: addDays(todayISO(), -2), type: 'Homework', topics: [], done: false }); save(); render() });
+  ok('overdue homework is marked overdue', /2 days overdue/.test(await page.locator('.group:has-text("Coming up")').innerText()));
+  await page.locator('.group:has-text("Coming up") .trow:has-text("Late essay") input').click();
+  ok('completed homework leaves the list', await page.locator('.group:has-text("Coming up") :text("Late essay")').count() === 0 && (await LS(page)).assignments.find(a => a.id === 'old1').done === true);
   await page.click('.nav >> text=Settings');
   ok('Settings has no availability or hours inputs', await page.locator('input[id^="av-"]').count() === 0 && !/availab|hours per day/i.test(await page.locator('#app').innerText()));
   await page.click('.nav >> text=Dashboard');
