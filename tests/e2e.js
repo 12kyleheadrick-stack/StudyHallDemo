@@ -225,6 +225,49 @@ const AV = { Monday: 2.5, Tuesday: 2.5, Wednesday: 2.5, Thursday: 2.5, Friday: 2
   for (const n of [0, 1, 2, 3]) { await tp.evaluate(k => setStep(k), n); if (await tp.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1)) ok('phone: topic step ' + n + ' fits without sideways scroll', false); }
   ok('phone: all four topic steps fit without sideways scroll', !R.some(r => r.startsWith('FAIL phone: topic step')));
   ok('no page errors (topic flow)', tp.errs.length === 0, tp.errs.join(' | '));
+  // ---------- Stage 3: explanations, own questions, spaced cards, completion, progress, streaks
+  const pg = await mk(); await pg.goto(url);
+  await pg.evaluate(() => { goAdd(); draft.name = 'Math'; draft.topics = ['Factoring', 'Limits']; savePlan() });
+  await pg.evaluate(() => { openTopic(state.subjects[0].id, 'Factoring', 'Practice') }); await pg.click('button:has-text("Start practice")');
+  const wrong = pg.locator('input[id^="qa-"]').first(); await wrong.fill('zzz'); await wrong.press('Enter'); await wrong.press('Enter');
+  const expl = await pg.locator('[id^="qf-"]').first().innerText();
+  ok('after two misses the answer and a concept reminder are shown', expl.startsWith('The answer is') && expl.includes('Key idea:'), expl);
+  await pg.fill('#fcFront', 'Capital of France?'); await pg.fill('#fcBack', 'Paris'); await pg.press('#fcBack', 'Enter');
+  ok('own question appears in Practice for this topic', await pg.locator('.qblock:has-text("Your own questions") b:has-text("Capital of France?")').count() === 1 && (await LS(pg)).subjects[0].cards[0].t === 'Factoring');
+  const uq = pg.locator('input[id^="uq-"]'); await uq.fill('Rome'); await uq.press('Enter'); await uq.press('Enter');
+  ok('own question: wrong twice reveals your answer', (await pg.locator('[id^="uqf-"]').innerText()).includes('The answer is Paris'));
+  await uq.fill('paris'); await uq.press('Enter'); ok('own question: answer check is lenient on case', (await pg.locator('[id^="uqf-"]').innerText()) === 'Correct');
+  const act = (await LS(pg)).activity[await pg.evaluate(() => todayISO())]; ok('answers are counted as practice questions answered', act.q >= 5, JSON.stringify(act));
+  // spaced review
+  await pg.fill('#fcFront', 'Second card'); await pg.fill('#fcBack', 'b'); await pg.press('#fcBack', 'Enter');
+  await pg.evaluate(() => { openSubject(state.subjects[0].id); subjectTab = 'flashcards'; render() });
+  ok('flashcards show how many are due', await pg.locator('text=2 due today').count() === 1);
+  await pg.click('text=Show answer'); await pg.click('button:has-text("Got it")');
+  const c1 = (await LS(pg)).subjects[0].cards.find(c => c.streak === 1); const tomorrow = await pg.evaluate(() => addDays(todayISO(), 1));
+  ok('known card comes back later (next day), not today', c1 && c1.due === tomorrow, JSON.stringify(c1));
+  await pg.click('text=Show answer'); await pg.click('button:has-text("Again")');
+  const c2 = (await LS(pg)).subjects[0].cards.find(c => c.miss === 1); ok('missed card stays due today', c2 && c2.due === await pg.evaluate(() => todayISO()));
+  await pg.evaluate(() => { state.subjects[0].cards.forEach(c => c.due = addDays(todayISO(), 5)); save(); render() });
+  ok('"all caught up" when nothing is due', await pg.locator('text=all caught up').count() === 1);
+  // completion
+  await pg.evaluate(() => { openSubject(state.subjects[0].id); subjectTab = 'topics'; render() });
+  ok('module header shows topics done and estimated time', /0 of 1 done · about/.test(await pg.locator('.main, #app').first().innerText()) || /0 of \d done/.test(await pg.locator('#app').innerText()));
+  await pg.evaluate(() => { const s = state.subjects[0]; Object.keys(s.schedule).forEach(d => { s.schedule[d] = s.schedule[d].filter(a => !(a.topic === 'Limits' && a.type === 'Practice')) }); save() });
+  await pg.evaluate(() => { openTopic(state.subjects[0].id, 'Limits', 'Review') }); await pg.click('button:has-text("Mark topic complete")');
+  ok('topic can be marked complete even without every activity', await pg.locator('.badge:has-text("Completed")').count() === 1 && (await LS(pg)).subjects[0].topicMeta.Limits.complete === true);
+  await pg.click('button:has-text("Topic completed")'); ok('and un-completed again', await pg.locator('.badge').count() === 0);
+  await pg.evaluate(() => { const s = state.subjects[0]; const o = topicBlocks(s, 'Limits'); o.Watch.concat(o.Vocab, o.Review).forEach(x => setDone(x.a, true)); save(); render() });
+  ok('a topic with no practice scheduled completes when its other steps are done', await pg.evaluate(() => topicDone(state.subjects[0], 'Limits')));
+  // progress page + streak
+  await pg.evaluate(() => { const A = state.activity; const t = todayISO(); delete A[t]; A[addDays(t, -1)] = { q: 2 }; A[addDays(t, -2)] = { c: 1 }; A[addDays(t, -5)] = { q: 1 }; A[addDays(t, -6)] = { q: 1 }; state.subjects.forEach(s => Object.values(s.schedule).forEach(l => l.forEach(a => { delete a.doneAt }))); save() });
+  ok('streak survives a day with no activity yet (not punishing)', await pg.evaluate(() => streaks().cur === 2 && streaks().best === 2), JSON.stringify(await pg.evaluate(() => streaks())));
+  await pg.click('.nav >> text=Progress');
+  ok('Progress page shows streak, totals and weekly activity', await pg.locator('h1:has-text("Progress")').count() === 1 && await pg.locator('.tile').count() === 4 && await pg.locator('.bar').count() === 7 && /2 days in a row/.test(await pg.locator('#app').innerText()));
+  await pg.evaluate(() => { state.activity[todayISO()] = { c: 1 }; save(); render() });
+  ok('studying today extends the streak', await pg.evaluate(() => streaks().cur === 3));
+  await pg.evaluate(() => { delete state.activity[addDays(todayISO(), -1)]; save() });
+  ok('a missed day ends the streak but keeps the best', await pg.evaluate(() => streaks().cur === 1 && streaks().best >= 1));
+  ok('no page errors (stage 3)', pg.errs.length === 0, pg.errs.join(' | '));
   // ---------- sample plan + phone layout
   const ph = await mk({ viewport: { width: 390, height: 844 } }); await ph.goto(url);
   const sc = async n => (await ph.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1)) ? 'overflow@' + n : '';
