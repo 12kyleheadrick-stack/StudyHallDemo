@@ -8,8 +8,11 @@
 /* ---------------- Course and subject context ---------------- */
 const KIND_RE = [['math', /math|algebra|geometry|calculus|calc\b|trig|statistic|precalc|pre-calc|arithmetic/i], ['biology', /bio|anatomy|life science|ecology|genetic/i],
   ['chemistry', /chem/i], ['physics', /physic|mechanics/i], ['earth', /earth|geolog|environment|astronom|meteorolog|oceanograph|space science|climate/i],
-  ['history', /histor|civics|government|geograph|social studies|world cultures|ancient|medieval/i], ['english', /english|literature|writing|language arts|\bela\b|reading|grammar/i],
-  ['econ', /econom|finance|business|accounting/i], ['cs', /computer|programming|coding|\bcs\b|python|javascript|\bjava\b|software|robotics|information technology/i]];
+  ['arts', /art history|music|studio art|drawing|painting|theat(er|re)|film|art appreciation/i], ['lang', /spanish|french|german|\blatin\b(?! america)|italian|chinese|japanese|mandarin|arabic|russian|foreign language|world language/i],
+  ['psych', /psycholog|cognitive|neuroscience|human development/i], ['soc', /sociolog|anthropolog|criminolog|criminal justice|gender studies|ethnic studies|social science/i], ['phil', /philosoph|ethics|\blogic\b|religio/i],
+  ['health', /health|nutrition|nursing|kinesiolog|physical education|first aid|pharmacolog|medical/i],
+  ['history', /histor|civics|government|geograph|social studies|world cultures|ancient|medieval|political/i], ['english', /english|literature|writing|language arts|\bela\b|reading|grammar/i],
+  ['econ', /econom/i], ['business', /business|accounting|finance|marketing|management|entrepreneur|investing/i], ['cs', /computer|programming|coding|\bcs\b|python|javascript|\bjava\b|software|robotics|information technology/i]];
 function kindOf(txt) { const t = String(txt || ''); const k = KIND_RE.find(x => x[1].test(t)); return k ? k[0] : 'other'; }
 /* typical course level: 1 pre-algebra, 2 Algebra I, 3 Algebra II / geometry, 4 precalculus, 5 calculus. 0 = unknown */
 function courseLevel(txt) {
@@ -192,7 +195,7 @@ function aliasHits(text, kinds) {
   return hits;
 }
 /* a class's own subject, plus the subjects it leans on, plus the general study and science skills that every class can use */
-const LEANS_ON = { physics: ['math'], chemistry: ['math'], earth: ['math', 'biology'], econ: ['math'], cs: ['math'] };
+const LEANS_ON = { physics: ['math'], chemistry: ['math'], earth: ['math', 'biology'], econ: ['math'], cs: ['math'], business: ['math', 'econ'], psych: ['biology'], health: ['biology'], lang: ['english'] };
 function kindsFor(ctxKind) { return ctxKind === 'other' || !ctxKind ? null : new Set([ctxKind, 'general'].concat(LEANS_ON[ctxKind] || [])); }
 
 const RES_WORDS = /\b(review packet|packet|worksheet|study guide|homework|home work|hw\s*#?\d*|problem set|pset|midterm|final exam|finals?|practice (test|exam|problems?|set)|quiz(zes)?\s*#?\d*|assignment|lab report|lab\s*\d+|syllabus|handout|slides?|exam|test|notes|project|essay|chapter\s*\d+|ch\.?\s*\d+|unit\s*\d+|section\s*\d+|module\s*\d+|lesson\s*\d+)\b/gi;
@@ -465,7 +468,7 @@ function addCatalog(kind, text) {
     const c = line.split('|').map(x => x.trim()); if (c.length < 6) throw new Error('catalog row needs 6 fields: ' + line.slice(0, 60));
     if (BY[c[0]]) throw new Error('duplicate catalog id ' + c[0]);
     const phr = [c[1]].concat(c[5].split(',').map(x => x.trim()).filter(Boolean));
-    const parts = phr.map(p => { const esc = p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/'/g, "['\u2019]?").replace(/\s+/g, '[\\s-]+'); return (/^\w/.test(p) ? '\\b' : '') + esc + (/[a-z]$/i.test(p) && !/s$/i.test(p) ? 's?' : '') + (/\w$/.test(p) ? '\\b' : ''); });
+    const parts = phr.map(p => { const pl = /[a-z]{4}s$/i.test(p) && !/ss$/i.test(p); const body = pl ? p.slice(0, -1) : p; const esc = body.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/'/g, "['\u2019]?").replace(/\s+/g, '[\\s-]+'); return (/^\w/.test(p) ? '\\b' : '') + esc + (pl || (/[a-z]$/i.test(p) && !/s$/i.test(p)) ? 's?' : '') + (/\w$/.test(p) ? '\\b' : ''); });
     N(c[0], c[1], kind, +c[2] || 1, c[3], c[4], new RegExp(parts.join('|'), 'i'), c[6] === 'w' ? { w: 1, cat: true } : { cat: true });
   });
 }

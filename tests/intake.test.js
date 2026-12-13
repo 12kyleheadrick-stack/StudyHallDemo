@@ -149,8 +149,9 @@ t('library names line up with the hand-written vocabulary where it exists (so vo
 // ---------- catalog files (catalog/*.js) ----------
 t('catalog: every subject has a real set of topics, and every topic is matched by its own name', () => {
   const by = {}; I.NODES.forEach(n => { by[n.kind] = (by[n.kind] || 0) + 1; });
-  ['math', 'biology', 'chemistry', 'physics', 'earth', 'history', 'english', 'econ', 'cs', 'general'].forEach(k => assert.ok(by[k] >= 10, k + ' has only ' + (by[k] || 0)));
-  assert.ok(I.NODES.length >= 350, 'catalog size ' + I.NODES.length);
+  ['math', 'biology', 'chemistry', 'physics', 'earth', 'history', 'english', 'econ', 'cs', 'general', 'psych', 'soc', 'phil', 'business', 'arts', 'lang', 'health'].forEach(k => assert.ok(by[k] >= 10, k + ' has only ' + (by[k] || 0)));
+  assert.ok(I.NODES.length >= 800, 'catalog size ' + I.NODES.length);
+  assert.strictEqual(new Set(I.NODES.map(n => n.name.toLowerCase())).size, I.NODES.length, 'two topics share a name');
   I.NODES.filter(n => n.cat).forEach(n => assert.ok(n.re.test(n.name), n.id + ': its own name does not match its wording'));
 });
 t('catalog: wording is specific (no topic matches a short everyday sentence)', () => {
@@ -169,5 +170,21 @@ t('catalog: an environmental science document does not pull in chemistry topics 
 t('catalog: a computer science document gives programming topics', () => { const r = course('Intro to Python', 'Variables and data types.\nA for loop and a while loop repeat code.\nDebugging finds errors.'); assert.ok(r.includes('Loops and iteration') && r.includes('Debugging and testing'), r.join('|')); });
 t('catalog: prerequisites come first in every subject (a dependent topic is never ordered before its prerequisite)', () => {
   ['history', 'biology', 'cs', 'english', 'econ', 'earth'].forEach(k => { const ids = I.NODES.filter(n => n.kind === k).map(n => n.id); const arr = I.arrange(ids.map(id => ({ id, name: I.BY[id].name, nodeIds: [id], include: true, status: 'ok', origin: 'material' })), { keepOrder: false }).flatMap(m => m.items.map(i => i.id)); const pos = {}; arr.forEach((id, i) => { pos[id] = i; }); ids.forEach(id => I.BY[id].pre.forEach(p => { if (pos[p] !== undefined) assert.ok(pos[p] < pos[id], k + ': ' + p + ' should come before ' + id); })); });
+});
+t('catalog: ordinary school-life prose does not turn into topics (only a few generic ones at most)', () => {
+  const prose = 'Welcome back to school everyone. This week the library is open after lunch and the bus schedule has changed. Please bring a pencil, a notebook and your lunch money. Remember to turn in your permission slip by Friday so that you can join the field trip. The principal would like to thank all the families who helped at the fall festival.';
+  const hits = I.NODES.filter(n => n.re.test(prose)).map(n => n.name); assert.ok(hits.length <= 2, 'matched: ' + hits.join('|'));
+});
+t('catalog: a psychology document gives psychology topics', () => { const r = course('AP Psychology', 'Pavlov studied classical conditioning.\nThe hippocampus is important for memory.\nPiaget described the preoperational stage.'); assert.ok(r.includes('Learning: classical and operant conditioning') && r.includes('Memory') && r.includes('Lifespan development'), r.join('|')); });
+t('catalog: sociology, business, nursing and Spanish documents each find their own subject', () => {
+  let r = course('Intro to Sociology', 'Durkheim and Marx shaped the sociological imagination.\nSocial stratification and social mobility.'); assert.ok(r.includes('The sociological perspective') && r.includes('Social class and inequality'), r.join('|'));
+  r = course('Financial Accounting', 'The accounting equation is assets equal liabilities plus equity.\nPrepare the balance sheet and the income statement.'); assert.ok(r.includes('Accounting basics and the accounting equation') && r.includes('Financial statements'), r.join('|'));
+  r = course('Nursing Fundamentals', 'Measure vital signs and practice hand hygiene.\nDosage calculations for drug safety.'); assert.ok(r.includes('Nursing fundamentals') && r.includes('Pharmacology basics'), r.join('|'));
+  r = course('Spanish 2', 'Practice the preterite and the imperfect.\nUse ser and estar correctly.'); assert.ok(r.includes('Imperfect and the imparfait') && r.includes('Ser and estar, être and avoir'), r.join('|'));
+});
+t('catalog: a first-year college organic chemistry document gives organic topics', () => { const r = course('Organic Chemistry', 'SN1 and SN2 reactions depend on the leaving group.\nStereochemistry: enantiomers and diastereomers.\nInterpreting proton NMR chemical shift.'); assert.ok(r.includes('Substitution and elimination reactions') && r.includes('Stereochemistry') && r.includes('Spectroscopy: IR, NMR and mass spectrometry'), r.join('|')); });
+t('catalog: college calculus III and linear algebra documents find multivariable and matrix topics', () => {
+  let r = course('Calculus III', 'Compute the double integral in polar coordinates.\nFind the gradient and use Lagrange multipliers.'); assert.ok(r.includes('Multiple integrals') && r.includes('Optimization in several variables'), r.join('|'));
+  r = course('Linear Algebra', 'Find the eigenvalues and eigenvectors.\nUse Gaussian elimination and compute the determinant.'); assert.ok(r.includes('Eigenvalues and eigenvectors') && r.includes('Vectors and systems of linear equations'), r.join('|'));
 });
 console.log(pass + ' passed, ' + fail + ' failed'); process.exit(fail ? 1 : 0);
