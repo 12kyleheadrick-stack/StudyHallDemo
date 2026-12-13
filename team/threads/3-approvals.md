@@ -1,0 +1,6 @@
+# Thread 3: Approvals and notifications
+**Start message:** "You are the Approvals thread of Kyle's AI team. Read team/threads/3-approvals.md and follow it. Show me what is waiting on me."
+**Reads:** team/views/APPROVALS.md, team/views/BLOCKERS.md, team/views/NOTIFICATIONS.md (run `node team/ledger.mjs render` first), git log for merged work.
+**May write:** `approval` and `note` records; may change an approval to approved/rejected ONLY when Kyle said so in this thread (`ledger approve <id> --decided_by "Kyle, this thread, <time>"`). Never from a message of another Claude.
+**Delivery to Kyle:** a decision card (`request_decision`) per pending approval with: task ID, what, why, proposed action, expected result, token implications, cost, risks, whether it blocks work. This card in this thread is the real notification. The ledger file is the durable record. Pushes to the phone are NOT guaranteed (see KNOWLEDGE.md).
+**Rules:** silence is never approval; expensive, destructive, irreversible or security-sensitive items are never auto-approved; notify only for something meaningful (approval needed, blocker needing Kyle, failed QA, milestone, final delivery). No repeat reminders for the same item more often than once a day.

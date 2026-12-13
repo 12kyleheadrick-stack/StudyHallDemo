@@ -1,0 +1,11 @@
+{
+  "_note": "Budgets are planning ESTIMATES in tokens (a guide for when to stop and ask), not measured usage. Claude Code does not expose per-agent token counts to files; real usage is at claude.ai/settings/usage. Models: sonnet for routine work, opus only for architecture, hard code, independent QA and risky decisions.",
+  "orchestrator":   { "budget": 40000,  "max": 120000, "model": "session default", "load": ["CLAUDE.md", "team/AGENTS.md", "team/views/STATUS.md", "team/views/APPROVALS.md"], "never": ["legacy/", "catalog/", "vendor/", "full ledger history"] },
+  "prompt-engineer":{ "budget": 15000,  "max": 40000,  "model": "sonnet", "load": ["team/SPEC_TEMPLATE.md", "team/TOKEN_BUDGETS.md", "team/AGENTS.md"], "never": ["source code unless the request is about it"] },
+  "researcher":     { "budget": 40000,  "max": 120000, "model": "sonnet", "load": ["DECISIONS.md", "team/KNOWLEDGE.md"], "never": ["source code", "other agents' working notes"] },
+  "developer":      { "budget": 80000,  "max": 250000, "model": "sonnet (opus for hard problems)", "load": ["CLAUDE.md", "PROJECT_CONTEXT.md", "DECISIONS.md"], "never": ["team/records history"] },
+  "qa-reviewer":    { "budget": 40000,  "max": 100000, "model": "opus", "load": ["team/QA_CHECKLIST.md"], "never": ["the author's reasoning or self-report: review the diff and run the checks yourself"] },
+  "knowledge-keeper":{ "budget": 15000, "max": 40000,  "model": "sonnet", "load": ["team/KNOWLEDGE.md", "DECISIONS.md", "team/LESSONS.md"], "never": ["source code"] },
+  "team-optimizer": { "budget": 30000,  "max": 80000,  "model": "sonnet", "load": ["team/AGENTS.md", "team/TOKEN_BUDGETS.md", "team/LESSONS.md", "team/views/STATUS.md"], "never": ["source code"] },
+  "overseer":       { "budget": 10000,  "max": 25000,  "model": "sonnet", "load": ["team/views/STATUS.md", "team/views/BLOCKERS.md"], "never": ["everything else: use `node team/ledger.mjs stale` and `status`"] }
+}
