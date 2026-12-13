@@ -120,6 +120,13 @@
         ui.resetCode = ''; ui.busy = false; ui.err = ''; ui.msg = 'Password changed. Now sign in with the new password.'; host.render();
       }, function () { ui.resetCode = ''; ui.busy = false; ui.err = 'That reset link was already used or has expired. Use "Forgot password" to get a new one.'; ui.msg = ''; host.render(); });
     },
+    pasteLink: function () {
+      var raw = ((document.getElementById('acctLink') || {}).value || '').trim(), code = '';
+      try { code = new URL(raw).searchParams.get('oobCode') || ''; } catch (e) {}
+      if (!code && /^[A-Za-z0-9_-]{20,}$/.test(raw)) code = raw;
+      if (!code) { ui.err = 'Paste the whole link from the email (it starts with https://).'; host.render(); return; }
+      ui.verifyCode = code; return acts.confirmEmail();
+    },
     verified: function () { ui.busy = true; host.render(); return begin().then(function () { ui.busy = false; host.render(); }, fail); },
     resend: function () { return refresh(true).then(function (t) { return post(IT + 'accounts:sendOobCode?key=' + encodeURIComponent(cfg.apiKey), { requestType: 'VERIFY_EMAIL', idToken: t }); }).then(function () { ui.msg = 'Verification email sent again.'; ui.err = ''; host.render(); }, fail); },
     reset: function () {
@@ -191,7 +198,7 @@
       h += '<div class="mt">Signed in as <b>' + e(session.email) + '</b>' + (session.shared ? ' <span class="small">(shared computer: nothing is kept here after you sign out)</span>' : '') + '</div>';
       if (ui.confirmSignOut) h += '<div class="flex mt"><button class="btn" onclick="acct(\'sync\')">Sync now</button><button class="btn btn-small" onclick="acct(\'signOutAnyway\')">Sign out anyway</button></div>';
       else if (ui.choice) h += '<div class="panel mt"><b>This device and your account both have plans.</b><div class="small">Combining keeps everything from both. Nothing is deleted.</div><div class="flex mt"><button class="btn" onclick="acct(\'combine\')">Combine both (recommended)</button><button class="btn btn-small" onclick="acct(\'cloud\')">Use my account copy only</button></div></div>';
-      else if (!session.emailVerified) h += '<div class="flex mt"><button class="btn" onclick="acct(\'verified\')">I have verified my email</button><button class="btn btn-small" onclick="acct(\'resend\')">Send email again</button></div>';
+      else if (!session.emailVerified) h += '<div class="flex mt"><button class="btn" onclick="acct(\'verified\')">I have verified my email</button><button class="btn btn-small" onclick="acct(\'resend\')">Send email again</button></div><div class="small mt">Link says "already used"? In the email, right-click the link, choose copy link address, paste it here and press Confirm. Do not open the link first.</div><div class="flex mt"><input id="acctLink" type="text" placeholder="Paste the verification link here" aria-label="Verification link from the email" style="max-width:320px;width:100%"><button class="btn btn-small" onclick="acct(\'pasteLink\')">Confirm</button></div>';
       else h += '<div class="flex mt"><button class="btn" onclick="acct(\'sync\')"' + (ui.busy ? ' disabled' : '') + '>Sync now</button></div>';
       h += '<div class="flex mt"><button class="btn btn-small" onclick="acct(\'signOut\')">Sign out</button><button class="btn btn-small" onclick="acct(\'del\')">' + (ui.confirmDelete ? 'Really delete my account and cloud data?' : 'Delete my account') + '</button></div>';
     } else {

@@ -140,6 +140,12 @@ const guestState = (name, id = 'g1') => ({ subjects: [subj(id, name)], quickTask
     const R2 = await open(browser, srv3); await R2.goto(PAGE + '?mode=resetPassword&oobCode=reset-rae@example.com'); await R2.waitForSelector('#acctNewPw'); await R2.fill('#acctNewPw', 'again-1234'); await R2.click('text=Set new password'); await R2.waitForSelector('text=already used');
     ok('a used reset link shows a clear message', (await text(R2)).includes('already used or has expired'));
     ok('no page errors in the reset flow', R.errs.length === 0 && R2.errs.length === 0, R.errs.concat(R2.errs).join(' | ')); }
+  { const srv4 = fakeFirebase(); const P = await open(browser, srv4); await settings(P); await signUp(P, 'lee@example.com'); await P.waitForSelector('#acctLink');
+    await P.fill('#acctLink', 'not a link'); await P.click('#acctCard button:text-is("Confirm")'); await P.waitForSelector('text=Paste the whole link');
+    ok('a bad paste gets a plain message and verifies nothing', Object.values(srv4.users)[0].verified === false);
+    await P.fill('#acctLink', 'https://studyhall-app.firebaseapp.com/__/auth/action?mode=verifyEmail&oobCode=good-lee@example.com&apiKey=x&lang=en'); await P.click('#acctCard button:text-is("Confirm")'); await P.waitForSelector('text=Sync now', { timeout: 15000 });
+    ok('pasting the email link verifies the account without opening the link page', Object.values(srv4.users)[0].verified === true && !!srv4.docs.u1);
+    ok('no page errors in the paste flow', P.errs.length === 0, P.errs.join(' | ')); }
   const allErrs = [A, B, C, D, E].flatMap(p => p.errs); ok('no page errors during account flows', allErrs.length === 0, allErrs.join(' | '));
   await browser.close(); console.log(`${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);
 })();

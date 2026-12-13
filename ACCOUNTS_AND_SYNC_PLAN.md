@@ -195,3 +195,5 @@ Kyle chose: guest mode stays the main product (no sign-in is ever required), acc
 ## 17. Verification link lands in StudyHall (2026-12-13)
 
 Firebase's default handler page showed "already used or expired" for Kyle, probably because something opened the one-time link first. The email template's action URL now points at the StudyHall site; the link opens Settings with a "Confirm my email" button, and only pressing it calls `accounts:update` with the code (a scanner or preview can't press it). A used code shows a plain message and the "I have verified my email" button still works.
+
+Firebase's console refused to save the custom action URL ("An error occurred updating action URL", for Kyle too), so sections 17's in-app pages are ready but inactive. Instead, the unverified card has a paste box: copy the link from the email, paste it, press Confirm, and the app calls `accounts:update` itself without loading Firebase's link page.
