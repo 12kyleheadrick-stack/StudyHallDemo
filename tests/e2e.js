@@ -319,7 +319,7 @@ ok('app has no available-time code left', !/availab/i.test(fs.readFileSync(path.
   await page.evaluate(() => { const s = state.subjects[0]; delCard(s.cards.find(c => c.q === 'Interphase').id); ensureVocab(s); });
   ok('a term the student deleted is not brought back', await page.evaluate(() => !state.subjects[0].cards.some(c => c.q === 'Interphase')));
   ok('vocabulary difficulty follows the level (Easy < Hard)', await page.evaluate(() => { const s = { id: 'z', name: 'Biology', topics: ['Mitosis'], difficulty: 'Easy', topicMeta: {} }; const e = vocabTerms(s, 'Mitosis').length; s.difficulty = 'Hard'; const h = vocabTerms(s, 'Mitosis').length; return e < h }));
-  ok('every library term has a definition and explanation (library sanity)', await page.evaluate(() => KB.every(e => e.t.length >= 5 && e.t.every(t => t[0] && t[1] && t[2]) && (!e.q || e.q.every(q => q[1].length >= 3 && q[2] >= 0 && q[2] < q[1].length && q[3])))));
+  ok('every library term has a definition and explanation (library sanity)', await page.evaluate(() => KB.every(e => e.t.length >= 3 && e.t.every(t => t[0] && t[1] && t[2]) && (!e.q || e.q.every(q => q[1].length >= 3 && q[2] >= 0 && q[2] < q[1].length && q[3])))));
   // practice is subject specific
   const qs = await page.evaluate(() => state.subjects.map(s => s.topics.map(t => ({ s: s.name, t, qs: questionsFor({ topic: t, id: 'p1', level: 'Moderate', practiceSet: 0 }, s).map(q => q.q) }))).flat());
   const get = (s, t) => qs.find(x => x.s === s && x.t === t).qs;

@@ -729,7 +729,7 @@ function restoreFocus(fk){if(!fk)return;let el=null;if(fk.id)el=document.getElem
 /* ===== StudyHall v2 additions: knowledge, estimates, vocabulary, scheduling ===== */
 function hasOwn(o,k){return Object.prototype.hasOwnProperty.call(o,k)}
 function kindText(str){const k=KINDS.find(x=>x[1].test(String(str||'')));return k?k[0]:'other'}
-function kindOk(plan,ek){return plan==='other'||plan===ek||(plan==='science'&&(ek==='biology'||ek==='chemistry'||ek==='physics'))}
+function kindOk(plan,ek){return plan==='other'||plan===ek||(plan==='science'&&(ek==='biology'||ek==='chemistry'||ek==='physics'||ek==='earth'))}
 function subjectKind(s,t){let k=kindText(s&&s.name);if(k==='other'&&t){const e=KB.find(x=>x.re.test(t));k=e?e.k:kindText(t)}return k}
 function kbFor(s,t){const k=String(t||'').replace(/^Vocab: /,'');const pk=subjectKind(s,k);return KB.find(e=>e.re.test(k)&&kindOk(pk,e.k))||null}
 function topicLevel(s,t){return peekMeta(s,t).difficulty||s.difficulty||'Moderate'}
