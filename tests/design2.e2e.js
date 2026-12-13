@@ -114,6 +114,18 @@ const contrast = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y
     await q.evaluate(() => { const c = document.querySelector('.tc-chk'); c.click(); }); await q.waitForTimeout(150);
     ok(`plan/${w}: ticking a topic still saves it as done`, await q.evaluate(() => state.subjects[0].topics.some(t => topicDone(state.subjects[0], t))));
     await q.close(); }
+  // ---- subject and topic pages (PR 5) ----
+  for (const [w, h, touch] of [[390, 800, true], [820, 1000, false], [1280, 900, false]]) {
+    const q = await mk('?flag=design2:on', { width: w, height: h }, touch); await seed(q);
+    await q.evaluate(() => openTopic(state.subjects[0].id, 'Mitosis')); await q.waitForTimeout(300);
+    const m = await q.evaluate(() => { const secs = [...document.querySelectorAll('details.tc-sec>summary')]; return { page: !!document.querySelector('.tc-page'), n: secs.length, hs: secs.map(e => Math.round(e.getBoundingClientRect().height)), chipH: [...document.querySelectorAll('details.tc-sec>summary .chip')].map(e => Math.round(e.getBoundingClientRect().height)), over: document.documentElement.scrollWidth > innerWidth + 1, bg: getComputedStyle(document.querySelector('details.tc-sec')).backgroundColor }; });
+    ok(`topic/${w}: sections are flat rows of at least 44px, chips not stretched, no sideways scroll`, m.page && m.n >= 3 && m.hs.every(x => x >= 44) && m.chipH.every(x => x < 40) && !m.over && /rgba\(0, 0, 0, 0\)|transparent/.test(m.bg), JSON.stringify(m));
+    await q.evaluate(() => { document.querySelectorAll('details.tc-sec').forEach(d => d.open = false); document.querySelectorAll('details.tc-sec')[1].open = true; });
+    ok(`topic/${w}: a section opens and shows its content`, await q.evaluate(() => document.querySelectorAll('details.tc-sec[open] .sec-body').length >= 1 && document.querySelectorAll('details.tc-sec[open] .sec-body')[0].getBoundingClientRect().height > 20));
+    await q.evaluate(() => { openSubject(state.subjects[0].id); document.querySelector('#tab-materials').click(); }); await q.waitForTimeout(250);
+    const mm = await q.evaluate(() => ({ dz: !!document.querySelector('.dropzone'), over: document.documentElement.scrollWidth > innerWidth + 1, hs: [...document.querySelectorAll('#tabpanel .btn,#tabpanel .btn-small,#tabpanel input')].filter(e => e.offsetParent).map(e => Math.round(e.getBoundingClientRect().height)) }));
+    ok(`subject/${w}: materials tab has no sideways scroll and 44px controls on a phone`, mm.dz && !mm.over && (w > 500 || mm.hs.every(x => x >= 43.5)), JSON.stringify(mm));
+    await q.close(); }
   //@@MORE@@
   ok('no page errors', errs.length === 0, errs.slice(0, 3).join(' | '));
   await b.close();

@@ -624,3 +624,25 @@ html.design2 .tc.is-done{opacity:1}
 html.design2 .tc.is-done .tc-name{color:var(--muted)}
 html.design2 .tc-chk{width:20px;height:20px}
 @media(max-width:520px){html.design2 .d2-hero{padding:0 var(--s4) var(--s4)}html.design2 .d2-hero::before{margin:0 calc(var(--s4)*-1) var(--s4)}html.design2 .tc{padding:var(--s3)}html.design2 .tabs{overflow-x:auto}html.design2 .tabs button{padding:0 var(--s3);flex:0 0 auto}}
+
+/* ---- design2 5/7: subject and topic pages (all under html.design2) ---- */
+html.design2 .crumb,html.design2 .crumb+.small{font-size:14px}
+html.design2 .tc-page{background:var(--card);border:1px solid var(--d2-hair);border-left:4px solid var(--tcc);border-radius:var(--d2-r-lg);box-shadow:none;padding:var(--s5)}
+html.design2 .tc-page .tc-name,html.design2 .tc-page h1{font-size:var(--d2-fs-h1);font-weight:700;letter-spacing:-.02em}
+/* sections of a topic: one flat accordion, thin dividers instead of grey boxes */
+html.design2 details.tc-sec{background:transparent;border:0;border-top:1px solid var(--d2-hair);border-radius:0;margin:0}
+html.design2 details.tc-sec:last-of-type{border-bottom:1px solid var(--d2-hair)}
+html.design2 details.tc-sec>summary{min-height:56px;padding:var(--s3) var(--s1);display:flex;align-items:center}
+html.design2 details.tc-sec>summary:hover{background:color-mix(in srgb,var(--tcc,var(--accent-light)) 8%,transparent)}
+html.design2 details.tc-sec[open]>summary{font-weight:650}
+html.design2 .sec-body{padding:var(--s1) var(--s1) var(--s5)}
+html.design2 .tc-page details.more{border:0;background:transparent;margin-top:var(--s4)}
+html.design2 .tc-page details.more>summary{padding:0;color:var(--muted)}
+html.design2 .qblock{background:var(--card);border-radius:var(--d2-r-lg)}
+html.design2 .term{border-bottom:1px solid var(--d2-hair);padding:var(--s3) 0}
+html.design2 .matcard{border-radius:var(--d2-r);border:1px solid var(--d2-hair);box-shadow:none}
+html.design2 .dropzone{border:2px dashed color-mix(in srgb,var(--text) 28%,var(--border));border-radius:var(--d2-r-lg);background:var(--card)}
+html.design2 .vthumb,html.design2 .vframe iframe{border-radius:var(--d2-r)}
+html.design2 .tc-chk{width:22px;height:22px}
+@media(max-width:520px){html.design2 .tc-page{padding:var(--s4)}}
+html.design2 summary .chip,html.design2 .act .chip{min-height:0;align-self:center}
