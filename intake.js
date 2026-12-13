@@ -6,9 +6,10 @@
 'use strict';
 
 /* ---------------- Course and subject context ---------------- */
-const KIND_RE = [['math', /math|algebra|geometry|calculus|calc\b|trig|statistic|precalc|pre-calc|arithmetic/i], ['biology', /bio|anatomy|life science|ecology|genetic/i],
+const KIND_RE = [['math', /math|algebra|geometry|calculus|calc\b|trig|statistic|precalc|pre-calc|arithmetic/i], ['eng', /engineer/i], ['law', /\blaw\b|legal|paralegal|jurisprudence/i], ['biology', /bio|anatomy|life science|ecology|genetic/i],
   ['chemistry', /chem/i], ['physics', /physic|mechanics/i], ['earth', /earth|geolog|environment|astronom|meteorolog|oceanograph|space science|climate/i],
   ['arts', /art history|music|studio art|drawing|painting|theat(er|re)|film|art appreciation/i], ['lang', /spanish|french|german|\blatin\b(?! america)|italian|chinese|japanese|mandarin|arabic|russian|foreign language|world language/i],
+  ['comm', /communicat|journalism|media studies|public speaking|speech/i], ['edu', /education|child development|teaching|pedagog/i],
   ['psych', /psycholog|cognitive|neuroscience|human development/i], ['soc', /sociolog|anthropolog|criminolog|criminal justice|gender studies|ethnic studies|social science/i], ['phil', /philosoph|ethics|\blogic\b|religio/i],
   ['health', /health|nutrition|nursing|kinesiolog|physical education|first aid|pharmacolog|medical/i],
   ['history', /histor|civics|government|geograph|social studies|world cultures|ancient|medieval|political/i], ['english', /english|literature|writing|language arts|\bela\b|reading|grammar/i],
@@ -195,7 +196,7 @@ function aliasHits(text, kinds) {
   return hits;
 }
 /* a class's own subject, plus the subjects it leans on, plus the general study and science skills that every class can use */
-const LEANS_ON = { physics: ['math'], chemistry: ['math'], earth: ['math', 'biology'], econ: ['math'], cs: ['math'], business: ['math', 'econ'], psych: ['biology'], health: ['biology'], lang: ['english'] };
+const LEANS_ON = { physics: ['math'], chemistry: ['math'], earth: ['math', 'biology'], econ: ['math'], cs: ['math'], business: ['math', 'econ'], eng: ['math', 'physics'], edu: ['psych'], psych: ['biology'], health: ['biology'], lang: ['english'] };
 function kindsFor(ctxKind) { return ctxKind === 'other' || !ctxKind ? null : new Set([ctxKind, 'general'].concat(LEANS_ON[ctxKind] || [])); }
 
 const RES_WORDS = /\b(review packet|packet|worksheet|study guide|homework|home work|hw\s*#?\d*|problem set|pset|midterm|final exam|finals?|practice (test|exam|problems?|set)|quiz(zes)?\s*#?\d*|assignment|lab report|lab\s*\d+|syllabus|handout|slides?|exam|test|notes|project|essay|chapter\s*\d+|ch\.?\s*\d+|unit\s*\d+|section\s*\d+|module\s*\d+|lesson\s*\d+)\b/gi;

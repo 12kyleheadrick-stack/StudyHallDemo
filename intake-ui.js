@@ -281,11 +281,33 @@ function startReview() {
   p.items.forEach(it => { if (it.origin === 'typed' || it.origin === 'interpreted') { const em = cur && root.peekMeta ? (root.peekMeta(cur, it.orig) || {}).module : ''; const m = (d.mods || {})[it.orig] || em || (typedSet.has(it.orig) ? pm : ''); if (m) it.modName = m; } });
   /* "Apply it": practice on the real file, when the goal is about completing those problems */
   if (p.goal.applied) good.filter(s => s.kind === 'file').slice(0, 3).forEach(s => p.items.push({ id: 'ap' + uid(), name: ('Apply it: ' + s.name.replace(/\.[a-z0-9]+$/i, '')).slice(0, 70), orig: '', origin: 'applied', status: 'ok', include: true, nodeIds: [], note: 'Practice on the real problems in your file, once the skills above are in place.', conf: 'med', count: 0, from: [{ src: s.name, quote: '' }] }));
+  memApply(p.items, { kind: p.ctx.kind, level: p.ctx.level, course: p.ctx.course, hasMaterial: good.length > 0 });
   const rv = { items: p.items, all: p.items, goal: p.goal, ctx: p.ctx, warnings: p.warnings, notes: [], touched: false, depthExtra: 0, srcs: k.sources.map(s => ({ name: s.name, kind: s.kind, status: s.status, msg: s.msg })), failed: bad.length, hasMaterial: good.length > 0, mods: [], map: {}, name };
   /* keep what the student typed in order unless something else (material, goal) calls for reordering */
   const reorder = good.length > 0 || !!p.goal.text || p.items.some(i => i.auto === 'prereq' && i.include);
   rv.keepTyped = !reorder; rebuildMods(rv, !reorder);
   IK.rv = rv; state.view = 'review'; persist(); repaint(); window.scrollTo(0, 0);
+}
+/* ---------------- Remembered topic names (on this device only; never sent anywhere) ---------------- */
+const MEM_KEY = 'studyHallDemo_topicMemory_v1', MEM_MAX = 300;
+const memStore = () => (typeof STORE !== 'undefined' ? STORE : localStorage);
+const memKey = s => String(s || '').toLowerCase().replace(/\s+/g, ' ').trim().slice(0, 120);
+function memGet() { try { const m = JSON.parse(memStore().getItem(MEM_KEY) || 'null'); return m && typeof m === 'object' && m.n && typeof m.n === 'object' ? m : { n: {} }; } catch (e) { return { n: {} }; } }
+/* remember what the student chose for the wording they typed (a renamed topic, an accepted suggestion, or "keep as written") */
+function memRemember(orig, name) {
+  const k = memKey(orig); const nm = String(name || '').replace(/\s+/g, ' ').trim().slice(0, 120); if (!k || !nm || k.length < 2) return;
+  try { const m = memGet(); delete m.n[k]; m.n[k] = { n: nm, at: Date.now() }; const ks = Object.keys(m.n); if (ks.length > MEM_MAX) ks.slice(0, ks.length - MEM_MAX).forEach(x => { delete m.n[x]; }); memStore().setItem(MEM_KEY, JSON.stringify(m)); } catch (e) { /* storage full or blocked: remembering is optional */ }
+}
+function memForget() { try { memStore().removeItem(MEM_KEY); } catch (e) { /* ignore */ } if (root.toast) root.toast('Remembered topic names cleared.'); }
+function memCount() { return Object.keys(memGet().n).length; }
+/* apply what was remembered to typed items that are not already settled by material */
+function memApply(items, ctx) {
+  const m = memGet().n; if (!Object.keys(m).length) return;
+  items.forEach(it => {
+    if (!(it.origin === 'typed' || it.origin === 'interpreted') || !it.orig) return; const r = m[memKey(it.orig)]; if (!r) return;
+    if (memKey(r.n) === memKey(it.orig)) { it.name = it.orig; it.origin = 'typed'; it.status = 'ok'; it.include = true; it.options = []; it.note = 'Kept as you wrote it, like last time.'; return; }
+    const e = I.interpretEntry(r.n, ctx); it.name = r.n; it.origin = 'interpreted'; it.status = 'ok'; it.include = true; it.options = []; it.nodeIds = (e.status === 'ok' && e.nodeIds.length) ? e.nodeIds : []; it.note = 'You wrote “' + it.orig + '”. You chose this name last time.'; it.conf = 'high';
+  });
 }
 function persist() { try { const rv = IK.rv, d = draft; if (!rv || !d || d.isEdit) return; const st = typeof STORE !== 'undefined' ? STORE : localStorage; st.setItem(KEY, JSON.stringify({ rv: Object.assign({}, rv, { map: undefined, items: undefined, all: rv.all }), draft: { name: d.name, endDate: d.endDate, mode: d.mode, difficulty: d.difficulty, topicsPerDay: d.topicsPerDay, learnBalance: d.learnBalance, vocabBalance: d.vocabBalance, reviewAmount: d.reviewAmount, ik: { subject: d.ik.subject, course: d.ik.course, goal: d.ik.goal } } })); } catch (e) { /* storage full: the review still works, it just cannot be resumed */ } }
 function savedDraft() { try { const st = typeof STORE !== 'undefined' ? STORE : localStorage; const r = st.getItem(KEY); return r ? JSON.parse(r) : null; } catch (e) { return null; } }
@@ -355,6 +377,7 @@ const modOfItem = id => R().mods.find(m => m.items.includes(id));
 const touch = () => { R().touched = true; persist(); repaint(); };
 function ikName(id, v) { const it = find(id); if (!it) return; const nv = String(v || '').replace(/\s+/g, ' ').trim().slice(0, 120); if (!nv) { repaint(); return; } if (nv === it.name) return;
   const r = I.interpretEntry(nv, { kind: R().ctx.kind, level: R().ctx.level, course: R().ctx.course, evidenceIds: new Map(R().all.flatMap(i => (i.nodeIds || []).map(n => [n, 'Another topic in your plan is about this.']))), hasMaterial: R().hasMaterial });
+  if ((it.origin === 'typed' || it.origin === 'interpreted') && it.orig) memRemember(it.orig, nv);
   it.name = nv; it.orig = nv; if (it.origin === 'prereq' || it.origin === 'material' || it.origin === 'interpreted') { it.origin = 'typed'; it.auto = ''; } it.nodeIds = (r.status === 'ok' && r.nodeIds.length) ? r.nodeIds : (it.nodeIds || []); it.note = ''; it.skippedWhy = ''; touch(); }
 function ikToggle(id) {
   const rv = R(); const it = find(id); if (!it) return; const wasOptional = isOptional(it); it.include = !it.include; it.skippedWhy = ''; it.auto = '';
@@ -382,7 +405,7 @@ function ikAddTopic(mid) {
   const rv = R(); const m = rv.mods.find(x => x.id === mid); let n = 0;
   list.forEach(t => { if (rv.all.some(i => I.sameTopic(i.name, t))) return; const r = I.interpretEntry(t, { kind: rv.ctx.kind, level: rv.ctx.level, course: rv.ctx.course, evidenceIds: new Map(rv.all.flatMap(i => (i.nodeIds || []).map(n => [n, 'Another topic in your plan is about this.']))), hasMaterial: rv.hasMaterial });
     const it = { id: 'a' + uid(), name: r.name, orig: t, origin: r.renamed ? 'interpreted' : 'typed', status: r.status === 'ok' ? 'ok' : r.status, include: r.status === 'ok' || r.status === 'broad', nodeIds: r.nodeIds || [], note: r.note, options: r.options, conf: r.conf, from: [], modName: m.name };
-    rv.all.push(it); rv.map[it.id] = it; if (it.status === 'ok') m.items.push(it.id); n++; });
+    memApply([it], { kind: rv.ctx.kind, level: rv.ctx.level, course: rv.ctx.course, hasMaterial: rv.hasMaterial }); rv.all.push(it); rv.map[it.id] = it; if (it.status === 'ok') m.items.push(it.id); n++; });
   if (!n) toast('That topic is already in your list.'); el.value = ''; touch();
 }
 function ikEnter(id) { const m = id.match(/^ik-add-(.+)$/); if (m) return ikAddTopic(m[1]); if (id === 'ik-link') return ikAddLink(); }
@@ -400,7 +423,7 @@ function ikUseOptions(id) { const rv = R(); const it = find(id); if (!it) return
   rv.all = rv.all.filter(x => x !== it); rv.mods.forEach(mm => { mm.items = mm.items.filter(x => x !== id); }); delete rv.map[id];
   picks.forEach(o => { if (rv.all.some(x => x.nodeIds && x.nodeIds[0] === o.id && x.status === 'ok')) return; const n = I.BY[o.id]; const ni = { id: 'a' + uid(), name: n.name, orig: it.orig, origin: 'interpreted', status: 'ok', include: true, nodeIds: [o.id], note: 'You wrote “' + it.orig + '”. ' + o.why, conf: 'med', from: [] }; rv.all.push(ni); rv.map[ni.id] = ni; });
   rv.items = rv.all; rv.touched = false; rebuildMods(rv, rv.keepTyped && false); reapply(rv.goal.direction); }
-function ikKeep(id) { const it = find(id); if (!it) return; it.status = 'ok'; it.include = true; it.note = it.status === 'resource' ? '' : 'Kept as you wrote it.'; it.options = []; const rv = R(); if (!rv.mods.some(m => m.items.includes(id))) { let m = rv.mods.find(x => x.name === 'Your topics'); if (!m) { m = { id: 'm' + (++IK.seq), name: 'Your topics', items: [] }; rv.mods.push(m); } m.items.push(id); } touch(); }
+function ikKeep(id) { const it = find(id); if (!it) return; if (it.orig) memRemember(it.orig, it.name || it.orig); it.status = 'ok'; it.include = true; it.note = it.status === 'resource' ? '' : 'Kept as you wrote it.'; it.options = []; const rv = R(); if (!rv.mods.some(m => m.items.includes(id))) { let m = rv.mods.find(x => x.name === 'Your topics'); if (!m) { m = { id: 'm' + (++IK.seq), name: 'Your topics', items: [] }; rv.mods.push(m); } m.items.push(id); } touch(); }
 function ikAccept(id) { const it = find(id); if (!it) return; const o = (it.options || [])[0]; if (!o) return ikKeep(id); const n = I.BY[o.id]; it.name = n.name; it.nodeIds = [o.id]; it.origin = 'interpreted'; ikKeep(id); it.note = 'You wrote “' + it.orig + '”. StudyHall read it as this.'; persist(); repaint(); }
 function ikBack() { if (!R()) return; persist(); state.view = 'plan'; repaint(); }
 function ikCancel() { const ed = draft && draft.isEdit; IK.rv = null; if (!ed) clearSaved(); draft = null; root.go('dashboard'); }
@@ -423,6 +446,6 @@ function ikBuild() {
   root.save(); IK.rv = null; clearSaved();
 }
 
-Object.assign(root, { ikAddLink, ikRemoveSource, ikExample, draftIk, ikStartReview: startReview, ikName, ikToggle, ikRemove, ikUp, ikDown, ikMoveTo, ikModName, ikModUp, ikModDown, ikNewModule, ikAddTopic, ikEnter, ikDirection, ikMore, ikFixOrder, ikPick, ikUseOptions, ikKeep, ikAccept, ikBack, ikCancel, ikBuild, ikResume, ikDiscard });
-root.StudyHallIntakeUI = { classHTML, materialsHTML, reviewHTML, bind, resumeCardHTML, _IK: IK, readFile, readLink, textToLines, addFiles, EXAMPLES, active: () => !!IK.rv };
+Object.assign(root, { ikForgetNames: () => { memForget(); if (root.render) root.render(); }, ikAddLink, ikRemoveSource, ikExample, draftIk, ikStartReview: startReview, ikName, ikToggle, ikRemove, ikUp, ikDown, ikMoveTo, ikModName, ikModUp, ikModDown, ikNewModule, ikAddTopic, ikEnter, ikDirection, ikMore, ikFixOrder, ikPick, ikUseOptions, ikKeep, ikAccept, ikBack, ikCancel, ikBuild, ikResume, ikDiscard });
+root.StudyHallIntakeUI = { memForget, memCount, memRemember, classHTML, materialsHTML, reviewHTML, bind, resumeCardHTML, _IK: IK, readFile, readLink, textToLines, addFiles, EXAMPLES, active: () => !!IK.rv };
 })(typeof window !== 'undefined' ? window : globalThis);

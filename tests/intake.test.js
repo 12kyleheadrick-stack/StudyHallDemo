@@ -19,7 +19,7 @@ t('A: clear topics are kept exactly as the student wrote them', () => {
   const ctx = { kind: 'math', level: 5, course: 'Calculus I', evidenceIds: new Set() };
   ['Limits', 'Derivatives', 'Chain rule', 'Integration by parts', 'Related rates'].forEach(x => { const r = I.interpretEntry(x, ctx); assert.ok(r.status === 'ok' && r.name === x, x + ' -> ' + r.name + ' ' + r.status); });
 });
-t('A: a topic the graph does not know is still accepted as written (no invented meaning)', () => { const r = I.interpretEntry('Fourier transforms', { kind: 'math', level: 5 }); assert.strictEqual(r.status, 'ok'); assert.deepStrictEqual(r.nodeIds, []); assert.strictEqual(r.conf, 'unknown'); });
+t('A: a topic the graph does not know is still accepted as written (no invented meaning)', () => { const r = I.interpretEntry('Hyperbolic tessellations', { kind: 'math', level: 5 }); assert.strictEqual(r.status, 'ok'); assert.deepStrictEqual(r.nodeIds, []); assert.strictEqual(r.conf, 'unknown'); });
 
 // ---------- B. vague wording ----------
 t('B: "Equations" in Algebra II offers linear, quadratic, systems and exponential, to be confirmed', () => {
