@@ -93,7 +93,7 @@ hess|Hess's law and enthalpy of formation|4|Thermochemistry|thermo|hess's law;en
 entropy|Entropy and Gibbs free energy|4|Thermochemistry|hess|gibbs free energy;spontaneity;spontaneous reactions;second law;delta g;entropy change
 kinetics|Reaction rates and rate laws|4|Kinetics|rxntypes|rate law;rate of reaction;reaction order;rate constant;method of initial rates;half-life of a reaction;integrated rate law
 collision|Collision theory and activation energy|3|Kinetics|kinetics|collision theory;activated complex;transition state;reaction mechanism;rate-determining step;reaction coordinate diagram;catalysts
-ksp|Solubility product (Ksp)|4|Equilibrium|equil solubility|ksp;solubility product;common ion effect;precipitation and ksp
+ksp|Solubility product and Ksp|4|Equilibrium|equil solubility|ksp;solubility product;common ion effect;precipitation and ksp
 lechat|Le Chatelier's principle and reaction quotient|4|Equilibrium|equil|le chatelier;reaction quotient;ice table;equilibrium expression;shifting equilibrium
 strongweak|Strong and weak acids and bases|3|Acids and bases|acidbase|strong acids;weak acids;strong bases;weak bases;ka and kb;acid dissociation constant;conjugate acid-base pairs;bronsted-lowry;arrhenius;lewis acids
 phcalc|pH, pOH and neutralization|3|Acids and bases|acidbase logs|hydronium;hydroxide ion concentration;neutralization;autoionization of water;ph scale;ph calculations

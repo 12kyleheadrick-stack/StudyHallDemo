@@ -15,7 +15,7 @@ cs_files|Input, output and files|2|Programming fundamentals|cs_funcs|reading fil
 cs_oop|Objects and classes|3|Object-oriented programming|cs_funcs cs_lists|classes;objects;constructors;instance variables;methods;encapsulation;inheritance;polymorphism;abstract classes;interfaces;object-oriented programming;oop;static methods;getters and setters
 cs_recur|Recursion|3|Algorithms|cs_funcs|recursion;recursive functions;base case;recursive calls;call stack;divide and conquer;backtracking;memoization
 cs_search|Searching and sorting|3|Algorithms|cs_lists|linear search;binary search;bubble sort;selection sort;insertion sort;merge sort;quicksort;sorting algorithms;search algorithms
-cs_bigo|Algorithm efficiency and Big-O|3|Algorithms|cs_search|big o;big-o;time complexity;space complexity;algorithm analysis;runtime analysis;o(n);o(log n);asymptotic
+cs_bigo|Algorithm efficiency and Big-O|3|Algorithms|cs_search|big o;big-o;time complexity;space complexity;algorithm analysis;runtime analysis;asymptotic
 cs_stack|Stacks and queues|3|Data structures|cs_lists|stacks;queues;lifo;fifo;deque;priority queue;stack and queue
 cs_linked|Linked lists|3|Data structures|cs_oop|linked lists;nodes and pointers;singly linked;doubly linked;pointers;references;memory allocation
 cs_hash|Hash tables and dictionaries|3|Data structures|cs_lists|hash tables;hash maps;dictionaries;hash functions;collisions;sets in programming;key-value pairs

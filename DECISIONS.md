@@ -33,6 +33,11 @@ Read this before recommending anything. Do not re-propose a rejected or deferred
 - CSP changed on purpose: `script-src 'self' 'wasm-unsafe-eval'` (needed to run the reader's WebAssembly; inline scripts and eval stay blocked) and `connect-src ... 'self'` (the reader loads its own language file from this site). `tests/proxy.test.mjs` now checks these exact values.
 - Rejected for now: paid cloud OCR or AI vision (better with handwriting, but costs money per page; would need Kyle's yes). Other languages need more data files (about 3 MB each).
 
+## Catalog batch 2 (2026-12-13)
+- Added business and accounting, life sciences and health (biochemistry, microbiology, immunology, neuroscience, pharmacology, nursing, nutrition), engineering, geography, philosophy and religion, art history and music: 739 topics in total. New subject areas (`kind`): business, eng, geog, art, phil. Class names pick the area in `KIND_RE` (order matters: first match wins).
+- Catalog aliases must start and end with a letter or digit (whole-word matching cannot work at a symbol); `addCatalog` throws otherwise. Very common single words are left out of alias lists on purpose.
+- Still not covered: English and language classes, and deeper levels in every subject (the next batches).
+
 ## Known limitations (kept current)
 Single device, no sync. Library covers 36 topics. About 100 new video searches a day. No offline mode. `app.js` is one large file. See SYSTEM_AUDIT.md.
 

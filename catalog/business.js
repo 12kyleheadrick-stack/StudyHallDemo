@@ -1,0 +1,60 @@
+/* StudyHall topic catalog: business, accounting and finance (high school business classes through undergraduate courses).
+   Levels: 1 introductory, 2 standard, 3 intermediate / second course, 4 advanced. See intake.js (addCatalog) for the format. */
+(function (root) {
+const I = root.StudyHallIntake || require('../intake.js');
+I.addCatalog('business', `
+# ---- Financial accounting ----
+ac_basics|Accounting basics and the accounting equation|1|Financial accounting||accounting equation;assets liabilities and equity;double-entry bookkeeping;debits and credits;types of business entities;gaap;accounting cycle;chart of accounts;financial accounting;bookkeeping
+ac_journal|Journal entries, ledgers and the trial balance|2|Financial accounting|ac_basics|journal entries;general ledger;t accounts;trial balance;posting;source documents;recording transactions
+ac_adjust|Adjusting entries and accruals|2|Financial accounting|ac_journal|adjusting entries;accrual accounting;deferrals;prepaid expenses;unearned revenue;accrued expenses;accrued revenue;depreciation expense;matching principle;revenue recognition
+ac_stmts|The four financial statements|2|Financial accounting|ac_adjust|income statement;balance sheet;statement of cash flows;statement of retained earnings;financial statements;classified balance sheet;closing entries
+ac_merch|Merchandising, inventory and cost of goods sold|2|Financial accounting|ac_stmts|merchandising;inventory methods;fifo;lifo;weighted average cost;cost of goods sold;perpetual inventory;periodic inventory;gross profit;lower of cost or market
+ac_cash|Cash, receivables and bad debts|2|Financial accounting|ac_stmts|bank reconciliation;internal controls;allowance for doubtful accounts;bad debt expense;accounts receivable;notes receivable;petty cash;cash controls
+ac_assets|Long-term assets and depreciation|3|Financial accounting|ac_adjust|property plant and equipment;straight-line depreciation;declining balance;units of production;intangible assets;goodwill;amortization;impairment;asset disposal;capital expenditures
+ac_liab|Liabilities, bonds and payroll|3|Financial accounting|ac_stmts|current liabilities;long-term debt;bonds payable;bond discount and premium;effective interest method;payroll accounting;notes payable;contingent liabilities;leases
+ac_equity|Stockholders' equity|3|Financial accounting|ac_stmts|common stock;preferred stock;treasury stock;retained earnings;dividends;stock splits;paid-in capital;earnings per share;partnership accounting
+ac_cashflow|Statement of cash flows|3|Financial accounting|ac_stmts|operating activities;investing activities;financing activities;direct method;indirect method;free cash flow;cash flow statement
+ac_ratios|Financial statement analysis and ratios|3|Financial accounting|ac_stmts|current ratio;quick ratio;debt to equity;return on equity;return on assets;profit margin;inventory turnover;receivables turnover;horizontal analysis;vertical analysis;dupont analysis;liquidity ratios;solvency ratios;profitability ratios;financial ratios;ratio analysis
+ac_consol|Investments and consolidated statements|4|Financial accounting|ac_equity|equity method;consolidated financial statements;business combinations;intercompany transactions;available-for-sale securities;minority interest
+ac_audit|Auditing and internal control|3|Financial accounting|ac_stmts|internal audit;external audit;audit opinion;sarbanes-oxley;sox;risk assessment audit;fraud triangle;auditing standards;audit evidence;materiality
+ac_tax|Introduction to taxation|3|Financial accounting|ac_stmts|taxable income;deductions and credits;tax brackets;deferred taxes;tax accounting;corporate income tax;tax planning;capital gains
+# ---- Managerial and cost accounting ----
+ma_costs|Cost behavior and cost-volume-profit analysis|2|Managerial accounting|ac_basics|fixed and variable costs;mixed costs;contribution margin;break-even point;cost-volume-profit;cvp analysis;margin of safety;operating leverage;direct and indirect costs;cost classification
+ma_jobproc|Job order and process costing|3|Managerial accounting|ma_costs|job order costing;process costing;overhead allocation;predetermined overhead rate;work in process;equivalent units;manufacturing costs;direct materials
+ma_abc|Activity-based costing|3|Managerial accounting|ma_jobproc|activity-based costing;cost drivers;cost pools;activity based costing
+ma_budget|Budgeting and variance analysis|3|Managerial accounting|ma_costs|master budget;cash budget;flexible budget;variance analysis;standard costs;direct materials variance;labor variance;static budget;budgeting process;responsibility accounting
+ma_decision|Short-term decisions and relevant costs|3|Managerial accounting|ma_costs|relevant costs;make or buy;special order;sell or process further;keep or drop;opportunity cost accounting;sunk costs;differential analysis;incremental analysis
+ma_capital|Capital budgeting|4|Managerial accounting|ma_decision|payback period;net present value;npv;internal rate of return;irr;accounting rate of return;capital investment;discounted cash flow;profitability index;capital budgeting
+# ---- Corporate finance and investing ----
+fn_tvm|Time value of money|2|Corporate finance|ac_basics|present value;future value;discounting;compounding;annuities;perpetuities;effective annual rate;time value of money;discount rate;amortization schedule
+fn_risk|Risk and return|3|Corporate finance|fn_tvm|expected return;standard deviation of returns;diversification;systematic risk;unsystematic risk;beta;capm;capital asset pricing model;sharpe ratio;portfolio theory;efficient frontier;risk premium
+fn_bonds|Bonds and interest rates|3|Corporate finance|fn_tvm|bond valuation;yield to maturity;coupon rate;duration;term structure;yield curve;credit ratings;bond prices and interest rates;treasury bills;zero-coupon bonds
+fn_stocks|Stock valuation|3|Corporate finance|fn_tvm|dividend discount model;gordon growth;price to earnings;p/e ratio;stock valuation;common stock valuation;market capitalization;book value;comparable company analysis;growth stocks;value stocks
+fn_capbud|Capital budgeting and cash flow estimation|3|Corporate finance|fn_tvm ma_capital|project cash flows;incremental cash flows;wacc;scenario analysis;sensitivity analysis;real options;replacement decisions
+fn_cost|Cost of capital and capital structure|4|Corporate finance|fn_risk fn_capbud|cost of equity;cost of debt;weighted average cost of capital;capital structure;modigliani-miller;financial leverage;optimal capital structure;pecking order;trade-off theory
+fn_payout|Dividend policy and payout|4|Corporate finance|fn_stocks|dividend policy;share repurchases;stock buybacks;dividend payout ratio;dividend yield
+fn_wc|Working capital management|3|Corporate finance|ac_ratios|working capital;cash conversion cycle;inventory management;credit policy;short-term financing;accounts payable management;cash management
+fn_markets|Financial markets and institutions|2|Corporate finance|ac_basics|stock market;bond market;money market;capital markets;primary and secondary markets;investment banks;commercial banks;stock exchanges;ipo process;mutual funds;etfs;index funds;financial intermediaries;efficient market hypothesis
+fn_deriv|Options, futures and derivatives|4|Corporate finance|fn_stocks fn_bonds|call options;put options;options pricing;black-scholes;futures contracts;forward contracts;swaps;hedging;put-call parity;binomial option pricing;financial derivatives
+fn_mergers|Mergers, acquisitions and valuation|4|Corporate finance|fn_cost|mergers and acquisitions;leveraged buyout;business valuation;dcf valuation;discounted cash flow valuation;synergies;hostile takeover;m&a
+fn_intl|International finance|4|Corporate finance|fn_markets|exchange rate risk;currency hedging;purchasing power parity;interest rate parity;foreign direct investment;multinational finance;political risk
+fn_personal|Personal investing and retirement planning|2|Corporate finance|fn_tvm|roth ira;asset allocation;dollar-cost averaging;compound growth;retirement planning;investment accounts;index investing;risk tolerance;rule of 72
+# ---- Marketing ----
+mk_basics|Marketing fundamentals and the marketing mix|1|Marketing||marketing mix;4 ps;four ps;product price place promotion;marketing concept;value proposition;marketing strategy;customer needs;marketing fundamentals;7 ps
+mk_research|Market research and consumer behavior|2|Marketing|mk_basics|market research;consumer behavior;buyer decision process;primary and secondary research;surveys and focus groups;customer insights;consumer psychology;purchase decision;marketing analytics
+mk_segment|Segmentation, targeting and positioning|2|Marketing|mk_research|market segmentation;targeting;positioning;stp;target market;customer segments;niche marketing;brand positioning;personas
+mk_product|Product, brand and pricing|2|Marketing|mk_segment|product life cycle;branding;brand equity;new product development;pricing strategies;price skimming;penetration pricing;value-based pricing;packaging;product line;cost-plus pricing
+mk_promo|Promotion, advertising and digital marketing|2|Marketing|mk_segment|advertising;public relations;sales promotion;personal selling;integrated marketing communications;social media marketing;seo;content marketing;email marketing;digital marketing;influencer marketing;promotional mix
+mk_channels|Distribution channels and retailing|2|Marketing|mk_product|distribution channels;retailing;wholesalers;supply chain marketing;e-commerce;omnichannel;logistics marketing;intermediaries
+# ---- Management and organizations ----
+mg_basics|Management functions and theories|1|Management||planning organizing leading controlling;management functions;scientific management;taylor;fayol;human relations movement;management theory;bureaucracy weber;types of managers;managerial roles;mintzberg
+mg_strategy|Strategic management|3|Management|mg_basics|swot analysis;porter's five forces;competitive advantage;generic strategies;value chain;strategic planning;corporate strategy;mission and vision;bcg matrix;blue ocean strategy;core competencies
+mg_org|Organizational structure and design|2|Management|mg_basics|organizational structure;span of control;chain of command;centralization;matrix organization;functional structure;divisional structure;organizational culture;delegation
+mg_ob|Organizational behavior: motivation and leadership|2|Management|mg_basics|motivation theories;herzberg two-factor;expectancy theory;equity theory;leadership styles;transformational leadership;situational leadership;group dynamics;conflict management;organizational behavior;job satisfaction;goal setting theory
+mg_hr|Human resource management|2|Management|mg_org|recruitment;training and development;performance appraisal;compensation and benefits;employment law;labor relations;diversity and inclusion;talent management;onboarding;job analysis
+mg_ops|Operations and supply chain management|3|Management|mg_basics|operations management;supply chain management;inventory control;economic order quantity;just-in-time;lean manufacturing;six sigma;total quality management;quality control;capacity planning;process analysis;forecasting;project management;gantt chart;critical path
+mg_ent|Entrepreneurship and business planning|2|Management|mg_basics|startup;business model canvas;lean startup;minimum viable product;pitching;funding a startup;bootstrapping;venture capital stages;business plan sections;small business;franchising
+mg_info|Management information systems|3|Management|mg_basics|information systems;erp;crm;data analytics in business;business intelligence;e-business;decision support systems;enterprise systems
+bl_law|Business law and ethics|2|Business law|mg_basics|contracts;offer and acceptance;consideration;torts;agency law;business ethics;corporate social responsibility;intellectual property law;patents trademarks copyrights;uniform commercial code;negligence;limited liability;antitrust law;employment discrimination law;corporate governance;stakeholder theory;whistleblowing;sole proprietorship partnership corporation
+`);
+})(typeof window !== 'undefined' ? window : globalThis);

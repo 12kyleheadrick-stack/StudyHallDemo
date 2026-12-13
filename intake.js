@@ -6,9 +6,10 @@
 'use strict';
 
 /* ---------------- Course and subject context ---------------- */
-const KIND_RE = [['math', /math|algebra|geometry|calculus|calc\b|trig|statistic|precalc|pre-calc|arithmetic/i], ['biology', /bio|anatomy|life science|ecology|genetic/i],
-  ['chemistry', /chem/i], ['physics', /physic|mechanics/i], ['gov', /govern|civics|politic|\bgov\b/i], ['history', /histor/i], ['english', /english|literature|writing|language arts|\bela\b/i],
-  ['earth', /earth|geolog|astronom|environmental|meteorolog|oceanograph|climate/i], ['econ', /econom|finance|business|accounting/i], ['psych', /psycholog|sociolog/i], ['cs', /computer|programming|coding|\bcs\b|software|python|data structures/i]];
+const KIND_RE = [['math', /math|algebra|geometry|calculus|calc\b|trig|statistic|precalc|pre-calc|arithmetic/i], ['biology', /bio|anatomy|life science|ecology|genetic|physiolog|neuro|pharmac|nursing|medic|health|immunolog|microb|nutrition|kinesiolog/i],
+  ['chemistry', /chem/i], ['eng', /engineer|statics|dynamics|circuit|materials science|thermodynamic|fluid mechanics/i], ['physics', /physic|mechanics/i], ['art', /art history|\bart\b|music|theat|architecture/i], ['gov', /govern|civics|politic|\bgov\b/i], ['history', /histor/i], ['english', /english|literature|writing|language arts|\bela\b/i],
+  ['earth', /earth|geolog|astronom|environmental|meteorolog|oceanograph|climate/i], ['business', /accounting|marketing|management|business|finance|entrepreneur|\bmba\b|corporate|invest/i], ['econ', /econom/i], ['psych', /psycholog|sociolog|anthropolog/i], ['cs', /computer|programming|coding|\bcs\b|software|python|data structures/i],
+  ['geog', /geograph/i], ['phil', /philosoph|ethic|logic|religio|theolog/i]];
 function kindOf(txt) { const t = String(txt || ''); const k = KIND_RE.find(x => x[1].test(t)); return k ? k[0] : 'other'; }
 /* typical course level: 1 pre-algebra, 2 Algebra I, 3 Algebra II / geometry, 4 precalculus, 5 calculus. 0 = unknown */
 function courseLevel(txt) {
@@ -37,6 +38,7 @@ function addCatalog(kind, text) {
     line = line.trim(); if (!line || line[0] === '#') return; const p = line.split('|').map(x => x.trim());
     if (p.length < 5) throw new Error('catalog line needs 5+ fields: ' + line);
     const al = [p[1]].concat((p[5] || '').split(';').map(x => x.trim()).filter(Boolean));
+    al.forEach(a => { if (!/^[a-z0-9].*[a-z0-9]$|^[a-z0-9]$/i.test(a)) throw new Error('alias must start and end with a letter or digit: "' + a + '" in ' + p[0]); }); /* whole-word matching (\\b) cannot work at a symbol */
     const o = {}; (p[6] || '').split(/\s+/).filter(Boolean).forEach(f => { if (f === 'w') o.w = 1; else if (/^min=\d+$/.test(f)) o.min = +f.slice(4); });
     if (BY[p[0]]) throw new Error('duplicate topic id ' + p[0]);
     N(p[0], p[1], kind, +p[2], p[3], p[4], new RegExp('\\b(?:' + al.map(aliasRe).join('|') + ')\\b', 'i'), o); added++;
@@ -211,7 +213,7 @@ function aliasHits(text, kinds) {
   NODES.forEach(n => { if (kinds && (!kinds.has(n.kind) || !scopeOk(n, kinds))) return; const m = t.match(rxOf(n)); if (m) hits.push({ node: n, len: m[0].length, at: m.index }); });
   return hits;
 }
-function kindsFor(ctxKind, scope) { if (ctxKind === 'other' || !ctxKind) return null; const ks = new Set(ctxKind === 'physics' || ctxKind === 'chemistry' ? [ctxKind, 'math'] : ctxKind === 'gov' ? ['gov', 'history'] : ctxKind === 'econ' ? ['econ', 'math'] : [ctxKind]); if (scope) ks.scope = scope; return ks; }
+function kindsFor(ctxKind, scope) { if (ctxKind === 'other' || !ctxKind) return null; const ks = new Set(ctxKind === 'physics' || ctxKind === 'chemistry' ? [ctxKind, 'math'] : ctxKind === 'gov' ? ['gov', 'history'] : ctxKind === 'econ' ? ['econ', 'math'] : ctxKind === 'business' ? ['business', 'econ', 'math'] : ctxKind === 'eng' ? ['eng', 'physics', 'math'] : [ctxKind]); if (scope) ks.scope = scope; return ks; }
 /* history classes are either US or world: ids start with us_ or wh_, and the class name decides which set is used when it says so */
 function histScope(txt) { const t = String(txt || ''); return /\b(world|global|european|ancient|medieval)\b/i.test(t) ? 'wh_' : /\bu\.?s\.?\b|american|united states|apush/i.test(t) ? 'us_' : ''; }
 const scopeOk = (n, kinds) => !(kinds && kinds.scope && /^(us|wh)_/.test(n.id) && n.id.slice(0, 3) !== kinds.scope);
