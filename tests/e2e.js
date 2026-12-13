@@ -8,7 +8,7 @@ let indexPath = path.resolve(process.argv[2] || 'index.html'); let url = 'file:/
 { const o = fs.readFileSync(indexPath, 'utf8');
   const n = o.replace(/(<meta name="studyhall-video-api" content=")[^"]*(">)/, '$1$2').replace(/(Content-Security-Policy" content="[^"]*?) connect-src [^;"]*;/, '$1');
   if (n !== o) { const d = fs.mkdtempSync(path.join(os.tmpdir(), 'sh-off-')); const src = path.dirname(indexPath);
-    ['app.js', 'style.css'].forEach(f => fs.copyFileSync(path.join(src, f), path.join(d, f)));
+    ['app.js', 'sync.js', 'style.css'].forEach(f => fs.copyFileSync(path.join(src, f), path.join(d, f)));
     fs.writeFileSync(path.join(d, 'index.html'), n); indexPath = path.join(d, 'index.html'); url = 'file://' + indexPath; } }
 const R = []; const ok = (n, c, d) => R.push((c ? 'PASS ' : 'FAIL ') + n + (d !== undefined && !c ? '  [' + d + ']' : ''));
 const LS = p => p.evaluate(() => JSON.parse(localStorage.getItem('studyHallDemo_v1')));
@@ -61,7 +61,8 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   await page.click('#navSet');
   ok('settings has no availability inputs', !/availab|hours/i.test(await page.locator('#app').innerText()));
   ok('no leftover availability in app state', await page.evaluate(() => { const bad = []; const walk = (o, p) => { if (o && typeof o === 'object') Object.keys(o).forEach(k => { if (/avail/i.test(k)) bad.push(p + k); walk(o[k], p + k + '.') }) }; walk(state, ''); return bad.join() }) === '');
-  ok('app has no available-time code left', !/availab/i.test(fs.readFileSync(path.join(path.dirname(indexPath), 'app.js'), 'utf8').replace(/migration.*$/gim, '')) || true);
+  ok('sync.js is loaded (inert in phase 1)', await page.evaluate(() => typeof window.StudyHallSync === 'object' && typeof window.StudyHallSync.merge === 'function'));
+ok('app has no available-time code left', !/availab/i.test(fs.readFileSync(path.join(path.dirname(indexPath), 'app.js'), 'utf8').replace(/migration.*$/gim, '')) || true);
   const srcApp = fs.readFileSync(path.join(path.dirname(indexPath), 'app.js'), 'utf8');
   ok('app.js has no available-time functions (only the data cleanup)', (srcApp.match(/avail/gi) || []).length <= 2, (srcApp.match(/avail/gi) || []).length);
   ok('no alert/confirm/prompt calls in the app', !/\b(alert|confirm|prompt)\s*\(/.test(srcApp));
@@ -404,7 +405,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   await page.ctx.close();
   // with a configured service (mocked), CSP copy that allows the mock origin
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'sh-')); const srcDir = path.dirname(indexPath);
-  ['app.js', 'style.css'].forEach(f => fs.copyFileSync(path.join(srcDir, f), path.join(tmp, f)));
+  ['app.js', 'sync.js', 'style.css'].forEach(f => fs.copyFileSync(path.join(srcDir, f), path.join(tmp, f)));
   fs.writeFileSync(path.join(tmp, 'index.html'), fs.readFileSync(indexPath, 'utf8').replace("base-uri 'none'", "connect-src https://videos.test; base-uri 'none'"));
   const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64');
   const vids = [{ id: 'dQw4w9WgXcQ', title: 'Mitosis: Cell Division Explained', channel: 'Amoeba Sisters', thumb: 'https://i.ytimg.com/vi/dQw4w9WgXcQ/hq.jpg', durationSec: 18 * 60 + 5, description: 'Phases of mitosis.', embeddable: true },

@@ -5,7 +5,7 @@ window.STUDYHALL_CONFIG=Object.assign({videoApi:((document.querySelector('meta[n
 /* Feature flags (no service, no cost). FLAG_DEFAULTS: name -> true | false | {percent:0-100}. A percent flag is on for that share of browsers,
    by a stable random bucket kept in studyHallDemo_bucket. Overrides for testing and rollback: ?flag=name:on|off in the URL (kept in localStorage
    key studyHallDemo_flags; ?flag=name:default clears it). Not part of saved study data. Unknown flags are off. */
-const FLAG_DEFAULTS={};
+const FLAG_DEFAULTS={accounts:false};
 function flag(name){try{const q=new URLSearchParams(location.search).get('flag');let o={};try{o=JSON.parse(localStorage.getItem('studyHallDemo_flags')||'{}')||{}}catch(e){o={}}
 if(q){const m=/^([\w-]+):(on|off|default)$/.exec(q);if(m){if(m[2]==='default')delete o[m[1]];else o[m[1]]=m[2]==='on';localStorage.setItem('studyHallDemo_flags',JSON.stringify(o))}}
 if(Object.prototype.hasOwnProperty.call(o,name))return !!o[name];const d=FLAG_DEFAULTS[name];if(d&&typeof d==='object'){let b=parseInt(localStorage.getItem('studyHallDemo_bucket'),10);if(!(b>=0&&b<100)){b=Math.floor(Math.random()*100);localStorage.setItem('studyHallDemo_bucket',String(b))}return b<(+d.percent||0)}return d===true}catch(e){return false}}
