@@ -93,6 +93,7 @@ Single device, no sync. Library covers 63 topics (2026-12-13). About 100 new vid
 - Batch 3: government, law and criminal justice (28 entries, 42 topics, 537 -> 579 covered). These use kind `history` because a "Government" plan name maps to it.
 - Batch 4: earth and space science (21 entries, 32 topics) and psychology, sociology, anthropology (25 entries, 46 topics): 579 -> 657 covered. Psychology entries use kind `psychology`; earth entries use `earth`.
 - Batch 5: biology (27 entries, 43 topics: macromolecules, membranes, plants, animals, anatomy, biotech): 657 -> 700 covered. Nursing, pharmacology and first-aid topics are deliberately NOT covered: wrong answers there could affect health, so they need expert-reviewed content.
+- Batch 6: physics (19 entries) and chemistry (21 entries): 700 -> 776 covered.
 - The e2e "library sanity" check required 5+ terms per entry; it is now 3+ (the real minimum the practice builder needs). The definition/explanation/answer-key checks are unchanged. Reason: padding entries to 5 terms would mean inventing filler terms.
 - Answer positions are shuffled by a deterministic script when entries are added, so the right answer is not always the first option.
 - `kindOk` now lets a general "Science" plan use `earth` entries too.
