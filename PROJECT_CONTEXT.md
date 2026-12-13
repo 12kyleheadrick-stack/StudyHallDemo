@@ -74,6 +74,9 @@ New plans start from the form (subject, class, typed topics, files, links, goal)
 - Saved shape: additive only. Plan gets optional `course`, `subjectArea`, `goal{text,direction,reasons,tweaks,at}`; `topicMeta[t]` gets optional `src`, `why`, `from[]`, `nodes[]`; `topicMeta[t].module` is the existing module field. Old plans open unchanged. An unfinished review is kept in `studyHallDemo_intake_v1` (topics only, no file text) and offered on the dashboard.
 - Tests: `tests/intake.test.js` (engine), `tests/intake.e2e.js` (scenarios A-K in a real browser with real pdf.js, generated PDF/DOCX/PPTX, mocked link Worker), `tests/link.test.mjs` (SSRF, redirects, limits).
 
+## 9e. Backup reminder
+Flag `backupReminder` (on). Guests only (not signed in): `backupBannerHTML()` on the dashboard after 7 days with no export (`exportData` records `last`); `backupSnooze()` waits 3 days; Settings > Data shows `backupLine()`. State is in localStorage key `studyHallDemo_backup` (`since`, `last`, `snoozeUntil`), separate from study data.
+
 ## 10. Known limitations
 - The video proxy is deployed and verified live (PRs #17-18). Its YouTube quota is small (Google's page lists a default of 100 `search.list` calls a day, see COST_OPTIMIZATION.md); hardening is proposed in MODERNIZATION_ROADMAP.md R1.
 - Topic intake covers the graph's subjects well and everything else only by headings; no OCR; edit mode of an existing plan does not have the intake panel; link reading needs the Worker redeployed.

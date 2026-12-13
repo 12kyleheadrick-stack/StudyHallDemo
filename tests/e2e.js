@@ -496,6 +496,22 @@ ok('app has no available-time code left', !/availab/i.test(fs.readFileSync(path.
     ok('flags: percent rollout follows the browser bucket (49<50 on, 50 off, 0% off, 100% on)', JSON.stringify(pct) === '[true,false,false,true]', JSON.stringify(pct));
     ok('flags: study data is untouched by flag storage', await fp.evaluate(() => !localStorage.getItem('studyHallDemo_v1') || !('flags' in JSON.parse(localStorage.getItem('studyHallDemo_v1')))));
     await fp.ctx.close(); }
+  // backup reminder: guests only, after 7 days without an export, snoozable, cleared by a backup
+  { const bp = await mk({ acceptDownloads: true }); const D = 864e5;
+    await addPlan(bp, 'Biology', ['Mitosis', 'Meiosis'], { topicsPerDay: 2 }); await bp.evaluate(() => go('dashboard'));
+    ok('backup: no reminder on a fresh plan', await bp.locator('text=Back up your plans').count() === 0);
+    await bp.evaluate(d => { localStorage.setItem('studyHallDemo_backup', JSON.stringify({ since: Date.now() - 8 * d })); render(); }, D);
+    ok('backup: reminder appears after 7 days with no backup', await bp.locator('text=Back up your plans').count() === 1 && /not made a backup yet/.test(await bp.locator('[aria-label="Backup reminder"]').innerText()));
+    await bp.click('text=Remind me later');
+    ok('backup: "Remind me later" hides it', await bp.locator('text=Back up your plans').count() === 0);
+    await bp.evaluate(d => { localStorage.setItem('studyHallDemo_backup', JSON.stringify({ since: Date.now() - 20 * d, last: Date.now() - 9 * d, snoozeUntil: Date.now() - 1 })); render(); }, D);
+    ok('backup: after the snooze it returns and says how old the last backup is', /9 days ago/.test(await bp.locator('[aria-label="Backup reminder"]').innerText()));
+    const dl = bp.waitForEvent('download'); await bp.click('text=Download backup'); await dl; await sleep(200);
+    ok('backup: downloading clears the reminder and records the date', await bp.locator('text=Back up your plans').count() === 0 && await bp.evaluate(() => Date.now() - JSON.parse(localStorage.getItem('studyHallDemo_backup')).last < 10000));
+    await bp.evaluate(() => go('settings')); ok('backup: Settings shows the last backup date', /Last backup:/.test(await bp.locator('text=Last backup:').innerText()));
+    await bp.evaluate(() => { localStorage.setItem('studyHallDemo_backup', JSON.stringify({ since: Date.now() - 30 * 864e5 })); localStorage.setItem('studyHallDemo_flags', JSON.stringify({ backupReminder: false })); go('dashboard'); });
+    ok('backup: the flag turns it off', await bp.locator('text=Back up your plans').count() === 0);
+    await bp.ctx.close(); }
   ok('no browser alerts or console errors across the session', page.errs.length === 0, page.errs.join(' | '));
   await page.ctx.close();
 
