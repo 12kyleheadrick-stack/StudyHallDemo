@@ -973,7 +973,7 @@ function dispatchAction(attr,e){for(let el=e.target;el&&el.nodeType===1;el=el.pa
 document.addEventListener('error',e=>{const t=e.target;if(t&&t.classList&&t.classList.contains('vthumb'))t.style.display='none'},true);
 bindGlobalDrop();
 if(ACC)ACC.init({getState:()=>state,esc,render:()=>render(),adopt(m){Object.keys(m).forEach(k=>{state[k]=m[k]});normalizeState();save();render()},switchStore(st,key,local){STORE=st;STORE_KEY=key;state=local===false?null:(local||load());normalizeState();state.view='settings';try{if(!loadCorrupt)save()}catch(e){}}});
-state.view='dashboard';
+state.view=(ACC&&ACC.wantsSettings&&ACC.wantsSettings())?'settings':'dashboard';
 if(!loadCorrupt&&state.subjects.length){try{save()}catch(e){}}
 render();
 migrateFiles();gcFiles();

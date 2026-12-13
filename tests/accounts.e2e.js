@@ -6,7 +6,7 @@ let pass = 0, fail = 0; const ok = (n, c, d) => { if (c) { pass++; console.log('
 
 function fakeFirebase() {
   const users = {}, docs = {}, tokens = {}; let n = 0, ts = 0; const hits = []; const s = { users, docs, hits, quota: false };
-  s.verify = email => { Object.values(users).filter(u => u.email === email).forEach(u => { u.verified = true; }); };
+  s.used = {}; s.verify = email => { Object.values(users).filter(u => u.email === email).forEach(u => { u.verified = true; }); };
   const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*', 'content-type': 'application/json' };
   const send = (route, status, body) => route.fulfill({ status, headers: cors, body: JSON.stringify(body) });
   const tok = u => { const t = 'tok' + (++n); tokens[t] = u.uid; return t; };
@@ -21,6 +21,7 @@ function fakeFirebase() {
       if (p.endsWith('accounts:signInWithPassword')) { const u = Object.values(users).find(x => x.email === body.email && x.pw === body.password); return u ? send(route, 200, auth(u)) : send(route, 400, { error: { message: 'INVALID_LOGIN_CREDENTIALS' } }); }
       if (p.endsWith('accounts:sendOobCode')) return send(route, 200, {});
       if (p.endsWith('accounts:lookup')) { const u = users[tokens[body.idToken]]; return u ? send(route, 200, { users: [{ emailVerified: u.verified }] }) : send(route, 400, { error: { message: 'INVALID_ID_TOKEN' } }); }
+      if (p.endsWith('accounts:update')) { const e = (body.oobCode || '').replace('good-', ''); const us = Object.values(users).filter(u => u.email === e); if (!body.oobCode.startsWith('good-') || !us.length || s.used[body.oobCode]) return send(route, 400, { error: { message: 'INVALID_OOB_CODE' } }); s.used[body.oobCode] = 1; us.forEach(u => { u.verified = true; }); return send(route, 200, { email: e }); }
       if (p.endsWith('accounts:delete')) { delete users[tokens[body.idToken]]; return send(route, 200, {}); }
       if (p.endsWith('/token')) { const u = users[(body.refresh_token || '').replace('rt-', '')]; return u ? send(route, 200, { id_token: tok(u), refresh_token: body.refresh_token, expires_in: '3600', user_id: u.uid }) : send(route, 400, { error: { message: 'TOKEN_EXPIRED' } }); }
       const dm = /\/documents\/users\/([^/]+)$/.exec(p);
@@ -122,6 +123,15 @@ const guestState = (name, id = 'g1') => ({ subjects: [subj(id, name)], quickTask
   await signIn(A, 'ann@example.com'); await A.waitForSelector('text=Sync now'); await A.click('text=Delete my account'); await A.click('text=Really delete'); await A.waitForSelector('text=deleted');
   ok('delete account removes the cloud copy and the login', !srv.docs.u1 && Object.keys(srv.users).length === 0);
   ok('delete account keeps plans on the device', (await stateOf(A)).subjects.length > 0);
+  // 3. verification link that lands on StudyHall itself (works even if a scanner opens the link first)
+  { const F = open; const srv2 = fakeFirebase(); const V = await F(browser, srv2); await settings(V); await signUp(V, 'vee@example.com'); await V.waitForSelector('text=I have verified my email');
+    const url = await V.url(); const V2 = await V.context().newPage(); V2.errs = []; await V2.goto(url.split('?')[0] + '?mode=verifyEmail&oobCode=good-vee@example.com&apiKey=x&lang=en'); await V2.waitForSelector('text=Confirm my email');
+    ok('a verification link opens Settings with a confirm button and does not use the code by itself', Object.values(srv2.users)[0].verified === false && !V2.url().includes('oobCode'));
+    await V2.click('text=Confirm my email'); await V2.waitForSelector('text=Sync now', { timeout: 15000 });
+    ok('pressing confirm verifies the email, signs the student in as already, and syncs', Object.values(srv2.users)[0].verified === true && !!srv2.docs.u1);
+    const W = await open(browser, srv2); await W.goto(PAGE + '?mode=verifyEmail&oobCode=good-vee@example.com'); await W.waitForSelector('text=Confirm my email'); await W.click('text=Confirm my email'); await W.waitForSelector('text=already used');
+    ok('a used link shows a clear message instead of a dead end', (await text(W)).includes('already used or has expired'));
+    ok('no page errors in the verification flow', V.errs.length === 0 && V2.errs.length === 0 && W.errs.length === 0, V.errs.concat(V2.errs, W.errs).join(' | ')); }
   const allErrs = [A, B, C, D, E].flatMap(p => p.errs); ok('no page errors during account flows', allErrs.length === 0, allErrs.join(' | '));
   await browser.close(); console.log(`${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);
 })();

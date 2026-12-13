@@ -191,3 +191,7 @@ Sources read (2026-12-12/13): Cloudflare [D1 pricing](https://developers.cloudfl
 ## 16. Public launch (2026-12-13)
 
 Kyle chose: guest mode stays the main product (no sign-in is ever required), accounts require age 18+, and accounts launched to the public on the web. `FLAG_DEFAULTS.accounts` in `app.js` is now `true`. Rollback: set it back to `false` in a one-line PR (or revert), or per browser use `?flag=accounts:off`. The privacy page says 18+. No lawyer has reviewed the policy. App stores are deferred; Apple ($99/yr) and Google ($25 once) need Kyle's yes first.
+
+## 17. Verification link lands in StudyHall (2026-12-13)
+
+Firebase's default handler page showed "already used or expired" for Kyle, probably because something opened the one-time link first. The email template's action URL now points at the StudyHall site; the link opens Settings with a "Confirm my email" button, and only pressing it calls `accounts:update` with the code (a scanner or preview can't press it). A used code shows a plain message and the "I have verified my email" button still works.
