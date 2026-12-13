@@ -646,3 +646,24 @@ html.design2 .vthumb,html.design2 .vframe iframe{border-radius:var(--d2-r)}
 html.design2 .tc-chk{width:22px;height:22px}
 @media(max-width:520px){html.design2 .tc-page{padding:var(--s4)}}
 html.design2 summary .chip,html.design2 .act .chip{min-height:0;align-self:center}
+
+/* ---- design2 6/7: flashcards and practice (all under html.design2) ---- */
+html.design2 .flash{background:var(--card);border:1px solid var(--d2-hair);border-top:6px solid var(--accent-strong);border-radius:var(--d2-r-lg);box-shadow:none;min-height:240px;font-weight:650}
+html.design2 .flash .small{font-weight:400}
+/* quiz list: one white card, divided rows */
+html.design2 #tabpanel>.mt{background:var(--card);border:1px solid var(--d2-hair);border-radius:var(--d2-r-lg);padding:var(--s3) var(--s4)}
+html.design2 #tabpanel>.mt>.trow{padding:12px 0;border-top:1px solid var(--d2-hair);min-height:56px;align-items:center}
+html.design2 #tabpanel>.mt>.small+.trow{border-top:0}
+/* practice questions: options as clear tappable rows */
+html.design2 .qblock{padding:var(--s4)}
+html.design2 .qblock .q{border-top:1px solid var(--d2-hair)}
+html.design2 .qblock .q:first-child{border-top:0;margin-top:0;padding-top:0}
+html.design2 .qblock label{border:1px solid var(--d2-hair);border-radius:var(--d2-r);margin-top:var(--s2);min-height:48px;display:flex;align-items:center;gap:var(--s3)}
+html.design2 .qblock label:hover{background:color-mix(in srgb,var(--accent-light) 8%,var(--card));border-color:var(--accent-light)}
+html.design2 .qblock label:has(input:checked){background:color-mix(in srgb,var(--accent-light) 14%,var(--card));border-color:var(--accent-strong);box-shadow:inset 3px 0 0 var(--accent-strong)}
+html.design2 .qblock input[type=radio],html.design2 .qblock input[type=checkbox]{width:20px;height:20px;flex:0 0 auto}
+html.design2 .fb{border-radius:var(--d2-r);padding:var(--s2) var(--s3);background:color-mix(in srgb,var(--panel) 70%,var(--card))}
+html.design2 .fb.ok,html.design2 .ok.fb{border-left:4px solid #1F8A4C}
+html.design2 .fb.err,html.design2 .err.fb{border-left:4px solid var(--danger)}
+html.design2 .fcrow{border-bottom:1px solid var(--d2-hair);padding:12px 0;min-height:48px}
+@media(pointer:coarse),(max-width:520px){html.design2 .btn,html.design2 .btn-ghost,html.design2 .btn-small,html.design2 select,html.design2 input:not([type=checkbox]):not([type=radio]){min-height:44px}}
