@@ -22,6 +22,7 @@ function fakeFirebase() {
       if (p.endsWith('accounts:sendOobCode')) return send(route, 200, {});
       if (p.endsWith('accounts:lookup')) { const u = users[tokens[body.idToken]]; return u ? send(route, 200, { users: [{ emailVerified: u.verified }] }) : send(route, 400, { error: { message: 'INVALID_ID_TOKEN' } }); }
       if (p.endsWith('accounts:update')) { const e = (body.oobCode || '').replace('good-', ''); const us = Object.values(users).filter(u => u.email === e); if (!body.oobCode.startsWith('good-') || !us.length || s.used[body.oobCode]) return send(route, 400, { error: { message: 'INVALID_OOB_CODE' } }); s.used[body.oobCode] = 1; us.forEach(u => { u.verified = true; }); return send(route, 200, { email: e }); }
+      if (p.endsWith('accounts:resetPassword')) { const e = (body.oobCode || '').replace('reset-', ''); const u = Object.values(users).find(x => x.email === e); if (!body.oobCode.startsWith('reset-') || !u || s.used[body.oobCode]) return send(route, 400, { error: { message: 'INVALID_OOB_CODE' } }); s.used[body.oobCode] = 1; u.pw = body.newPassword; return send(route, 200, { email: e }); }
       if (p.endsWith('accounts:delete')) { delete users[tokens[body.idToken]]; return send(route, 200, {}); }
       if (p.endsWith('/token')) { const u = users[(body.refresh_token || '').replace('rt-', '')]; return u ? send(route, 200, { id_token: tok(u), refresh_token: body.refresh_token, expires_in: '3600', user_id: u.uid }) : send(route, 400, { error: { message: 'TOKEN_EXPIRED' } }); }
       const dm = /\/documents\/users\/([^/]+)$/.exec(p);
@@ -132,6 +133,13 @@ const guestState = (name, id = 'g1') => ({ subjects: [subj(id, name)], quickTask
     const W = await open(browser, srv2); await W.goto(PAGE + '?mode=verifyEmail&oobCode=good-vee@example.com'); await W.waitForSelector('text=Confirm my email'); await W.click('text=Confirm my email'); await W.waitForSelector('text=already used');
     ok('a used link shows a clear message instead of a dead end', (await text(W)).includes('already used or has expired'));
     ok('no page errors in the verification flow', V.errs.length === 0 && V2.errs.length === 0 && W.errs.length === 0, V.errs.concat(V2.errs, W.errs).join(' | ')); }
+  { const srv3 = fakeFirebase(); const R = await open(browser, srv3); await settings(R); await signUp(R, 'rae@example.com'); await R.waitForSelector('text=I have verified my email'); await R.click('button:text-is("Sign out")'); await R.waitForSelector('text=Signed out');
+    await R.goto(PAGE + '?mode=resetPassword&oobCode=reset-rae@example.com&apiKey=x'); await R.waitForSelector('#acctNewPw'); ok('a password reset link opens a new-password box in StudyHall', !R.url().includes('oobCode'));
+    await R.fill('#acctNewPw', 'new-pass-9'); await R.click('text=Set new password'); await R.waitForSelector('text=Password changed');
+    ok('setting a new password changes it on the account', Object.values(srv3.users)[0].pw === 'new-pass-9');
+    const R2 = await open(browser, srv3); await R2.goto(PAGE + '?mode=resetPassword&oobCode=reset-rae@example.com'); await R2.waitForSelector('#acctNewPw'); await R2.fill('#acctNewPw', 'again-1234'); await R2.click('text=Set new password'); await R2.waitForSelector('text=already used');
+    ok('a used reset link shows a clear message', (await text(R2)).includes('already used or has expired'));
+    ok('no page errors in the reset flow', R.errs.length === 0 && R2.errs.length === 0, R.errs.concat(R2.errs).join(' | ')); }
   const allErrs = [A, B, C, D, E].flatMap(p => p.errs); ok('no page errors during account flows', allErrs.length === 0, allErrs.join(' | '));
   await browser.close(); console.log(`${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);
 })();
