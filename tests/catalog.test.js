@@ -173,5 +173,18 @@ t('matching: "revolution" and "devolution" are not the biology topic "evolution"
   assert(!ids(null, 'Gerrymandering and devolution').includes('evolution'));
   assert(ids(null, 'Evolution and natural selection').includes('evolution'));
 });
+
+// ---------- sociology, anthropology, linguistics, criminal justice and law ----------
+t('social and law: class names pick the right subject area', () => {
+  assert(I.kindOf('Criminal Justice 101') === 'gov' && I.kindOf('Constitutional Law') === 'gov'); assert(I.kindOf('Business Law') !== 'gov');
+  assert(I.kindOf('Sociology') === 'psych' && I.kindOf('Linguistics') === 'lang');
+});
+t('social and law: typical outline lines map to their own topics', () => {
+  assert(ids('gov', 'Miranda rights and the exclusionary rule').includes('cj_4th') || ids('gov', 'Miranda rights and the exclusionary rule').includes('cj_rights'));
+  assert(ids('gov', 'Negligence and duty of care').includes('lw_tort'));
+  assert(ids('psych', 'Looking-glass self and Goffman').includes('so_self'));
+  assert(ids('psych', 'Rites of passage and ritual').includes('an_religion'));
+  assert(ids('lang', 'Phonemes and the IPA').includes('lx_phon'));
+});
 console.log(I.NODES.length + ' topics');
 console.log(pass + ' passed, ' + fail + ' failed'); process.exit(fail ? 1 : 0);
