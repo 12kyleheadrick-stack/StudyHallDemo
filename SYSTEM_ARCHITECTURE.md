@@ -18,7 +18,7 @@ Visitor -> GitHub Pages (index.html, app.js, style.css)
         -> browser storage (all user data)
         -> [optional] Worker -> YouTube Data API (video suggestions only)
 ```
-Topic intake (intake.js, intake-ui.js, vendor/pdfjs) runs in the browser; the Worker also has a `/link` route that fetches one public page for it. There is no database for study data and **no AI model calls**. Vocabulary and practice come from the hand-written library `KB`/`QLIB`. `STUDYHALL_CONFIG.vocabApi` is an unused hook whose contract was never tested against a real service.
+Topic intake (intake.js, intake-ui.js, catalog/*.js topic files, vendor/pdfjs) runs in the browser; the Worker also has a `/link` route that fetches one public page for it. There is no database for study data and **no AI model calls**. Vocabulary and practice come from the hand-written library `KB`/`QLIB`. `STUDYHALL_CONFIG.vocabApi` is an unused hook whose contract was never tested against a real service.
 
 ## Feature flags and experiments
 `flag(name)` in `app.js`: defaults in `FLAG_DEFAULTS`, per-browser override with `?flag=name:on|off|default`, percent rollout by a stable browser bucket. Stored under separate keys (`studyHallDemo_flags`, `studyHallDemo_bucket`), never in study data. No flag is in use yet.

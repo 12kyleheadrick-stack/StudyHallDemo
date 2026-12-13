@@ -1,0 +1,124 @@
+// Integrity and behaviour checks for the topic catalog (catalog/*.js). No browser needed.
+// Usage: node tests/catalog.test.js     Prints PASS/FAIL lines, "N topics" and "N passed, M failed".
+const fs = require('fs'); const path = require('path'); const assert = require('assert');
+const I = require('../intake.js');
+fs.readdirSync(path.join(__dirname, '..', 'catalog')).filter(f => /\.js$/.test(f)).sort().forEach(f => require('../catalog/' + f));
+let pass = 0, fail = 0; const t = (name, fn) => { try { fn(); pass++; console.log('PASS ' + name); } catch (e) { fail++; console.log('FAIL ' + name + ' [' + String(e.message).split('\n')[0].slice(0, 240) + ']'); } };
+const L = arr => arr.map(x => (typeof x === 'string' ? { t: x, h: 0 } : x));
+const ids = (kind, text) => I.aliasHits(text, kind ? new Set([kind]) : null).map(h => h.node.id);
+const order = (p, opts) => I.arrange(p.items.filter(i => i.include && i.status === 'ok'), opts).flatMap(m => m.items.map(i => i.id));
+
+// ---------- integrity ----------
+t('catalog: at least 500 topics and every subject area is present', () => {
+  const c = {}; I.NODES.forEach(n => { c[n.kind] = (c[n.kind] || 0) + 1; });
+  assert(I.NODES.length >= 500, 'only ' + I.NODES.length);
+  ['math', 'physics', 'chemistry', 'biology', 'earth', 'history', 'gov', 'econ', 'psych', 'cs'].forEach(k => assert((c[k] || 0) >= 10, k + ' has ' + (c[k] || 0)));
+});
+t('catalog: every prerequisite id exists and there are no loops', () => {
+  I.NODES.forEach(n => n.pre.forEach(p => assert(I.BY[p], n.id + ' needs unknown ' + p)));
+  const st = {}; const dfs = (id, path) => { if (st[id] === 2) return; assert(st[id] !== 1, 'loop ' + path.concat(id).join('>')); st[id] = 1; I.BY[id].pre.forEach(p => dfs(p, path.concat(id))); st[id] = 2; };
+  I.NODES.forEach(n => dfs(n.id, []));
+});
+t('catalog: a prerequisite is never from another subject area except math for physics/chemistry/economics and history for government', () => {
+  const okx = { physics: ['math'], chemistry: ['math'], econ: ['math'], gov: ['history'], biology: ['chemistry', 'math'], earth: ['biology'] };
+  I.NODES.forEach(n => n.pre.forEach(p => { const k = I.BY[p].kind; assert(k === n.kind || (okx[n.kind] || []).includes(k), n.id + ' (' + n.kind + ') needs ' + p + ' (' + k + ')'); }));
+});
+t('catalog: a prerequisite is not more than one level above the topic that needs it', () => {
+  I.NODES.forEach(n => n.pre.forEach(p => assert(I.BY[p].lv <= n.lv + 1, n.id + ' lv' + n.lv + ' needs ' + p + ' lv' + I.BY[p].lv)));
+});
+t('catalog: every topic has a name, a module, a level 1-5 and finds itself by its own name', () => {
+  I.NODES.forEach(n => {
+    assert(n.name && n.name.length >= 3, n.id + ' name'); assert(n.mod, n.id + ' module'); assert(n.lv >= 1 && n.lv <= 5, n.id + ' level');
+    assert(n.re.test(n.name), n.id + ' does not match its own name');
+  });
+});
+t('catalog: ids are unique and lowercase, and module names are consistent within a subject', () => {
+  const seen = new Set(); I.NODES.forEach(n => { assert(!seen.has(n.id), 'dup ' + n.id); seen.add(n.id); assert(/^[a-z0-9_]+$/.test(n.id), n.id); assert(n.mod === n.mod.trim() && !/\s{2}/.test(n.mod), n.id + ' module spacing'); });
+});
+t('catalog: no alias is a very common English word on its own', () => {
+  const common = ['the', 'and', 'with', 'for', 'work', 'time', 'life', 'power', 'order', 'case', 'form', 'level', 'state', 'point', 'line', 'part', 'case', 'part', 'unit', 'set'];
+  I.NODES.filter(n => !n.w).forEach(n => common.forEach(w => assert(!new RegExp('^(?:' + n.re.source + ')$', 'i').test(w), n.id + ' matches the bare word "' + w + '"')));
+});
+
+// ---------- typed topics in the new subjects ----------
+t('typed: US history events are recognised and keep their wording', () => {
+  const p = I.buildProposal({ typed: ['The Civil War', 'Reconstruction', 'the Great Depression', 'Manifest Destiny'], course: 'AP US History', subject: 'History', goal: '' });
+  const nm = p.items.map(i => i.name); ['The Civil War', 'Reconstruction', 'The Great Depression', 'Manifest Destiny'].forEach(x => assert(nm.some(n => n.toLowerCase() === x.toLowerCase()), 'missing ' + x + ' in ' + nm.join(' | ')));
+});
+t('typed: US history is ordered by time, with the earlier era first', () => {
+  const p = I.buildProposal({ typed: ['Great Depression', 'Reconstruction', 'American Revolution', 'The Civil War'], course: 'US History', subject: 'History', goal: '' });
+  const o = order(p).map(id => p.items.find(i => i.id === id).nodeIds && p.items.find(i => i.id === id).nodeIds[0]);
+  const pos = x => o.indexOf(x); assert(pos('us_revcauses') < pos('us_civilwar') || pos('us_revwar') < pos('us_civilwar'), o.join(' '));
+  assert(pos('us_civilwar') < pos('us_recon') && pos('us_recon') < pos('us_depress'), o.join(' '));
+});
+t('typed: economics terms map to topics and add the missing basics under a foundations goal', () => {
+  const p = I.buildProposal({ typed: ['elasticity', 'monopoly', 'the Federal Reserve'], course: 'AP Economics', subject: 'Economics', goal: 'I am starting from scratch, teach me the basics first' });
+  const ids2 = p.items.flatMap(i => i.nodeIds || []); ['ec_elastic', 'ec_structures', 'ec_monetary'].forEach(x => assert(ids2.includes(x), 'missing ' + x + ' in ' + ids2.join(' ')));
+  assert(ids2.includes('ec_demand') && ids2.includes('ec_supply'), 'basics not added: ' + ids2.join(' '));
+});
+t('typed: psychology topics are found by their usual wording', () => {
+  assert(ids('psych', 'classical conditioning').includes('ps_learn')); assert(ids('psych', 'Piaget stages').includes('ps_dev'));
+  assert(ids('psych', 'cognitive dissonance and the Milgram experiment').includes('ps_social')); assert(ids('psych', 'the hippocampus').includes('ps_neuro'));
+});
+t('typed: anatomy topics (nephron, action potential, sliding filament)', () => {
+  assert(ids('biology', 'nephron and glomerular filtration').includes('urinary')); assert(ids('biology', 'action potentials').includes('actionpot'));
+  assert(ids('biology', 'the sliding filament theory').includes('musclephys'));
+});
+t('typed: physics, chemistry and earth science additions', () => {
+  assert(ids('physics', "Snell's law and total internal reflection").includes('reflection')); assert(ids('chemistry', "Le Chatelier's principle").includes('lechat'));
+  assert(ids('chemistry', 'Hess law and enthalpy of formation').includes('hess') || ids('chemistry', "Hess's law").includes('hess')); assert(ids('earth', 'plate tectonics and subduction').includes('platetect'));
+  assert(ids('earth', 'the Hertzsprung-Russell diagram').includes('stars'));
+});
+t('typed: government topics (checks and balances, how a bill becomes a law, gerrymandering)', () => {
+  assert(ids('gov', 'gerrymandering and redistricting').includes('gv_congress') || ids('gov', 'gerrymandering').includes('gv_elections'));
+  assert(ids('gov', 'McCulloch v. Maryland').includes('gv_judicial')); assert(ids('gov', 'federalism and the commerce clause').some(x => ['gv_const', 'gv_fed'].includes(x)));
+});
+
+t('typed: computer science concepts and order (variables before loops before recursion)', () => {
+  const p = I.buildProposal({ typed: ['recursion', 'for loops and while loops', 'binary search trees'], course: 'AP Computer Science', subject: 'Computer Science', goal: '' });
+  const o = order(p).map(id => (p.items.find(i => i.id === id).nodeIds || [])[0]); const pos = x => o.indexOf(x);
+  assert(o.includes('cs_recur') && o.includes('cs_control') && o.includes('cs_trees'), o.join(' ')); assert(pos('cs_control') < pos('cs_recur') && pos('cs_recur') < pos('cs_trees'), o.join(' '));
+});
+t('typed: with a world history class, "WWI" and "Cold War" mean the world history topics; with a US class, the US ones', () => {
+  const w = I.buildProposal({ typed: ['WWI', 'Cold War'], course: 'World History', subject: 'History', goal: '' }).items.flatMap(i => i.nodeIds || []);
+  assert(w.includes('wh_ww1') && w.includes('wh_coldworld') && !w.some(x => /^us_/.test(x)), w.join(' '));
+  const u = I.buildProposal({ typed: ['WWI', 'Cold War'], course: 'AP US History', subject: 'History', goal: '' }).items.flatMap(i => i.nodeIds || []);
+  assert(u.includes('us_ww1') && u.includes('us_coldwar') && !u.some(x => /^wh_/.test(x)), u.join(' '));
+});
+t('typed: in a government class "Bill of Rights" means the civil liberties topic', () => {
+  const g = I.buildProposal({ typed: ['Bill of Rights'], course: 'AP Government', subject: 'Government', goal: '' }).items.flatMap(i => i.nodeIds || []);
+  assert(g[0] === 'gv_billrights', g.join(' '));
+});
+t('document: a calculus worksheet does not pick up computer science or other catalog topics', () => {
+  const lines = L(['Find the derivative of f(x) = x^3 + 2x using the power rule.', 'Use the chain rule to differentiate sin(3x^2).', 'Evaluate the limit as x approaches 2 and decide if the function is continuous.', 'Find the maximum value of the function on [0, 4] and list all queries or functions you use.']);
+  const r = I.analyzeLines(lines, 'ws.pdf', { kind: 'other' }); assert(r.found.every(f => I.BY[f.id].kind === 'math'), r.found.map(f => f.id).join(' '));
+});
+
+// ---------- documents ----------
+const apush = L([{ t: 'AP US History Unit Review Guide', h: 1 }, { t: 'Unit 4: Antebellum America', h: 1 }, { t: 'Jacksonian democracy and the Indian Removal Act', h: 2 }, 'Andrew Jackson used the spoils system and fought the Second Bank of the United States. The Trail of Tears followed the Indian Removal Act.',
+  { t: 'The Second Great Awakening and reform', h: 2 }, 'Abolitionism, temperance and the Seneca Falls convention grew out of the Second Great Awakening. Frederick Douglass and William Lloyd Garrison led the abolition movement.',
+  { t: 'Unit 5: The Civil War and Reconstruction', h: 1 }, { t: 'Causes of the Civil War', h: 2 }, 'The Kansas-Nebraska Act, Dred Scott and the Compromise of 1850 pushed the nation toward secession after the election of 1860.',
+  'The Emancipation Proclamation and the battle of Gettysburg changed the war. Reconstruction brought the Freedmen\'s Bureau, the 14th Amendment and later sharecropping and Jim Crow.', { t: 'Reconstruction', h: 2 }, 'The president also vetoed the Civil Rights Act; the Senate and the House overrode the veto and the courts later weighed in.']);
+t('document: a US history review guide gives the right topics in time order and does not pull in government or other subjects', () => {
+  const p = I.buildProposal({ typed: [], sources: [{ name: 'apush.pdf', kind: 'file', lines: apush }], course: 'AP US History', subject: 'History', goal: '' });
+  const got = p.items.flatMap(i => i.nodeIds || []);
+  ['us_jackson', 'us_reform', 'us_sectional', 'us_civilwar', 'us_recon'].forEach(x => assert(got.includes(x), 'missing ' + x + ' in ' + got.join(' ')));
+  assert(!got.some(x => /^(gv_|ec_|ps_)/.test(x)), 'contamination: ' + got.join(' '));
+  const o = order(p).map(id => (p.items.find(i => i.id === id).nodeIds || [])[0]); const pos = x => o.indexOf(x);
+  assert(pos('us_jackson') < pos('us_reform') || pos('us_reform') < 0, o.join(' ')); assert(pos('us_civilwar') < pos('us_recon'), o.join(' '));
+});
+t('document: with no class given, a biology handout is recognised as biology and chemistry stays out', () => {
+  const lines = L([{ t: 'Cell Respiration Notes', h: 1 }, 'Glycolysis splits glucose into pyruvate. The Krebs cycle (citric acid cycle) makes NADH and FADH2.', 'The electron transport chain and ATP synthase build a proton gradient; this is oxidative phosphorylation.', 'Fermentation makes lactic acid when oxygen is missing.', 'Mitochondria have an inner membrane. ATP is the energy currency.']);
+  const p = I.buildProposal({ typed: [], sources: [{ name: 'notes.txt', kind: 'file', lines }], course: '', subject: '', goal: '' });
+  const got = p.items.flatMap(i => i.nodeIds || []); assert(got.includes('glycolysis') && (got.includes('krebs') || got.includes('cellresp')), got.join(' ')); assert(!got.some(x => I.BY[x] && I.BY[x].kind === 'chemistry'), got.join(' '));
+});
+t('document: ordinary essay prose does not produce catalog topics (no false positives)', () => {
+  const lines = L(['The author uses imagery and a steady tone to show how the narrator changes over the story.', 'In the second chapter, the family moves to a small town where the culture is very different.', 'The character struggles with identity, and the theme of belonging grows stronger.', 'Compare how the writer treats power, love and family in the first and last scenes.', 'Remember to add a thesis, three body paragraphs and a conclusion with a clear argument.']);
+  const r = I.analyzeLines(lines, 'essay.txt', { kind: 'other' }); assert(r.found.length === 0, 'found ' + r.found.map(f => f.id).join(' '));
+});
+t('speed: a 4,000-line document is read in under 2 seconds with the full catalog', () => {
+  const lines = []; for (let i = 0; i < 4000; i++) lines.push({ t: 'Problem ' + i + ': use the quadratic formula, then explain supply and demand and the French Revolution for line ' + i + '.', h: 0 });
+  const t0 = Date.now(); I.analyzeLines(lines, 'big.txt', { kind: 'other' }); const ms = Date.now() - t0; assert(ms < 2000, ms + ' ms');
+});
+console.log(I.NODES.length + ' topics');
+console.log(pass + ' passed, ' + fail + ' failed'); process.exit(fail ? 1 : 0);
