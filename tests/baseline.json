@@ -9,10 +9,10 @@
   "intakePassed": 29,
   "intakeE2ePassed": 106,
   "linkPassed": 9,
-  "catalogPassed": 29,
+  "catalogPassed": 32,
   "catalogTopics": 975,
   "ocrPassed": 9,
   "gapsPassed": 10,
   "teamPassed": 77,
-  "coveragePct": 88
+  "coveragePct": 96
 }
