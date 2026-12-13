@@ -527,7 +527,7 @@ ok('app has no available-time code left', !/availab/i.test(fs.readFileSync(path.
   {
     const blk = (id, type, topic, done) => ({ id, type, topic, durationMin: 10, done: !!done });
     const sub = { id: 'rc1', name: 'Recall Plan', mode: 'Learn', endDate: '', difficulty: 'Moderate', topics: ['Alpha', 'Beta', 'Gamma', 'Delta'], materials: [], cards: [], topicsPerDay: 1, scheduleGoal: 'Learn new topics in order', reviewAmount: 'Moderate', learnBalance: 'Balanced', vocabBalance: 'Balanced',
-      schedule: { [addD(today, -3)]: [blk('d1', 'Watch', 'Delta')], [addD(today, -1)]: [blk('a1', 'Watch', 'Alpha', true)], [today]: [blk('b1', 'Watch', 'Beta')], [addD(today, 2)]: [blk('g1', 'Watch', 'Gamma')] }, topicMeta: { Alpha: { missed: { '2+2': '4' } } } };
+      schedule: { [addD(today, -3)]: [blk('d1', 'Watch', 'Delta')], [addD(today, -1)]: [blk('a1', 'Watch', 'Alpha', true)], [today]: [blk('b1', 'Watch', 'Beta')], [addD(today, 3)]: [blk('g1', 'Watch', 'Gamma')] }, topicMeta: { Alpha: { missed: { '2+2': '4' } } } };
     const rp = await mk({}, url, `localStorage.setItem('studyHallDemo_v1', ${JSON.stringify(JSON.stringify({ subjects: [sub], quickTasks: [], assignments: [], activity: {}, settings: {}, logged: {} }))})`);
     const txt = async () => rp.locator('#app').innerText();
     let t1 = await txt();
@@ -541,6 +541,21 @@ ok('app has no available-time code left', !/availab/i.test(fs.readFileSync(path.
     await rp.evaluate(() => { openSubject('rc1'); }); await sleep(300);
     const t2 = await txt(); ok('R: the plan schedule shows the recall box on later days too', (t2.match(/Bring back from earlier days/g) || []).length >= 2, (t2.match(/Bring back from earlier days/g) || []).length);
     ok('R: no page errors', rp.errs.length === 0, rp.errs.join('|')); await rp.ctx.close();
+  }
+
+  // ===== recall timing adapts to the end date and to how the student did =====
+  {
+    const blk = (id, type, topic, done) => ({ id, type, topic, durationMin: 10, done: !!done });
+    const mkSub = (extra) => Object.assign({ id: 'rc2', name: 'Timing', mode: 'Learn', endDate: '', difficulty: 'Moderate', topics: ['Alpha', 'Beta'], materials: [], cards: [], topicsPerDay: 1, scheduleGoal: 'Learn new topics in order', reviewAmount: 'Moderate', learnBalance: 'Balanced', vocabBalance: 'Balanced',
+      schedule: { [addD(today, -40)]: [blk('a1', 'Watch', 'Alpha', true), blk('a2', 'Practice', 'Alpha')], [addD(today, -39)]: [blk('b1', 'Watch', 'Beta', true), blk('b2', 'Practice', 'Beta')] }, topicMeta: {} }, extra);
+    const tp = await mk({}, url, `localStorage.setItem('studyHallDemo_v1', ${JSON.stringify(JSON.stringify({ subjects: [mkSub({})], quickTasks: [], assignments: [], activity: {}, settings: {}, logged: {} }))})`);
+    const gaps = (patch) => tp.evaluate(([patch, today]) => { const s = state.subjects[0]; Object.assign(s, patch.s || {}); Object.keys(patch.meta || {}).forEach(t => { s.topicMeta[t] = patch.meta[t] }); (patch.done || []).forEach(id => { Object.values(s.schedule).forEach(l => l.forEach(a => { if (a.id === id) a.done = true })) }); const out = []; for (let n = -40; n <= 40; n++) { const d = addDays(today, n); recallFor(s, d).forEach(r => { if (r.t === 'Alpha') out.push(r.gap) }) } return out }, [patch, today]);
+    ok('T: a normal topic returns at 1, 3, 7, 14 and 30 days', JSON.stringify(await gaps({})) === JSON.stringify([1, 3, 7, 14, 30]), JSON.stringify(await gaps({})));
+    ok('T: with an end date soon after, later gaps are dropped', JSON.stringify(await gaps({ s: { endDate: addD(today, -40 + 9) } })) === JSON.stringify([1, 3, 7]), JSON.stringify(await gaps({ s: { endDate: addD(today, -40 + 9) } })));
+    ok('T: a very close end date still keeps the first recall', JSON.stringify(await gaps({ s: { endDate: addD(today, -40 + 2) } })) === JSON.stringify([1]));
+    ok('T: after a missed question the topic returns sooner (extra 2-day recall)', JSON.stringify(await gaps({ s: { endDate: '' }, meta: { Alpha: { missed: { '2+2': '4' } } } })) === JSON.stringify([1, 2, 4, 7, 14, 30]));
+    ok('T: after a clean, finished practice the first recall waits until day 3', JSON.stringify(await gaps({ s: { endDate: '' }, meta: { Alpha: {} }, done: ['a2'] })) === JSON.stringify([3, 7, 14, 30]));
+    ok('T: no page errors', tp.errs.length === 0, tp.errs.join('|')); await tp.ctx.close();
   }
 
   await b.close();
