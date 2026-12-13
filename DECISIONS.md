@@ -89,6 +89,7 @@ Single device, no sync. Library covers 63 topics (2026-12-13). About 100 new vid
 ## Practice questions for uncovered topics (2026-12-13)
 - Goal: give the 742 catalog topics with no built-in practice hand-written questions, in batches, one file per subject group (`catalog/kb-practice-*.js`, pushed onto `window.KB_EXTRA`). Rule-based, $0, no AI. A topic is skipped rather than written with doubtful facts.
 - Batch 1: history (64 entries, +71 covered topics, 413 -> 484). Each entry has 3 terms and 3 questions (the app also makes vocabulary-matching questions from 3+ terms, so a topic gets 6+ questions).
+- Batch 2: computer science (38 entries, 53 topics, 484 -> 537 covered).
 - The e2e "library sanity" check required 5+ terms per entry; it is now 3+ (the real minimum the practice builder needs). The definition/explanation/answer-key checks are unchanged. Reason: padding entries to 5 terms would mean inventing filler terms.
 - Answer positions are shuffled by a deterministic script when entries are added, so the right answer is not always the first option.
 - `kindOk` now lets a general "Science" plan use `earth` entries too.
