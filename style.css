@@ -387,3 +387,35 @@ html.design .empty{border-radius:var(--d-r-lg);background:color-mix(in srgb,var(
 html.design .day-pill{border-radius:var(--d-r)}
 html.design details.more{border-top-color:var(--border)}
 @media(max-width:820px){html.design .layout>.side{padding:var(--s3)}}
+
+/* ---- design refresh 3/6: plan and schedule (all under html.design) ---- */
+html.design .topbar{box-shadow:var(--d-shadow-1)}
+html.design .pill{border-radius:var(--d-r)}
+html.design .pill.active{font-weight:600}
+html.design .timer .sw-time{font-size:1.25rem;font-weight:650}
+html.design .wrap>h1:first-child,html.design .crumb+div h1{margin-bottom:var(--s2)}
+html.design .daynav{border-bottom-color:var(--border);padding:var(--s2) 0 var(--s3)}
+html.design .daynav-cur b,html.design .daynav-cur strong{font-weight:650}
+html.design .tabs{gap:var(--s2)}
+html.design .tabs button{font-weight:500;border-bottom-width:3px;border-radius:var(--d-r) var(--d-r) 0 0}
+html.design .tabs button:hover{background:color-mix(in srgb,var(--panel) 60%,transparent)}
+html.design .tabs button.active{font-weight:650;border-bottom-color:var(--accent-strong)}
+html.design .week-label{font-size:.75rem;font-weight:650;letter-spacing:.05em;margin-bottom:var(--s1)}
+html.design .day{margin-top:var(--s6,32px);padding-top:var(--s3);border-top:1px solid var(--border)}
+html.design .day-title{font-size:1.3rem;font-weight:650}
+html.design .day-wd{font-weight:700}
+html.design .day-rel{font-size:.75rem;padding:2px 10px}
+html.design .day-rest{border-top-style:solid;opacity:.75}
+html.design .assign{padding:var(--s3) 0}
+html.design .day-pill{padding:6px 9px}
+html.design .day-pill.selected{box-shadow:var(--d-shadow-1)}
+html.design .stepper{gap:var(--s2)}
+html.design .step{font-weight:500}
+html.design .step.on{font-weight:650;border-bottom-color:var(--accent-strong)}
+html.design .step.on .dot{background:var(--accent-strong);border-color:transparent;color:#fff}
+html.design .stepnav{border-top-color:var(--border)}
+html.design .form,html.design .ik-box{border-radius:var(--d-r-lg)}
+html.design .ik-box{box-shadow:var(--d-shadow-1)}
+html.design .dropzone{border-radius:var(--d-r-lg);border-width:2px}
+html.design .progress{background:color-mix(in srgb,var(--border) 55%,transparent)}
+html.design .tmenu .menu{border-radius:var(--d-r-lg);box-shadow:var(--d-shadow-2)}

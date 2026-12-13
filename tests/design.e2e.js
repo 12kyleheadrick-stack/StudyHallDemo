@@ -68,6 +68,15 @@ const contrast = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y
     ok('dashboard on: quieter Delete text still has 4.5:1 contrast', contrast(rgb(on.del), rgb(on.card)) >= 4.5, on.del + ' on ' + on.card);
     await q.close(); }
 
+  // plan and schedule area (PR 3)
+  { const q = await mk(''); await seed(q); await q.evaluate(() => openSubject(state.subjects[0].id));
+    const g = () => q.evaluate(() => { const d = document.querySelector('.day'), tb = document.querySelector('.tabs button.active'); return { dayB: getComputedStyle(d).borderTopWidth, tabB: getComputedStyle(tb).borderBottomWidth, top: getComputedStyle(document.querySelector('.topbar')).boxShadow }; });
+    const off = await g(); ok('schedule off: 3px day rule, 2px tab underline, flat top bar', off.dayB === '3px' && off.tabB === '2px' && off.top === 'none', JSON.stringify(off));
+    await q.goto(url + '?flag=design:on'); await q.evaluate(() => openSubject(state.subjects[0].id)); const on = await g();
+    ok('schedule on: 1px day rule, 3px tab underline, soft top bar shadow', on.dayB === '1px' && on.tabB === '3px' && on.top !== 'none', JSON.stringify(on));
+    ok('schedule on: sticky day changer still sticks', await q.evaluate(() => getComputedStyle(document.querySelector('.daynav')).position) === 'sticky');
+    await q.close(); }
+
   // turning it off again restores today's look
   await p.goto(url + '?flag=design:off'); i = await info(p);
   ok('off again: class removed and 15px text back', !i.cls && i.body === '15px', JSON.stringify(i));
