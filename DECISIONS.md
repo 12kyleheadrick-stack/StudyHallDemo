@@ -55,3 +55,6 @@ Single device, no sync. Library covers 36 topics. About 100 new video searches a
 - Review happens by me reading the list; nothing auto-publishes into the catalog. Privacy draft updated (section 3); still not lawyer-reviewed.
 - Rejected: auto-adding crowd topics (spam/wrong content); logging in Worker Logs (cost unclear).
 - Deployed 2026-12-13: Worker version 391d5d86-d6de-4371-b9e6-f8d306db721d with KV namespace GAPS (id in wrangler.toml, not a secret). Previous version 5a7cafaa-8c94-472a-b2bc-30451764000f. Rollback: `npx wrangler rollback`. Checks passed: /gaps 204 and stored, search 200, /link ok.
+
+## Remembered topic names (2026-12-13)
+- Kyle: "bring it to the app" (idea first built on the PC branch claude/intake-edit-plan, which is not on GitHub; rebuilt here from its description). When a student renames a typed topic, accepts a suggestion or keeps one as written, the original wording and choice are saved in localStorage `studyHallDemo_names` (device only, max 300, oldest dropped; not in plans, backups, accounts, or sent anywhere). Next time the same typed wording gets that name and is not flagged. Only typed topics, never file/link topics. Settings > Data shows the count and a Forget button.

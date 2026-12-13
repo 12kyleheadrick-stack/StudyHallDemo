@@ -270,6 +270,31 @@ const goalFound = 'Create a schedule that teaches me the foundational algebraic 
     ok('L: when ticked, exactly one request carries only the unrecognised topic name', gapReqs.length === 1 && gapReqs[0].method === 'POST' && sent && Object.keys(sent).join() === 'names' && sent.names.length === 1 && /zorblax frobnication theory/i.test(sent.names[0]), JSON.stringify(gapReqs));
     ok('L: the choice is remembered for the next plan', await p.evaluate(() => localStorage.getItem('studyHallDemo_shareGaps')) === '1');
   }
+  // ===== M. remembered topic names (this device only) =====
+  {
+    p = await mk(); await newPlan(p, 'Mem A', { typed: 'Calculus\nLimits' }); await review(p);
+    ok('M: a broad topic is flagged the first time', /Calculus/.test(await p.innerText('#app')) && await p.locator('button:has-text("as written")').count() >= 1);
+    await p.click('button:has-text("as written")'); await p.waitForTimeout(200);
+    const mem = await p.evaluate(() => JSON.parse(localStorage.getItem('studyHallDemo_names') || '{}'));
+    ok('M: keeping it as written is remembered on this device', mem.calculus && mem.calculus.k === 'keep', JSON.stringify(mem));
+    await p.click('button:has-text("Cancel")').catch(() => {}); await p.waitForTimeout(200);
+    await newPlan(p, 'Mem B', { typed: 'Calculus' }); await review(p);
+    ok('M: next time it is not flagged and says the choice was remembered', /kept this as written last time|keep this as written last time/.test(await p.innerText('#app')) && await p.locator('button:has-text("as written")').count() === 0, (await p.innerText('#app')).slice(0, 300));
+    const sent = []; p.on('request', r => { if (/workers\.dev/.test(r.url())) sent.push(r.url()); });
+    await p.click('button:has-text("Cancel")').catch(() => {}); await p.waitForTimeout(200);
+    await p.evaluate(() => window.go('settings')); await p.waitForSelector('h1:has-text("Settings")');
+    ok('M: Settings > Data shows the count and a Forget button', /remembers 1 topic name/.test(await p.innerText('#app')) && await p.locator('button:has-text("Forget them")').count() === 1);
+    await p.click('button:has-text("Forget them")'); await p.waitForTimeout(200);
+    ok('M: Forget empties it and nothing was sent anywhere', await p.evaluate(() => localStorage.getItem('studyHallDemo_names')) === null && sent.length === 0 && /No topic names remembered/.test(await p.innerText('#app')), sent.join());
+    p = await mk(); await newPlan(p, 'Mem C', { typed: 'Calculus' }); await review(p);
+    await p.click('button:has-text("as written")'); await p.waitForTimeout(100);
+    const nm = p.locator('.ik-item .ik-name').first(); await nm.fill('Calculus 1 midterm limits'); await nm.blur(); await p.waitForTimeout(200);
+    const mem2 = await p.evaluate(() => JSON.parse(localStorage.getItem('studyHallDemo_names') || '{}'));
+    ok('M: renaming a typed topic remembers the new name for the original wording', mem2.calculus && mem2.calculus.k === 'rename' && /midterm/.test(mem2.calculus.name), JSON.stringify(mem2));
+    await p.click('button:has-text("Cancel")').catch(() => {}); await p.waitForTimeout(200);
+    await newPlan(p, 'Mem D', { typed: 'Calculus' }); await review(p);
+    ok('M: the renamed wording is used next time', /Calculus 1 midterm limits/.test(await p.evaluate(() => [...document.querySelectorAll('.ik-name')].map(e => e.value || e.innerText).join('|'))));
+  }
   ok('no page errors or CSP violations in any session', all.every(x => x.errs.length === 0), all.map(x => x.errs.join(',')).filter(Boolean).join(' || '));
   await b.close(); server.close(); console.log(R.join('\n')); const f = R.filter(x => x.startsWith('FAIL')).length; console.log((R.length - f) + ' passed, ' + f + ' failed'); process.exit(f ? 1 : 0);
 })().catch(e => { console.log(R.join('\n')); console.log('CRASH', e.stack || e); server.close(); process.exit(1); });
