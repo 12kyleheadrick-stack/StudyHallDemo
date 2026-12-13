@@ -38,6 +38,11 @@ Read this before recommending anything. Do not re-propose a rejected or deferred
 - Catalog aliases must start and end with a letter or digit (whole-word matching cannot work at a symbol); `addCatalog` throws otherwise. Very common single words are left out of alias lists on purpose.
 - Still not covered: English and language classes, and deeper levels in every subject (the next batches).
 
+## Catalog batch 3 (2026-12-13)
+- 975 topics. Added college mathematics and mathematical statistics, deeper physics, chemistry (general, organic, inorganic, physical, analytical), biology and earth science, regional world history (Latin America, East Asia, South Asia, Middle East, Africa, Russia, Europe), more US history themes, landmark cases and documents, English and writing, world languages, and study skills and test prep (SAT, ACT, AP, graduate exams). New areas: lang, study (a "study" class such as "SAT Prep" reads every area). English stays light on purpose.
+- Speed: every topic carries "anchor" words, and a document is first checked for them (a word set), so thousands of topics stay quick (4,000 lines in about 0.4 s with 975 topics).
+- A literary essay prompt now correctly maps to English topics; the "no false positives" test uses a school newsletter instead.
+
 ## Known limitations (kept current)
 Single device, no sync. Library covers 36 topics. About 100 new video searches a day. No offline mode. `app.js` is one large file. See SYSTEM_AUDIT.md.
 
