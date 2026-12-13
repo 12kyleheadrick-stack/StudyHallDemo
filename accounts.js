@@ -104,6 +104,14 @@
   var acts = {
     signUp: function (shared) { return account('signUp', shared, true); },
     signIn: function (shared) { return account('signInWithPassword', shared, false); },
+    confirmEmail: function () {
+      var code = ui.verifyCode; if (!code) return; ui.busy = true; host.render();
+      return post(IT + 'accounts:update?key=' + encodeURIComponent(cfg.apiKey), { oobCode: code }).then(function () {
+        ui.verifyCode = ''; ui.err = '';
+        if (session) { ui.msg = 'Email confirmed.'; return begin().then(function () { ui.busy = false; host.render(); }, fail); }
+        ui.busy = false; ui.msg = 'Email confirmed. Now sign in below.'; host.render();
+      }, function (e) { ui.verifyCode = ''; ui.busy = false; ui.err = 'That confirmation link was already used or has expired. If you are signed in, press "I have verified my email". Otherwise sign in and press "Send email again".'; ui.msg = ''; host.render(); });
+    },
     verified: function () { ui.busy = true; host.render(); return begin().then(function () { ui.busy = false; host.render(); }, fail); },
     resend: function () { return refresh(true).then(function (t) { return post(IT + 'accounts:sendOobCode?key=' + encodeURIComponent(cfg.apiKey), { requestType: 'VERIFY_EMAIL', idToken: t }); }).then(function () { ui.msg = 'Verification email sent again.'; ui.err = ''; host.render(); }, fail); },
     reset: function () {
@@ -167,6 +175,7 @@
     if (!ready()) return h + '<div class="small">Accounts are not configured on this site.</div></div>';
     if (ui.err) h += '<div class="small" role="alert" style="color:#d33">' + e(ui.err) + '</div>';
     if (ui.msg) h += '<div class="small" role="status">' + e(ui.msg) + '</div>';
+    if (ui.verifyCode) h += '<div class="panel mt"><b>Confirm your email</b><div class="small">Press the button to finish verifying your email address.</div><div class="flex mt"><button class="btn" onclick="acct(\'confirmEmail\')"' + (ui.busy ? ' disabled' : '') + '>Confirm my email</button></div></div>';
     if (session && ui.addGuest) {
       h += '<div class="panel mt"><b>Add the plans on this device to your account?</b><div class="small">This device already has plans (made before you signed in). Only choose Add if they are yours.</div><div class="flex mt"><button class="btn" onclick="acct(\'addGuest\')">Add my plans</button><button class="btn btn-small" onclick="acct(\'skipGuest\')">Start with my account only</button></div></div>';
     } else if (session) {
@@ -191,12 +200,20 @@
   function init(h) {
     host = h; if (!ready() || !S) return api;
     lastActive = Date.now();
+    try {
+      var q = new URLSearchParams(root.location.search);
+      if (q.get('mode') === 'verifyEmail' && q.get('oobCode')) {
+        ui.verifyCode = q.get('oobCode');
+        q.delete('mode'); q.delete('oobCode'); q.delete('apiKey'); q.delete('lang'); q.delete('continueUrl');
+        var qs = q.toString(); root.history.replaceState(null, '', root.location.pathname + (qs ? '?' + qs : '') + root.location.hash);
+      }
+    } catch (e) {}
     ['click', 'keydown'].forEach(function (t) { document.addEventListener(t, function () { lastActive = Date.now(); }, true); });
     setInterval(function () { if (session && session.shared && Date.now() - lastActive > IDLE_MS) signOut(false, 'Signed out after 30 minutes of no use.'); }, 60000);
     document.addEventListener('visibilitychange', function () { if (session && session.emailVerified && (document.hidden || Date.now() - lastSync > 300000)) syncNow(); });
     if (session) setTimeout(function () { if (!session) return; lookup().then(function (ok) { if (ok) { return syncNow({ force: true, adoptAlways: !getEngine().baseExists() }); } host.render(); }, function () {}); }, 1200);
     return api;
   }
-  var api = { init: init, storage: storage, card: card, act: function (a, b) { var f = acts[a]; if (f) return f(b); }, changed: function () { if (session && session.emailVerified) schedule(); }, active: function () { return !!session; } };
+  var api = { init: init, storage: storage, card: card, act: function (a, b) { var f = acts[a]; if (f) return f(b); }, changed: function () { if (session && session.emailVerified) schedule(); }, active: function () { return !!session; }, wantsSettings: function () { return !!ui.verifyCode; } };
   root.StudyHallAccounts = api;
 })(window);
