@@ -11,6 +11,6 @@ Evidence base: reading the code and tests, plus the app's own simulated-student 
 | U5 | **Accessibility pass.** Add visible focus styles audit, check contrast of custom colors, test with a screen reader; only one `prefers-reduced-motion` rule exists. | Only automated probes were run. | Medium | Low |
 | U6 | **Spaced-review nudges.** Surface "due flashcards" on the dashboard. | Uses existing card data; supports retention. | Small-medium | Low |
 
-| U7 | **DONE 2026-12-13 (simulated-student fixes, in progress).** Start button on each Today task opens the topic and starts the existing timer. Planned in the same series: navigation links, a visible daily-pace link, a clearer empty-practice message, accessible names for bare `<summary>` controls. | Simulated students could not find the timer, plan, flashcards or pace setting. | Small | Low |
+| U7 | **DONE 2026-12-13 (simulated-student fixes, in progress).** Start button on each Today task opens the topic and starts the existing timer. Navigation done: Flashcards pill visible in the top bar once a plan exists, "Back to plan" on the Flashcards page, dashboard button reads "Open plan". Planned in the same series: a visible daily-pace link, a clearer empty-practice message, accessible names for bare `<summary>` controls. | Simulated students could not find the timer, plan, flashcards or pace setting. | Small | Low |
 
 Already good: sticky day changer with scroll spy, one-checkbox-per-topic model, phone layout tests at 390px, estimated vs actual time.

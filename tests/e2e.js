@@ -590,6 +590,21 @@ ok('app has no available-time code left', !/availab/i.test(fs.readFileSync(path.
     ok('S1: no page errors', sp.errs.length === 0, sp.errs.join('|')); await sp.ctx.close();
   }
 
+  // =================== S2. navigation fixes ===================
+  {
+    const nv = await mk({}, url);
+    ok('S2: no Flashcards entry in the top bar before there is a plan', !(await nv.locator('#navFlash').isVisible()));
+    await addPlan(nv, 'Nav test', ['Factoring']);
+    await nv.evaluate(() => go('dashboard')); await nv.waitForTimeout(200);
+    ok('S2: the dashboard plan button says Open plan', await nv.locator('button:text-is("Open plan")').count() === 1);
+    ok('S2: a Flashcards entry is visible in the top bar once a plan exists', await nv.locator('#navFlash').isVisible());
+    await nv.click('#navFlash'); await nv.waitForTimeout(200);
+    ok('S2: the flashcards page opens from the top bar', await nv.evaluate(() => state.view) === 'flash');
+    await nv.click('button:has-text("Back to plan")'); await nv.waitForTimeout(200);
+    ok('S2: Back to plan returns to the plan', await nv.evaluate(() => state.view) === 'subject');
+    ok('S2: no page errors', nv.errs.length === 0, nv.errs.join('|')); await nv.ctx.close();
+  }
+
   await b.close();
   fs.rmSync(tmp, { recursive: true, force: true });
   const fails = R.filter(r => r.startsWith('FAIL'));
