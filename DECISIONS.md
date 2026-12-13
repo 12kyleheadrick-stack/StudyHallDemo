@@ -94,3 +94,10 @@ Single device, no sync. Library covers 63 topics (2026-12-13). About 100 new vid
 - The e2e "library sanity" check required 5+ terms per entry; it is now 3+ (the real minimum the practice builder needs). The definition/explanation/answer-key checks are unchanged. Reason: padding entries to 5 terms would mean inventing filler terms.
 - Answer positions are shuffled by a deterministic script when entries are added, so the right answer is not always the first option.
 - `kindOk` now lets a general "Science" plan use `earth` entries too.
+
+## Mastery lock (2026-12-13, Kyle approved the spec)
+- Built as its own file `mastery.js` behind flag `masterylock`, default OFF. Rollback: flip the flag (saved settings stay, nothing is deleted) or revert the PR. Cost $0, no new service or key, CSP unchanged (the existing `frame-src` for youtube-nocookie is enough; no YouTube script loaded).
+- Video "watched" = about 90% of real play time from the iframe's postMessage events. Rejected: the "I watched it" honor button (Kyle chose the player), YouTube's iframe_api script (would need `script-src` for youtube.com).
+- Safest defaults where the spec was open: (1) a topic whose video cannot be embedded or was never picked cannot be checked off, and a parent can approve it with the PIN; (2) a topic with no practice questions needs only the video; (3) a topic with no video block in its plan needs no video; (4) practice counts first-try answers only (otherwise 100% is reachable by guessing); (5) unchecking a not-mastered topic needs the PIN, so a mis-click does not strand a student; (6) already checked-off topics stay checked when the lock is turned on.
+- Rejected: parent accounts / server-side lock (cost and scope), email recovery (needs a service). Recovery is a one-time code.
+- Known limit: PIN lives on the device; clearing browser data removes it. Not verified against the live YouTube player from the cloud sandbox: ask for a one-time real check before turning the flag on for everyone.
