@@ -14,9 +14,8 @@ ALLOWED_ORIGIN = "https://12kyleheadrick-stack.github.io"
 [observability]
 enabled = false
 
-# Optional: anonymous counter of topic names the app did not recognise (POST /gaps). Does nothing until a KV namespace is bound.
-# Create once with:  npx wrangler kv namespace create GAPS   then paste the id below and uncomment, then deploy.
+# Anonymous counter of topic names the app did not recognise (POST /gaps). Free KV namespace, created 2026-12-13.
 # Read the list with: npx wrangler kv key list --binding GAPS     (and: npx wrangler kv key get --binding GAPS "g:topic name")
-# [[kv_namespaces]]
-# binding = "GAPS"
-# id = "PASTE_ID_HERE"
+[[kv_namespaces]]
+binding = "GAPS"
+id = "be67409e407b4427b34a38c18af9f4fd"
