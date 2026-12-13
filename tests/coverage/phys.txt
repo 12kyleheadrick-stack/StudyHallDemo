@@ -1,0 +1,47 @@
+@ AP Physics 1 | Physics
+Kinematics and projectile motion
+Newton's laws of motion
+Free body diagrams and friction
+Circular motion and gravitation
+Work, energy and power
+Conservation of energy
+Momentum and impulse
+Collisions
+Rotational motion and torque
+Angular momentum
+Simple harmonic motion and springs
+Pendulums
+Mechanical waves and sound
+Standing waves and resonance
+Simple circuits and Ohm's law
+Fluids and Bernoulli's equation
+@ Physics II / Electricity and Magnetism | Physics
+Coulomb's law and electric fields
+Gauss's law
+Electric potential and capacitance
+Current, resistance and DC circuits
+Kirchhoff's rules
+Magnetic fields and forces
+Ampere's law
+Faraday's law and induction
+Inductance and RC and RL circuits
+Alternating current
+Maxwell's equations and electromagnetic waves
+Reflection and refraction
+Lenses and mirrors
+Interference and diffraction
+Polarization
+Special relativity
+Photoelectric effect
+Atomic models and spectra
+Quantum mechanics and wave-particle duality
+Nuclear physics and half-life
+Thermodynamics: laws, heat engines and entropy
+Ideal gas and kinetic theory
+@ Astronomy | Earth Science
+The solar system and planets
+Stars and stellar evolution
+Black holes and neutron stars
+Galaxies and the Big Bang
+Telescopes and light
+Kepler's laws

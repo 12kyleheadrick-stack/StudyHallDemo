@@ -13,5 +13,6 @@
   "catalogTopics": 975,
   "ocrPassed": 9,
   "gapsPassed": 10,
-  "teamPassed": 77
+  "teamPassed": 77,
+  "coveragePct": 88
 }

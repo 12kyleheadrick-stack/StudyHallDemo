@@ -1,0 +1,33 @@
+@ Engineering Statics and Dynamics | Engineering
+Vectors and force systems
+Equilibrium of particles and rigid bodies
+Trusses and frames
+Friction
+Centroids and moment of inertia
+Kinematics of particles
+Newton's second law and work-energy
+Impulse and momentum
+Rigid body rotation
+@ Circuits | Engineering
+Ohm's law and Kirchhoff's laws
+Resistors in series and parallel
+Thevenin and Norton equivalents
+Capacitors and inductors
+Operational amplifiers
+AC circuits and phasors
+Transistors and diodes
+Digital logic and flip-flops
+@ Thermodynamics and Fluids | Engineering
+First law of thermodynamics
+Second law and entropy
+Carnot cycle and heat engines
+Pressure and hydrostatics
+Bernoulli equation
+Reynolds number and laminar flow
+Heat transfer: conduction, convection, radiation
+@ Mechanics of Materials | Engineering
+Stress and strain
+Beam bending and shear
+Torsion
+Column buckling
+Mohr's circle
