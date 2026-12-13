@@ -25,8 +25,8 @@ const contrast = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y
   ok('off: the earlier refresh still applies (design class on by default)', off.d1 === true);
   const fp = async pg => { await pg.waitForTimeout(500); return pg.evaluate(() => [...document.querySelectorAll('h1,h2,.btn,.card,.plan,.topbar,.pill,input')].slice(0, 40).map(e => { const c = getComputedStyle(e); return [c.fontSize, c.fontWeight, c.borderRadius, c.backgroundColor, c.color, c.boxShadow, c.padding].join('|'); }).join('\n')); };
   const offFp = await fp(p);
-  const pd = await mk(''); await seed(pd); ok('default (no flag set) looks the same as forced off', await fp(pd) === offFp);
-  const p0 = await mk('?flag=design:off'); await seed(p0); const d0 = await info(p0); ok('design off + design2 default: no design classes at all', !d0.d1 && !d0.d2);
+  const pd = await mk(''); await seed(pd); const pon = await mk('?flag=design2:on'); await seed(pon); ok('default (no flag set) looks the same as forced on', await fp(pd) === await fp(pon));
+  const p0 = await mk('?flag=design:off'); await seed(p0); const d0 = await info(p0); ok('design off + design2 on by default: design2 keeps its base classes', d0.d1 && d0.d2);
   const dataOf = pg => pg.evaluate(() => JSON.stringify(state.subjects.map(s => [s.name, (s.topics||[]).map(t => t.name||t), Object.keys(s.schedule||{}).length])));
   const stateOff = await dataOf(p);
 
