@@ -1,0 +1,15 @@
+// Copy of the Firestore security rules published in Firebase project "studyhall-app" (2026-12-13).
+// Not deployed from here: edit in the Firebase console (Firestore > Rules) and keep this file in step.
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /users/{uid} {
+      allow read, delete: if request.auth != null && request.auth.uid == uid;
+      allow create, update: if request.auth != null && request.auth.uid == uid
+        && request.auth.token.email_verified == true
+        && request.resource.data.keys().hasOnly(['schema','rev','device','updatedAt','blob','prev'])
+        && request.resource.data.blob is string
+        && request.resource.data.blob.size() < 900000;
+    }
+  }
+}
