@@ -116,6 +116,20 @@ const roles = JSON.parse(fs.readFileSync(path.join(repo, 'team/roles.json'), 'ut
   t('blocker cannot be unlinked from its task', !cli('set', bid, 'task', 'none').ok);
   cli('set', bid, 'status', 'resolved'); cli('set', y, 'status', 'rework'); cli('fail', y, 'again');
   t('re-failing after a resolved blocker keeps the ledger valid', cli('validate').ok); }
+// regression tests for QA round 6
+{ const u = cli('new', 'task', '--title', 'U', '--owner', 'o', '--max_attempts', '1').out; cli('set', u, 'status', 'in_progress');
+  cli('set', u, 'qa', 'fail'); t('a QA fail counts as an attempt', /attempts: 1/.test(fs.readFileSync(path.join(dir, 'records/tasks', u + '.md'), 'utf8')));
+  cli('set', u, 'status', 'in_progress'); cli('set', u, 'qa', 'fail');
+  t('repeated QA fails past the limit block the task and open a blocker', /\[blocked\]/.test(cli('list', 'task', '--status', 'blocked').out) && new RegExp(u).test(cli('list', 'blocker').out + fs.readFileSync(path.join(dir, 'records/tasks', u + '.md'), 'utf8')) && cli('validate').ok);
+  const w = cli('new', 'task', '--title', 'W', '--owner', 'o').out; cli('set', w, 'status', 'in_progress'); cli('new', 'blocker', '--title', 'x', '--impact', 'i', '--needs_user', 'no', '--task', w);
+  t('a linked blocker moves the task to blocked', /\[blocked\] W/.test(cli('list', 'task', '--status', 'blocked').out) && cli('validate').ok);
+  t('blocker for unknown task refused', !cli('new', 'blocker', '--title', 'x', '--impact', 'i', '--needs_user', 'no', '--task', 'T-nope').ok); }
+// regression tests for QA round 7
+{ const v = cli('new', 'task', '--title', 'V', '--owner', 'o').out; cli('set', v, 'status', 'in_progress');
+  const vb = cli('new', 'blocker', '--title', 'x', '--impact', 'i', '--needs_user', 'no', '--task', v).out; cli('set', vb, 'status', 'resolved'); cli('set', v, 'status', 'in_progress');
+  cli('set', vb, 'status', 'open'); t('reopening a linked blocker blocks its task again', /\[blocked\] V/.test(cli('list', 'task', '--status', 'blocked').out) && cli('validate').ok);
+  t('fail refused while blocker open', !cli('fail', v, 'x').ok);
+  const pq = cli('new', 'task', '--title', 'PQ', '--owner', 'o').out; t('qa fail refused on a task not under review', !cli('set', pq, 'qa', 'fail').ok); }
 // the committed repo ledger itself must stay valid
 const real = spawnSync('node', [path.join(repo, 'team/ledger.mjs'), 'validate'], { encoding: 'utf8' }); t('repo ledger validates', real.status === 0, real.stdout + real.stderr);
 // agent files exist with the required front matter
