@@ -26,35 +26,35 @@
   {
    "name": "first impression",
    "ok": true,
-   "ms": 179,
+   "ms": 257,
    "clicks": 0,
    "newFindings": 0
   },
   {
    "name": "get a plan",
    "ok": true,
-   "ms": 221,
+   "ms": 206,
    "clicks": 1,
    "newFindings": 0
   },
   {
    "name": "look at today",
    "ok": true,
-   "ms": 137,
+   "ms": 126,
    "clicks": 1,
    "newFindings": 0
   },
   {
    "name": "stopwatch",
    "ok": true,
-   "ms": 3561,
+   "ms": 4215,
    "clicks": 2,
    "newFindings": 1
   },
   {
    "name": "come back later",
    "ok": true,
-   "ms": 295,
+   "ms": 252,
    "clicks": 0,
    "newFindings": 0
   }
@@ -94,10 +94,10 @@
    "visibleTextChars": 2021
   }
  },
- "loadMs": 126,
+ "loadMs": 214,
  "firstScreenButtons": 5,
  "tasksOnToday": 4,
- "totalMs": 4393,
+ "totalMs": 5056,
  "review": {
   "label": "AI-GENERATED SIMULATED FEEDBACK — not a real student review",
   "draft": false,

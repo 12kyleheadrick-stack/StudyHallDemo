@@ -1,9 +1,9 @@
 {
  "seed": "2026-12-13T14",
- "target": "http://127.0.0.1:8123/index.html",
- "generatedAt": "2026-12-13T19:32:40.597Z",
+ "target": "https://12kyleheadrick-stack.github.io/StudyHallDemo/",
+ "generatedAt": "2026-12-13T19:49:41.390Z",
  "status": "complete",
- "count": 10,
+ "count": 6,
  "traces": [
   {
    "persona": {
@@ -33,29 +33,29 @@
     {
      "name": "first impression",
      "ok": true,
-     "ms": 243,
+     "ms": 814,
      "clicks": 0,
      "newFindings": 0
     },
     {
      "name": "get a plan",
      "ok": true,
-     "ms": 1303,
+     "ms": 1267,
      "clicks": 5,
      "newFindings": 0
     },
     {
      "name": "look at today",
      "ok": true,
-     "ms": 6,
+     "ms": 4,
      "clicks": 0,
      "newFindings": 0
     },
     {
      "name": "practice questions",
      "ok": true,
-     "ms": 423,
-     "clicks": 2,
+     "ms": 777,
+     "clicks": 6,
      "newFindings": 1
     },
     {
@@ -68,31 +68,31 @@
     {
      "name": "stopwatch",
      "ok": true,
-     "ms": 3542,
+     "ms": 4228,
      "clicks": 2,
      "newFindings": 1
     },
     {
      "name": "come back later",
      "ok": true,
-     "ms": 294,
+     "ms": 255,
      "clicks": 0,
      "newFindings": 0
     },
     {
      "name": "keyboard only",
      "ok": true,
-     "ms": 125,
+     "ms": 91,
      "clicks": 0,
      "newFindings": 0
     }
    ],
    "findings": [
     {
-     "sev": "friction",
-     "kind": "no-questions",
+     "sev": "a11y",
+     "kind": "unlabeled",
      "area": "practice questions",
-     "text": "Pressing Start practice showed no question to answer."
+     "text": "Controls without an accessible name on practice: summary."
     },
     {
      "sev": "friction",
@@ -111,19 +111,10 @@
      "kind": "buried-feature",
      "area": "stopwatch",
      "text": "The stopwatch is not on the Today screen; it only appears after opening a plan."
-    },
-    {
-     "sev": "bug",
-     "kind": "js-error",
-     "area": "keyboard only",
-     "text": "JavaScript errors during Hana's session: console: Access to fetch at 'https://studyhall-youtube-proxy.12kyleheadrick.workers.dev/?subject=Statistics&topic=Domain+and+range&level=Moderate' from origin 'http://127.0.0.1:8123' has been blocked "
     }
    ],
-   "pageErrors": [
-    "console: Access to fetch at 'https://studyhall-youtube-proxy.12kyleheadrick.workers.dev/?subject=Statistics&topic=Domain+and+range&level=Moderate' from origin 'http://127.0.0.1:8123' has been blocked by CORS policy: The 'Access-Control-Allow-Origin' header has a value 'https://12kyleheadrick-stack.github.io' that is not equal to the supplied origin. Have the server send the header with a valid value.",
-    "console: Failed to load resource: net::ERR_FAILED"
-   ],
-   "clicks": 9,
+   "pageErrors": [],
+   "clicks": 13,
    "gaveUp": false,
    "probes": {
     "first-screen": {
@@ -158,57 +149,69 @@
      "lowContrast": [],
      "minFontPx": 12,
      "visibleTextChars": 665
+    },
+    "practice": {
+     "horizontalOverflow": false,
+     "controls": 31,
+     "smallTargets": [],
+     "unnamedControls": [
+      "summary"
+     ],
+     "inputsWithoutLabel": 0,
+     "imagesNoAlt": 0,
+     "lowContrast": [],
+     "minFontPx": 12,
+     "visibleTextChars": 1026
     }
    },
-   "loadMs": 160,
+   "loadMs": 763,
    "firstScreenButtons": 5,
    "tasksOnToday": 1,
+   "practiceAnswered": 3,
    "misses": 2,
    "keyboard": {
     "reached": 39,
     "distinct": 24,
     "noVisibleFocus": 0
    },
-   "totalMs": 11937,
+   "totalMs": 13437,
    "review": {
     "label": "AI-GENERATED SIMULATED FEEDBACK — not a real student review",
     "draft": false,
-    "rating": 2,
-    "short": "★★☆☆☆ ok so creating a plan was actually fine. But javaScript errors during Hana's session: console: Access to fetch at 'https://studyhall-youtube-proxy.12kyleheadrick.workers.dev/?subject=Statistics&topic=Domain+and+range&level=Moderate' from origin 'http://127.0.0.1:8123' has been blocked . Probably not tbh.",
+    "rating": 3,
+    "short": "★★★☆☆ ok so creating a plan was actually fine. But controls without an accessible name on practice: summary. Might use it.",
     "favoriteFeature": "creating a plan",
-    "biggestFrustration": "JavaScript errors during Hana's session: console: Access to fetch at 'https://studyhall-youtube-proxy.12kyleheadrick.workers.dev/?subject=Statistics&topic=Domain+and+range&level=Moderate' from origin 'http://127.0.0.1:8123' has been blocked ",
-    "mostImportantSuggestion": "Reproduce from the session file, fix the throwing handler.",
-    "wouldContinue": "no",
+    "biggestFrustration": "Controls without an accessible name on practice: summary.",
+    "mostImportantSuggestion": "Add aria-labels or visible text.",
+    "wouldContinue": "maybe",
     "answers": {
      "1 liked most": "Creating a plan worked smoothly for me.",
-     "2 disliked": "Pressing Start practice showed no question to answer.",
+     "2 disliked": "Controls without an accessible name on practice: summary.",
      "3 confused": "Looked for \"Open plan\" and could not find it on this screen. Looked for \"Flashcards tab\" and could not find it on this screen.",
      "4 unnecessary": "Nothing felt unnecessary in what I used.",
      "5 hard to find": "I looked for \"Open plan\", \"Flashcards tab\" and could not find it.",
      "6 worked well": "creating a plan, the Today list, my plan still being there when I came back.",
-     "7 slow/frustrating": "the app threw errors in the background",
+     "7 slow/frustrating": "Nothing felt slow.",
      "8 expected but missing": "Nothing I expected was missing in the parts I tried.",
-     "9 use again if": "If this got fixed: Reproduce from the session file, fix the throwing handler.",
-     "10 stop using if": "It keeps breaking or loses my work.",
-     "11 would change": "Reproduce from the session file, fix the throwing handler.",
-     "12 recommend": "Not yet, because of the problems above."
+     "9 use again if": "If this got fixed: Add aria-labels or visible text.",
+     "10 stop using if": "The friction above keeps happening.",
+     "11 would change": "Add aria-labels or visible text.",
+     "12 recommend": "Maybe, once the rough spots are smoothed out."
     },
     "completedSteps": "8/8",
     "liked": [
      "Creating a plan worked smoothly."
     ],
     "disliked": [
-     "Pressing Start practice showed no question to answer.",
+     "Controls without an accessible name on practice: summary.",
      "Looked for \"Open plan\" and could not find it on this screen.",
      "Looked for \"Flashcards tab\" and could not find it on this screen.",
-     "The stopwatch is not on the Today screen; it only appears after opening a plan.",
-     "JavaScript errors during Hana's session: console: Access to fetch at 'https://studyhall-youtube-proxy.12kyleheadrick.workers.dev/?subject=Statistics&topic=Domain+and+range&level=Moderate' from origin 'http://127.0.0.1:8123' has been blocked "
+     "The stopwatch is not on the Today screen; it only appears after opening a plan."
     ],
     "suggestions": [
-     "Check question generation for that topic.",
+     "Add aria-labels or visible text.",
      "Use the plain word students expect and keep it near the related content.",
-     "Make the existing stopwatch reachable from Today (reuse it, do not add a second timer).",
-     "Reproduce from the session file, fix the throwing handler."
+     "Make the existing stopwatch reachable from Today (reuse it, do not add a second timer)."
     ]
    }
   },
@@ -240,42 +243,42 @@
     {
      "name": "first impression",
      "ok": true,
-     "ms": 192,
+     "ms": 347,
      "clicks": 0,
      "newFindings": 1
     },
     {
      "name": "get a plan",
      "ok": true,
-     "ms": 1280,
+     "ms": 1254,
      "clicks": 5,
      "newFindings": 1
     },
     {
      "name": "look at today",
      "ok": true,
-     "ms": 6,
+     "ms": 5,
      "clicks": 0,
      "newFindings": 1
     },
     {
      "name": "flashcards",
      "ok": true,
-     "ms": 1415,
+     "ms": 1354,
      "clicks": 13,
      "newFindings": 1
     },
     {
      "name": "stopwatch",
      "ok": true,
-     "ms": 3529,
+     "ms": 4228,
      "clicks": 2,
      "newFindings": 1
     },
     {
      "name": "come back later",
      "ok": true,
-     "ms": 294,
+     "ms": 254,
      "clicks": 0,
      "newFindings": 0
     }
@@ -398,10 +401,10 @@
      "visibleTextChars": 661
     }
    },
-   "loadMs": 120,
+   "loadMs": 282,
    "firstScreenButtons": 5,
    "tasksOnToday": 1,
-   "totalMs": 6716,
+   "totalMs": 7442,
    "review": {
     "label": "AI-GENERATED SIMULATED FEEDBACK — not a real student review",
     "draft": false,
@@ -470,35 +473,35 @@
     {
      "name": "first impression",
      "ok": true,
-     "ms": 179,
+     "ms": 257,
      "clicks": 0,
      "newFindings": 0
     },
     {
      "name": "get a plan",
      "ok": true,
-     "ms": 221,
+     "ms": 206,
      "clicks": 1,
      "newFindings": 0
     },
     {
      "name": "look at today",
      "ok": true,
-     "ms": 137,
+     "ms": 126,
      "clicks": 1,
      "newFindings": 0
     },
     {
      "name": "stopwatch",
      "ok": true,
-     "ms": 3561,
+     "ms": 4215,
      "clicks": 2,
      "newFindings": 1
     },
     {
      "name": "come back later",
      "ok": true,
-     "ms": 295,
+     "ms": 252,
      "clicks": 0,
      "newFindings": 0
     }
@@ -538,10 +541,10 @@
      "visibleTextChars": 2021
     }
    },
-   "loadMs": 126,
+   "loadMs": 214,
    "firstScreenButtons": 5,
    "tasksOnToday": 4,
-   "totalMs": 4393,
+   "totalMs": 5056,
    "review": {
     "label": "AI-GENERATED SIMULATED FEEDBACK — not a real student review",
     "draft": false,
@@ -605,14 +608,14 @@
     {
      "name": "first impression",
      "ok": true,
-     "ms": 200,
+     "ms": 263,
      "clicks": 0,
      "newFindings": 1
     },
     {
      "name": "get a plan",
      "ok": true,
-     "ms": 1345,
+     "ms": 1302,
      "clicks": 5,
      "newFindings": 1
     },
@@ -626,28 +629,28 @@
     {
      "name": "practice questions",
      "ok": true,
-     "ms": 484,
-     "clicks": 2,
+     "ms": 804,
+     "clicks": 3,
      "newFindings": 1
     },
     {
      "name": "flashcards",
      "ok": true,
-     "ms": 5999,
+     "ms": 5998,
      "clicks": 0,
      "newFindings": 2
     },
     {
      "name": "stopwatch",
      "ok": true,
-     "ms": 3528,
+     "ms": 4217,
      "clicks": 2,
      "newFindings": 1
     },
     {
      "name": "come back later",
      "ok": true,
-     "ms": 291,
+     "ms": 275,
      "clicks": 0,
      "newFindings": 0
     }
@@ -694,19 +697,10 @@
      "kind": "buried-feature",
      "area": "stopwatch",
      "text": "The stopwatch is not on the Today screen; it only appears after opening a plan."
-    },
-    {
-     "sev": "bug",
-     "kind": "js-error",
-     "area": "come back later",
-     "text": "JavaScript errors during Mina's session: console: Access to fetch at 'https://studyhall-youtube-proxy.12kyleheadrick.workers.dev/?subject=Chemistry&topic=Stoichiometry&level=Moderate' from origin 'http://127.0.0.1:8123' has been blocked by C"
     }
    ],
-   "pageErrors": [
-    "console: Access to fetch at 'https://studyhall-youtube-proxy.12kyleheadrick.workers.dev/?subject=Chemistry&topic=Stoichiometry&level=Moderate' from origin 'http://127.0.0.1:8123' has been blocked by CORS policy: The 'Access-Control-Allow-Origin' header has a value 'https://12kyleheadrick-stack.github.io' that is not equal to the supplied origin. Have the server send the header with a valid value.",
-    "console: Failed to load resource: net::ERR_FAILED"
-   ],
-   "clicks": 9,
+   "pageErrors": [],
+   "clicks": 10,
    "gaveUp": false,
    "probes": {
     "first-screen": {
@@ -771,19 +765,19 @@
      "visibleTextChars": 650
     }
    },
-   "loadMs": 118,
+   "loadMs": 195,
    "firstScreenButtons": 5,
    "tasksOnToday": 1,
    "misses": 2,
-   "totalMs": 11852,
+   "totalMs": 12864,
    "review": {
     "label": "AI-GENERATED SIMULATED FEEDBACK — not a real student review",
     "draft": false,
-    "rating": 1,
-    "short": "★☆☆☆☆ JavaScript errors during Mina's session: console: Access to fetch at 'https://studyhall-youtube-proxy.12kyleheadrick.workers.dev/?subject=Chemistry&topic=Stoichiometry&level=Moderate' from origin 'http://127.0.0.1:8123' has been blocked by C. That's the problem. My plan still being there when I came back was fine. I do not have time to fight an app.",
+    "rating": 2,
+    "short": "★★☆☆☆ Tiny tap targets on first-screen (phone): Skip to content, Dashboard, Progress, Settings. That's the problem. My plan still being there when I came back was fine. I do not have time to fight an app.",
     "favoriteFeature": "my plan still being there when I came back",
-    "biggestFrustration": "JavaScript errors during Mina's session: console: Access to fetch at 'https://studyhall-youtube-proxy.12kyleheadrick.workers.dev/?subject=Chemistry&topic=Stoichiometry&level=Moderate' from origin 'http://127.0.0.1:8123' has been blocked by C",
-    "mostImportantSuggestion": "Reproduce from the session file, fix the throwing handler.",
+    "biggestFrustration": "Tiny tap targets on first-screen (phone): Skip to content, Dashboard, Progress, Settings.",
+    "mostImportantSuggestion": "Raise touch targets to about 44px.",
     "wouldContinue": "no",
     "answers": {
      "1 liked most": "My plan still being there when I came back worked smoothly for me.",
@@ -792,11 +786,11 @@
      "4 unnecessary": "Nothing felt unnecessary in what I used.",
      "5 hard to find": "I looked for \"Open plan\", \"Flashcards tab\" and could not find it.",
      "6 worked well": "my plan still being there when I came back.",
-     "7 slow/frustrating": "the app threw errors in the background; tiny tap targets on first-screen (phone): Skip to content, Dashboard, Progress, Settings; tiny tap targets on plan-form (phone): Skip to content, Start, Break, Reset, More; tiny tap targets on today (phone): Skip to content, Dashboard, Progress, Settings, How it works",
+     "7 slow/frustrating": "tiny tap targets on first-screen (phone): Skip to content, Dashboard, Progress, Settings; tiny tap targets on plan-form (phone): Skip to content, Start, Break, Reset, More; tiny tap targets on today (phone): Skip to content, Dashboard, Progress, Settings, How it works",
      "8 expected but missing": "Nothing I expected was missing in the parts I tried.",
-     "9 use again if": "If this got fixed: Reproduce from the session file, fix the throwing handler.",
-     "10 stop using if": "It keeps breaking or loses my work.",
-     "11 would change": "Reproduce from the session file, fix the throwing handler.",
+     "9 use again if": "If this got fixed: Raise touch targets to about 44px.",
+     "10 stop using if": "The friction above keeps happening.",
+     "11 would change": "Raise touch targets to about 44px.",
      "12 recommend": "Not yet, because of the problems above."
     },
     "completedSteps": "7/7",
@@ -810,15 +804,13 @@
      "Pressing Start practice showed no question to answer.",
      "Looked for \"Open plan\" and could not find it on this screen.",
      "Looked for \"Flashcards tab\" and could not find it on this screen.",
-     "The stopwatch is not on the Today screen; it only appears after opening a plan.",
-     "JavaScript errors during Mina's session: console: Access to fetch at 'https://studyhall-youtube-proxy.12kyleheadrick.workers.dev/?subject=Chemistry&topic=Stoichiometry&level=Moderate' from origin 'http://127.0.0.1:8123' has been blocked by C"
+     "The stopwatch is not on the Today screen; it only appears after opening a plan."
     ],
     "suggestions": [
      "Raise touch targets to about 44px.",
      "Check question generation for that topic.",
      "Use the plain word students expect and keep it near the related content.",
-     "Make the existing stopwatch reachable from Today (reuse it, do not add a second timer).",
-     "Reproduce from the session file, fix the throwing handler."
+     "Make the existing stopwatch reachable from Today (reuse it, do not add a second timer)."
     ]
    }
   },
@@ -852,49 +844,49 @@
     {
      "name": "first impression",
      "ok": true,
-     "ms": 181,
+     "ms": 629,
      "clicks": 0,
      "newFindings": 0
     },
     {
      "name": "get a plan",
      "ok": true,
-     "ms": 1333,
+     "ms": 1287,
      "clicks": 5,
      "newFindings": 0
     },
     {
      "name": "look at today",
      "ok": true,
-     "ms": 6,
+     "ms": 4,
      "clicks": 0,
      "newFindings": 0
     },
     {
      "name": "practice questions",
      "ok": true,
-     "ms": 421,
+     "ms": 1909,
      "clicks": 2,
      "newFindings": 1
     },
     {
      "name": "flashcards",
      "ok": true,
-     "ms": 6000,
+     "ms": 6002,
      "clicks": 0,
      "newFindings": 2
     },
     {
      "name": "stopwatch",
      "ok": true,
-     "ms": 3528,
+     "ms": 4211,
      "clicks": 2,
      "newFindings": 1
     },
     {
      "name": "come back later",
      "ok": true,
-     "ms": 295,
+     "ms": 247,
      "clicks": 0,
      "newFindings": 0
     }
@@ -902,9 +894,9 @@
    "findings": [
     {
      "sev": "friction",
-     "kind": "no-questions",
+     "kind": "cannot-find",
      "area": "practice questions",
-     "text": "Pressing Start practice showed no question to answer."
+     "text": "Looked for \"Start practice\" and could not find it on this screen."
     },
     {
      "sev": "friction",
@@ -923,18 +915,9 @@
      "kind": "buried-feature",
      "area": "stopwatch",
      "text": "The stopwatch is not on the Today screen; it only appears after opening a plan."
-    },
-    {
-     "sev": "bug",
-     "kind": "js-error",
-     "area": "come back later",
-     "text": "JavaScript errors during Priya's session: console: Access to fetch at 'https://studyhall-youtube-proxy.12kyleheadrick.workers.dev/?subject=Organic+Chemistry&topic=Reaction+rates&level=Moderate' from origin 'http://127.0.0.1:8123' has been blo"
     }
    ],
-   "pageErrors": [
-    "console: Access to fetch at 'https://studyhall-youtube-proxy.12kyleheadrick.workers.dev/?subject=Organic+Chemistry&topic=Reaction+rates&level=Moderate' from origin 'http://127.0.0.1:8123' has been blocked by CORS policy: The 'Access-Control-Allow-Origin' header has a value 'https://12kyleheadrick-stack.github.io' that is not equal to the supplied origin. Have the server send the header with a valid value.",
-    "console: Failed to load resource: net::ERR_FAILED"
-   ],
+   "pageErrors": [],
    "clicks": 9,
    "gaveUp": false,
    "probes": {
@@ -972,50 +955,47 @@
      "visibleTextChars": 696
     }
    },
-   "loadMs": 122,
+   "loadMs": 592,
    "firstScreenButtons": 5,
    "tasksOnToday": 1,
-   "misses": 2,
-   "totalMs": 11764,
+   "misses": 3,
+   "totalMs": 14289,
    "review": {
     "label": "AI-GENERATED SIMULATED FEEDBACK — not a real student review",
     "draft": false,
-    "rating": 2,
-    "short": "★★☆☆☆ I used it as college student juggling several hard classes. Creating a plan was the strongest part. My main issue: javaScript errors during Priya's session: console: Access to fetch at 'https://studyhall-youtube-proxy.12kyleheadrick.workers.dev/?subject=Organic+Chemistry&topic=Reaction+rates&level=Moderate' from origin 'http://127.0.0.1:8123' has been blo. Suggestion: reproduce from the session file, fix the throwing handler. I would not rely on it as it stands.",
+    "rating": 3,
+    "short": "★★★☆☆ I used it as college student juggling several hard classes. Creating a plan was the strongest part. My main issue: looked for \"Start practice\" and could not find it on this screen. Suggestion: use the plain word students expect and keep it near the related content. I am undecided until that is addressed.",
     "favoriteFeature": "creating a plan",
-    "biggestFrustration": "JavaScript errors during Priya's session: console: Access to fetch at 'https://studyhall-youtube-proxy.12kyleheadrick.workers.dev/?subject=Organic+Chemistry&topic=Reaction+rates&level=Moderate' from origin 'http://127.0.0.1:8123' has been blo",
-    "mostImportantSuggestion": "Reproduce from the session file, fix the throwing handler.",
-    "wouldContinue": "no",
+    "biggestFrustration": "Looked for \"Start practice\" and could not find it on this screen.",
+    "mostImportantSuggestion": "Use the plain word students expect and keep it near the related content.",
+    "wouldContinue": "maybe",
     "answers": {
      "1 liked most": "Creating a plan worked smoothly for me.",
-     "2 disliked": "Pressing Start practice showed no question to answer.",
-     "3 confused": "Looked for \"Open plan\" and could not find it on this screen. Looked for \"Flashcards tab\" and could not find it on this screen.",
+     "2 disliked": "Looked for \"Start practice\" and could not find it on this screen.",
+     "3 confused": "Looked for \"Start practice\" and could not find it on this screen. Looked for \"Open plan\" and could not find it on this screen.",
      "4 unnecessary": "Nothing felt unnecessary in what I used.",
-     "5 hard to find": "I looked for \"Open plan\", \"Flashcards tab\" and could not find it.",
+     "5 hard to find": "I looked for \"Start practice\", \"Open plan\", \"Flashcards tab\" and could not find it.",
      "6 worked well": "creating a plan, the Today list, my plan still being there when I came back.",
-     "7 slow/frustrating": "the app threw errors in the background",
+     "7 slow/frustrating": "Nothing felt slow.",
      "8 expected but missing": "Nothing I expected was missing in the parts I tried.",
-     "9 use again if": "If this got fixed: Reproduce from the session file, fix the throwing handler.",
-     "10 stop using if": "It keeps breaking or loses my work.",
-     "11 would change": "Reproduce from the session file, fix the throwing handler.",
-     "12 recommend": "Not yet, because of the problems above."
+     "9 use again if": "If this got fixed: Use the plain word students expect and keep it near the related content.",
+     "10 stop using if": "The friction above keeps happening.",
+     "11 would change": "Use the plain word students expect and keep it near the related content.",
+     "12 recommend": "Maybe, once the rough spots are smoothed out."
     },
     "completedSteps": "7/7",
     "liked": [
      "Creating a plan worked smoothly."
     ],
     "disliked": [
-     "Pressing Start practice showed no question to answer.",
+     "Looked for \"Start practice\" and could not find it on this screen.",
      "Looked for \"Open plan\" and could not find it on this screen.",
      "Looked for \"Flashcards tab\" and could not find it on this screen.",
-     "The stopwatch is not on the Today screen; it only appears after opening a plan.",
-     "JavaScript errors during Priya's session: console: Access to fetch at 'https://studyhall-youtube-proxy.12kyleheadrick.workers.dev/?subject=Organic+Chemistry&topic=Reaction+rates&level=Moderate' from origin 'http://127.0.0.1:8123' has been blo"
+     "The stopwatch is not on the Today screen; it only appears after opening a plan."
     ],
     "suggestions": [
-     "Check question generation for that topic.",
      "Use the plain word students expect and keep it near the related content.",
-     "Make the existing stopwatch reachable from Today (reuse it, do not add a second timer).",
-     "Reproduce from the session file, fix the throwing handler."
+     "Make the existing stopwatch reachable from Today (reuse it, do not add a second timer)."
     ]
    }
   },
@@ -1047,49 +1027,49 @@
     {
      "name": "first impression",
      "ok": true,
-     "ms": 194,
+     "ms": 252,
      "clicks": 0,
      "newFindings": 1
     },
     {
      "name": "get a plan",
      "ok": true,
-     "ms": 219,
+     "ms": 220,
      "clicks": 1,
      "newFindings": 0
     },
     {
      "name": "look at today",
      "ok": true,
-     "ms": 247,
+     "ms": 239,
      "clicks": 2,
      "newFindings": 1
     },
     {
      "name": "practice questions",
      "ok": true,
-     "ms": 436,
-     "clicks": 2,
-     "newFindings": 1
+     "ms": 785,
+     "clicks": 6,
+     "newFindings": 2
     },
     {
      "name": "settings",
      "ok": true,
-     "ms": 203,
+     "ms": 187,
      "clicks": 1,
      "newFindings": 2
     },
     {
      "name": "stopwatch",
      "ok": true,
-     "ms": 3542,
+     "ms": 4225,
      "clicks": 2,
      "newFindings": 1
     },
     {
      "name": "come back later",
      "ok": true,
-     "ms": 267,
+     "ms": 258,
      "clicks": 0,
      "newFindings": 0
     }
@@ -1109,15 +1089,21 @@
     },
     {
      "sev": "friction",
-     "kind": "no-questions",
+     "kind": "tap-target",
      "area": "practice questions",
-     "text": "Pressing Start practice showed no question to answer."
+     "text": "Tiny tap targets on practice (phone): Skip to content, Start, Break, Reset, More."
+    },
+    {
+     "sev": "a11y",
+     "kind": "unlabeled",
+     "area": "practice questions",
+     "text": "Controls without an accessible name on practice: summary."
     },
     {
      "sev": "friction",
      "kind": "tap-target",
      "area": "settings",
-     "text": "Tiny tap targets on settings (phone): Skip to content, Start, Break, Reset, More."
+     "text": "Tiny tap targets on settings (phone): Start, Break, Reset, More, Dashboard."
     },
     {
      "sev": "friction",
@@ -1130,19 +1116,10 @@
      "kind": "buried-feature",
      "area": "stopwatch",
      "text": "The stopwatch is not on the Today screen; it only appears after opening a plan."
-    },
-    {
-     "sev": "bug",
-     "kind": "js-error",
-     "area": "come back later",
-     "text": "JavaScript errors during Theo's session: console: Access to fetch at 'https://studyhall-youtube-proxy.12kyleheadrick.workers.dev/?subject=Sample%3A+Algebra+review&topic=Factoring&level=Moderate' from origin 'http://127.0.0.1:8123' has been b"
     }
    ],
-   "pageErrors": [
-    "console: Access to fetch at 'https://studyhall-youtube-proxy.12kyleheadrick.workers.dev/?subject=Sample%3A+Algebra+review&topic=Factoring&level=Moderate' from origin 'http://127.0.0.1:8123' has been blocked by CORS policy: The 'Access-Control-Allow-Origin' header has a value 'https://12kyleheadrick-stack.github.io' that is not equal to the supplied origin. Have the server send the header with a valid value.",
-    "console: Failed to load resource: net::ERR_FAILED"
-   ],
-   "clicks": 8,
+   "pageErrors": [],
+   "clicks": 12,
    "gaveUp": false,
    "probes": {
     "first-screen": {
@@ -1185,11 +1162,36 @@
      "minFontPx": 12,
      "visibleTextChars": 2015
     },
-    "settings": {
+    "practice": {
      "horizontalOverflow": false,
-     "controls": 41,
+     "controls": 31,
      "smallTargets": [
       "Skip to content",
+      "Start",
+      "Break",
+      "Reset",
+      "More",
+      "Dashboard",
+      "Progress",
+      "Settings",
+      "Topic completed: Factoring",
+      "INPUT",
+      "INPUT",
+      "INPUT"
+     ],
+     "unnamedControls": [
+      "summary"
+     ],
+     "inputsWithoutLabel": 0,
+     "imagesNoAlt": 0,
+     "lowContrast": [],
+     "minFontPx": 12,
+     "visibleTextChars": 1095
+    },
+    "settings": {
+     "horizontalOverflow": false,
+     "controls": 40,
+     "smallTargets": [
       "Start",
       "Break",
       "Reset",
@@ -1200,7 +1202,8 @@
       "acctShared",
       "acctAge",
       "privacy policy and terms",
-      "Color picker"
+      "Color picker",
+      "Red, 0 to 255"
      ],
      "unnamedControls": [],
      "inputsWithoutLabel": 0,
@@ -1210,18 +1213,19 @@
      "visibleTextChars": 1046
     }
    },
-   "loadMs": 119,
+   "loadMs": 180,
    "firstScreenButtons": 5,
    "tasksOnToday": 4,
-   "totalMs": 5108,
+   "practiceAnswered": 3,
+   "totalMs": 6166,
    "review": {
     "label": "AI-GENERATED SIMULATED FEEDBACK — not a real student review",
     "draft": false,
-    "rating": 1,
-    "short": "★☆☆☆☆ JavaScript errors during Theo's session: console: Access to fetch at 'https://studyhall-youtube-proxy.12kyleheadrick.workers.dev/?subject=Sample%3A+Algebra+review&topic=Factoring&level=Moderate' from origin 'http://127.0.0.1:8123' has been b. That's the problem. Creating a plan was fine. I do not have time to fight an app.",
+    "rating": 2,
+    "short": "★★☆☆☆ Tiny tap targets on first-screen (phone): Skip to content, Dashboard, Progress, Settings. That's the problem. Creating a plan was fine. I do not have time to fight an app.",
     "favoriteFeature": "creating a plan",
-    "biggestFrustration": "JavaScript errors during Theo's session: console: Access to fetch at 'https://studyhall-youtube-proxy.12kyleheadrick.workers.dev/?subject=Sample%3A+Algebra+review&topic=Factoring&level=Moderate' from origin 'http://127.0.0.1:8123' has been b",
-    "mostImportantSuggestion": "Reproduce from the session file, fix the throwing handler.",
+    "biggestFrustration": "Tiny tap targets on first-screen (phone): Skip to content, Dashboard, Progress, Settings.",
+    "mostImportantSuggestion": "Raise touch targets to about 44px.",
     "wouldContinue": "no",
     "answers": {
      "1 liked most": "Creating a plan worked smoothly for me.",
@@ -1230,11 +1234,11 @@
      "4 unnecessary": "Nothing felt unnecessary in what I used.",
      "5 hard to find": "Everything I looked for was findable.",
      "6 worked well": "creating a plan, my plan still being there when I came back.",
-     "7 slow/frustrating": "the app threw errors in the background; tiny tap targets on first-screen (phone): Skip to content, Dashboard, Progress, Settings; tiny tap targets on today (phone): Skip to content, Start, Break, Reset, More; tiny tap targets on settings (phone): Skip to content, Start, Break, Reset, More",
+     "7 slow/frustrating": "tiny tap targets on first-screen (phone): Skip to content, Dashboard, Progress, Settings; tiny tap targets on today (phone): Skip to content, Start, Break, Reset, More; tiny tap targets on practice (phone): Skip to content, Start, Break, Reset, More; tiny tap targets on settings (phone): Start, Break, Reset, More, Dashboard",
      "8 expected but missing": "Could not find where to say how many hours per day are available.",
-     "9 use again if": "If this got fixed: Reproduce from the session file, fix the throwing handler.",
-     "10 stop using if": "It keeps breaking or loses my work.",
-     "11 would change": "Reproduce from the session file, fix the throwing handler.",
+     "9 use again if": "If this got fixed: Raise touch targets to about 44px.",
+     "10 stop using if": "The friction above keeps happening.",
+     "11 would change": "Raise touch targets to about 44px.",
      "12 recommend": "Not yet, because of the problems above."
     },
     "completedSteps": "7/7",
@@ -1244,828 +1248,17 @@
     "disliked": [
      "Tiny tap targets on first-screen (phone): Skip to content, Dashboard, Progress, Settings.",
      "Tiny tap targets on today (phone): Skip to content, Start, Break, Reset, More.",
-     "Pressing Start practice showed no question to answer.",
-     "Tiny tap targets on settings (phone): Skip to content, Start, Break, Reset, More.",
-     "Could not find where to say how many hours per day are available.",
-     "The stopwatch is not on the Today screen; it only appears after opening a plan.",
-     "JavaScript errors during Theo's session: console: Access to fetch at 'https://studyhall-youtube-proxy.12kyleheadrick.workers.dev/?subject=Sample%3A+Algebra+review&topic=Factoring&level=Moderate' from origin 'http://127.0.0.1:8123' has been b"
-    ],
-    "suggestions": [
-     "Raise touch targets to about 44px.",
-     "Check question generation for that topic.",
-     "Make hours discoverable from the plan or Today screen.",
-     "Make the existing stopwatch reachable from Today (reuse it, do not add a second timer).",
-     "Reproduce from the session file, fix the throwing handler."
-    ]
-   }
-  },
-  {
-   "persona": {
-    "key": "todo-only",
-    "label": "Only wants a simple to-do list",
-    "age": 21,
-    "tech": 2,
-    "patience": 2,
-    "focus": "todo",
-    "device": "phone",
-    "hours": 1,
-    "messy": 0.4,
-    "subjects": [
-     "Homework"
-    ],
-    "id": "SIM-0261213T14-07",
-    "name": "Elena",
-    "planName": "Homework",
-    "topicsText": "past papers, Practice test, Lecture 3 notes, Key vocabulary , chapter 1 review",
-    "daysToDeadline": 25,
-    "seed": 565801826
-   },
-   "device": "phone",
-   "steps": [
-    {
-     "name": "first impression",
-     "ok": true,
-     "ms": 194,
-     "clicks": 0,
-     "newFindings": 1
-    },
-    {
-     "name": "get a plan",
-     "ok": true,
-     "ms": 1347,
-     "clicks": 5,
-     "newFindings": 1
-    },
-    {
-     "name": "look at today",
-     "ok": true,
-     "ms": 6,
-     "clicks": 0,
-     "newFindings": 1
-    },
-    {
-     "name": "quick to-do list",
-     "ok": true,
-     "ms": 227,
-     "clicks": 3,
-     "newFindings": 1
-    },
-    {
-     "name": "stopwatch",
-     "ok": true,
-     "ms": 3566,
-     "clicks": 2,
-     "newFindings": 1
-    },
-    {
-     "name": "come back later",
-     "ok": true,
-     "ms": 264,
-     "clicks": 0,
-     "newFindings": 0
-    }
-   ],
-   "findings": [
-    {
-     "sev": "friction",
-     "kind": "tap-target",
-     "area": "first impression",
-     "text": "Tiny tap targets on first-screen (phone): Skip to content, Dashboard, Progress, Settings."
-    },
-    {
-     "sev": "friction",
-     "kind": "tap-target",
-     "area": "get a plan",
-     "text": "Tiny tap targets on plan-form (phone): Skip to content, Start, Break, Reset, More."
-    },
-    {
-     "sev": "friction",
-     "kind": "tap-target",
-     "area": "look at today",
-     "text": "Tiny tap targets on today (phone): Skip to content, Dashboard, Progress, Settings, How it works."
-    },
-    {
-     "sev": "idea",
-     "kind": "todo-first",
-     "area": "quick to-do list",
-     "text": "Elena only wanted a to-do list; the study-plan machinery around it is more than they need."
-    },
-    {
-     "sev": "friction",
-     "kind": "buried-feature",
-     "area": "stopwatch",
-     "text": "The stopwatch is not on the Today screen; it only appears after opening a plan."
-    }
-   ],
-   "pageErrors": [],
-   "clicks": 10,
-   "gaveUp": false,
-   "probes": {
-    "first-screen": {
-     "horizontalOverflow": false,
-     "controls": 6,
-     "smallTargets": [
-      "Skip to content",
-      "Dashboard",
-      "Progress",
-      "Settings"
-     ],
-     "unnamedControls": [],
-     "inputsWithoutLabel": 0,
-     "imagesNoAlt": 0,
-     "lowContrast": [],
-     "minFontPx": 12,
-     "visibleTextChars": 796
-    },
-    "plan-form": {
-     "horizontalOverflow": false,
-     "controls": 29,
-     "smallTargets": [
-      "Skip to content",
-      "Start",
-      "Break",
-      "Reset",
-      "More",
-      "Dashboard",
-      "Progress",
-      "Settings",
-      "Privacy policy",
-      "Upload files",
-      "Customize"
-     ],
-     "unnamedControls": [],
-     "inputsWithoutLabel": 0,
-     "imagesNoAlt": 0,
-     "lowContrast": [],
-     "minFontPx": 12,
-     "visibleTextChars": 1572
-    },
-    "today": {
-     "horizontalOverflow": false,
-     "controls": 26,
-     "smallTargets": [
-      "Skip to content",
-      "Dashboard",
-      "Progress",
-      "Settings",
-      "How it works",
-      "Add homework or an exam",
-      "Key vocabulary",
-      "‹",
-      "›",
-      "Homework — Past papers"
-     ],
-     "unnamedControls": [],
-     "inputsWithoutLabel": 0,
-     "imagesNoAlt": 0,
-     "lowContrast": [],
-     "minFontPx": 12,
-     "visibleTextChars": 649
-    }
-   },
-   "loadMs": 113,
-   "firstScreenButtons": 5,
-   "tasksOnToday": 1,
-   "totalMs": 5604,
-   "review": {
-    "label": "AI-GENERATED SIMULATED FEEDBACK — not a real student review",
-    "draft": false,
-    "rating": 3,
-    "short": "★★★☆☆ I liked my plan still being there when I came back; it was simple. I got stuck: tiny tap targets on first-screen (phone): Skip to content, Dashboard, Progress, Settings. I would keep using it.",
-    "favoriteFeature": "my plan still being there when I came back",
-    "biggestFrustration": "Tiny tap targets on first-screen (phone): Skip to content, Dashboard, Progress, Settings.",
-    "mostImportantSuggestion": "Raise touch targets to about 44px.",
-    "wouldContinue": "maybe",
-    "answers": {
-     "1 liked most": "My plan still being there when I came back worked smoothly for me.",
-     "2 disliked": "Tiny tap targets on first-screen (phone): Skip to content, Dashboard, Progress, Settings.",
-     "3 confused": "Nothing confused me in the parts I tried.",
-     "4 unnecessary": "The planning features were more than I needed; I only wanted a list.",
-     "5 hard to find": "Everything I looked for was findable.",
-     "6 worked well": "my plan still being there when I came back.",
-     "7 slow/frustrating": "tiny tap targets on first-screen (phone): Skip to content, Dashboard, Progress, Settings; tiny tap targets on plan-form (phone): Skip to content, Start, Break, Reset, More; tiny tap targets on today (phone): Skip to content, Dashboard, Progress, Settings, How it works",
-     "8 expected but missing": "Nothing I expected was missing in the parts I tried.",
-     "9 use again if": "If this got fixed: Raise touch targets to about 44px.",
-     "10 stop using if": "The friction above keeps happening.",
-     "11 would change": "Raise touch targets to about 44px.",
-     "12 recommend": "Maybe, once the rough spots are smoothed out."
-    },
-    "completedSteps": "6/6",
-    "liked": [
-     "My plan still being there when I came back worked smoothly."
-    ],
-    "disliked": [
-     "Tiny tap targets on first-screen (phone): Skip to content, Dashboard, Progress, Settings.",
-     "Tiny tap targets on plan-form (phone): Skip to content, Start, Break, Reset, More.",
-     "Tiny tap targets on today (phone): Skip to content, Dashboard, Progress, Settings, How it works.",
-     "The stopwatch is not on the Today screen; it only appears after opening a plan."
-    ],
-    "suggestions": [
-     "Raise touch targets to about 44px.",
-     "Make the quick to-do list prominent on Today instead of creating a new mode.",
-     "Make the existing stopwatch reachable from Today (reuse it, do not add a second timer)."
-    ]
-   }
-  },
-  {
-   "persona": {
-    "key": "deep-understanding",
-    "label": "Wants to understand hard topics, not memorize",
-    "age": 25,
-    "tech": 4,
-    "patience": 5,
-    "focus": "video",
-    "device": "desktop",
-    "hours": 2.5,
-    "messy": 0.2,
-    "subjects": [
-     "Thermodynamics",
-     "Real Analysis",
-     "Newton's Laws"
-    ],
-    "id": "SIM-0261213T14-08",
-    "name": "Nadia",
-    "planName": "Real Analysis",
-    "topicsText": "past papers, chapter 1 review, key vocabulary",
-    "daysToDeadline": 70,
-    "seed": 888916610
-   },
-   "device": "desktop",
-   "steps": [
-    {
-     "name": "first impression",
-     "ok": true,
-     "ms": 176,
-     "clicks": 0,
-     "newFindings": 0
-    },
-    {
-     "name": "get a plan",
-     "ok": true,
-     "ms": 1332,
-     "clicks": 5,
-     "newFindings": 0
-    },
-    {
-     "name": "look at today",
-     "ok": true,
-     "ms": 5,
-     "clicks": 0,
-     "newFindings": 0
-    },
-    {
-     "name": "flashcards",
-     "ok": true,
-     "ms": 937,
-     "clicks": 7,
-     "newFindings": 0
-    },
-    {
-     "name": "stopwatch",
-     "ok": true,
-     "ms": 3529,
-     "clicks": 2,
-     "newFindings": 1
-    },
-    {
-     "name": "come back later",
-     "ok": true,
-     "ms": 262,
-     "clicks": 0,
-     "newFindings": 0
-    }
-   ],
-   "findings": [
-    {
-     "sev": "friction",
-     "kind": "buried-feature",
-     "area": "stopwatch",
-     "text": "The stopwatch is not on the Today screen; it only appears after opening a plan."
-    }
-   ],
-   "pageErrors": [],
-   "clicks": 14,
-   "gaveUp": false,
-   "probes": {
-    "first-screen": {
-     "horizontalOverflow": false,
-     "controls": 6,
-     "smallTargets": [],
-     "unnamedControls": [],
-     "inputsWithoutLabel": 0,
-     "imagesNoAlt": 0,
-     "lowContrast": [],
-     "minFontPx": 14,
-     "visibleTextChars": 802
-    },
-    "plan-form": {
-     "horizontalOverflow": false,
-     "controls": 29,
-     "smallTargets": [],
-     "unnamedControls": [],
-     "inputsWithoutLabel": 0,
-     "imagesNoAlt": 0,
-     "lowContrast": [],
-     "minFontPx": 13,
-     "visibleTextChars": 1578
-    },
-    "today": {
-     "horizontalOverflow": false,
-     "controls": 26,
-     "smallTargets": [],
-     "unnamedControls": [],
-     "inputsWithoutLabel": 0,
-     "imagesNoAlt": 0,
-     "lowContrast": [],
-     "minFontPx": 12,
-     "visibleTextChars": 676
-    },
-    "flashcards": {
-     "horizontalOverflow": false,
-     "controls": 25,
-     "smallTargets": [],
-     "unnamedControls": [],
-     "inputsWithoutLabel": 0,
-     "imagesNoAlt": 0,
-     "lowContrast": [],
-     "minFontPx": 13,
-     "visibleTextChars": 618
-    }
-   },
-   "loadMs": 116,
-   "firstScreenButtons": 5,
-   "tasksOnToday": 1,
-   "totalMs": 6241,
-   "review": {
-    "label": "AI-GENERATED SIMULATED FEEDBACK — not a real student review",
-    "draft": false,
-    "rating": 5,
-    "short": "★★★★★ I used it as wants to understand hard topics, not memorize. Creating a plan was the strongest part. My main issue: the stopwatch is not on the Today screen; it only appears after opening a plan. Suggestion: make the existing stopwatch reachable from Today (reuse it, do not add a second timer). I would keep it in my rotation.",
-    "favoriteFeature": "creating a plan",
-    "biggestFrustration": "The stopwatch is not on the Today screen; it only appears after opening a plan.",
-    "mostImportantSuggestion": "Make the existing stopwatch reachable from Today (reuse it, do not add a second timer).",
-    "wouldContinue": "yes",
-    "answers": {
-     "1 liked most": "Creating a plan worked smoothly for me.",
-     "2 disliked": "The stopwatch is not on the Today screen; it only appears after opening a plan.",
-     "3 confused": "Nothing confused me in the parts I tried.",
-     "4 unnecessary": "Nothing felt unnecessary in what I used.",
-     "5 hard to find": "Everything I looked for was findable.",
-     "6 worked well": "creating a plan, the Today list, flashcards, my plan still being there when I came back.",
-     "7 slow/frustrating": "Nothing felt slow.",
-     "8 expected but missing": "Nothing I expected was missing in the parts I tried.",
-     "9 use again if": "If this got fixed: Make the existing stopwatch reachable from Today (reuse it, do not add a second timer).",
-     "10 stop using if": "The friction above keeps happening.",
-     "11 would change": "Make the existing stopwatch reachable from Today (reuse it, do not add a second timer).",
-     "12 recommend": "Yes, to friends who want something simple."
-    },
-    "completedSteps": "6/6",
-    "liked": [
-     "Creating a plan worked smoothly."
-    ],
-    "disliked": [
-     "The stopwatch is not on the Today screen; it only appears after opening a plan."
-    ],
-    "suggestions": [
-     "Make the existing stopwatch reachable from Today (reuse it, do not add a second timer)."
-    ]
-   }
-  },
-  {
-   "persona": {
-    "key": "techie",
-    "label": "Tech-comfortable student expecting advanced features",
-    "age": 22,
-    "tech": 5,
-    "patience": 3,
-    "focus": "explore",
-    "device": "desktop",
-    "hours": 3,
-    "messy": 0.1,
-    "power": true,
-    "edgeCases": true,
-    "subjects": [
-     "Computer Science",
-     "Linear Algebra"
-    ],
-    "id": "SIM-0261213T14-09",
-    "name": "Owen",
-    "planName": "Computer Science",
-    "topicsText": "practice test\npast papers\nchapter 1 review\nlecture 3 notes\nkey vocabulary",
-    "daysToDeadline": 32,
-    "seed": 770120500
-   },
-   "device": "desktop",
-   "steps": [
-    {
-     "name": "first impression",
-     "ok": true,
-     "ms": 177,
-     "clicks": 0,
-     "newFindings": 0
-    },
-    {
-     "name": "get a plan",
-     "ok": true,
-     "ms": 1332,
-     "clicks": 5,
-     "newFindings": 0
-    },
-    {
-     "name": "look at today",
-     "ok": true,
-     "ms": 5,
-     "clicks": 0,
-     "newFindings": 0
-    },
-    {
-     "name": "flashcards",
-     "ok": true,
-     "ms": 937,
-     "clicks": 7,
-     "newFindings": 0
-    },
-    {
-     "name": "settings",
-     "ok": true,
-     "ms": 188,
-     "clicks": 1,
-     "newFindings": 1
-    },
-    {
-     "name": "stress inputs",
-     "ok": true,
-     "ms": 1224,
-     "clicks": 4,
-     "newFindings": 0
-    },
-    {
-     "name": "stopwatch",
-     "ok": true,
-     "ms": 3535,
-     "clicks": 2,
-     "newFindings": 1
-    },
-    {
-     "name": "come back later",
-     "ok": true,
-     "ms": 265,
-     "clicks": 0,
-     "newFindings": 0
-    },
-    {
-     "name": "export data",
-     "ok": true,
-     "ms": 252,
-     "clicks": 2,
-     "newFindings": 0
-    }
-   ],
-   "findings": [
-    {
-     "sev": "friction",
-     "kind": "no-hours",
-     "area": "settings",
-     "text": "Could not find where to say how many hours per day are available."
-    },
-    {
-     "sev": "friction",
-     "kind": "buried-feature",
-     "area": "stopwatch",
-     "text": "The stopwatch is not on the Today screen; it only appears after opening a plan."
-    }
-   ],
-   "pageErrors": [],
-   "clicks": 21,
-   "gaveUp": false,
-   "probes": {
-    "first-screen": {
-     "horizontalOverflow": false,
-     "controls": 6,
-     "smallTargets": [],
-     "unnamedControls": [],
-     "inputsWithoutLabel": 0,
-     "imagesNoAlt": 0,
-     "lowContrast": [],
-     "minFontPx": 14,
-     "visibleTextChars": 802
-    },
-    "plan-form": {
-     "horizontalOverflow": false,
-     "controls": 29,
-     "smallTargets": [],
-     "unnamedControls": [],
-     "inputsWithoutLabel": 0,
-     "imagesNoAlt": 0,
-     "lowContrast": [],
-     "minFontPx": 13,
-     "visibleTextChars": 1578
-    },
-    "today": {
-     "horizontalOverflow": false,
-     "controls": 26,
-     "smallTargets": [],
-     "unnamedControls": [],
-     "inputsWithoutLabel": 0,
-     "imagesNoAlt": 0,
-     "lowContrast": [],
-     "minFontPx": 12,
-     "visibleTextChars": 688
-    },
-    "flashcards": {
-     "horizontalOverflow": false,
-     "controls": 25,
-     "smallTargets": [],
-     "unnamedControls": [],
-     "inputsWithoutLabel": 0,
-     "imagesNoAlt": 0,
-     "lowContrast": [],
-     "minFontPx": 13,
-     "visibleTextChars": 627
-    },
-    "settings": {
-     "horizontalOverflow": false,
-     "controls": 41,
-     "smallTargets": [],
-     "unnamedControls": [],
-     "inputsWithoutLabel": 0,
-     "imagesNoAlt": 0,
-     "lowContrast": [],
-     "minFontPx": 13,
-     "visibleTextChars": 1032
-    },
-    "long-names": {
-     "horizontalOverflow": false,
-     "controls": 31,
-     "smallTargets": [],
-     "unnamedControls": [],
-     "inputsWithoutLabel": 0,
-     "imagesNoAlt": 0,
-     "lowContrast": [],
-     "minFontPx": 12,
-     "visibleTextChars": 1745
-    }
-   },
-   "loadMs": 114,
-   "firstScreenButtons": 5,
-   "tasksOnToday": 1,
-   "totalMs": 7915,
-   "review": {
-    "label": "AI-GENERATED SIMULATED FEEDBACK — not a real student review",
-    "draft": false,
-    "rating": 4,
-    "short": "★★★★☆ Creating a plan is solid. Friction: could not find where to say how many hours per day are available. I would want: make hours discoverable from the plan or Today screen. Usable daily.",
-    "favoriteFeature": "creating a plan",
-    "biggestFrustration": "Could not find where to say how many hours per day are available.",
-    "mostImportantSuggestion": "Make hours discoverable from the plan or Today screen.",
-    "wouldContinue": "yes",
-    "answers": {
-     "1 liked most": "Creating a plan worked smoothly for me.",
-     "2 disliked": "Could not find where to say how many hours per day are available.",
-     "3 confused": "Nothing confused me in the parts I tried.",
-     "4 unnecessary": "Nothing felt unnecessary in what I used.",
-     "5 hard to find": "Everything I looked for was findable.",
-     "6 worked well": "creating a plan, the Today list, flashcards, my plan still being there when I came back, export.",
-     "7 slow/frustrating": "Nothing felt slow.",
-     "8 expected but missing": "Could not find where to say how many hours per day are available.",
-     "9 use again if": "If this got fixed: Make hours discoverable from the plan or Today screen.",
-     "10 stop using if": "The friction above keeps happening.",
-     "11 would change": "Make hours discoverable from the plan or Today screen.",
-     "12 recommend": "Yes, to friends who want something simple."
-    },
-    "completedSteps": "9/9",
-    "liked": [
-     "Creating a plan worked smoothly."
-    ],
-    "disliked": [
+     "Tiny tap targets on practice (phone): Skip to content, Start, Break, Reset, More.",
+     "Controls without an accessible name on practice: summary.",
+     "Tiny tap targets on settings (phone): Start, Break, Reset, More, Dashboard.",
      "Could not find where to say how many hours per day are available.",
      "The stopwatch is not on the Today screen; it only appears after opening a plan."
     ],
     "suggestions": [
+     "Raise touch targets to about 44px.",
+     "Add aria-labels or visible text.",
      "Make hours discoverable from the plan or Today screen.",
      "Make the existing stopwatch reachable from Today (reuse it, do not add a second timer)."
-    ]
-   }
-  },
-  {
-   "persona": {
-    "key": "disorganized-hs",
-    "label": "High school student who struggles with organization",
-    "age": 18,
-    "tech": 3,
-    "patience": 4,
-    "focus": "plan",
-    "device": "phone",
-    "hours": 1.5,
-    "messy": 0.5,
-    "subjects": [
-     "Algebra 1",
-     "Biology",
-     "World History"
-    ],
-    "id": "SIM-0261213T14-10",
-    "name": "Imani",
-    "planName": "Algebra 1",
-    "topicsText": "systems of equations\nDomain and range\nInequalities\nFactoring\nExponents\nsystems of equations",
-    "daysToDeadline": 49,
-    "seed": 278868234
-   },
-   "device": "phone",
-   "steps": [
-    {
-     "name": "first impression",
-     "ok": true,
-     "ms": 195,
-     "clicks": 0,
-     "newFindings": 1
-    },
-    {
-     "name": "get a plan",
-     "ok": true,
-     "ms": 1297,
-     "clicks": 5,
-     "newFindings": 1
-    },
-    {
-     "name": "look at today",
-     "ok": true,
-     "ms": 6,
-     "clicks": 0,
-     "newFindings": 1
-    },
-    {
-     "name": "practice questions",
-     "ok": true,
-     "ms": 482,
-     "clicks": 2,
-     "newFindings": 1
-    },
-    {
-     "name": "stopwatch",
-     "ok": true,
-     "ms": 3561,
-     "clicks": 2,
-     "newFindings": 1
-    },
-    {
-     "name": "come back later",
-     "ok": true,
-     "ms": 267,
-     "clicks": 0,
-     "newFindings": 0
-    }
-   ],
-   "findings": [
-    {
-     "sev": "friction",
-     "kind": "tap-target",
-     "area": "first impression",
-     "text": "Tiny tap targets on first-screen (phone): Skip to content, Dashboard, Progress, Settings."
-    },
-    {
-     "sev": "friction",
-     "kind": "tap-target",
-     "area": "get a plan",
-     "text": "Tiny tap targets on plan-form (phone): Skip to content, Start, Break, Reset, More."
-    },
-    {
-     "sev": "friction",
-     "kind": "tap-target",
-     "area": "look at today",
-     "text": "Tiny tap targets on today (phone): Skip to content, Dashboard, Progress, Settings, How it works."
-    },
-    {
-     "sev": "friction",
-     "kind": "no-questions",
-     "area": "practice questions",
-     "text": "Pressing Start practice showed no question to answer."
-    },
-    {
-     "sev": "friction",
-     "kind": "buried-feature",
-     "area": "stopwatch",
-     "text": "The stopwatch is not on the Today screen; it only appears after opening a plan."
-    },
-    {
-     "sev": "bug",
-     "kind": "js-error",
-     "area": "come back later",
-     "text": "JavaScript errors during Imani's session: console: Access to fetch at 'https://studyhall-youtube-proxy.12kyleheadrick.workers.dev/?subject=Algebra+1&topic=Systems+of+equations&level=Moderate' from origin 'http://127.0.0.1:8123' has been block"
-    }
-   ],
-   "pageErrors": [
-    "console: Access to fetch at 'https://studyhall-youtube-proxy.12kyleheadrick.workers.dev/?subject=Algebra+1&topic=Systems+of+equations&level=Moderate' from origin 'http://127.0.0.1:8123' has been blocked by CORS policy: The 'Access-Control-Allow-Origin' header has a value 'https://12kyleheadrick-stack.github.io' that is not equal to the supplied origin. Have the server send the header with a valid value.",
-    "console: Failed to load resource: net::ERR_FAILED"
-   ],
-   "clicks": 9,
-   "gaveUp": false,
-   "probes": {
-    "first-screen": {
-     "horizontalOverflow": false,
-     "controls": 6,
-     "smallTargets": [
-      "Skip to content",
-      "Dashboard",
-      "Progress",
-      "Settings"
-     ],
-     "unnamedControls": [],
-     "inputsWithoutLabel": 0,
-     "imagesNoAlt": 0,
-     "lowContrast": [],
-     "minFontPx": 12,
-     "visibleTextChars": 796
-    },
-    "plan-form": {
-     "horizontalOverflow": false,
-     "controls": 29,
-     "smallTargets": [
-      "Skip to content",
-      "Start",
-      "Break",
-      "Reset",
-      "More",
-      "Dashboard",
-      "Progress",
-      "Settings",
-      "Privacy policy",
-      "Upload files",
-      "Customize"
-     ],
-     "unnamedControls": [],
-     "inputsWithoutLabel": 0,
-     "imagesNoAlt": 0,
-     "lowContrast": [],
-     "minFontPx": 12,
-     "visibleTextChars": 1572
-    },
-    "today": {
-     "horizontalOverflow": false,
-     "controls": 26,
-     "smallTargets": [
-      "Skip to content",
-      "Dashboard",
-      "Progress",
-      "Settings",
-      "How it works",
-      "Add homework or an exam",
-      "Domain and range",
-      "‹",
-      "›",
-      "Algebra 1 — Systems of equatio"
-     ],
-     "unnamedControls": [],
-     "inputsWithoutLabel": 0,
-     "imagesNoAlt": 0,
-     "lowContrast": [],
-     "minFontPx": 12,
-     "visibleTextChars": 659
-    }
-   },
-   "loadMs": 121,
-   "firstScreenButtons": 5,
-   "tasksOnToday": 1,
-   "totalMs": 5808,
-   "review": {
-    "label": "AI-GENERATED SIMULATED FEEDBACK — not a real student review",
-    "draft": false,
-    "rating": 1,
-    "short": "★☆☆☆☆ ok so my plan still being there when I came back was actually fine. But javaScript errors during Imani's session: console: Access to fetch at 'https://studyhall-youtube-proxy.12kyleheadrick.workers.dev/?subject=Algebra+1&topic=Systems+of+equations&level=Moderate' from origin 'http://127.0.0.1:8123' has been block. Probably not tbh.",
-    "favoriteFeature": "my plan still being there when I came back",
-    "biggestFrustration": "JavaScript errors during Imani's session: console: Access to fetch at 'https://studyhall-youtube-proxy.12kyleheadrick.workers.dev/?subject=Algebra+1&topic=Systems+of+equations&level=Moderate' from origin 'http://127.0.0.1:8123' has been block",
-    "mostImportantSuggestion": "Reproduce from the session file, fix the throwing handler.",
-    "wouldContinue": "no",
-    "answers": {
-     "1 liked most": "My plan still being there when I came back worked smoothly for me.",
-     "2 disliked": "Tiny tap targets on first-screen (phone): Skip to content, Dashboard, Progress, Settings.",
-     "3 confused": "Nothing confused me in the parts I tried.",
-     "4 unnecessary": "Nothing felt unnecessary in what I used.",
-     "5 hard to find": "Everything I looked for was findable.",
-     "6 worked well": "my plan still being there when I came back.",
-     "7 slow/frustrating": "the app threw errors in the background; tiny tap targets on first-screen (phone): Skip to content, Dashboard, Progress, Settings; tiny tap targets on plan-form (phone): Skip to content, Start, Break, Reset, More; tiny tap targets on today (phone): Skip to content, Dashboard, Progress, Settings, How it works",
-     "8 expected but missing": "Nothing I expected was missing in the parts I tried.",
-     "9 use again if": "If this got fixed: Reproduce from the session file, fix the throwing handler.",
-     "10 stop using if": "It keeps breaking or loses my work.",
-     "11 would change": "Reproduce from the session file, fix the throwing handler.",
-     "12 recommend": "Not yet, because of the problems above."
-    },
-    "completedSteps": "6/6",
-    "liked": [
-     "My plan still being there when I came back worked smoothly."
-    ],
-    "disliked": [
-     "Tiny tap targets on first-screen (phone): Skip to content, Dashboard, Progress, Settings.",
-     "Tiny tap targets on plan-form (phone): Skip to content, Start, Break, Reset, More.",
-     "Tiny tap targets on today (phone): Skip to content, Dashboard, Progress, Settings, How it works.",
-     "Pressing Start practice showed no question to answer.",
-     "The stopwatch is not on the Today screen; it only appears after opening a plan.",
-     "JavaScript errors during Imani's session: console: Access to fetch at 'https://studyhall-youtube-proxy.12kyleheadrick.workers.dev/?subject=Algebra+1&topic=Systems+of+equations&level=Moderate' from origin 'http://127.0.0.1:8123' has been block"
-    ],
-    "suggestions": [
-     "Raise touch targets to about 44px.",
-     "Check question generation for that topic.",
-     "Make the existing stopwatch reachable from Today (reuse it, do not add a second timer).",
-     "Reproduce from the session file, fix the throwing handler."
     ]
    }
   }

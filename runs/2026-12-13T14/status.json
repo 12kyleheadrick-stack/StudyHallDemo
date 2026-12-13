@@ -1,10 +1,10 @@
 {
  "seed": "2026-12-13T14",
- "target": "http://127.0.0.1:8123/index.html",
- "startedAt": "2026-12-13T19:31:22.718Z",
+ "target": "https://12kyleheadrick-stack.github.io/StudyHallDemo/",
+ "startedAt": "2026-12-13T19:48:41.862Z",
  "status": "complete",
- "attempted": 10,
- "completed": 10,
+ "attempted": 6,
+ "completed": 6,
  "errors": [],
- "finishedAt": "2026-12-13T19:32:40.597Z"
+ "finishedAt": "2026-12-13T19:49:41.390Z"
 }

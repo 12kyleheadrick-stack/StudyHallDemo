@@ -26,29 +26,29 @@
   {
    "name": "first impression",
    "ok": true,
-   "ms": 243,
+   "ms": 814,
    "clicks": 0,
    "newFindings": 0
   },
   {
    "name": "get a plan",
    "ok": true,
-   "ms": 1303,
+   "ms": 1267,
    "clicks": 5,
    "newFindings": 0
   },
   {
    "name": "look at today",
    "ok": true,
-   "ms": 6,
+   "ms": 4,
    "clicks": 0,
    "newFindings": 0
   },
   {
    "name": "practice questions",
    "ok": true,
-   "ms": 423,
-   "clicks": 2,
+   "ms": 777,
+   "clicks": 6,
    "newFindings": 1
   },
   {
@@ -61,31 +61,31 @@
   {
    "name": "stopwatch",
    "ok": true,
-   "ms": 3542,
+   "ms": 4228,
    "clicks": 2,
    "newFindings": 1
   },
   {
    "name": "come back later",
    "ok": true,
-   "ms": 294,
+   "ms": 255,
    "clicks": 0,
    "newFindings": 0
   },
   {
    "name": "keyboard only",
    "ok": true,
-   "ms": 125,
+   "ms": 91,
    "clicks": 0,
    "newFindings": 0
   }
  ],
  "findings": [
   {
-   "sev": "friction",
-   "kind": "no-questions",
+   "sev": "a11y",
+   "kind": "unlabeled",
    "area": "practice questions",
-   "text": "Pressing Start practice showed no question to answer."
+   "text": "Controls without an accessible name on practice: summary."
   },
   {
    "sev": "friction",
@@ -104,19 +104,10 @@
    "kind": "buried-feature",
    "area": "stopwatch",
    "text": "The stopwatch is not on the Today screen; it only appears after opening a plan."
-  },
-  {
-   "sev": "bug",
-   "kind": "js-error",
-   "area": "keyboard only",
-   "text": "JavaScript errors during Hana's session: console: Access to fetch at 'https://studyhall-youtube-proxy.12kyleheadrick.workers.dev/?subject=Statistics&topic=Domain+and+range&level=Moderate' from origin 'http://127.0.0.1:8123' has been blocked "
   }
  ],
- "pageErrors": [
-  "console: Access to fetch at 'https://studyhall-youtube-proxy.12kyleheadrick.workers.dev/?subject=Statistics&topic=Domain+and+range&level=Moderate' from origin 'http://127.0.0.1:8123' has been blocked by CORS policy: The 'Access-Control-Allow-Origin' header has a value 'https://12kyleheadrick-stack.github.io' that is not equal to the supplied origin. Have the server send the header with a valid value.",
-  "console: Failed to load resource: net::ERR_FAILED"
- ],
- "clicks": 9,
+ "pageErrors": [],
+ "clicks": 13,
  "gaveUp": false,
  "probes": {
   "first-screen": {
@@ -151,57 +142,69 @@
    "lowContrast": [],
    "minFontPx": 12,
    "visibleTextChars": 665
+  },
+  "practice": {
+   "horizontalOverflow": false,
+   "controls": 31,
+   "smallTargets": [],
+   "unnamedControls": [
+    "summary"
+   ],
+   "inputsWithoutLabel": 0,
+   "imagesNoAlt": 0,
+   "lowContrast": [],
+   "minFontPx": 12,
+   "visibleTextChars": 1026
   }
  },
- "loadMs": 160,
+ "loadMs": 763,
  "firstScreenButtons": 5,
  "tasksOnToday": 1,
+ "practiceAnswered": 3,
  "misses": 2,
  "keyboard": {
   "reached": 39,
   "distinct": 24,
   "noVisibleFocus": 0
  },
- "totalMs": 11937,
+ "totalMs": 13437,
  "review": {
   "label": "AI-GENERATED SIMULATED FEEDBACK — not a real student review",
   "draft": false,
-  "rating": 2,
-  "short": "★★☆☆☆ ok so creating a plan was actually fine. But javaScript errors during Hana's session: console: Access to fetch at 'https://studyhall-youtube-proxy.12kyleheadrick.workers.dev/?subject=Statistics&topic=Domain+and+range&level=Moderate' from origin 'http://127.0.0.1:8123' has been blocked . Probably not tbh.",
+  "rating": 3,
+  "short": "★★★☆☆ ok so creating a plan was actually fine. But controls without an accessible name on practice: summary. Might use it.",
   "favoriteFeature": "creating a plan",
-  "biggestFrustration": "JavaScript errors during Hana's session: console: Access to fetch at 'https://studyhall-youtube-proxy.12kyleheadrick.workers.dev/?subject=Statistics&topic=Domain+and+range&level=Moderate' from origin 'http://127.0.0.1:8123' has been blocked ",
-  "mostImportantSuggestion": "Reproduce from the session file, fix the throwing handler.",
-  "wouldContinue": "no",
+  "biggestFrustration": "Controls without an accessible name on practice: summary.",
+  "mostImportantSuggestion": "Add aria-labels or visible text.",
+  "wouldContinue": "maybe",
   "answers": {
    "1 liked most": "Creating a plan worked smoothly for me.",
-   "2 disliked": "Pressing Start practice showed no question to answer.",
+   "2 disliked": "Controls without an accessible name on practice: summary.",
    "3 confused": "Looked for \"Open plan\" and could not find it on this screen. Looked for \"Flashcards tab\" and could not find it on this screen.",
    "4 unnecessary": "Nothing felt unnecessary in what I used.",
    "5 hard to find": "I looked for \"Open plan\", \"Flashcards tab\" and could not find it.",
    "6 worked well": "creating a plan, the Today list, my plan still being there when I came back.",
-   "7 slow/frustrating": "the app threw errors in the background",
+   "7 slow/frustrating": "Nothing felt slow.",
    "8 expected but missing": "Nothing I expected was missing in the parts I tried.",
-   "9 use again if": "If this got fixed: Reproduce from the session file, fix the throwing handler.",
-   "10 stop using if": "It keeps breaking or loses my work.",
-   "11 would change": "Reproduce from the session file, fix the throwing handler.",
-   "12 recommend": "Not yet, because of the problems above."
+   "9 use again if": "If this got fixed: Add aria-labels or visible text.",
+   "10 stop using if": "The friction above keeps happening.",
+   "11 would change": "Add aria-labels or visible text.",
+   "12 recommend": "Maybe, once the rough spots are smoothed out."
   },
   "completedSteps": "8/8",
   "liked": [
    "Creating a plan worked smoothly."
   ],
   "disliked": [
-   "Pressing Start practice showed no question to answer.",
+   "Controls without an accessible name on practice: summary.",
    "Looked for \"Open plan\" and could not find it on this screen.",
    "Looked for \"Flashcards tab\" and could not find it on this screen.",
-   "The stopwatch is not on the Today screen; it only appears after opening a plan.",
-   "JavaScript errors during Hana's session: console: Access to fetch at 'https://studyhall-youtube-proxy.12kyleheadrick.workers.dev/?subject=Statistics&topic=Domain+and+range&level=Moderate' from origin 'http://127.0.0.1:8123' has been blocked "
+   "The stopwatch is not on the Today screen; it only appears after opening a plan."
   ],
   "suggestions": [
-   "Check question generation for that topic.",
+   "Add aria-labels or visible text.",
    "Use the plain word students expect and keep it near the related content.",
-   "Make the existing stopwatch reachable from Today (reuse it, do not add a second timer).",
-   "Reproduce from the session file, fix the throwing handler."
+   "Make the existing stopwatch reachable from Today (reuse it, do not add a second timer)."
   ]
  }
 }

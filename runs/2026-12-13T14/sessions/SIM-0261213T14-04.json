@@ -26,14 +26,14 @@
   {
    "name": "first impression",
    "ok": true,
-   "ms": 200,
+   "ms": 263,
    "clicks": 0,
    "newFindings": 1
   },
   {
    "name": "get a plan",
    "ok": true,
-   "ms": 1345,
+   "ms": 1302,
    "clicks": 5,
    "newFindings": 1
   },
@@ -47,28 +47,28 @@
   {
    "name": "practice questions",
    "ok": true,
-   "ms": 484,
-   "clicks": 2,
+   "ms": 804,
+   "clicks": 3,
    "newFindings": 1
   },
   {
    "name": "flashcards",
    "ok": true,
-   "ms": 5999,
+   "ms": 5998,
    "clicks": 0,
    "newFindings": 2
   },
   {
    "name": "stopwatch",
    "ok": true,
-   "ms": 3528,
+   "ms": 4217,
    "clicks": 2,
    "newFindings": 1
   },
   {
    "name": "come back later",
    "ok": true,
-   "ms": 291,
+   "ms": 275,
    "clicks": 0,
    "newFindings": 0
   }
@@ -115,19 +115,10 @@
    "kind": "buried-feature",
    "area": "stopwatch",
    "text": "The stopwatch is not on the Today screen; it only appears after opening a plan."
-  },
-  {
-   "sev": "bug",
-   "kind": "js-error",
-   "area": "come back later",
-   "text": "JavaScript errors during Mina's session: console: Access to fetch at 'https://studyhall-youtube-proxy.12kyleheadrick.workers.dev/?subject=Chemistry&topic=Stoichiometry&level=Moderate' from origin 'http://127.0.0.1:8123' has been blocked by C"
   }
  ],
- "pageErrors": [
-  "console: Access to fetch at 'https://studyhall-youtube-proxy.12kyleheadrick.workers.dev/?subject=Chemistry&topic=Stoichiometry&level=Moderate' from origin 'http://127.0.0.1:8123' has been blocked by CORS policy: The 'Access-Control-Allow-Origin' header has a value 'https://12kyleheadrick-stack.github.io' that is not equal to the supplied origin. Have the server send the header with a valid value.",
-  "console: Failed to load resource: net::ERR_FAILED"
- ],
- "clicks": 9,
+ "pageErrors": [],
+ "clicks": 10,
  "gaveUp": false,
  "probes": {
   "first-screen": {
@@ -192,19 +183,19 @@
    "visibleTextChars": 650
   }
  },
- "loadMs": 118,
+ "loadMs": 195,
  "firstScreenButtons": 5,
  "tasksOnToday": 1,
  "misses": 2,
- "totalMs": 11852,
+ "totalMs": 12864,
  "review": {
   "label": "AI-GENERATED SIMULATED FEEDBACK — not a real student review",
   "draft": false,
-  "rating": 1,
-  "short": "★☆☆☆☆ JavaScript errors during Mina's session: console: Access to fetch at 'https://studyhall-youtube-proxy.12kyleheadrick.workers.dev/?subject=Chemistry&topic=Stoichiometry&level=Moderate' from origin 'http://127.0.0.1:8123' has been blocked by C. That's the problem. My plan still being there when I came back was fine. I do not have time to fight an app.",
+  "rating": 2,
+  "short": "★★☆☆☆ Tiny tap targets on first-screen (phone): Skip to content, Dashboard, Progress, Settings. That's the problem. My plan still being there when I came back was fine. I do not have time to fight an app.",
   "favoriteFeature": "my plan still being there when I came back",
-  "biggestFrustration": "JavaScript errors during Mina's session: console: Access to fetch at 'https://studyhall-youtube-proxy.12kyleheadrick.workers.dev/?subject=Chemistry&topic=Stoichiometry&level=Moderate' from origin 'http://127.0.0.1:8123' has been blocked by C",
-  "mostImportantSuggestion": "Reproduce from the session file, fix the throwing handler.",
+  "biggestFrustration": "Tiny tap targets on first-screen (phone): Skip to content, Dashboard, Progress, Settings.",
+  "mostImportantSuggestion": "Raise touch targets to about 44px.",
   "wouldContinue": "no",
   "answers": {
    "1 liked most": "My plan still being there when I came back worked smoothly for me.",
@@ -213,11 +204,11 @@
    "4 unnecessary": "Nothing felt unnecessary in what I used.",
    "5 hard to find": "I looked for \"Open plan\", \"Flashcards tab\" and could not find it.",
    "6 worked well": "my plan still being there when I came back.",
-   "7 slow/frustrating": "the app threw errors in the background; tiny tap targets on first-screen (phone): Skip to content, Dashboard, Progress, Settings; tiny tap targets on plan-form (phone): Skip to content, Start, Break, Reset, More; tiny tap targets on today (phone): Skip to content, Dashboard, Progress, Settings, How it works",
+   "7 slow/frustrating": "tiny tap targets on first-screen (phone): Skip to content, Dashboard, Progress, Settings; tiny tap targets on plan-form (phone): Skip to content, Start, Break, Reset, More; tiny tap targets on today (phone): Skip to content, Dashboard, Progress, Settings, How it works",
    "8 expected but missing": "Nothing I expected was missing in the parts I tried.",
-   "9 use again if": "If this got fixed: Reproduce from the session file, fix the throwing handler.",
-   "10 stop using if": "It keeps breaking or loses my work.",
-   "11 would change": "Reproduce from the session file, fix the throwing handler.",
+   "9 use again if": "If this got fixed: Raise touch targets to about 44px.",
+   "10 stop using if": "The friction above keeps happening.",
+   "11 would change": "Raise touch targets to about 44px.",
    "12 recommend": "Not yet, because of the problems above."
   },
   "completedSteps": "7/7",
@@ -231,15 +222,13 @@
    "Pressing Start practice showed no question to answer.",
    "Looked for \"Open plan\" and could not find it on this screen.",
    "Looked for \"Flashcards tab\" and could not find it on this screen.",
-   "The stopwatch is not on the Today screen; it only appears after opening a plan.",
-   "JavaScript errors during Mina's session: console: Access to fetch at 'https://studyhall-youtube-proxy.12kyleheadrick.workers.dev/?subject=Chemistry&topic=Stoichiometry&level=Moderate' from origin 'http://127.0.0.1:8123' has been blocked by C"
+   "The stopwatch is not on the Today screen; it only appears after opening a plan."
   ],
   "suggestions": [
    "Raise touch targets to about 44px.",
    "Check question generation for that topic.",
    "Use the plain word students expect and keep it near the related content.",
-   "Make the existing stopwatch reachable from Today (reuse it, do not add a second timer).",
-   "Reproduce from the session file, fix the throwing handler."
+   "Make the existing stopwatch reachable from Today (reuse it, do not add a second timer)."
   ]
  }
 }
