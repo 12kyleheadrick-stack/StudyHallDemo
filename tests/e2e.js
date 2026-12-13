@@ -624,6 +624,23 @@ ok('app has no available-time code left', !/availab/i.test(fs.readFileSync(path.
     ok('S3: no page errors', pc.errs.length === 0, pc.errs.join('|')); await pc.ctx.close();
   }
 
+  // =================== S4. topics with no practice questions ===================
+  {
+    const np = await mk({}, url);
+    await addPlan(np, 'Gap test', ['Zzqx obscure topic']);
+    ok('S4: the test topic really has no built-in questions', await np.evaluate(() => !hasPractice(state.subjects[0], 'Zzqx obscure topic')));
+    await np.evaluate(() => { const s = state.subjects[0]; openTopic(s.id, 'Zzqx obscure topic', 'Practice'); }); await np.waitForTimeout(250);
+    const txt = await np.locator('#noPractice').innerText();
+    ok('S4: an empty practice topic shows a clear message, not a blank area', /No built-in practice questions/.test(txt) && /does not make questions up/.test(txt), txt);
+    ok('S4: no Start practice button on an empty topic', await np.locator('#noPractice button:has-text("Start practice")').count() === 0);
+    await np.click('#noPractice button:has-text("Back to plan")'); await np.waitForTimeout(200);
+    ok('S4: Back to plan returns to the plan', await np.evaluate(() => state.view) === 'subject');
+    await np.evaluate(() => { const s = state.subjects[0]; openTopic(s.id, 'Zzqx obscure topic', 'Practice'); }); await np.waitForTimeout(200);
+    await np.click('#noPractice button:has-text("Open flashcards")'); await np.waitForTimeout(200);
+    ok('S4: Open flashcards goes to the plan flashcards', await np.evaluate(() => state.view === 'subject' && subjectTab === 'flashcards'));
+    ok('S4: no page errors', np.errs.length === 0, np.errs.join('|')); await np.ctx.close();
+  }
+
   await b.close();
   fs.rmSync(tmp, { recursive: true, force: true });
   const fails = R.filter(r => r.startsWith('FAIL'));
