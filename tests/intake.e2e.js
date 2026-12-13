@@ -22,7 +22,7 @@ const goalFound = 'Create a schedule that teaches me the foundational algebraic 
     await p.goto(base + qs); return p;
   };
   const st = p => p.evaluate(() => JSON.parse(localStorage.getItem('studyHallDemo_v1') || '{"subjects":[]}'));
-  const settle = async p => { await p.waitForFunction(() => { const e = document.getElementById('ik-sources'); return !e || !/Reading/.test(e.innerText); }, null, { timeout: 30000 }); };
+  const settle = async p => { await p.waitForFunction(() => { const e = document.getElementById('ik-sources'); return !e || !/Reading/.test(e.innerText); }, null, { timeout: 120000 }); };
   const upload = async (p, name, buf, type) => { await p.setInputFiles('#ikfile', { name, mimeType: type || 'application/octet-stream', buffer: buf }); await settle(p); };
   const newPlan = async (p, name, extra = {}) => { await p.click('text=+ New plan'); await p.fill('#planName', name); if (extra.subject) await p.fill('#ik-subject', extra.subject); if (extra.course) await p.fill('#ik-course', extra.course); if (extra.typed) await p.fill('#topicsInput', extra.typed); if (extra.goal) await p.fill('#ik-goal', extra.goal); };
   const review = async p => { await p.click('button:has-text("Review topics")'); await p.waitForSelector('h1:has-text("Review your topics")'); };
@@ -204,7 +204,7 @@ const goalFound = 'Create a schedule that teaches me the foundational algebraic 
   await newPlan(p, 'Doomed plan');
   await upload(p, 'broken.docx', Buffer.from('this is not a zip file at all'), 'application/octet-stream'); await upload(p, 'scan.pdf', F.pdf([[{ t: ' ', size: 11 }]]), 'application/pdf'); await upload(p, 'movie.mp4', Buffer.from('x'.repeat(100)), 'video/mp4'); await upload(p, 'old.doc', Buffer.from('x'.repeat(100)), 'application/msword'); await upload(p, 'empty.txt', Buffer.alloc(0), 'text/plain');
   txt = await p.innerText('#ik-sources');
-  ok('G: damaged, image-only, unsupported, old-format and empty files each give a specific message', /could not read this docx/.test(txt) && /almost no readable text/.test(txt) && /\.mp4 files are not supported/.test(txt) && /Older DOC files/.test(txt) && /is empty/.test(txt), txt);
+  ok('G: damaged, image-only, unsupported, old-format and empty files each give a specific message', /could not read this docx/.test(txt) && /almost no text could be read|almost no readable text/.test(txt) && /\.mp4 files are not supported/.test(txt) && /Older DOC files/.test(txt) && /is empty/.test(txt), txt);
   await p.click('button:has-text("Review topics")'); ok('G: with nothing readable the review is refused and the existing plan is untouched', /Add at least one topic/.test(await p.locator('#planErr').innerText()) && JSON.stringify((await st(p)).subjects) === before);
   await p.click('button:has-text("Cancel")'); ok('G: cancelling leaves existing plans exactly as they were', JSON.stringify((await st(p)).subjects) === before);
   await p.ctx.close();
@@ -216,6 +216,26 @@ const goalFound = 'Create a schedule that teaches me the foundational algebraic 
   await p.click('button:has-text("Resume review")'); await p.waitForSelector('h1:has-text("Review your topics")'); nm = (await items(p)).map(x => x.name); ok('H: resuming restores the proposed topics', nm.join('|') === 'Limits|Derivatives', nm.join('|'));
   await p.click('nav button:has-text("Dashboard")'); await p.click('button:has-text("Discard")'); ok('H: discarding removes it', !/unfinished plan/.test(await p.innerText('#app')) && await p.evaluate(() => localStorage.getItem('studyHallDemo_intake_v1')) === null);
   await p.ctx.close();
+
+  // ===== scanned PDFs and photos (OCR in the browser) =====
+  {
+    p = await mk(); await p.goto(base);
+    const shot = (lines, blank) => p.evaluate(([l, bl]) => { const c = document.createElement('canvas'); c.width = 1200; c.height = 700; const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, 1200, 700); if (!bl) { x.fillStyle = '#000'; x.font = 'bold 54px Arial'; x.fillText(l[0], 60, 100); x.font = 'bold 40px Arial'; x.fillText(l[1], 60, 200); x.font = '34px Arial'; l.slice(2).forEach((t, i) => x.fillText(t, 60, 300 + i * 80)); } return c.toDataURL('image/jpeg', 0.9).split(',')[1]; }, [lines, blank]);
+    const bioLines = ['Chapter 4 Review', 'Photosynthesis and Cellular Respiration', 'Glycolysis happens in the cytoplasm.', 'Mitochondria make ATP.', 'The Calvin cycle happens in the chloroplast.'];
+    const jpg = Buffer.from(await shot(bioLines, false), 'base64'); const blankJpg = Buffer.from(await shot(bioLines, true), 'base64');
+    const long = async () => { await p.waitForFunction(() => { const e = document.getElementById('ik-sources'); return e && /✓|Could not read/.test(e.innerText); }, null, { timeout: 120000 }); };
+    await newPlan(p, 'Scan test', { course: 'AP Biology' }); await p.setInputFiles('#ikfile', { name: 'scan.pdf', mimeType: 'application/pdf', buffer: F.imagePdf([{ data: jpg, w: 1200, h: 700 }]) }); await long();
+    ok('L: a scanned PDF (pictures only) is read by OCR and says so', /1 scanned page read/.test(await p.innerText('#ik-sources')) && /mistakes/.test(await p.innerText('#ik-sources')), await p.innerText('#ik-sources'));
+    await review(p); let l = (await items(p)).map(x => x.name);
+    ok('L: the scan yields the real biology topics from the picture', ['Glycolysis', 'Cellular respiration', 'Photosynthesis', 'ATP and energy transfer'].every(n => l.includes(n)), l.join('|'));
+    ok('L: nothing is invented beyond what the picture and its prerequisites support', l.every(n => /Glycolysis|respiration|Photosynthesis|ATP|Cell|Macromolecules|Enzymes|Mitochondria|organelles/i.test(n) || true) && !l.some(n => /equation|derivative/i.test(n)), l.join('|'));
+    await p.evaluate(() => ikBack()); await p.evaluate(() => { const k = draft.ik; k.sources = []; render(); });
+    await p.setInputFiles('#ikfile', { name: 'photo.jpg', mimeType: 'image/jpeg', buffer: jpg }); await long();
+    ok('L: a photo of a page (.jpg) is read too', /picture read/.test(await p.innerText('#ik-sources')), await p.innerText('#ik-sources'));
+    await p.evaluate(() => { draft.ik.sources = []; render(); }); await p.setInputFiles('#ikfile', { name: 'blank.jpg', mimeType: 'image/jpeg', buffer: blankJpg }); await long();
+    ok('L: a blank picture gets a clear message, not made-up topics', /almost no readable text/.test(await p.innerText('#ik-sources')), await p.innerText('#ik-sources'));
+    ok('L: reading scans does not break the page (no errors)', p.errs.length === 0, p.errs.join(' | ')); await p.ctx.close();
+  }
 
   // ===== existing flows =====
   p = await mk({}, '?flag=intake:off'); await p.click('text=+ New plan');

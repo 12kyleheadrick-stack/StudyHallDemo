@@ -40,4 +40,16 @@ function pdf(pages) {
   const xr = Buffer.byteLength(out); out += 'xref\n0 ' + (objs.length + 1) + '\n0000000000 65535 f \n' + offs.map(o => String(o).padStart(10, '0') + ' 00000 n \n').join('') + 'trailer\n<< /Size ' + (objs.length + 1) + ' /Root ' + cat + ' 0 R >>\nstartxref\n' + xr + '\n%%EOF';
   return Buffer.from(out, 'latin1');
 }
-module.exports = { zip, docx, pptx, pdf };
+/* A scanned PDF: each page is only a JPEG picture, no text layer. jpegs = [{data: Buffer, w, h}] */
+function imagePdf(jpegs) {
+  const parts = []; let len = 0; const offs = []; const push = b => { const buf = Buffer.isBuffer(b) ? b : Buffer.from(b, 'latin1'); parts.push(buf); len += buf.length; };
+  push('%PDF-1.4\n'); const n = jpegs.length; const obj = (i, body) => { offs[i] = len; push(i + ' 0 obj\n'); push(body); push('\nendobj\n'); };
+  obj(1, '<< /Type /Catalog /Pages 2 0 R >>'); obj(2, '<< /Type /Pages /Kids [' + jpegs.map((_, i) => (3 + i * 3) + ' 0 R').join(' ') + '] /Count ' + n + ' >>');
+  jpegs.forEach((j, i) => { const p = 3 + i * 3, im = p + 1, ct = p + 2; const W = 612, H = Math.round(612 * j.h / j.w);
+    obj(p, '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ' + W + ' ' + H + '] /Resources << /XObject << /Im0 ' + im + ' 0 R >> >> /Contents ' + ct + ' 0 R >>');
+    offs[im] = len; push(im + ' 0 obj\n<< /Type /XObject /Subtype /Image /Width ' + j.w + ' /Height ' + j.h + ' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ' + j.data.length + ' >>\nstream\n'); push(j.data); push('\nendstream\nendobj\n');
+    const c = 'q ' + W + ' 0 0 ' + H + ' 0 0 cm /Im0 Do Q'; obj(ct, '<< /Length ' + c.length + ' >>\nstream\n' + c + '\nendstream'); });
+  const total = 3 + n * 3; const xr = len; push('xref\n0 ' + total + '\n0000000000 65535 f \n'); for (let i = 1; i < total; i++) push(String(offs[i]).padStart(10, '0') + ' 00000 n \n');
+  push('trailer\n<< /Size ' + total + ' /Root 1 0 R >>\nstartxref\n' + xr + '\n%%EOF'); return Buffer.concat(parts);
+}
+module.exports = { zip, docx, pptx, pdf, imagePdf };
