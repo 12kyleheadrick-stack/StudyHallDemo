@@ -7,6 +7,7 @@ _none_
 
 ## Decided
 - **A-20261213-5ius** [approved] Approve spec: stopwatch 3 AM reset
+- **A-20261213-8hhw** [approved] Approve spec: full visual overhaul
 - **A-20261213-9as4** [approved] Approve spec: ordered topic moves
 - **A-20261213-eayj** [approved] Approve spec: mastery lock
 - **A-20261213-q471** [approved] Approve spec: impeccable design refresh
