@@ -605,6 +605,25 @@ ok('app has no available-time code left', !/availab/i.test(fs.readFileSync(path.
     ok('S2: no page errors', nv.errs.length === 0, nv.errs.join('|')); await nv.ctx.close();
   }
 
+  // =================== S3. daily pace control ===================
+  {
+    const pc = await mk({}, url);
+    await pc.evaluate(() => go('settings')); await pc.waitForTimeout(150);
+    ok('S3: Settings has no Daily pace card without plans', await pc.locator('h2:text-is("Daily pace")').count() === 0);
+    await addPlan(pc, 'Pace test', ['Factoring', 'Exponent rules', 'Logs']);
+    await pc.evaluate(() => go('settings')); await pc.waitForTimeout(150);
+    ok('S3: Settings shows a Daily pace card with the plan and its pace', await pc.locator('h2:text-is("Daily pace")').count() === 1 && /Pace test · 1 topic per day/.test(await pc.locator('#app').innerText()));
+    const before = JSON.stringify(await pc.evaluate(() => Object.keys(state.subjects[0]).sort()));
+    await pc.click('button[aria-label="Change daily pace for Pace test"]'); await pc.waitForTimeout(200);
+    ok('S3: Change opens the plan editor with the pace control showing', await pc.evaluate(() => state.view === 'plan' && draft.isEdit && !!document.querySelector('[data-k="topicsPerDay"]') && document.querySelector('details.more').open) && await pc.locator('[data-k="topicsPerDay"]').isVisible());
+    await pc.selectOption('[data-k="topicsPerDay"]', '2'); await pc.click('button:text-is("Save plan")'); await pc.waitForTimeout(300);
+    const after = await pc.evaluate(() => ({ tpd: state.subjects[0].topicsPerDay, keys: JSON.stringify(Object.keys(state.subjects[0]).sort()) }));
+    ok('S3: saving uses the existing topicsPerDay field and adds no new saved field', after.tpd === 2 && after.keys === before, JSON.stringify(after));
+    await pc.evaluate(() => openSubject(state.subjects[0].id)); await pc.waitForTimeout(200);
+    ok('S3: the plan screen shows the pace and a Change daily pace link', /Daily pace: 2 topics per day/.test(await pc.locator('#app').innerText()) && await pc.locator('button:text-is("Change daily pace")').count() === 1);
+    ok('S3: no page errors', pc.errs.length === 0, pc.errs.join('|')); await pc.ctx.close();
+  }
+
   await b.close();
   fs.rmSync(tmp, { recursive: true, force: true });
   const fails = R.filter(r => r.startsWith('FAIL'));
