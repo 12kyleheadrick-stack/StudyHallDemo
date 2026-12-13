@@ -157,5 +157,21 @@ t('speed: a 4,000-line document is read in under 2 seconds with the full catalog
   const lines = []; for (let i = 0; i < 4000; i++) lines.push({ t: 'Problem ' + i + ': use the quadratic formula, then explain supply and demand and the French Revolution for line ' + i + '.', h: 0 });
   const t0 = Date.now(); I.analyzeLines(lines, 'big.txt', { kind: 'other' }); const ms = Date.now() - t0; assert(ms < 2000, ms + ' ms');
 });
+
+// ---------- extra wording (catalog/z-aliases.js) ----------
+t('aliases: outline wording maps to the right existing topic', () => {
+  assert(ids('physics', 'Work, energy and power').includes('workenergy'), 'work energy power');
+  assert(ids('biology', 'Gram staining').includes('mb_structure'), 'gram staining');
+  assert(ids('math', 'Laws of sines and cosines').includes('lawsin'), 'laws of sines');
+});
+t('aliases: addAliases rejects an unknown topic id and a bad alias', () => {
+  assert.throws(() => I.addAliases('no_such_topic|something here'), /unknown topic id/);
+  assert.throws(() => I.addAliases('workenergy|-bad alias-'), /alias must start and end/);
+});
+t('matching: "revolution" and "devolution" are not the biology topic "evolution"', () => {
+  assert(!ids(null, 'Political revolutions and their effects').includes('evolution'));
+  assert(!ids(null, 'Gerrymandering and devolution').includes('evolution'));
+  assert(ids(null, 'Evolution and natural selection').includes('evolution'));
+});
 console.log(I.NODES.length + ' topics');
 console.log(pass + ' passed, ' + fail + ' failed'); process.exit(fail ? 1 : 0);

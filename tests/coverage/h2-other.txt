@@ -1,0 +1,168 @@
+@ Principles of Marketing | Business
+The marketing environment
+Consumer buyer behavior
+Market research
+Segmentation, targeting and positioning
+Product life cycle
+Pricing strategies
+Distribution channels and retailing
+Advertising and promotion
+Digital marketing and social media
+Branding
+@ Financial Accounting | Business
+Accounting concepts and assumptions
+Adjusting entries
+The accounting cycle
+Merchandising operations
+Bad debts and allowance method
+Bonds and long-term liabilities
+Stockholders' equity
+Ratio analysis
+Managerial accounting and cost behavior
+Break-even analysis
+Budgeting and variance analysis
+@ Corporate Finance | Business
+Risk and return
+Capital asset pricing model
+Bond valuation
+Stock valuation and dividends
+Weighted average cost of capital
+Internal rate of return
+Capital structure
+Working capital management
+Options and derivatives
+@ Management and Economics | Business
+Planning and strategic management
+Organizational structure
+Motivation theories in the workplace
+Human resource management
+Operations management
+Project management
+Business law and contracts
+International business
+@ Data Structures and Algorithms | Computer Science
+Arrays and dynamic arrays
+Singly linked lists
+Binary search
+Merge sort and quicksort
+Heaps and priority queues
+Balanced search trees
+Breadth-first and depth-first search
+Dijkstra's algorithm
+Minimum spanning trees
+Dynamic programming
+NP-completeness
+String algorithms
+@ Computer Systems | Computer Science
+Number systems and binary arithmetic
+Assembly language
+Pipelining and caches
+Memory hierarchy
+Virtual memory and paging
+Process scheduling
+Synchronization and deadlocks
+File systems
+TCP and the transport layer
+HTTP and web servers
+Cryptography and public key encryption
+@ Python Programming | Computer Science
+Python syntax and variables
+Lists and tuples
+Dictionaries and sets
+Functions and parameters
+File input and output
+Exceptions and error handling
+Classes and inheritance
+List comprehensions
+Modules and libraries
+Recursion
+@ Data Science | Computer Science
+Data cleaning
+Exploratory data analysis
+Data visualization
+Linear regression
+Classification and decision trees
+Clustering
+Cross-validation and overfitting
+Neural networks basics
+@ Study Skills and College Success | Study Skills
+Active recall and spaced repetition
+The Pomodoro technique
+Cornell notes
+SQ3R reading method
+Procrastination and motivation
+Test anxiety
+Goal setting and planning
+Memorization techniques and mnemonics
+Writing a research paper
+@ GRE and MCAT Prep | Test Prep
+GRE verbal reasoning
+GRE quantitative reasoning
+Analytical writing assessment
+MCAT biological and biochemical foundations
+MCAT psychological, social and biological foundations
+MCAT critical analysis and reasoning
+LSAT logical reasoning
+LSAT logic games
+@ French 1-3 | Language
+French pronunciation and the alphabet
+Gender of nouns and articles
+Regular -er verbs
+Passe compose
+Imparfait
+Future and conditional tenses
+French subjunctive
+Greetings and introductions
+Numbers, dates and telling time
+Adjectives and agreement
+@ Mandarin and Japanese Basics | Language
+Pinyin and tones
+Basic Chinese characters
+Hiragana and katakana
+Particles in Japanese
+Japanese verb conjugation
+Sentence structure in Mandarin
+@ Medical Terminology and Anatomy | Health
+Prefixes, suffixes and root words
+Directional terms and body cavities
+Cell structure and tissues
+Pharmacology basics
+Dosage calculations
+Vital signs and health assessment
+Pathophysiology of the cardiovascular system
+Emergency care and CPR
+@ Art and Music Appreciation | Art
+Line, shape, color and texture
+Principles of design
+Medieval and Gothic art
+Baroque music
+Classical period: Mozart and Beethoven
+Romantic era composers
+Jazz history
+Rock and roll history
+Photography and film history
+@ Environmental Science and Sustainability | Environmental Science
+Environmental ethics
+Population growth and human demography
+Biodiversity and conservation
+Water resources and pollution
+Soil and agriculture
+Climate change and mitigation
+Environmental policy
+Mining and mineral resources
+Ecosystem services
+@ English Literature | English
+Narrative point of view
+Theme, plot and characterization
+Tone and mood
+Figurative language
+Sonnets and poetic forms
+Hamlet and Macbeth
+The Great Gatsby
+To Kill a Mockingbird
+Romanticism and transcendentalism
+Modernism
+Persuasive writing
+Research paper writing and thesis development
+Grammar: subject-verb agreement
+Commas, semicolons and colons

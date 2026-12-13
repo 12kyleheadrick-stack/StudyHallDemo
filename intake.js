@@ -46,6 +46,21 @@ function addCatalog(kind, text) {
   });
   return added;
 }
+/* Adds wording to topics that already exist (one line each: id | alias;alias;...). Used by catalog/z-aliases.js so the many ways a syllabus words a topic
+   can grow without rewriting the original catalog lines. Unknown ids throw, so a typo cannot pass the tests. */
+function addAliases(text) {
+  let n = 0;
+  String(text).split('\n').forEach(line => {
+    line = line.trim(); if (!line || line[0] === '#') return; const p = line.split('|').map(x => x.trim()); const node = BY[p[0]];
+    if (!node) throw new Error('addAliases: unknown topic id ' + p[0]);
+    const al = (p[1] || '').split(';').map(x => x.trim()).filter(Boolean);
+    al.forEach(a => { if (!/^[a-z0-9].*[a-z0-9]$|^[a-z0-9]$/i.test(a)) throw new Error('alias must start and end with a letter or digit: "' + a + '" in ' + p[0]); });
+    if (!al.length) return;
+    node.re = new RegExp(node.re.source + '|\\b(?:' + al.map(aliasRe).join('|') + ')\\b', 'i'); node.rxi = node.rxg = null;
+    if (node.anchors) node.anchors = node.anchors.concat(al.map(anchorOf)); n++;
+  });
+  return n;
+}
 /* the longest run of letters/digits in an alias, without a plural s: the document must contain it as a whole word for the alias to match */
 function anchorOf(a) { const runs = String(a).toLowerCase().match(/[a-z0-9]+/g) || ['']; const w = runs.reduce((x, y) => (y.length > x.length ? y : x), ''); return w.length > 3 ? w.replace(/s$/, '') : w; }
 function wordSet(text) { const set = new Set(); (String(text).toLowerCase().match(/[a-z0-9]+/g) || []).forEach(w => { set.add(w); if (w.length > 3 && w.endsWith('s')) set.add(w.slice(0, -1)); }); return set; }
@@ -157,7 +172,7 @@ N('meiosis', 'Meiosis', 'biology', 3, 'Genetics', 'mitosis', /meiosis|gametes?|s
 N('dna', 'DNA structure and replication', 'biology', 2, 'Genetics', 'macromol', /\bdna\b|replication|double helix|nucleotides?/i);
 N('protsyn', 'Transcription and translation', 'biology', 3, 'Genetics', 'dna', /transcription|translation|protein synthesis|gene expression|\bmrna\b|\btrna\b|\brna\b|codons?/i);
 N('mendel', 'Mendelian genetics', 'biology', 3, 'Genetics', 'meiosis prob', /punnett|mendel|alleles?|heredity|inherit|dominant|recessive|genotype|phenotype/i);
-N('evolution', 'Evolution and natural selection', 'biology', 3, 'Evolution', 'mendel', /natural selection|evolution|adaptations?\b|darwin|speciation/i);
+N('evolution', 'Evolution and natural selection', 'biology', 3, 'Evolution', 'mendel', /natural selection|\bevolution|\badaptations?\b|darwin|speciation/i);
 N('ecology', 'Ecology and ecosystems', 'biology', 2, 'Ecology', '', /ecolog|ecosystems?|food (webs?|chains?)|trophic|populations?|biomes?|carrying capacity/i, { w: 1 });
 
 /* Broad entries: wording that names an area, not a topic. cands are node ids offered in order; the course level narrows them. */
@@ -492,7 +507,7 @@ function arrange(items, opts) {
   return mods;
 }
 
-const API = { addCatalog, kindOf, courseLevel, NODES, BY, BROAD, parseList, interpretEntry, parseGoal, analyzeLines, buildProposal, applyDirection, arrange, ancestors, topoSort, prereqWarnings, sameTopic, hash, stripFiller, aliasHits, tokens };
+const API = { addCatalog, addAliases, kindOf, courseLevel, NODES, BY, BROAD, parseList, interpretEntry, parseGoal, analyzeLines, buildProposal, applyDirection, arrange, ancestors, topoSort, prereqWarnings, sameTopic, hash, stripFiller, aliasHits, tokens };
 root.StudyHallIntake = API;
 if (typeof module !== 'undefined' && module.exports) module.exports = API;
 })(typeof window !== 'undefined' ? window : globalThis);
