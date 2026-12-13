@@ -101,7 +101,7 @@ async function simulate(browser, P) {
 
     await step('look at today', async () => {
       await doProbe('today');
-      const tasks = page.locator('.trow, .assign, [class*=task]').filter({ visible: true });
+      const tasks = page.locator('.trow, .trow2, .assign, [class*=task]').filter({ visible: true });
       T.tasksOnToday = await tasks.count();
       if (T.tasksOnToday === 0 && planned) find('friction', 'empty-today', 'After creating a plan, the first screen showed no tasks for today.');
       const boxes = page.locator('input[type=checkbox]').filter({ visible: true });

@@ -290,3 +290,14 @@ fieldset.opts{border:0;padding:0;margin:0}
 .ik-foot{margin-top:var(--s4);position:sticky;bottom:8px}
 .ik-resume{margin-bottom:var(--s3)}
 @media (max-width:520px){.ik-mv{max-width:100%;flex:1}.ik-row{align-items:stretch}.ik-badge{align-self:flex-start}}
+/* very long names (a 200-character plan name, an unbroken pasted string) must wrap instead of widening the page */
+.trow2 .grow,.upnext li,.ik-resume,.tc-h,.tlist li{min-width:0;overflow-wrap:anywhere}
+.tlink,.subj{overflow-wrap:anywhere;white-space:normal;max-width:100%}
+.btn,.btn-ghost{max-width:100%;overflow-wrap:anywhere}
+.tmenu .menu{max-width:min(320px,calc(100vw - 24px));overflow-wrap:anywhere}
+.tmenu .menu .btn-ghost{white-space:normal}
+.topic-row>span{min-width:0;overflow-wrap:anywhere}
+.topic-row .xbtn{flex:none}
+.crumb,.sec-body,.qblock,.tc-sec,.tc-page{min-width:0;overflow-wrap:anywhere}
+h1,h2{overflow-wrap:anywhere;min-width:0}
+.flex.space{flex-wrap:wrap}
