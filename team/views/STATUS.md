@@ -10,8 +10,9 @@ _none_
 _none_
 ### Blocked (0)
 _none_
-### Proposed / approved, not started (1)
+### Proposed / approved, not started (2)
 - **T-20261213-albb** [proposed] Research Claude Pro/Code capabilities and multi-AI architecture (owner: researcher)
+- **T-20261213-m03y** [proposed] Fix top 6 simulated-student UX issues (tap targets, Today timer, nav, hours/day, empty practice, a11y name) (owner: build)
 ### Done (0)
 _none_
 
