@@ -443,3 +443,20 @@ html.design .module>h2,html.design .module>.flex>h2{font-size:1.125rem}
 html.design .tc.is-done{opacity:.85}
 @keyframes d-tcflash{0%,35%{box-shadow:0 0 0 3px var(--accent-light)}100%{box-shadow:var(--d-shadow-1)}}
 html.design .tc.tc-flash{animation:d-tcflash 2.2s var(--d-ease)}
+
+/* ---- design refresh 5/6: flashcards and practice (all under html.design) ---- */
+html.design .flash{border-radius:var(--d-r-lg);background:var(--card);box-shadow:var(--d-shadow-2);min-height:200px;padding:var(--s5) var(--s4);font-size:clamp(1.125rem,1rem + 1vw,1.5rem);line-height:1.4;font-weight:600;text-wrap:balance}
+html.design .flash .small{font-size:var(--d-fs-small);text-wrap:pretty}
+html.design .qblock label{padding:10px 12px;border:1px solid transparent;border-radius:var(--d-r);transition:background-color var(--d-dur) var(--d-ease),border-color var(--d-dur) var(--d-ease);cursor:pointer}
+html.design .qblock label:hover{background:var(--card);border-color:var(--border)}
+html.design .qblock label:has(input:checked){background:color-mix(in srgb,var(--accent-light) 12%,var(--card));border-color:color-mix(in srgb,var(--accent-light) 55%,var(--border))}
+html.design .qblock .q{padding-top:var(--s4);margin-top:var(--s4)}
+html.design .qblock .q>b,html.design .qblock .q>p:first-child{font-size:1.0625rem;line-height:1.4}
+html.design .fb{font-size:14px;line-height:1.5;margin-top:var(--s2)}
+html.design .ok{font-weight:600}
+html.design .err{font-weight:500}
+html.design details.more summary{font-weight:500}
+html.design .fcrow{padding:10px 0}
+html.design .fcrow summary{font-weight:550}
+html.design .term b{font-weight:680}
+@media(pointer:coarse){html.design .qblock label{min-height:44px;display:flex;align-items:center}}

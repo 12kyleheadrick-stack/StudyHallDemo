@@ -10,7 +10,7 @@ const contrast = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y
   const b = await chromium.launch(); const errs = [];
   const mk = async (qs, vp = { width: 1200, height: 900 }) => {
     const ctx = await b.newContext({ viewport: vp }); const p = await ctx.newPage();
-    p.on('pageerror', e => errs.push(e.message)); p.on('console', m => { if (m.type() === 'error') errs.push(m.text().slice(0, 160)); });
+    p.on('pageerror', e => errs.push(e.message)); p.on('console', m => { if (m.type() === 'error' && !/ERR_FAILED/.test(m.text())) errs.push(m.text().slice(0, 160)); });
     await p.route(/workers\.dev/, r => r.abort());
     await p.goto(url + (qs || '')); return p;
   };
@@ -85,6 +85,18 @@ const contrast = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y
       await q.goto(url + '?flag=design:on'); await q.evaluate(c => { state.settings.themeColor = c; applyTheme(); openSubject(state.subjects[0].id); }, col); const on = await g();
       ok(`topic card on/${tone}: no side bar, rounded 16px`, on.bl === '1px' && on.r === '16px', JSON.stringify(on));
       ok(`topic card on/${tone}: title and small text readable on the tinted card (4.5:1)`, contrast(rgb(on.name), rgb(on.bg)) >= 4.5 && contrast(rgb(on.small), rgb(on.bg)) >= 4.5, JSON.stringify(on)); }
+    await q.close(); }
+
+  // flashcards and practice area (PR 5)
+  { const q = await mk(''); await seed(q); await q.evaluate(() => go('flash'));
+    const fl = () => q.evaluate(() => { const f = document.querySelector('.flash'), cs = getComputedStyle(f); return { r: cs.borderRadius, mh: cs.minHeight, sh: cs.boxShadow, fs: cs.fontSize }; });
+    const off = await fl(); ok('flashcard off: 8px corners and no shadow', off.r === '8px' && off.sh === 'none', JSON.stringify(off));
+    await q.goto(url + '?flag=design:on'); await q.evaluate(() => go('flash')); const on = await fl();
+    ok('flashcard on: bigger rounded card with shadow', on.r === '16px' && on.mh === '200px' && on.sh !== 'none' && parseFloat(on.fs) >= 18, JSON.stringify(on));
+    ok('flashcard on: Show answer and card text still work', (await q.click('text=Show answer'), await q.locator('text=Got it').count() === 1));
+    await q.evaluate(() => openTopic(state.subjects[0].id, 'Mitosis', 'Practice')); await q.click('text=Start practice');
+    const tint = await q.evaluate(() => { const l = document.querySelector('.qblock label'), i = l.querySelector('input'); const a = getComputedStyle(l).backgroundColor; i.checked = true; const b = getComputedStyle(l).backgroundColor; return [a, b]; });
+    ok('practice on: a chosen answer is tinted', tint[0] !== tint[1], tint.join(' -> '));
     await q.close(); }
 
   // turning it off again restores today's look
