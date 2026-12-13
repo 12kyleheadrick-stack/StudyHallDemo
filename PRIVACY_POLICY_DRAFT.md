@@ -16,7 +16,7 @@ Accounts are for people **13 years or older**. If you are under 13, use guest mo
 - Your **study data** that you create in the app: subjects, topics, schedule, progress, time studied, flashcards you made, settings.
 - Technical data needed to run the service, such as when your data last synced and a random device id.
 
-We do **not** collect: your name, birth date, school, location, photos, contacts, or advertising identifiers. We do **not** use analytics, tracking or advertising, and we do not sell or share your data for marketing. Files you attach in the app stay on the device where you added them and are not uploaded.
+We do **not** collect: your name, birth date, school, location, photos, contacts, or advertising identifiers. We do **not** use analytics, tracking or advertising, and we do not sell or share your data for marketing. If you tick the optional box on the topic review screen (off by default), the app sends the plain names of topics it did not recognise, nothing else, so they can be added for everyone. No account, address, file, link or goal is sent or stored with them. Files you attach in the app stay on the device where you added them and are not uploaded.
 
 ## 4. Where it is stored and who processes it
 Account sign-in and the cloud copy of your study data are stored with Google (Firebase Authentication and Cloud Firestore, United States region). Google acts as our service provider under its own terms. [Reviewer: check Google's Firebase data processing terms and whether they are enough.] The site itself is hosted on GitHub Pages, and optional video suggestions use a service we run on Cloudflare, which receives only the topic text you search, not your account.

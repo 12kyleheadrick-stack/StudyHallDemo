@@ -255,6 +255,21 @@ const goalFound = 'Create a schedule that teaches me the foundational algebraic 
     ok('layout (' + label + '): the form and the review screen do not scroll sideways', o1 <= 0 && o2 <= 0, o1 + ' / ' + o2);
     ok('layout (' + label + '): the Build button and every control are reachable (no page errors)', await p.locator('#ik-build').isVisible() && p.errs.length === 0, p.errs.join(' | ')); await p.ctx.close();
   }
+  // ===== L. opt-in report of unrecognised topic names =====
+  {
+    const gapReqs = []; const mkG = async () => { const q = await mk(); await q.route(WORKER + '/gaps', async r => { gapReqs.push({ method: r.request().method(), body: r.request().postData() }); await r.fulfill({ status: 204 }); }); return q; };
+    p = await mkG(); await newPlan(p, 'Gap A', { typed: 'Limits\nDerivatives' }); await review(p);
+    ok('L: when every topic is recognised there is no share option', await p.locator('#ik-gaps').count() === 0);
+    p = await mkG(); await newPlan(p, 'Gap B', { typed: 'Limits\nZorblax frobnication theory' }); await review(p);
+    ok('L: an unrecognised typed topic shows the share option, off by default, saying only names are sent', await p.locator('#ik-gaps').count() === 1 && !(await p.locator('#ik-gaps').isChecked()) && /Only the topic names are sent/.test(await p.innerText('.ik-gaps')));
+    await build(p); await p.waitForTimeout(300);
+    ok('L: nothing is sent unless the student ticks the box', gapReqs.length === 0, JSON.stringify(gapReqs));
+    p = await mkG(); await newPlan(p, 'Gap C', { typed: 'Limits\nZorblax frobnication theory' }); await review(p);
+    await p.check('#ik-gaps'); await build(p); await p.waitForTimeout(500);
+    const sent = gapReqs[0] && JSON.parse(gapReqs[0].body);
+    ok('L: when ticked, exactly one request carries only the unrecognised topic name', gapReqs.length === 1 && gapReqs[0].method === 'POST' && sent && Object.keys(sent).join() === 'names' && sent.names.length === 1 && /zorblax frobnication theory/i.test(sent.names[0]), JSON.stringify(gapReqs));
+    ok('L: the choice is remembered for the next plan', await p.evaluate(() => localStorage.getItem('studyHallDemo_shareGaps')) === '1');
+  }
   ok('no page errors or CSP violations in any session', all.every(x => x.errs.length === 0), all.map(x => x.errs.join(',')).filter(Boolean).join(' || '));
   await b.close(); server.close(); console.log(R.join('\n')); const f = R.filter(x => x.startsWith('FAIL')).length; console.log((R.length - f) + ' passed, ' + f + ' failed'); process.exit(f ? 1 : 0);
 })().catch(e => { console.log(R.join('\n')); console.log('CRASH', e.stack || e); server.close(); process.exit(1); });

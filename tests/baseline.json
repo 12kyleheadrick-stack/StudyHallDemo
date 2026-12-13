@@ -7,9 +7,10 @@
   "syncPassed": 27,
   "accountsPassed": 43,
   "intakePassed": 29,
-  "intakeE2ePassed": 94,
+  "intakeE2ePassed": 99,
   "linkPassed": 9,
   "catalogPassed": 29,
   "catalogTopics": 975,
-  "ocrPassed": 9
+  "ocrPassed": 9,
+  "gapsPassed": 9
 }

@@ -72,13 +72,15 @@ export async function allowNewSearch(edge, env, ip, now = new Date()) {
 }
 
 import { handleLink } from './link-reader.js';
+import { handleGaps } from './gaps.js';
 
 export default {
   async fetch(req, env) {
     const cors = { 'Access-Control-Allow-Origin': env.ALLOWED_ORIGIN || 'null', 'Vary': 'Origin' };
-    if (req.method === 'OPTIONS') return new Response(null, { headers: { ...cors, 'Access-Control-Allow-Methods': 'GET' } });
+    if (req.method === 'OPTIONS') return new Response(null, { headers: { ...cors, 'Access-Control-Allow-Methods': 'GET, POST', 'Access-Control-Allow-Headers': 'Content-Type' } });
     const u = new URL(req.url);
     if (u.pathname === '/link') return handleLink(req, env, cors, { bump, edge: typeof caches !== 'undefined' ? caches.default : null });
+    if (u.pathname === '/gaps') return handleGaps(req, env, cors, { bump, edge: typeof caches !== 'undefined' ? caches.default : null });
     if (!env.YT_API_KEY) return new Response(JSON.stringify({ error: 'not configured' }), { status: 503, headers: cors });
     const p = normalizeParams(Object.fromEntries(['subject', 'topic', 'level', 'desc'].map(k => [k, u.searchParams.get(k) || ''])));
     if (!p.topic) return new Response(JSON.stringify({ error: 'topic required' }), { status: 400, headers: cors });
