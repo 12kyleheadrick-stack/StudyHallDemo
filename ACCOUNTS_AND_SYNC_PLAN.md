@@ -1,6 +1,6 @@
 # Student accounts and cross-device sync: plan (PROPOSED, not approved, nothing built)
 
-Status: **Kyle approved Phase 1 only (2026-12-13).** Phase 1 (`sync.js`, inert, flag `accounts` off, no service) is built; later phases still need his go-ahead. The plan itself was written 2026-12-13.
+Status: **Phase 2 (account UI behind the `accounts` flag, off by default) built 2026-12-13 after Kyle said Go.** Earlier: Kyle approved Phase 1 only (2026-12-13). Phase 1 (`sync.js`, inert, flag `accounts` off, no service) is built; later phases still need his go-ahead. The plan itself was written 2026-12-13.
 
 Phase 1 differences from the text below: conflicts use the locally stored last-synced copy (`base`) so deletions need no tombstones; if that copy is lost, the merge becomes a union and a deleted item can come back (nothing is lost). `app.js` does not call the engine yet, and `tests/sync.test.js` asserts that; remove that assertion in Phase 2.
 Goal: a student logs in on their own computer, phone, or someone else's device and their plans and progress follow them, free if possible, otherwise cheapest.
@@ -174,3 +174,13 @@ Sources read (2026-12-12/13): Cloudflare [D1 pricing](https://developers.cloudfl
 - Not done yet, deliberately: restricting the browser API key to the site's origin and the three APIs (do and test it at the start of Phase 2), authorized domain/templates for emails, privacy policy. The web config values are not committed yet; they are public identifiers but get committed only once the key is restricted.
 - Do not click Upgrade. Any move to Blaze needs Kyle's explicit yes with prices shown.
 - Rollback: disable Email/Password in Authentication, or delete the project in the Firebase console (30 days to restore). The live site does not use the project yet.
+
+## 14. Phase 2 as built (2026-12-13)
+- `accounts.js` (REST client for Firebase Auth and Firestore, account card, shared-computer mode) and small hooks in `app.js`; `sync.js` is the engine from Phase 1. Everything starts only when `flag('accounts')` is on. Turn it on for yourself with `?flag=accounts:on` (the browser remembers it); `?flag=accounts:off` or `:default` turns it off. Default stays off for everyone.
+- The browser key is restricted to `https://12kyleheadrick-stack.github.io/*` (website restriction, saved in the Google Cloud console; the key's API list was already limited to Firebase APIs). The key and project id are in the `studyhall-firebase` meta tag in `index.html`; they are public identifiers. The CSP `connect-src` gained three hosts: `identitytoolkit`, `securetoken` and `firestore` on `googleapis.com`.
+- Settings shows "Account and sync": email and password sign-in, create account (requires ticking "13 or older"), email verification, password reset, sync now, sign out, delete account.
+- Sync starts only after the email is verified (the Firestore rules require it). Changes sync about 60 s after you stop editing, when the tab is hidden, and when you press Sync now.
+- First sign-in: guest data is copied (not moved) into the account's own local copy, the guest key is left as it was, and a backup is kept in `studyHallDemo_v1_premerge_backup`. If both the device and the cloud have plans you choose "Combine both" or "Use my account copy only". Shared-computer mode never reads the device's guest data, keeps the session and a copy in `sessionStorage` only, wipes them at sign-out and after 30 minutes of no use.
+- Not built yet: the `prev` one-step-back copy in the cloud document, files sync, Google sign-in, App Check, a published privacy policy page and the link to it in the app (draft: `PRIVACY_POLICY_DRAFT.md`). **Do not turn the flag on for the public before the policy is reviewed and linked.**
+- Tests: `tests/accounts.e2e.js` runs the real page against a fake Firebase (26 checks), counted in `tests/baseline.json` (`accountsPassed`).
+- Rollback: set the flag off (or revert the PR). Local data is untouched; cloud data stays until deleted.

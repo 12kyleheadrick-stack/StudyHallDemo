@@ -1,0 +1,169 @@
+/* StudyHall accounts, PHASE 2 (see ACCOUNTS_AND_SYNC_PLAN.md). Loaded always, but app.js only starts it when flag('accounts') is on, so with the flag
+   off nothing here runs and no request is made. Talks to Firebase Authentication and Cloud Firestore over plain fetch (REST, no SDK).
+   The web API key in the page is a public identifier; it is restricted to the site's origin in the Google Cloud console. Passwords go only to Google. */
+(function (root) {
+  'use strict';
+  var S = root.StudyHallSync, SESSION_KEY = 'studyHallDemo_session', IDLE_MS = 30 * 60 * 1000;
+  var cfg = {}; try { cfg = JSON.parse(((document.querySelector('meta[name="studyhall-firebase"]') || {}).content) || '{}'); } catch (e) { cfg = {}; }
+  var host = null, session = null, ui = { busy: false, msg: '', err: '', choice: null, confirmDelete: false }, engine = null, timer = null, lastSync = 0, lastActive = Date.now();
+  var IT = 'https://identitytoolkit.googleapis.com/v1/', ST = 'https://securetoken.googleapis.com/v1/token', FS = 'https://firestore.googleapis.com/v1/';
+  var NICE = { EMAIL_EXISTS: 'That email already has an account. Try signing in.', INVALID_LOGIN_CREDENTIALS: 'Wrong email or password.', INVALID_PASSWORD: 'Wrong email or password.', EMAIL_NOT_FOUND: 'Wrong email or password.', INVALID_EMAIL: 'That email address does not look right.', MISSING_PASSWORD: 'Enter a password.', USER_DISABLED: 'This account is disabled.', CREDENTIAL_TOO_OLD_LOGIN_REQUIRED: 'For safety, sign out, sign in again, then retry.' };
+  var nice = function (code) { code = String(code || ''); if (/^WEAK_PASSWORD/.test(code)) return 'Use a password with at least 6 characters.'; if (/^TOO_MANY_ATTEMPTS/.test(code)) return 'Too many tries. Wait a few minutes and try again.'; return NICE[code] || 'Something went wrong. Check your connection and try again.'; };
+  var ready = function () { return !!(cfg.apiKey && cfg.projectId); };
+
+  function store(shared) { return shared ? root.sessionStorage : root.localStorage; }
+  function saveSession() { try { var st = store(session.shared); st.setItem(SESSION_KEY, JSON.stringify(session)); } catch (e) {} }
+  function readSession() { var r = null, shared = false; try { r = root.sessionStorage.getItem(SESSION_KEY); shared = !!r; if (!r) r = root.localStorage.getItem(SESSION_KEY); var s = r && JSON.parse(r); if (s && s.uid && s.refreshToken) { s.shared = shared; return s; } } catch (e) {} return null; }
+  function clearSession() { try { root.sessionStorage.removeItem(SESSION_KEY); root.localStorage.removeItem(SESSION_KEY); } catch (e) {} session = null; engine = null; }
+
+  function post(url, body, form) {
+    return fetch(url, { method: 'POST', headers: { 'Content-Type': form ? 'application/x-www-form-urlencoded' : 'application/json' }, body: form ? body : JSON.stringify(body) })
+      .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok) { var e = new Error('http'); e.code = (j.error && j.error.message) || ('HTTP_' + r.status); throw e; } return j; }); });
+  }
+  function fromAuth(j, email) { return { uid: j.localId || j.user_id, email: email || j.email || '', idToken: j.idToken || j.id_token, refreshToken: j.refreshToken || j.refresh_token, expiresAt: Date.now() + (parseInt(j.expiresIn || j.expires_in, 10) || 3600) * 1000 - 60000 }; }
+  function refresh(force) {
+    if (!session) return Promise.reject(new Error('signed out'));
+    if (!force && Date.now() < session.expiresAt) return Promise.resolve(session.idToken);
+    return post(ST + '?key=' + encodeURIComponent(cfg.apiKey), 'grant_type=refresh_token&refresh_token=' + encodeURIComponent(session.refreshToken), true).then(function (j) { var n = fromAuth(j, session.email); session.idToken = n.idToken; session.refreshToken = n.refreshToken || session.refreshToken; session.expiresAt = n.expiresAt; saveSession(); return session.idToken; });
+  }
+  function lookup() { return refresh(true).then(function (t) { return post(IT + 'accounts:lookup?key=' + encodeURIComponent(cfg.apiKey), { idToken: t }); }).then(function (j) { var u = (j.users || [])[0] || {}; session.emailVerified = !!u.emailVerified; saveSession(); return session.emailVerified; }); }
+
+  /* Firestore backend for the sync engine: users/{uid}. rev is the document's updateTime (used as the write precondition). */
+  function docUrl(uid) { return FS + 'projects/' + encodeURIComponent(cfg.projectId) + '/databases/(default)/documents/users/' + encodeURIComponent(uid); }
+  function fsFetch(method, url, body, retried) {
+    return refresh(false).then(function (t) {
+      return fetch(url, { method: method, headers: { Authorization: 'Bearer ' + t, 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined }).then(function (r) {
+        if (r.status === 401 && !retried) return refresh(true).then(function () { return fsFetch(method, url, body, true); });
+        return r.json().catch(function () { return {}; }).then(function (j) { return { status: r.status, json: j }; });
+      });
+    });
+  }
+  var backend = {
+    get: function (uid) { return fsFetch('GET', docUrl(uid)).then(function (r) { if (r.status === 404) return null; if (r.status !== 200) throw fsErr(r); var f = r.json.fields || {}; return { blob: (f.blob || {}).stringValue, rev: r.json.updateTime }; }); },
+    put: function (uid, rec, expect) {
+      var q = ['schema', 'device', 'updatedAt', 'blob'].map(function (k) { return 'updateMask.fieldPaths=' + k; });
+      q.push(expect ? 'currentDocument.updateTime=' + encodeURIComponent(expect) : 'currentDocument.exists=false');
+      var f = { schema: { integerValue: String(rec.schema || 1) }, device: { stringValue: rec.device || '' }, updatedAt: { stringValue: rec.updatedAt }, blob: { stringValue: rec.blob } };
+      return fsFetch('PATCH', docUrl(uid) + '?' + q.join('&'), { fields: f }).then(function (r) { if (r.status !== 200) throw fsErr(r); return { rev: r.json.updateTime }; });
+    }
+  };
+  function fsErr(r) { var st = (r.json.error || {}).status, e = new Error('firestore ' + r.status); e.code = (r.status === 409 || st === 'ABORTED' || st === 'FAILED_PRECONDITION') ? 'conflict' : (r.status === 429 || st === 'RESOURCE_EXHAUSTED') ? 'quota' : 'error'; return e; }
+
+  function deviceId() { try { var d = root.localStorage.getItem('studyHallDemo_device'); if (!d) { d = Math.random().toString(36).slice(2, 10); root.localStorage.setItem('studyHallDemo_device', d); } return d; } catch (e) { return ''; } }
+  function getEngine() { if (!engine) engine = S.createEngine({ backend: backend, uid: session.uid, store: store(session.shared), deviceId: deviceId() }); return engine; }
+  var hasData = function (st) { return !!(st && st.subjects && st.subjects.length); };
+  var snap = function () { return JSON.stringify(S.syncable(host.getState())); };
+
+  /* One sync round. Adopts the merged state only if the student did not change anything while it was running. */
+  function syncNow(opts) {
+    opts = opts || {};
+    if (!session || !session.emailVerified || ui.busy && !opts.force) return Promise.resolve(null);
+    var before = snap(), local = S.syncable(host.getState());
+    if (opts.force) { ui.msg = 'Syncing...'; ui.err = ''; host.render(); }
+    return getEngine().sync(opts.local || local).then(function (merged) {
+      lastSync = Date.now();
+      if (merged && (opts.adoptAlways || snap() === before)) { if (JSON.stringify(S.syncable(merged)) !== before || opts.adoptAlways) host.adopt(merged); }
+      var s = getEngine().status().status; ui.msg = s === 'ok' ? 'Synced just now.' : ''; ui.err = s === 'paused' ? 'Syncing is paused for today (free limit reached). Your plans are safe on this device.' : s === 'offline' ? 'Offline or busy. Saved on this device; will retry.' : '';
+      host.render(); return merged;
+    });
+  }
+  function schedule() { clearTimeout(timer); timer = setTimeout(function () { syncNow(); }, 60000); }
+
+  function guestState() { try { var r = root.localStorage.getItem(S.keys.guest); return r ? JSON.parse(r) : null; } catch (e) { return null; } }
+  function acctKey() { return S.keys.account(session.uid); }
+
+  /* After a successful sign-in or sign-up. Moves the app onto this account's local storage, then syncs. */
+  function begin(first) {
+    var st = store(session.shared), key = acctKey(), local = null;
+    try { var r = st.getItem(key); local = r ? JSON.parse(r) : null; } catch (e) {}
+    if (!local && !session.shared) { var g = guestState(); if (hasData(g)) { local = g; try { root.localStorage.setItem(S.keys.backup, JSON.stringify(g)); } catch (e) {} } }
+    host.switchStore(st, key, local);
+    return lookup().then(function (ok) {
+      if (!ok) { ui.msg = 'Check your email for a verification link, then press "I have verified".'; host.render(); return null; }
+      return backend.get(session.uid).then(function (remote) {
+        if (remote && hasData(host.getState()) && !getEngine().baseExists()) { ui.choice = true; host.render(); return null; }
+        return syncNow({ force: true, adoptAlways: true });
+      });
+    });
+  }
+  function fail(e) { ui.busy = false; ui.err = nice(e && e.code); ui.msg = ''; host.render(); }
+
+  var acts = {
+    signUp: function (shared) { return account('signUp', shared, true); },
+    signIn: function (shared) { return account('signInWithPassword', shared, false); },
+    verified: function () { ui.busy = true; host.render(); return begin(false).then(function () { ui.busy = false; host.render(); }, fail); },
+    resend: function () { return refresh(true).then(function (t) { return post(IT + 'accounts:sendOobCode?key=' + encodeURIComponent(cfg.apiKey), { requestType: 'VERIFY_EMAIL', idToken: t }); }).then(function () { ui.msg = 'Verification email sent again.'; ui.err = ''; host.render(); }, fail); },
+    reset: function () {
+      var em = (document.getElementById('acctEmail') || {}).value || ''; if (!em.trim()) { ui.err = 'Type your email above first.'; host.render(); return; }
+      return post(IT + 'accounts:sendOobCode?key=' + encodeURIComponent(cfg.apiKey), { requestType: 'PASSWORD_RESET', email: em.trim() }).then(function () { ui.msg = 'If that email has an account, a reset link is on its way.'; ui.err = ''; host.render(); }, function (e) { if (e && e.code === 'EMAIL_NOT_FOUND') { ui.msg = 'If that email has an account, a reset link is on its way.'; ui.err = ''; host.render(); } else fail(e); });
+    },
+    sync: function () { return syncNow({ force: true }); },
+    combine: function () { ui.choice = null; return syncNow({ force: true, adoptAlways: true }); },
+    cloud: function () { ui.choice = null; host.switchStore(store(session.shared), acctKey(), false); return syncNow({ force: true, adoptAlways: true, local: { subjects: [], quickTasks: [], assignments: [], activity: {}, settings: {}, logged: {} } }); },
+    signOut: function () { return signOut(); },
+    del: function () {
+      if (!ui.confirmDelete) { ui.confirmDelete = true; host.render(); return; }
+      ui.confirmDelete = false; ui.busy = true; host.render();
+      return fsFetch('DELETE', docUrl(session.uid)).then(function () { return refresh(true); }).then(function (t) { return post(IT + 'accounts:delete?key=' + encodeURIComponent(cfg.apiKey), { idToken: t }); })
+        .then(function () { try { store(session.shared).removeItem(acctKey()); store(session.shared).removeItem(S.keys.base(session.uid)); } catch (e) {} ui.busy = false; return signOut(true, 'Your account and cloud data were deleted. Plans on this device were kept.'); }, fail);
+    }
+  };
+  function account(kind, sharedArg, isNew) {
+    var em = ((document.getElementById('acctEmail') || {}).value || '').trim(), pw = (document.getElementById('acctPw') || {}).value || '', shared = (document.getElementById('acctShared') || {}).checked;
+    if (isNew && !(document.getElementById('acctAge') || {}).checked) { ui.err = 'Accounts are for people 13 or older. Tick the box to confirm, or keep using StudyHall without an account.'; host.render(); return; }
+    if (!em || !pw) { ui.err = 'Enter your email and password.'; host.render(); return; }
+    ui.busy = true; ui.err = ''; ui.msg = 'Working...'; host.render();
+    return post(IT + 'accounts:' + kind + '?key=' + encodeURIComponent(cfg.apiKey), { email: em, password: pw, returnSecureToken: true }).then(function (j) {
+      session = fromAuth(j, em); session.shared = !!shared; session.emailVerified = false; saveSession(); engine = null; lastActive = Date.now();
+      var go = function () { return begin(isNew).then(function () { ui.busy = false; host.render(); }); };
+      if (isNew) return post(IT + 'accounts:sendOobCode?key=' + encodeURIComponent(cfg.apiKey), { requestType: 'VERIFY_EMAIL', idToken: session.idToken }).then(go);
+      return go();
+    }).then(null, fail);
+  }
+  function signOut(skipSync, message) {
+    var done = function () {
+      var shared = session && session.shared, uid = session && session.uid;
+      if (shared && uid) { try { root.sessionStorage.removeItem(S.keys.account(uid)); root.sessionStorage.removeItem(S.keys.base(uid)); } catch (e) {} }
+      clearSession(); ui = { busy: false, msg: message || 'Signed out.', err: '', choice: null, confirmDelete: false };
+      host.switchStore(root.localStorage, S.keys.guest, null); host.render();
+    };
+    if (skipSync || !session || !session.emailVerified) { done(); return Promise.resolve(); }
+    return syncNow({ force: true }).then(done, done);
+  }
+
+  /* Public */
+  function card() {
+    var e = host.esc, inp = 'style="max-width:320px;width:100%"';
+    var h = '<div class="card" style="max-width:640px" id="acctCard"><h2>Account and sync</h2>';
+    if (!ready()) return h + '<div class="small">Accounts are not configured on this site.</div></div>';
+    if (ui.err) h += '<div class="small" role="alert" style="color:#d33">' + e(ui.err) + '</div>';
+    if (ui.msg) h += '<div class="small" role="status">' + e(ui.msg) + '</div>';
+    if (session) {
+      h += '<div class="mt">Signed in as <b>' + e(session.email) + '</b>' + (session.shared ? ' <span class="small">(shared computer: nothing is kept here after you sign out)</span>' : '') + '</div>';
+      if (ui.choice) h += '<div class="panel mt"><b>This device and your account both have plans.</b><div class="small">Combining keeps everything from both. Nothing is deleted.</div><div class="flex mt"><button class="btn" onclick="acct(\'combine\')">Combine both (recommended)</button><button class="btn btn-small" onclick="acct(\'cloud\')">Use my account copy only</button></div></div>';
+      else if (!session.emailVerified) h += '<div class="flex mt"><button class="btn" onclick="acct(\'verified\')">I have verified my email</button><button class="btn btn-small" onclick="acct(\'resend\')">Send email again</button></div>';
+      else h += '<div class="flex mt"><button class="btn" onclick="acct(\'sync\')"' + (ui.busy ? ' disabled' : '') + '>Sync now</button></div>';
+      h += '<div class="flex mt"><button class="btn btn-small" onclick="acct(\'signOut\')">Sign out</button><button class="btn btn-small" onclick="acct(\'del\')">' + (ui.confirmDelete ? 'Really delete my account and cloud data?' : 'Delete my account') + '</button></div>';
+    } else {
+      h += '<div class="small">Optional. Sign in to keep your plans on every device. Without an account, StudyHall stays on this browser only.</div>';
+      h += '<div class="mt"><label class="label" for="acctEmail">Email</label><input id="acctEmail" type="email" autocomplete="username" ' + inp + '></div><div class="mt"><label class="label" for="acctPw">Password</label><input id="acctPw" type="password" autocomplete="current-password" ' + inp + '></div>';
+      h += '<label class="flex mt"><input type="checkbox" id="acctShared" style="width:14px;height:14px"> This is a shared computer (keep nothing here after I sign out)</label>';
+      h += '<label class="flex mt"><input type="checkbox" id="acctAge" style="width:14px;height:14px"> I am 13 or older (needed to create an account)</label>';
+      h += '<div class="flex mt"><button class="btn" onclick="acct(\'signIn\')"' + (ui.busy ? ' disabled' : '') + '>Sign in</button><button class="btn btn-small" onclick="acct(\'signUp\')"' + (ui.busy ? ' disabled' : '') + '>Create account</button><button class="btn btn-small" onclick="acct(\'reset\')">Forgot password</button></div>';
+    }
+    return h + '</div>';
+  }
+  /* Called before the app loads its state: which storage and key to use. */
+  function storage() { var s = readSession(); if (!s) return null; session = s; return { store: store(s.shared), key: S.keys.account(s.uid) }; }
+  function init(h) {
+    host = h; if (!ready() || !S) return api;
+    lastActive = Date.now();
+    ['click', 'keydown'].forEach(function (t) { document.addEventListener(t, function () { lastActive = Date.now(); }, true); });
+    setInterval(function () { if (session && session.shared && Date.now() - lastActive > IDLE_MS) signOut(true, 'Signed out after 30 minutes of no use.'); }, 60000);
+    document.addEventListener('visibilitychange', function () { if (session && session.emailVerified && (document.hidden || Date.now() - lastSync > 300000)) syncNow(); });
+    if (session) setTimeout(function () { if (!session) return; lookup().then(function (ok) { if (ok) { return syncNow({ force: true, adoptAlways: !getEngine().baseExists() }); } host.render(); }, function () {}); }, 1200);
+    return api;
+  }
+  var api = { init: init, storage: storage, card: card, act: function (a, b) { var f = acts[a]; if (f) return f(b); }, changed: function () { if (session && session.emailVerified) schedule(); }, active: function () { return !!session; } };
+  root.StudyHallAccounts = api;
+})(window);

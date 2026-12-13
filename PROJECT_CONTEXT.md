@@ -61,8 +61,8 @@ Open `index.html` (or `python3 -m http.server`). Tests: `npm i -g playwright`, t
 ## 9b. Feature flags and regression baseline
 `flag(name)` (see SYSTEM_ARCHITECTURE.md) gates experimental features. `node tests/run-all.js index.html` runs every test script and fails if a count drops below `tests/baseline.json`; raise the baseline when you add tests. Decisions are logged in `DECISIONS.md`.
 
-## 9c. Sync engine (phase 1, inert)
-`sync.js` holds pure merge/encode/engine code for future accounts (see ACCOUNTS_AND_SYNC_PLAN.md). Nothing in `app.js` calls it, it makes no network calls and the `accounts` flag is off. Tests: `node tests/sync.test.js`. It is copied by the deploy workflow.
+## 9c. Accounts and sync (behind flag `accounts`, off by default)
+`sync.js` = pure merge/encode/engine; `accounts.js` = Firebase REST client, Settings card, shared-computer mode; `app.js` has `STORE`/`STORE_KEY` (which storage and key hold the state) and the `ACC` hooks. With the flag off nothing runs and no request is made. Details, rollback and what is not built: ACCOUNTS_AND_SYNC_PLAN.md sections 13-14. Tests: `node tests/sync.test.js`, `node tests/accounts.e2e.js` (fake Firebase). Deploy copies both files.
 
 ## 10. Known limitations
 - The video proxy is deployed and verified live (PRs #17-18). Its YouTube quota is small (Google's page lists a default of 100 `search.list` calls a day, see COST_OPTIMIZATION.md); hardening is proposed in MODERNIZATION_ROADMAP.md R1.

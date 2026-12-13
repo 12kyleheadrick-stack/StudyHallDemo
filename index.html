@@ -7,7 +7,10 @@
      to connect-src in the CSP on the next line (e.g. connect-src https://studyhall-youtube-proxy.NAME.workers.dev).
      Leave both empty/absent to keep live video suggestions off. tests/proxy.test.mjs checks the two agree. -->
 <meta name="studyhall-video-api" content="https://studyhall-youtube-proxy.12kyleheadrick.workers.dev">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src data: blob: https://i.ytimg.com; frame-src https://www.youtube-nocookie.com; connect-src https://studyhall-youtube-proxy.12kyleheadrick.workers.dev; base-uri 'none'; form-action 'none'">
+<!-- ACCOUNTS (optional, behind the "accounts" flag): Firebase web config. These values are public identifiers, not secrets; the key is restricted to this site's origin
+     in the Google Cloud console. The three googleapis hosts in connect-src below are for sign-in and sync. tests/proxy.test.mjs checks they agree. -->
+<meta name="studyhall-firebase" content='{"apiKey":"AIzaSyBximjfo7dO1ZjPhFoLDfzXiPOIxnrUaFM","projectId":"studyhall-app"}'>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src data: blob: https://i.ytimg.com; frame-src https://www.youtube-nocookie.com; connect-src https://studyhall-youtube-proxy.12kyleheadrick.workers.dev https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com; base-uri 'none'; form-action 'none'">
 <title>Smart Study Planner</title>
 <meta name="description" content="A private study planner that builds a daily schedule, practice problems, quizzes and flashcards. Everything stays in your browser.">
 <meta name="theme-color" content="#121214">
@@ -23,6 +26,7 @@
 <div id="confirmBox" aria-live="assertive"></div>
 <button type="button" id="toTop" class="to-top" aria-label="Scroll to top" title="Back to top" data-click="scrollToTop"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5"/><path d="M5 12l7-7 7 7"/></svg></button>
 <script src="sync.js"></script>
+<script src="accounts.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

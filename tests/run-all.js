@@ -5,11 +5,12 @@
 const { spawnSync } = require('child_process'); const fs = require('fs'); const path = require('path');
 const page = process.argv[2] || 'index.html'; const base = JSON.parse(fs.readFileSync(path.join(__dirname, 'baseline.json'), 'utf8'));
 const run = (name, args) => { const t = Date.now(); const r = spawnSync('node', args, { encoding: 'utf8', maxBuffer: 1 << 26 }); return { name, ok: r.status === 0, seconds: +((Date.now() - t) / 1000).toFixed(1), out: (r.stdout || '') + (r.stderr || '') }; };
-const checks = [run('e2e', [path.join(__dirname, 'e2e.js'), page]), run('library', [path.join(__dirname, 'kb-integrity.js'), page]), run('proxy', [path.join(__dirname, 'proxy.test.mjs')]), run('sync', [path.join(__dirname, 'sync.test.js')])];
+const checks = [run('e2e', [path.join(__dirname, 'e2e.js'), page]), run('library', [path.join(__dirname, 'kb-integrity.js'), page]), run('proxy', [path.join(__dirname, 'proxy.test.mjs')]), run('sync', [path.join(__dirname, 'sync.test.js')]), run('accounts', [path.join(__dirname, 'accounts.e2e.js'), page])];
 const m = (re, s) => { const x = re.exec(s); return x ? x.slice(1).map(Number) : null; };
 const e2e = m(/(\d+) passed, (\d+) failed/, checks[0].out); const kb = m(/(\d+) entries, (\d+) terms, (\d+) questions/, checks[1].out);
 const sy = m(/(\d+) passed, (\d+) failed/, checks[3].out);
-const counts = { syncPassed: sy ? sy[0] : 0, e2ePassed: e2e ? e2e[0] : 0, e2eFailed: e2e ? e2e[1] : -1, kbEntries: kb ? kb[0] : 0, kbTerms: kb ? kb[1] : 0, kbQuestions: kb ? kb[2] : 0 };
+const ac = m(/(\d+) passed, (\d+) failed/, checks[4].out);
+const counts = { accountsPassed: ac ? ac[0] : 0, syncPassed: sy ? sy[0] : 0, e2ePassed: e2e ? e2e[0] : 0, e2eFailed: e2e ? e2e[1] : -1, kbEntries: kb ? kb[0] : 0, kbTerms: kb ? kb[1] : 0, kbQuestions: kb ? kb[2] : 0 };
 const regress = Object.keys(base).filter(k => k[0] !== '_' && counts[k] < base[k]).map(k => `${k}: ${counts[k]} is below baseline ${base[k]}`);
 const failed = checks.filter(c => !c.ok).map(c => c.name); const fails = checks.flatMap(c => c.out.split('\n').filter(l => /^FAIL/.test(l)));
 const rec = { date: new Date().toISOString(), counts, baseline: base, seconds: Object.fromEntries(checks.map(c => [c.name, c.seconds])), failedChecks: failed, regressions: regress };
