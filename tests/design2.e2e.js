@@ -126,6 +126,24 @@ const contrast = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y
     const mm = await q.evaluate(() => ({ dz: !!document.querySelector('.dropzone'), over: document.documentElement.scrollWidth > innerWidth + 1, hs: [...document.querySelectorAll('#tabpanel .btn,#tabpanel .btn-small,#tabpanel input')].filter(e => e.offsetParent).map(e => Math.round(e.getBoundingClientRect().height)) }));
     ok(`subject/${w}: materials tab has no sideways scroll and 44px controls on a phone`, mm.dz && !mm.over && (w > 500 || mm.hs.every(x => x >= 43.5)), JSON.stringify(mm));
     await q.close(); }
+  // ---- flashcards and practice (PR 6) ----
+  for (const [w, h, touch] of [[390, 800, true], [820, 1000, false], [1280, 900, false]]) {
+    const q = await mk('?flag=design2:on', { width: w, height: h }, touch); await seed(q);
+    await q.evaluate(() => go('flash')); await q.waitForTimeout(250);
+    const f = await q.evaluate(() => { const c = document.querySelector('.flash'); const b = [...document.querySelectorAll('#app button')].filter(e => e.offsetParent).map(e => Math.round(e.getBoundingClientRect().height)); return { card: c ? Math.round(c.getBoundingClientRect().height) : 0, btn: b, over: document.documentElement.scrollWidth > innerWidth + 1, shadow: c ? getComputedStyle(c).boxShadow : '' }; });
+    ok(`flash/${w}: flashcard is a flat, roomy card and buttons fit (44px on a phone)`, f.card >= 200 && f.shadow === 'none' && !f.over && (w > 500 || f.btn.every(x => x >= 43.5)), JSON.stringify(f));
+    const before = await q.evaluate(() => document.querySelector('.flash').textContent);
+    await q.evaluate(() => { [...document.querySelectorAll('#app button')].find(e => /Show answer/.test(e.textContent)).click(); }); await q.waitForTimeout(150);
+    ok(`flash/${w}: Show answer still flips the card`, await q.evaluate(b => document.querySelector('.flash').textContent !== b, before));
+    await q.evaluate(() => { openSubject(state.subjects[0].id); document.querySelector('#tab-quizzes').click(); }); await q.waitForTimeout(250);
+    const qz = await q.evaluate(() => ({ rows: document.querySelectorAll('#tabpanel .trow').length, btn: [...document.querySelectorAll('#tabpanel .btn-small')].filter(e => e.offsetParent).map(e => Math.round(e.getBoundingClientRect().height)), over: document.documentElement.scrollWidth > innerWidth + 1 }));
+    ok(`quiz list/${w}: rows are a divided list, no sideways scroll, 44px buttons on a phone`, qz.rows >= 3 && !qz.over && (w > 500 || qz.btn.every(x => x >= 43.5)), JSON.stringify(qz));
+    await q.evaluate(() => { [...document.querySelectorAll('#tabpanel .btn-small')].find(e => /Start quiz/.test(e.textContent)).click(); }); await q.waitForTimeout(300);
+    const qs = await q.evaluate(() => { const ls = [...document.querySelectorAll('.qblock label')].filter(e => e.offsetParent); return { n: ls.length, hs: ls.map(e => Math.round(e.getBoundingClientRect().height)), over: document.documentElement.scrollWidth > innerWidth + 1 }; });
+    ok(`quiz/${w}: answer options are rows of at least 44px`, qs.n >= 4 && qs.hs.every(x => x >= 44) && !qs.over, JSON.stringify(qs));
+    await q.evaluate(() => { document.querySelector('.qblock label input').click(); }); await q.waitForTimeout(100);
+    ok(`quiz/${w}: choosing an answer marks the row`, await q.evaluate(() => { const l = document.querySelector('.qblock label:has(input:checked)'); return !!l && getComputedStyle(l).borderColor !== getComputedStyle(document.querySelector('.qblock label:not(:has(input:checked))') || l).borderColor; }));
+    await q.close(); }
   //@@MORE@@
   ok('no page errors', errs.length === 0, errs.slice(0, 3).join(' | '));
   await b.close();
