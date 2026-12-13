@@ -523,6 +523,26 @@ ok('app has no available-time code left', !/availab/i.test(fs.readFileSync(path.
   ok('timer state survives a reload', (await page.locator('#swTime').innerText()) !== '00:00:00' && /^(9:|10:)/.test(await page.locator('#swTime').innerText()));
   await page.ctx.close();
 
+  // ===== spaced recall: topics from earlier days come back =====
+  {
+    const blk = (id, type, topic, done) => ({ id, type, topic, durationMin: 10, done: !!done });
+    const sub = { id: 'rc1', name: 'Recall Plan', mode: 'Learn', endDate: '', difficulty: 'Moderate', topics: ['Alpha', 'Beta', 'Gamma', 'Delta'], materials: [], cards: [], topicsPerDay: 1, scheduleGoal: 'Learn new topics in order', reviewAmount: 'Moderate', learnBalance: 'Balanced', vocabBalance: 'Balanced',
+      schedule: { [addD(today, -3)]: [blk('d1', 'Watch', 'Delta')], [addD(today, -1)]: [blk('a1', 'Watch', 'Alpha', true)], [today]: [blk('b1', 'Watch', 'Beta')], [addD(today, 2)]: [blk('g1', 'Watch', 'Gamma')] }, topicMeta: { Alpha: { missed: { '2+2': '4' } } } };
+    const rp = await mk({}, url, `localStorage.setItem('studyHallDemo_v1', ${JSON.stringify(JSON.stringify({ subjects: [sub], quickTasks: [], assignments: [], activity: {}, settings: {}, logged: {} }))})`);
+    const txt = async () => rp.locator('#app').innerText();
+    let t1 = await txt();
+    ok('R: today brings back a topic studied yesterday', /Bring back from earlier days/.test(t1) && /Alpha/.test(t1.split('Bring back from earlier days')[1] || ''), t1.slice(0, 200));
+    ok('R: it says why (which day, missed questions) and that it is not in the day total', /from /.test(t1) && /1 missed question/.test(t1) && /not counted in the day total/.test(t1));
+    ok('R: a topic that was never started is not brought back', !/Delta/.test((t1.split('Bring back from earlier days')[1] || '').split('Quick tasks')[0]));
+    ok('R: the day panel shows the new topic normally', /Beta/.test(t1));
+    await rp.locator('.recall input[type=checkbox]').first().check();
+    ok('R: ticking it is saved', JSON.stringify((await LS(rp)).subjects[0].recall || {}).includes('Alpha'));
+    ok('R: the plan schedule itself was not changed', Object.keys((await LS(rp)).subjects[0].schedule).length === 4);
+    await rp.evaluate(() => { openSubject('rc1'); }); await sleep(300);
+    const t2 = await txt(); ok('R: the plan schedule shows the recall box on later days too', (t2.match(/Bring back from earlier days/g) || []).length >= 2, (t2.match(/Bring back from earlier days/g) || []).length);
+    ok('R: no page errors', rp.errs.length === 0, rp.errs.join('|')); await rp.ctx.close();
+  }
+
   await b.close();
   fs.rmSync(tmp, { recursive: true, force: true });
   const fails = R.filter(r => r.startsWith('FAIL'));
