@@ -27,16 +27,16 @@ const VID = { id: 'dQw4w9WgXcQ', title: 'Mitosis lesson', channel: 'Test', durat
     for (let qi = 0; qi < n; qi++) { if (only && only.indexOf(qi) < 0) continue; const q = questionsFor(a, s)[qi]; const pick = right ? q.ans : (q.ans + 1) % q.opts.length; const r = document.querySelector('input[name="q-' + a.id + '-' + qi + '"][value="' + pick + '"]'); r.checked = true; checkQ(a.id, qi, 'mc'); } return n; }, [t, right, only]);
   const msg = (p, data) => p.evaluate(d => { const f = document.querySelector('iframe[data-ml]'); window.dispatchEvent(new MessageEvent('message', { data: JSON.stringify(d), origin: 'https://www.youtube-nocookie.com', source: f.contentWindow })); }, data);
 
-  // ---- flag off (default): the app is untouched
-  let p = await mk();
-  await p.evaluate(() => go('settings')); ok('off by default: no Mastery lock card in settings', (await p.locator('#mlCard').count()) === 0);
+  // ---- flag off (the rollback switch): the app is untouched
+  let p = await mk('?flag=masterylock:off');
+  await p.evaluate(() => go('settings')); ok('flag off: no Mastery lock card in settings', (await p.locator('#mlCard').count()) === 0);
   await p.evaluate(() => { toggleTopic(state.subjects[0].id, 'Mitosis'); });
   ok('off: a topic checks off freely', await done(p, 'Mitosis'));
   ok('off: nothing was written to settings', await p.evaluate(() => !('masteryLock' in state.settings)));
 
   // ---- turn it on with a PIN
-  p = await mk('?flag=masterylock:on');
-  await settings(p); ok('on: settings shows the Mastery lock card with a set-up button', (await p.locator('text=Set up Mastery lock').count()) === 1);
+  p = await mk();
+  await settings(p); ok('on by default: settings shows the Mastery lock card with a set-up button', (await p.locator('text=Set up Mastery lock').count()) === 1);
   await p.click('text=Set up Mastery lock'); await p.fill('#mlP1', '12ab'); await p.fill('#mlP2', '12ab'); await p.click('button:text-is("Turn on")');
   ok('a PIN with letters is refused', /4 to 6 digits/.test(await p.locator('#mlCard .ml-err').textContent()));
   await p.fill('#mlP1', '123'); await p.fill('#mlP2', '123'); await p.click('button:text-is("Turn on")'); ok('a 3-digit PIN is refused', /4 to 6 digits/.test(await p.locator('#mlCard .ml-err').textContent()));
