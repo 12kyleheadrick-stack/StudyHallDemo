@@ -527,7 +527,7 @@ ok('app has no available-time code left', !/availab/i.test(fs.readFileSync(path.
   {
     const blk = (id, type, topic, done) => ({ id, type, topic, durationMin: 10, done: !!done });
     const sub = { id: 'rc1', name: 'Recall Plan', mode: 'Learn', endDate: '', difficulty: 'Moderate', topics: ['Alpha', 'Beta', 'Gamma', 'Delta'], materials: [], cards: [], topicsPerDay: 1, scheduleGoal: 'Learn new topics in order', reviewAmount: 'Moderate', learnBalance: 'Balanced', vocabBalance: 'Balanced',
-      schedule: { [addD(today, -3)]: [blk('d1', 'Watch', 'Delta')], [addD(today, -1)]: [blk('a1', 'Watch', 'Alpha', true)], [today]: [blk('b1', 'Watch', 'Beta')], [addD(today, 2)]: [blk('g1', 'Watch', 'Gamma')] }, topicMeta: { Alpha: { missed: { '2+2': '4' } } } };
+      schedule: { [addD(today, -3)]: [blk('d1', 'Watch', 'Delta')], [addD(today, -1)]: [blk('a1', 'Watch', 'Alpha', true)], [today]: [blk('b1', 'Watch', 'Beta')], [addD(today, 3)]: [blk('g1', 'Watch', 'Gamma')] }, topicMeta: { Alpha: { missed: { '2+2': '4' } } } };
     const rp = await mk({}, url, `localStorage.setItem('studyHallDemo_v1', ${JSON.stringify(JSON.stringify({ subjects: [sub], quickTasks: [], assignments: [], activity: {}, settings: {}, logged: {} }))})`);
     const txt = async () => rp.locator('#app').innerText();
     let t1 = await txt();
@@ -541,6 +541,23 @@ ok('app has no available-time code left', !/availab/i.test(fs.readFileSync(path.
     await rp.evaluate(() => { openSubject('rc1'); }); await sleep(300);
     const t2 = await txt(); ok('R: the plan schedule shows the recall box on later days too', (t2.match(/Bring back from earlier days/g) || []).length >= 2, (t2.match(/Bring back from earlier days/g) || []).length);
     ok('R: no page errors', rp.errs.length === 0, rp.errs.join('|')); await rp.ctx.close();
+  }
+  // recall timing: end date shortens the gaps, missed questions make a topic come back sooner
+  {
+    const rp2 = await mk({}, url);
+    const calc = await rp2.evaluate(([today, end, missed]) => { const s = { endDate: end, topicMeta: missed ? { T: { missed: { q: 'a' } } } : {} }; const f = today; return recallGaps(s, 'T', f); }, [today, addD(today, 10), false]);
+    ok('R2: a plan ending in 10 days reviews at 1 and 3 days only', JSON.stringify(calc) === '[1,3]', JSON.stringify(calc));
+    const long = await rp2.evaluate(([today, end]) => recallGaps({ endDate: end, topicMeta: {} }, 'T', today), [today, addD(today, 120)]);
+    ok('R2: a plan ending in 120 days keeps every gap', JSON.stringify(long) === '[1,3,7,14,30]', JSON.stringify(long));
+    const none = await rp2.evaluate(([today]) => recallGaps({ endDate: '', topicMeta: {} }, 'T', today), [today]);
+    ok('R2: with no end date the standard gaps are used', JSON.stringify(none) === '[1,3,7,14,30]', JSON.stringify(none));
+    const weak = await rp2.evaluate(([today]) => recallGaps({ endDate: '', topicMeta: { T: { missed: { q: 'a' } } } }, 'T', today), [today]);
+    ok('R2: a topic with missed questions comes back sooner and more often', JSON.stringify(weak) === '[1,2,4,8,16,30]', JSON.stringify(weak));
+    const weakShort = await rp2.evaluate(([today, end]) => recallGaps({ endDate: end, topicMeta: { T: { missed: { q: 'a' } } } }, 'T', today), [today, addD(today, 10)]);
+    ok('R2: sooner-and-more-often still respects a short plan', JSON.stringify(weakShort) === '[1,2,4]', JSON.stringify(weakShort));
+    const tomorrow = await rp2.evaluate(([today, end]) => recallGaps({ endDate: end, topicMeta: {} }, 'T', today), [today, addD(today, 1)]);
+    ok('R2: even the day before the end date allows one quick look', JSON.stringify(tomorrow) === '[1]', JSON.stringify(tomorrow));
+    ok('R2: no page errors', rp2.errs.length === 0, rp2.errs.join('|')); await rp2.ctx.close();
   }
 
   await b.close();
