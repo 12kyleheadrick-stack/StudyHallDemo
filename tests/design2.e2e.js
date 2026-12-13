@@ -57,6 +57,28 @@ const contrast = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y
   { const q = await mk('?flag=design2:on', { width: 390, height: 800 }, true); await seed(q);
     const small = await q.evaluate(() => [...document.querySelectorAll('.nav .pill,.btn-small,.xbtn,.tmenu summary,.btn,.btn-ghost')].filter(e => e.offsetParent && e.getBoundingClientRect().height < 43.5).map(e => e.className));
     ok('on: phone tap targets stay 44px', small.length === 0, small.join(',')); }
+  // ---- shell (PR 2) ----
+  { const q = await mk('?flag=design2:on', { width: 1200, height: 900 }); await seed(q);
+    const m = await q.evaluate(() => { const t = document.querySelector('.topbar'), pl = document.querySelector('.nav .pill.active'); const cs = getComputedStyle(t);
+      return { bg: cs.backgroundColor, brand: getComputedStyle(document.querySelector('.brand')).color, nav: getComputedStyle(document.querySelector('.nav .pill:not(.active)')).color, act: pl ? getComputedStyle(pl).color : '', pos: cs.position, nb: getComputedStyle(document.querySelector('.nav')).position }; });
+    ok('shell: header is the dark global bar and stays sticky', /^rgb\(14, 47, 79\)|^rgb\(10, 29, 49\)/.test(m.bg) && m.pos === 'sticky', m.bg + ' ' + m.pos);
+    ok('shell: brand and nav text have at least 4.5:1 contrast on the header', contrast(rgb(m.brand), rgb(m.bg)) >= 4.5 && contrast(rgb(m.nav), rgb(m.bg)) >= 4.5 && contrast(rgb(m.act), rgb(m.bg)) >= 4.5, JSON.stringify(m));
+    ok('shell: desktop nav stays in the header (not fixed)', m.nb !== 'fixed', m.nb);
+    await q.evaluate(() => openSubject(state.subjects[0].id)); await q.waitForTimeout(200);
+    const tm = await q.evaluate(() => { const bs = [...document.querySelectorAll('.timer .btn,.timer .btn-ghost')].filter(e => e.offsetParent); return bs.map(e => { const c = getComputedStyle(e); return [c.backgroundColor, c.color, e.disabled]; }); });
+    ok('shell: timer buttons are legible on the header', tm.length > 0 && tm.every(([bg, col, dis]) => dis || contrast(rgb(col), rgb(bg === 'rgba(0, 0, 0, 0)' ? 'rgb(14,47,79)' : bg)) >= 4.5), JSON.stringify(tm));
+    await q.close(); }
+  for (const [tone, color] of [['light', '#FFFFFF'], ['dark', '#121214']]) {
+    const q = await mk('?flag=design2:on', { width: 390, height: 800 }, true); await seed(q, color);
+    const m = await q.evaluate(() => { const n = document.querySelector('.nav'), r = n.getBoundingClientRect(); const ps = [...n.querySelectorAll('.pill')].filter(e => e.offsetParent).map(e => e.getBoundingClientRect()); return { pos: getComputedStyle(n).position, bottom: Math.round(r.bottom), vh: innerHeight, w: Math.round(r.width), hs: ps.map(p => Math.round(p.height)), ws: ps.map(p => Math.round(p.width)), count: ps.length }; });
+    ok(`shell/${tone}: phone nav is a bottom tab bar across the screen`, m.pos === 'fixed' && m.bottom === m.vh && m.w === 390, JSON.stringify(m));
+    ok(`shell/${tone}: tab bar items are at least 44px tall and 60px wide`, m.hs.every(h => h >= 44) && m.ws.every(w => w >= 60) && m.count >= 3, JSON.stringify(m));
+    await q.evaluate(() => { window.scrollTo({ top: document.body.scrollHeight, behavior: 'instant' }); }); await q.waitForTimeout(150);
+    const cover = await q.evaluate(() => { const n = document.querySelector('.nav').getBoundingClientRect(); const els = [...document.querySelectorAll('#app *')].filter(e => e.checkVisibility() && e.getBoundingClientRect().height > 0); const last = els.map(e => e.getBoundingClientRect().bottom).reduce((a, b) => Math.max(a, b), 0); return { last: Math.round(last), navTop: Math.round(n.top) }; });
+    ok(`shell/${tone}: the last content can scroll above the tab bar`, cover.last <= cover.navTop + 1, JSON.stringify(cover));
+    await q.evaluate(() => go('settings')); await q.waitForTimeout(100);
+    ok(`shell/${tone}: the current page is marked in the tab bar`, await q.evaluate(() => { const a = document.querySelector('.nav .pill.active'); return !!a && /Settings/.test(a.textContent); }));
+    await q.close(); }
   //@@MORE@@
   ok('no page errors', errs.length === 0, errs.slice(0, 3).join(' | '));
   await b.close();
