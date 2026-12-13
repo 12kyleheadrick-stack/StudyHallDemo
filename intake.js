@@ -266,7 +266,8 @@ function interpretEntry(entry, ctx) {
   }
   /* 2. matches a known topic (keep the student's own wording) */
   let hits = aliasHits(core, kinds); if (!hits.length && kinds) hits = aliasHits(core, null);
-  const hasRes = RES_WORDS.test(core); RES_WORDS.lastIndex = 0;
+  const strongHit = hits.some(h => h.len >= core.length * 0.8); /* "Project management" and "Cornell notes" are topics even though they contain a worksheet word */
+  const hasRes = !strongHit && RES_WORDS.test(core); RES_WORDS.lastIndex = 0;
   const rest = clean1(core.replace(RES_WORDS, ' ').replace(/\b(for|on|the|of|and|review|a|an)\b/gi, ' ').replace(/[#:\-–\d]+/g, ' '));
   if (hasRes) {
     const h2 = rest.length >= 3 ? aliasHits(rest, kinds) : [];

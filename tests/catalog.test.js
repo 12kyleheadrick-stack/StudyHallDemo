@@ -186,5 +186,22 @@ t('social and law: typical outline lines map to their own topics', () => {
   assert(ids('psych', 'Rites of passage and ritual').includes('an_religion'));
   assert(ids('lang', 'Phonemes and the IPA').includes('lx_phon'));
 });
+
+// ---------- computer science, test prep, study skills, languages (batch 2) ----------
+t('batch 2: a title that is itself a topic stays a topic, a real worksheet title stays a resource', () => {
+  const a = I.interpretEntry('Project management', { kind: 'business' }); assert(a.status === 'ok' && a.nodeIds.includes('mg_proj'), a.status + ' ' + a.nodeIds);
+  const b = I.interpretEntry('Cornell notes', { kind: 'study' }); assert(b.status === 'ok' && b.nodeIds.length, b.status);
+  const c = I.interpretEntry('Chapter 5 worksheet', { kind: 'math' }); assert(c.status === 'resource', c.status);
+});
+t('batch 2: test-prep and engineering words do not cross over', () => {
+  assert(!ids(null, 'MCAT psychological, social and biological foundations').includes('en_civil'));
+  assert(ids(null, 'MCAT psychological, social and biological foundations').includes('st_mcat') || ids(null, 'MCAT psychological, social and biological foundations').includes('st_grad'));
+  assert(ids('eng', 'shallow foundations and soil mechanics').includes('en_civil'));
+});
+t('batch 2: new depth topics are found by their usual wording', () => {
+  assert(ids('cs', 'Merge sort and quicksort').includes('cs_sortalgo')); assert(ids('cs', 'Gradient descent and backpropagation').includes('cs_nn'));
+  assert(ids('lang', 'Passe compose versus imparfait').includes('lg_fr_past')); assert(ids('lang', 'Hiragana and katakana').includes('lg_ja_kana'));
+  assert(ids(null, 'LSAT flaw questions').includes('st_lsat')); assert(ids(null, 'data sufficiency').includes('st_gmat'));
+});
 console.log(I.NODES.length + ' topics');
 console.log(pass + ' passed, ' + fail + ' failed'); process.exit(fail ? 1 : 0);
