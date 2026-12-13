@@ -54,3 +54,5 @@ Single device, no sync. Library covers 36 topics. About 100 new video searches a
 - Inert until a KV namespace is bound (wrangler.toml comment explains; needs `npx wrangler kv namespace create GAPS` from the PC, free). Without it the route answers 204 and stores nothing.
 - Review happens by me reading the list; nothing auto-publishes into the catalog. Privacy draft updated (section 3); still not lawyer-reviewed.
 - Rejected: auto-adding crowd topics (spam/wrong content); logging in Worker Logs (cost unclear).
+
+- 2026-12-13 (later): Remembered topic names. When a student renames a typed topic, accepts a suggestion, or chooses "keep as written", the app stores wording -> chosen name in this browser only (`studyHallDemo_topicMemory_v1`, max 300, never sent anywhere, not part of plans or backups). Later plans apply it to typed topics only (not topics read from material). Settings > Data shows the count and a "Forget them" button. Rejected: letting the app add topics or prerequisite links to the shared catalog from user input (a wrong link would hurt every student; privacy; abuse). The opt-in "not recognized" report (/gaps) is the safe way to find missing topics.

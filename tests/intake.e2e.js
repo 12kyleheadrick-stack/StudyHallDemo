@@ -218,6 +218,23 @@ const goalFound = 'Create a schedule that teaches me the foundational algebraic 
   await p.click('nav button:has-text("Dashboard")'); await p.click('button:has-text("Discard")'); ok('H: discarding removes it', !/unfinished plan/.test(await p.innerText('#app')) && await p.evaluate(() => localStorage.getItem('studyHallDemo_intake_v1')) === null);
   await p.ctx.close();
 
+  // ===== remembered topic names (on this device only) =====
+  {
+    p = await mk();
+    await newPlan(p, 'Mem one', { subject: 'Mathematics', course: 'Algebra II', typed: 'Equations' }); await review(p);
+    ok('M: the first time, "Equations" is flagged as too broad', /Too broad/.test(await p.innerText('#app')));
+    await p.evaluate(() => { ikName(StudyHallIntakeUI._IK.rv.all[0].id, 'Systems of equations'); });
+    ok('M: nothing is remembered until the student chooses (stored locally, not in the plan)', await p.evaluate(() => JSON.parse(localStorage.getItem('studyHallDemo_topicMemory_v1') || '{"n":{}}').n.equations && JSON.parse(localStorage.getItem('studyHallDemo_topicMemory_v1')).n.equations.n) === 'Systems of equations');
+    await p.evaluate(() => ikCancel());
+    await newPlan(p, 'Mem two', { subject: 'Mathematics', course: 'Algebra II', typed: 'Equations' }); await review(p);
+    const it2 = await items(p); ok('M: next time "Equations" becomes the name the student chose, not flagged again', it2.some(x => x.name === 'Systems of equations') && !/Too broad/.test(await p.innerText('#app')), it2.map(x => x.name).join('|'));
+    ok('M: it says why, in plain words', /last time/.test(await p.innerText('#app')));
+    await p.evaluate(() => ikCancel()); await p.evaluate(() => go('settings')); ok('M: Settings shows how many names are remembered and a Forget button', /remembers 1 topic name/.test(await p.innerText('#app')) && await p.locator('button:has-text("Forget them")').count() === 1);
+    await p.click('button:has-text("Forget them")'); ok('M: forgetting clears them', await p.evaluate(() => localStorage.getItem('studyHallDemo_topicMemory_v1')) === null);
+    await p.evaluate(() => go('dashboard')); await newPlan(p, 'Mem three', { subject: 'Mathematics', course: 'Algebra II', typed: 'Equations' }); await review(p); ok('M: after forgetting, it is flagged again', /Too broad/.test(await p.innerText('#app')));
+    ok('M: no page errors', p.errs.length === 0, p.errs.join('|')); await p.ctx.close();
+  }
+
   // ===== existing flows =====
   p = await mk({}, '?flag=intake:off'); await p.click('text=+ New plan');
   ok('existing: with the flag off the original form and Save plan button are unchanged', await p.locator('#ik-course').count() === 0 && await p.locator('button:has-text("Save plan")').count() === 1);
