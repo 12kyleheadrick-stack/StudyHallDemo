@@ -343,7 +343,7 @@ function reviewHTML() {
     + (warns.length ? '<div class="notice" role="alert"><b>Order check:</b> ' + warns.slice(0, 4).map(w => '“' + E(w.topic) + '” comes before “' + E(w.needs) + '”, which it builds on').join('; ') + '. <button class="btn-ghost btn-small" onclick="ikFixOrder()">Fix the order</button></div>' : '')
     + modHTML + '<div class="flex mt" style="gap:8px"><button class="btn-ghost btn-small" onclick="ikNewModule()">+ New module</button></div>'
     + '<div id="planErr" class="err" role="alert">' + E((typeof draft !== 'undefined' && draft && draft.err) || '') + '</div>'
-    + '<div class="card ik-foot"><div><b>' + nIn + ' topic' + (nIn === 1 ? '' : 's') + '</b> in ' + nMod + ' module' + (nMod === 1 ? '' : 's') + ' will be scheduled.</div><div class="flex mt" style="gap:8px;flex-wrap:wrap"><button class="btn" id="ik-build" onclick="ikBuild()"' + (nIn ? '' : ' disabled') + '>' + (rv.edit ? 'Update my plan' : 'Build my schedule') + '</button><button class="btn-ghost" onclick="ikBack()">‹ Back to plan details</button><button class="btn-ghost" onclick="ikCancel()">Cancel</button></div></div>';
+    + '<div class="card ik-foot"><div><b>' + nIn + ' topic' + (nIn === 1 ? '' : 's') + '</b> in ' + nMod + ' module' + (nMod === 1 ? '' : 's') + ' will be scheduled.</div><div class="flex mt" style="gap:8px;flex-wrap:wrap"><button class="btn" id="ik-build" onclick="ikBuild()"' + (nIn ? '' : ' disabled') + '>' + (rv.edit ? 'Update my plan' : 'Build my schedule') + '</button><button class="btn-ghost" onclick="ikBack()">‹ Back to plan details</button><button class="btn-ghost" onclick="ikCancel()">Cancel</button></div>' + gapsHTML(rv) + '</div>';
 }
 
 /* ---- review handlers ---- */
@@ -402,9 +402,23 @@ function ikKeep(id) { const it = find(id); if (!it) return; it.status = 'ok'; it
 function ikAccept(id) { const it = find(id); if (!it) return; const o = (it.options || [])[0]; if (!o) return ikKeep(id); const n = I.BY[o.id]; it.name = n.name; it.nodeIds = [o.id]; it.origin = 'interpreted'; ikKeep(id); it.note = 'You wrote “' + it.orig + '”. StudyHall read it as this.'; persist(); repaint(); }
 function ikBack() { if (!R()) return; persist(); state.view = 'plan'; repaint(); }
 function ikCancel() { IK.rv = null; clearSaved(); draft = null; root.go('dashboard'); }
+/* Opt-in, anonymous: names of topics typed by the student that StudyHall did not recognise. Never files, links, goals or accounts. */
+const GAPS_KEY = 'studyHallDemo_shareGaps';
+const gapNames = rv => rv.all.filter(i => i.include && i.status === 'ok' && i.origin === 'typed' && !i.locked && !(i.nodeIds && i.nodeIds.length)).map(i => i.name);
+const gapsOn = () => { try { return localStorage.getItem(GAPS_KEY) === '1'; } catch (e) { return false; } };
+function ikGaps() { try { localStorage.setItem(GAPS_KEY, gapsOn() ? '0' : '1'); } catch (e) {} }
+function gapsHTML(rv) {
+  const n = gapNames(rv).length; if (!n || !linkBase()) return '';
+  return '<label class="small ik-gaps" style="display:flex;gap:8px;align-items:flex-start;margin-top:10px"><input type="checkbox" id="ik-gaps" onclick="ikGaps()"' + (gapsOn() ? ' checked' : '') + ' style="margin-top:3px"><span>Help improve StudyHall: share the names of ' + n + ' topic' + (n === 1 ? '' : 's') + ' it did not recognise, so they can be added for everyone. Only the topic names are sent, never your files, links, goal or account.</span></label>';
+}
+function sendGaps(rv) {
+  try { if (!gapsOn()) return; const names = gapNames(rv).slice(0, 12); const base = linkBase(); if (!names.length || !base) return;
+    fetch(base + '/gaps', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ names }), keepalive: true }).catch(() => {}); } catch (e) {}
+}
 function ikBuild() {
   const rv = R(), d = draft; if (!rv || !d) return; const inc = included(rv);
   if (!inc.length) { d.err = 'Keep at least one topic before building the schedule.'; repaint(); return; }
+  sendGaps(rv);
   const names = []; const modFor = {}; const meta = {}; const sb0 = rv.edit ? state.subjects.find(x => x.id === d.id) : null;
   rv.mods.forEach(m => m.items.forEach(id => { const it = rv.map[id]; if (!it || !it.include || it.status !== 'ok') return; const key = it.name.toLowerCase(); if (names.some(n => n.toLowerCase() === key)) return; names.push(it.name); if (m.name !== 'Your topics' && !it.locked) modFor[it.name] = m.name; if (!it.locked) meta[it.name] = { src: it.origin, why: (it.note || '').slice(0, 240), from: (it.from || []).filter(f => f.src).slice(0, 3).map(f => ({ src: String(f.src).slice(0, 60), quote: String(f.quote || '').slice(0, 140) })), nodes: it.nodeIds || [] }; }));
   if (sb0 && !(sb0.topics || []).every(t => names.some(n => n.toLowerCase() === t.toLowerCase()))) { d.err = 'Something would remove an existing topic, so nothing was changed.'; repaint(); return; }
@@ -422,6 +436,6 @@ function ikBuild() {
   root.save(); IK.rv = null; clearSaved();
 }
 
-Object.assign(root, { ikAddLink, ikRemoveSource, ikExample, draftIk, ikStartReview: startReview, ikName, ikToggle, ikRemove, ikUp, ikDown, ikMoveTo, ikModName, ikModUp, ikModDown, ikNewModule, ikAddTopic, ikEnter, ikDirection, ikMore, ikFixOrder, ikPick, ikUseOptions, ikKeep, ikAccept, ikBack, ikCancel, ikBuild, ikResume, ikDiscard });
+Object.assign(root, { ikGaps, ikAddLink, ikRemoveSource, ikExample, draftIk, ikStartReview: startReview, ikName, ikToggle, ikRemove, ikUp, ikDown, ikMoveTo, ikModName, ikModUp, ikModDown, ikNewModule, ikAddTopic, ikEnter, ikDirection, ikMore, ikFixOrder, ikPick, ikUseOptions, ikKeep, ikAccept, ikBack, ikCancel, ikBuild, ikResume, ikDiscard });
 root.StudyHallIntakeUI = { classHTML, materialsHTML, reviewHTML, bind, resumeCardHTML, _IK: IK, readFile, readLink, textToLines, addFiles, EXAMPLES, active: () => !!IK.rv };
 })(typeof window !== 'undefined' ? window : globalThis);
