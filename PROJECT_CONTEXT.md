@@ -8,6 +8,7 @@ A static study planner for GitHub Pages. No build step, no framework, no runtime
 | `index.html` | Markup shell, Content-Security-Policy, sticky top bar (brand, timer, nav), `#app`, confirm dialog, scroll-to-top button |
 | `app.js` | Everything else: state, scheduling, vocabulary library, practice, video discovery, timer, rendering |
 | `style.css` | Styles, themes, mobile rules |
+| `mastery.js` | Optional Mastery lock (flag `masterylock`), see 9g |
 | `server/youtube-proxy.js` | Optional video-search proxy (not deployed to Pages) |
 | `tests/e2e.js`, `tests/proxy.test.mjs` | Test suites (not deployed) |
 | `.github/workflows/deploy.yml` | Publishes only `index.html app.js style.css` |
@@ -94,6 +95,16 @@ New plans start from the form (subject, class, typed topics, files, links, goal)
 ## 9f. Design refresh (flag `design`, ON by default since 2026-12-13; `FLAG_DEFAULTS.design=false` rolls back)
 - Look-only refresh, one PR per area: tokens and typography (done), dashboard (done), plan/schedule (done), subject/topic (done), flashcards/practice (done), progress/settings (done; all six built, flag still off), plan/schedule, subject/topic, flashcards/practice, progress/settings. `?flag=design:off` shows the old look, `:default` clears the override. Flag off = the pre-refresh look.
 - `applyTheme()` sets `<html class="design">` and `data-tone="dark|light"` (from the user's own theme color). Every new rule in `style.css` is scoped `html.design ...` and the variables live in one block marked DESIGN TOKENS at the end of the file. The user's theme color still sets background, cards and text; the design flag only changes the accent (`--d-accent-on-dark/-light`), radius, type, shadows and motion. No saved data changes. Test: `tests/design.e2e.js`.
+
+## 9g. Mastery lock (flag `masterylock`, off by default; `?flag=masterylock:on` to try it)
+- `mastery.js` (own file, loaded always, started by `app.js` only when the flag is on; `app.js` talks to it through `MAS`). Optional parent-style lock: with it on, a topic cannot be checked off until its video has played about 90% in the embedded player AND the best first-try practice score is at least the pass mark (80% default). The next topic in `subject.topics` stays locked (cannot be opened, timer cannot start) until the one before it is checked off. Topics already checked off stay checked.
+- Saved data (all new, optional, nothing existing changes): `state.settings.masteryLock = {on, pct, pin:{s,h}, rec:{s,h}}` (PBKDF2-SHA256, 100k iterations, random salt; PIN and recovery code are never stored in plain text) and `topicMeta[t].mastery = {best, vids:{videoId:{sec,dur}}, parent}`; practice blocks get `mFirst`/`mMiss` (first-try tracking for the current set). Turning the flag off ignores all of it but deletes nothing.
+- Video: progress comes from the YouTube iframe's own `postMessage` events (`enablejsapi=1`; no YouTube script is loaded, CSP unchanged). Only real play time counts: a jump bigger than the wall clock allows (a skip), pausing, buffering and seeking earn nothing. Messages are accepted only from `https://www.youtube-nocookie.com` and only from the player of the topic's chosen video. Progress updates the page in place, never via `render()` (that would restart the video). NOT verified against the live YouTube player from the cloud sandbox; the tests simulate the events.
+- Practice: a question counts only if answered right on the first try; the best percentage over all sets and retries is kept. Topics with no practice questions (or no Practice block) need only the video. Topics with no Watch block need no video.
+- No usable video (none picked, or not embeddable): the topic cannot be checked off and the box says why. A parent can approve that topic with the PIN (`mastery.parent`).
+- PIN: 4 to 6 digits. Turning the lock off, changing the pass mark, making a new recovery code, changing the PIN and un-checking a not-mastered topic need the PIN. Recovery code (12 characters, shown once) resets a forgotten PIN and is replaced by a new one. Five wrong tries in a row make the box wait 30 s (in memory only).
+- Honest limit: it is a PIN on this device. Clearing browser data, or using another browser, removes it. Real protection would need parent accounts (not built).
+- Test: `tests/mastery.e2e.js` (68 checks, `masteryPassed` in the baseline).
 
 ## 9e. Backup reminder
 Flag `backupReminder` (on). Guests only (not signed in): `backupBannerHTML()` on the dashboard after 7 days with no export (`exportData` records `last`); `backupSnooze()` waits 3 days; Settings > Data shows `backupLine()`. State is in localStorage key `studyHallDemo_backup` (`since`, `last`, `snoozeUntil`), separate from study data.
