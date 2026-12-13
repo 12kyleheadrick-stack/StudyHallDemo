@@ -1,7 +1,10 @@
 #!/usr/bin/env node
 // Phase 2 accounts tests: the real app in a browser against a FAKE Firebase (nothing reaches Google). Run: NODE_PATH=$(npm root -g) node tests/accounts.e2e.js [index.html]
 const { chromium } = require('playwright'); const path = require('path'); const fs = require('fs');
-const indexPath = path.resolve(process.argv[2] || path.join(__dirname, '..', 'index.html')); const PAGE = 'file://' + indexPath;
+const indexPath = path.resolve(process.argv[2] || path.join(__dirname, '..', 'index.html')); let PAGE = 'file://' + indexPath;
+/* Served over http (not file://) so browser storage behaves like production: headless file:// storage flushes lazily and made reload checks flaky. */
+const http = require('http'); const root = path.dirname(indexPath);
+const staticServer = http.createServer((req, res) => { const f = path.join(root, decodeURIComponent(req.url.split('?')[0]).replace(/\/$/, '/index.html')); if (!f.startsWith(root) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { res.writeHead(404); return res.end(); } const t = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css' }[path.extname(f)] || 'application/octet-stream'; res.writeHead(200, { 'Content-Type': t }); fs.createReadStream(f).pipe(res); });
 let pass = 0, fail = 0; const ok = (n, c, d) => { if (c) { pass++; console.log('PASS ' + n); } else { fail++; console.log('FAIL ' + n + (d ? '  [' + d + ']' : '')); } };
 
 function fakeFirebase() {
@@ -59,6 +62,7 @@ const text = p => p.locator('#acctCard').innerText();
 const guestState = (name, id = 'g1') => ({ subjects: [subj(id, name)], quickTasks: [], settings: { themeColor: '#121214', autoAccent: true }, logged: {}, stopwatch: { elapsed: 0, loggedToday: 0, running: false, lastStart: 0 } });
 
 (async () => {
+  await new Promise(r => staticServer.listen(0, '127.0.0.1', r)); PAGE = 'http://127.0.0.1:' + staticServer.address().port + '/' + path.basename(indexPath);
   const browser = await chromium.launch();
   // 1. flag off (the default is now ON: accounts launched; ?flag=accounts:off is the kill switch)
   { const srv = fakeFirebase(); const p = await open(browser, srv, { query: '?flag=accounts:off' }); await p.click('#navSet'); await p.waitForTimeout(300);
@@ -68,12 +72,12 @@ const guestState = (name, id = 'g1') => ({ subjects: [subj(id, name)], quickTask
     const dep = fs.readFileSync(path.join(path.dirname(indexPath), '.github/workflows/deploy.yml'), 'utf8'); ok('deploy copies privacy.html, accounts.js and sync.js', ['privacy.html', 'accounts.js', 'sync.js'].every(f => dep.includes(f))); }
   // 2. sign up, verification, first sync, age gate
   const srv = fakeFirebase();
-  const A = await open(browser, srv, { seed: guestState('Biology') }); await settings(A);
+  let A = await open(browser, srv, { seed: guestState('Biology') }); await settings(A);
   ok('flag on: account card shows', (await text(A)).includes('Create account'));
   await signUp(A, 'ann@example.com', { age: false }); await A.waitForTimeout(300);
   ok('sign-up form links to the privacy policy', await A.locator('#acctCard a[href="privacy.html"]').count() === 1);
   ok('age gate: no account without the 18+ box', (await text(A)).includes('18 or older') && Object.keys(srv.users).length === 0);
-  await A.check('#acctAge'); await A.click('text=Create account'); await A.waitForSelector('text=Add my plans'); ok('a plan already on the device is only added after the student says so', Object.keys(srv.docs).length === 0); await A.click('text=Add my plans'); await A.waitForSelector('text=Check your email');
+  await A.check('#acctAge'); await A.click('text=Create account'); await A.waitForSelector('text=Add my plans'); ok('a plan already on the device is only added after the student says so', Object.keys(srv.docs).length === 0); await A.click('text=Add my plans'); await A.waitForSelector('text=We sent you a verification email');
   ok('sign up creates the account and asks for email verification', Object.keys(srv.users).length === 1 && !srv.docs.u1);
   srv.verify('ann@example.com'); await A.click('text=I have verified my email'); await A.waitForSelector('text=Sync now');
   ok('after verification the guest plan is uploaded to the cloud', !!srv.docs.u1);
@@ -115,7 +119,7 @@ const guestState = (name, id = 'g1') => ({ subjects: [subj(id, name)], quickTask
   ok('shared computer: sign out wipes the account copy', await E.evaluate(() => Object.keys(sessionStorage).filter(k => /acct|session/.test(k)).length) === 0);
   ok('shared computer: owner guest plan is still there afterwards', (await stateOf(E)).subjects.some(s => s.name === 'Owner private'));
   // 8. reload keeps the session; legacy key untouched
-  await A.evaluate(() => localStorage.setItem('studyPlannerV2', '{"keep":"me"}')); await A.waitForTimeout(6500); /* headless file:// storage flushes to disk lazily; a reload sooner can read the older copy */ await A.reload(); await A.waitForSelector('#navSet'); await settings(A);
+  await A.evaluate(() => localStorage.setItem('studyPlannerV2', '{"keep":"me"}')); const A2 = await A.context().newPage(); A2.errs = A.errs; await A.close(); A = A2; await A.goto(PAGE); /* a fresh page in the same browser context reads the live storage; a same-tab reload of a file:// page can read an older flushed copy */ await A.waitForSelector('#navSet'); await settings(A);
   ok('reload: still signed in', (await text(A)).includes('ann@example.com'));
   ok('studyPlannerV2 is untouched by accounts', await A.evaluate(() => localStorage.getItem('studyPlannerV2')) === '{"keep":"me"}');
   // 9. sign out on own device keeps cache; guest data back; delete account
@@ -147,5 +151,5 @@ const guestState = (name, id = 'g1') => ({ subjects: [subj(id, name)], quickTask
     ok('pasting the email link verifies the account without opening the link page', Object.values(srv4.users)[0].verified === true && !!srv4.docs.u1);
     ok('no page errors in the paste flow', P.errs.length === 0, P.errs.join(' | ')); }
   const allErrs = [A, B, C, D, E].flatMap(p => p.errs); ok('no page errors during account flows', allErrs.length === 0, allErrs.join(' | '));
-  await browser.close(); console.log(`${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);
+  await browser.close(); staticServer.close(); console.log(`${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);
 })();
