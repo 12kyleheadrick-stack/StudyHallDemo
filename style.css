@@ -460,3 +460,21 @@ html.design .fcrow{padding:10px 0}
 html.design .fcrow summary{font-weight:550}
 html.design .term b{font-weight:680}
 @media(pointer:coarse){html.design .qblock label{min-height:44px;display:flex;align-items:center}}
+
+/* ---- design refresh 6/6: progress and settings (all under html.design) ---- */
+html.design .tiles{gap:var(--s3)}
+html.design .tile{background:var(--card);border:1px solid var(--border);border-radius:var(--d-r-lg);padding:var(--s3) var(--s4);box-shadow:var(--d-shadow-1)}
+html.design .tile .big{font-size:1.75rem;line-height:1.15;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+html.design .tile .small{margin-top:2px}
+html.design .bars{gap:var(--s3);height:130px}
+html.design .barfill{max-width:40px;border-radius:6px 6px 0 0;transition:height 300ms var(--d-ease)}
+html.design .bar .small{font-variant-numeric:tabular-nums}
+html.design .trow{padding:12px 0}
+html.design .card>h2:first-child{font-size:1.25rem;font-weight:680;margin-bottom:var(--s3)}
+html.design .card{border-radius:var(--d-r-lg)}
+html.design .swatch{width:32px;height:32px;transition:transform var(--d-dur) var(--d-ease),border-color var(--d-dur) var(--d-ease)}
+html.design .swatch:hover{transform:scale(1.1);border-color:var(--accent-light)}
+html.design input[type=color]{border-radius:var(--d-r);cursor:pointer}
+html.design .toast{border-radius:var(--d-r);box-shadow:var(--d-shadow-2)}
+html.design #confirmBox .cb{border-radius:var(--d-r-lg);box-shadow:var(--d-shadow-2)}
+@media(max-width:820px){html.design .tile .big{font-size:1.5rem}}
