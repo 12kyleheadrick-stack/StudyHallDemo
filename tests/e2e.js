@@ -523,6 +523,28 @@ ok('app has no available-time code left', !/availab/i.test(fs.readFileSync(path.
   ok('timer state survives a reload', (await page.locator('#swTime').innerText()) !== '00:00:00' && /^(9:|10:)/.test(await page.locator('#swTime').innerText()));
   await page.ctx.close();
 
+  // =================== Quick recall: earlier topics come back ===================
+  page = await mk();
+  await addPlan(page, 'Recall plan', ['Factoring', 'Exponent Rules', 'Quadratic Formula', 'Logs', 'Limits', 'Trig', 'Domain', 'Systems', 'Inequalities', 'Fractions'], { topicsPerDay: 1 });
+  const rcA = await page.evaluate(() => { const s = state.subjects[0], t = todayISO(), f = n => recapsOn(s, addDays(t, n)).map(r => r.t + '@' + r.g); return { d0: f(0), d1: f(1), d3: f(3), d7: f(7), blocks: JSON.stringify(s.schedule).includes('"again"') } });
+  ok('recall: nothing comes back on the first day', rcA.d0.length === 0, JSON.stringify(rcA));
+  ok('recall: the day after, the first topic comes back once', rcA.d1.length === 1 && /^Factoring@1$/.test(rcA.d1[0]), JSON.stringify(rcA.d1));
+  ok('recall: three days later the older topic returns (3-day gap) next to yesterday\'s topic, oldest gap first', rcA.d3.length === 2 && rcA.d3[0] === 'Factoring@3' && rcA.d3[1] === 'Quadratic Formula@1', JSON.stringify(rcA.d3));
+  ok('recall: a week later the topic returns for a last check', rcA.d7.includes('Factoring@7'), JSON.stringify(rcA.d7));
+  ok('recall: it adds nothing to the saved schedule (no extra blocks)', rcA.blocks === false);
+  await page.evaluate(() => { openSubject(state.subjects[0].id); });
+  const dayEl = await page.evaluate(() => { const d = addDays(todayISO(), 3); const e = document.querySelector('.day[data-day="' + d + '"]'); return e ? { rec: !!e.querySelector('.recall'), n: e.querySelectorAll('.recall .trow').length, head: e.querySelector('.day-head').innerText } : null });
+  ok('recall: the Schedule tab shows a Quick recall list on that day', dayEl && dayEl.rec && dayEl.n === 2 && /2 quick recall/.test(dayEl.head), JSON.stringify(dayEl));
+  const rcBefore = await page.evaluate(() => JSON.stringify(state.subjects[0].schedule) + JSON.stringify(state.subjects[0].topicMeta || {}));
+  await page.evaluate(() => { const d = addDays(todayISO(), 3); document.querySelector('.day[data-day="' + d + '"] .recall input[type=checkbox]').click(); });
+  await sleep(300);
+  const afterR = await page.evaluate(b4 => ({ r: state.subjects[0].recaps, same: (JSON.stringify(state.subjects[0].schedule) + JSON.stringify(state.subjects[0].topicMeta || {})) === b4 }), rcBefore);
+  ok('recall: ticking one is remembered and does not touch topic progress or the schedule', afterR.r && Object.keys(afterR.r).length === 1 && afterR.same, JSON.stringify(afterR));
+  ok('recall: the tick is still shown after a reload of the view', await page.evaluate(() => { openSubject(state.subjects[0].id); const d = addDays(todayISO(), 3); return document.querySelectorAll('.day[data-day="' + d + '"] .recall input:checked').length === 1 }));
+  await page.evaluate(() => { localStorage.setItem('studyHallDemo_flags', JSON.stringify({ recall: false })); });
+  ok('recall: the feature flag turns it off', await page.evaluate(() => recapsOn(state.subjects[0], addDays(todayISO(), 1)).length) === 0);
+  await page.evaluate(() => { localStorage.removeItem('studyHallDemo_flags'); });
+
   await b.close();
   fs.rmSync(tmp, { recursive: true, force: true });
   const fails = R.filter(r => r.startsWith('FAIL'));

@@ -58,3 +58,8 @@ Single device, no sync. Library covers 36 topics. About 100 new video searches a
 
 ## Remembered topic names (2026-12-13)
 - Kyle: "bring it to the app" (idea first built on the PC branch claude/intake-edit-plan, which is not on GitHub; rebuilt here from its description). When a student renames a typed topic, accepts a suggestion or keeps one as written, the original wording and choice are saved in localStorage `studyHallDemo_names` (device only, max 300, oldest dropped; not in plans, backups, accounts, or sent anywhere). Next time the same typed wording gets that name and is not flagged. Only typed topics, never file/link topics. Settings > Data shows the count and a Forget button.
+
+## Quick recall: earlier topics come back (2026-12-13)
+- Kyle asked for review to bring back topics from previous days. Built as a computed layer (flag `recall`, on): a topic returns 1, 3 and 7 days after its first day (`RECALL_GAPS`), 5 minutes each, max 4 a day, shown as a "Quick recall" list under that day in the Schedule tab and on the dashboard day. Only the tick marks are stored (`subject.recaps['topic|gap']`).
+- Why computed, not new schedule blocks: blocks of type Review are counted by topic pages, completion, progress, catch-up and time estimates; extra blocks would have broken those and needed a data migration. Because it is computed from each topic's first day, it follows reschedules. Recalls after the last plan day are not shown (the plan range is unchanged).
+- Not done: recalls do not use quiz results (missed questions) to pick topics, and ticks do not add to the timer or estimates. Candidate next step.
