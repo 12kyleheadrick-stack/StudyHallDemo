@@ -51,6 +51,7 @@ export function create(kind, fields) {
   if (kind === 'task') { for (const k of NUM_FIELDS) if (r[k] !== undefined && !/^\d+$/.test(r[k])) die(`${k} must be a whole number`); r.tier ||= 'M'; r.attempts ||= '0'; r.max_attempts ||= '2'; r.needs_approval ||= 'no'; r.qa_required ||= 'yes'; r.qa ||= 'none'; if (!TIERS.includes(r.tier)) die('tier must be S, M or L'); }
   for (const k of ['needs_approval', 'qa_required']) if (kind === 'task' && !['yes', 'no'].includes(r[k])) die(`${k} must be yes or no`);
   if (kind === 'blocker') r.needs_user = r.needs_user === 'yes' ? 'yes' : 'no';
+  if (kind === 'blocker' && r.task) { const tk = loadAll('task').find(x => x.id === r.task); if (!tk) die(`blocker --task ${r.task} is not an existing task`); if (['done', 'cancelled'].includes(tk.status)) die(`task is ${tk.status}`); if (tk.status !== 'blocked') { tk.status = 'blocked'; tk.updated = today(); if (tk.qa === 'pass') tk.qa = 'none'; write(tk); } }
   fs.mkdirSync(dirOf(kind), { recursive: true }); r.file = path.join(dirOf(kind), id + '.md'); write(r); return r;
 }
 
@@ -85,17 +86,22 @@ export function setField(id, key, value, internal = false) {
   if (r.kind === 'task' && key === 'status' && r.status === 'done' && value !== 'done') r.qa = 'none';
   if (r.kind === 'task' && key === 'status' && ['rework', 'in_progress', 'proposed', 'approved', 'awaiting_approval', 'blocked', 'cancelled'].includes(value) && r.qa === 'pass') r.qa = 'none'; // changed work needs a new review
   r[key] = value; r.updated = today();
-  if (r.kind === 'task' && key === 'qa' && value === 'fail') { if (loadAll('blocker').some(b => b.task === r.id && b.status === 'open')) die(`${r.id} has an open blocker; resolve it first`); r.status = 'rework'; }
+  if (r.kind === 'blocker' && key === 'status' && value === 'open' && r.task) { const tk = loadAll('task').find(x => x.id === r.task); if (tk && !['done', 'cancelled', 'blocked'].includes(tk.status)) { tk.status = 'blocked'; tk.updated = today(); if (tk.qa === 'pass') tk.qa = 'none'; write(tk); } }
+  if (r.kind === 'task' && key === 'qa' && value === 'fail' && !['in_progress', 'in_qa', 'rework', 'done'].includes(r.status)) die(`qa fail only applies to work under review, task is ${r.status}`);
+  if (r.kind === 'task' && key === 'qa' && value === 'fail') { if (loadAll('blocker').some(b => b.task === r.id && b.status === 'open')) die(`${r.id} has an open blocker; resolve it first`); bump(r, 'independent QA review failed'); }
   write(r); return r;
+}
+function bump(r, reason) { // one failed attempt: count it, go to rework, or block and open a linked blocker past the limit
+  r.attempts = String(+r.attempts + 1); r.last_error = reason; r.updated = today(); let b = null;
+  if (+r.attempts > +r.max_attempts) { r.status = 'blocked'; b = create('blocker', { title: `${r.id} failed ${r.attempts} times`, impact: r.title, needs_user: 'no', tried: reason, task: r.id }); } else r.status = 'rework';
+  return b;
 }
 export function fail(id, reason) { // retry bookkeeping: count attempts, then raise a blocker instead of looping
   const r = find(id); if (!r || r.kind !== 'task') die('fail needs a task id');
+  if (loadAll('blocker').some(b => b.task === r.id && b.status === 'open')) die(`${r.id} has an open blocker; resolve it first`);
   if (!['approved', 'in_progress', 'in_qa', 'rework'].includes(r.status)) die(`cannot record a failure on a task that is ${r.status}`);
   if (r.qa === 'pass') r.qa = 'none';
-  r.attempts = String(+r.attempts + 1); r.last_error = reason; r.updated = today();
-  let b = null;
-  if (+r.attempts > +r.max_attempts) { r.status = 'blocked'; b = create('blocker', { title: `${r.id} failed ${r.attempts} times`, impact: r.title, needs_user: 'no', tried: reason, task: r.id }); }
-  else r.status = 'rework';
+  const b = bump(r, reason);
   write(r); return { task: r, blocker: b };
 }
 
