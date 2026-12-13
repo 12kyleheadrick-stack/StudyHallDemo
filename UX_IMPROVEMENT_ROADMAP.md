@@ -17,3 +17,6 @@ Already good: sticky day changer with scroll spy, one-checkbox-per-topic model, 
 
 ## Design refresh (2026-12-13, flag `design`)
 Polish only, no behavior change: tokens and typography first, then dashboard, plan/schedule, subject/topic, flashcards/practice, progress/settings. Each area is its own PR; the flag stays off for everyone until Kyle has seen the screenshots. See DECISIONS.md and PROJECT_CONTEXT.md 9f.
+
+## Design 2 overhaul (2026-12-13, flag `design2`, off)
+Look and layout only, no new features. Seven PRs (tokens, shell, dashboard, plan/schedule, subject/topic, flashcards/practice, progress/settings). Stays off until Kyle approves before/after screenshots. See DECISIONS.md and PROJECT_CONTEXT.md 9g.
