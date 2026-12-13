@@ -1,0 +1,55 @@
+@ General Chemistry | Chemistry
+Measurement, significant figures and unit conversion
+Atomic structure and isotopes
+Electron configuration
+The periodic table and periodic trends
+Ionic and covalent bonding
+Lewis structures and resonance
+VSEPR and molecular geometry
+Polarity and intermolecular forces
+The mole and molar mass
+Stoichiometry and limiting reagents
+Percent yield
+Types of chemical reactions and balancing equations
+Solutions and molarity
+Gas laws: Boyle, Charles, ideal gas law
+Kinetic molecular theory
+Thermochemistry and enthalpy
+Calorimetry
+Hess's law
+Chemical kinetics and rate laws
+Chemical equilibrium and Le Chatelier's principle
+Acids and bases and pH
+Buffers and titrations
+Solubility product
+Entropy and Gibbs free energy
+Electrochemistry and galvanic cells
+Nuclear chemistry and radioactive decay
+@ Organic Chemistry | Chemistry
+Alkanes and cycloalkanes
+Nomenclature of organic compounds
+Stereochemistry and chirality
+Alkenes and addition reactions
+Alkynes
+SN1 and SN2 reactions
+E1 and E2 elimination
+Alcohols, ethers and epoxides
+Aromaticity and benzene
+Electrophilic aromatic substitution
+Aldehydes and ketones
+Carboxylic acids and derivatives
+Amines
+NMR spectroscopy
+Infrared spectroscopy and mass spectrometry
+Grignard reagents
+Aldol condensation
+Carbohydrates, amino acids and peptides
+@ Biochemistry | Chemistry
+Amino acids and protein structure
+Enzyme kinetics and Michaelis-Menten
+Glycolysis and gluconeogenesis
+Citric acid cycle
+Oxidative phosphorylation
+Lipid metabolism
+DNA replication and repair
+Membrane transport

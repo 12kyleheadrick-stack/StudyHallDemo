@@ -1,0 +1,105 @@
+@ Algebra 1 | Math
+Solving linear equations and inequalities
+Graphing linear equations and slope-intercept form
+Systems of equations
+Exponent rules and scientific notation
+Polynomials and factoring
+Quadratic equations and the quadratic formula
+Radicals and rational exponents
+Functions and function notation
+Absolute value equations
+Arithmetic and geometric sequences
+Exponential growth and decay
+Data, scatterplots and lines of best fit
+@ Geometry | Math
+Points, lines, planes and angles
+Parallel lines and transversals
+Triangle congruence proofs
+Similar triangles
+Pythagorean theorem and special right triangles
+Trigonometric ratios
+Quadrilaterals and polygons
+Circles: arcs, chords, tangents
+Area and perimeter
+Surface area and volume
+Coordinate geometry
+Transformations: translations, reflections, rotations, dilations
+Constructions
+@ Algebra 2 | Math
+Complex numbers
+Polynomial functions and the remainder theorem
+Rational expressions and equations
+Radical functions
+Exponential and logarithmic functions
+Properties of logarithms
+Conic sections
+Matrices and determinants
+Sequences and series
+Probability and combinations
+Trigonometric functions and the unit circle
+Inverse functions
+Transformations of functions
+@ Precalculus | Math
+Trigonometric identities
+Laws of sines and cosines
+Polar coordinates
+Vectors
+Parametric equations
+Limits and continuity
+Partial fractions
+Mathematical induction
+Binomial theorem
+@ AP Calculus AB/BC | Math
+Limits and continuity
+Definition of the derivative
+Product, quotient and chain rules
+Implicit differentiation
+Related rates
+Optimization
+Mean value theorem
+Curve sketching and concavity
+L'Hopital's rule
+Riemann sums and definite integrals
+Fundamental theorem of calculus
+Integration by substitution
+Integration by parts
+Area between curves
+Volumes of revolution
+Differential equations and slope fields
+Sequences and series, convergence tests
+Taylor and Maclaurin series
+Parametric, polar and vector functions
+@ Calculus 3 | Math
+Vectors in three dimensions
+Partial derivatives
+Gradient and directional derivatives
+Lagrange multipliers
+Double and triple integrals
+Line integrals
+Green's theorem
+Stokes' theorem and divergence theorem
+Cylindrical and spherical coordinates
+@ Linear Algebra and Differential Equations | Math
+Gaussian elimination
+Matrix operations and inverses
+Vector spaces and subspaces
+Linear independence and basis
+Eigenvalues and eigenvectors
+Diagonalization
+Orthogonality and least squares
+First-order differential equations
+Second-order linear differential equations
+Laplace transforms
+@ AP Statistics | Math
+Describing distributions: mean, median, standard deviation
+Normal distribution and z-scores
+Correlation and regression
+Sampling and experimental design
+Probability rules and conditional probability
+Random variables and binomial distribution
+Sampling distributions and the central limit theorem
+Confidence intervals
+Hypothesis testing and p-values
+t-tests
+Chi-square tests
+Inference for regression

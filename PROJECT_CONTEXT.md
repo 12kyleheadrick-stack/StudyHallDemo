@@ -93,3 +93,6 @@ Flag `backupReminder` (on). Guests only (not signed in): `backupBannerHTML()` on
 - Single device, no sync. Export/import is manual.
 - Practice questions for non-math subjects exist only for library topics.
 - Contrast on the preset themes is auto-adjusted (`applyTheme`), but custom colours rely on that adjustment.
+
+## Catalog coverage check (2026-12-13)
+`node tests/coverage.js [--list]` feeds hand-collected course outline lines (`tests/coverage/*.txt`, "@ Course | Subject" headers) through the same matcher a typed topic uses and prints the share mapped to a catalog topic, per course and per subject area. `--list` prints the lines that map to nothing: those are the next topics or aliases to write. The corpus is a sample written from standard public outlines (AP course descriptions, common textbook chapter lists), not a measurement of all students, and a "mapped" line is not proof the mapping is the best one. `tests/run-all.js` records `coveragePct` and CI fails if it falls below `tests/baseline.json`; raise the baseline when the score rises.
