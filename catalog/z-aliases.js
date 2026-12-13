@@ -83,19 +83,12 @@ ma_costs|managerial accounting and cost behavior;cost behavior;managerial accoun
 cs_trees|balanced search trees;balanced trees;red-black trees;b-trees
 cs_theory|np-completeness;np completeness;np-complete
 cs_strings|string algorithms
-cs_basics|number systems and binary arithmetic;binary arithmetic
 cs_internet|tcp and the transport layer;tcp;transport layer;http and web servers
-cs_lists|list comprehensions;lists and tuples;tuples
-cs_funcs|modules and libraries
-cs_ai|classification and decision trees;clustering;cross-validation;overfitting;neural networks basics
+cs_ai|neural networks basics
 st_notes|cornell notes;cornell method;sq3r;sq3r reading method
 st_grad|analytical writing assessment;gre verbal reasoning;gre quantitative reasoning;mcat;lsat
 lg_future|future and conditional tenses
 lg_core|numbers, dates and telling time;greetings and introductions;vocabulary: family, food, travel
-lg_sound|basic chinese characters;chinese characters;kanji;pinyin and tones;hiragana and katakana
-lg_prep|particles in japanese;japanese particles
-lg_questions|sentence structure in mandarin
-lg_present|japanese verb conjugation;verb conjugation
 anatterms|prefixes, suffixes and root words;medical prefixes and suffixes
 pc_basics|pharmacology basics
 ns_med|pathophysiology of the cardiovascular system;pathophysiology
@@ -137,5 +130,11 @@ wh_indrev|industrialization and its effects
 ps_disorders|clinical psychology
 ps_cog|heuristics and biases;heuristics
 ps_dev|attachment theory;attachment
+lg_nouns|gender of nouns and articles;gender of nouns;definite and indefinite articles
+cs_files|file input and output;file i/o
+st_exam|test anxiety
+ma_costs|break-even analysis;break even analysis;break-even point
+fn_deriv|options and derivatives;stock options
+ac_liab|bonds and long-term liabilities;long-term liabilities;bonds payable
 `);
 })(typeof window !== 'undefined' ? window : globalThis);
