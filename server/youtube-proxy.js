@@ -31,7 +31,7 @@ export function rank(items, topic, level) {
   return items.map(v => ({ v, s: score(v, topic, level) })).sort((a, b) => b.s - a.s).map(x => x.v);
 }
 
-export async function search(env, { subject, topic, level, desc }, fetchFn = fetch) {
+export async function search(env, { subject, topic, level, desc }, fetchFn = fetch, { raw = false } = {}) {
   const q = [topic, subject, 'explained lesson'].filter(Boolean).join(' ');
   const base = 'https://www.googleapis.com/youtube/v3/';
   const sr = await fetchFn(base + 'search?' + new URLSearchParams({ part: 'snippet', type: 'video', maxResults: '12', q, safeSearch: 'strict', videoEmbeddable: 'true', relevanceLanguage: 'en', key: env.YT_API_KEY }));
@@ -45,7 +45,30 @@ export async function search(env, { subject, topic, level, desc }, fetchFn = fet
     thumb: 'https://i.ytimg.com/vi/' + v.id + '/mqdefault.jpg', durationSec: parseDuration(v.contentDetails.duration),
     description: String(v.snippet.description || '').slice(0, 200), embeddable: !!(v.status && v.status.embeddable)
   }));
-  return rank(items, topic, level).slice(0, 4);
+  return raw ? items : rank(items, topic, level).slice(0, 4);
+}
+
+// ---- Abuse and quota guard (best effort: the free Cache API is per data centre, so counts are approximate) ----
+// A caller cannot make us search for arbitrary text: the topic is validated and normalized, the cache key ignores level and case,
+// each IP gets a small hourly allowance of NEW searches, and a daily budget stops us before Google's quota runs out.
+export function normalizeParams(p) {
+  const clean = v => String(v || '').normalize('NFKC').replace(/\s+/g, ' ').trim().slice(0, 120);
+  return { subject: clean(p.subject), topic: clean(p.topic), level: ['Easy', 'Moderate', 'Hard'].includes(p.level) ? p.level : '', desc: clean(p.desc) };
+}
+export const validTopic = t => t.length >= 2 && t.length <= 80 && /^[\p{L}\p{N} .,'&()\-:+\/=%^*?]+$/u.test(t);
+export const cacheKeyFor = p => 'v2|' + p.subject.toLowerCase() + '|' + p.topic.toLowerCase();
+export function pacificDate(now = new Date()) { return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Los_Angeles' }).format(now); }
+export async function bump(edge, key, ttlSec) {
+  if (!edge) return 0;
+  const req = new Request('https://cache.invalid/count/' + encodeURIComponent(key));
+  const hit = await edge.match(req); const n = (hit ? parseInt(await hit.text(), 10) || 0 : 0) + 1;
+  await edge.put(req, new Response(String(n), { headers: { 'Cache-Control': 'public, max-age=' + ttlSec } })); return n;
+}
+export async function allowNewSearch(edge, env, ip, now = new Date()) {
+  const budget = parseInt(env.DAILY_SEARCH_BUDGET, 10) || 80, perIp = parseInt(env.IP_SEARCHES_PER_HOUR, 10) || 10;
+  const day = await bump(edge, 'day|' + pacificDate(now), 90000); if (day > budget) return { ok: false, why: 'daily budget used' };
+  const hr = await bump(edge, 'ip|' + ip + '|' + now.toISOString().slice(0, 13), 3700); if (hr > perIp) return { ok: false, why: 'too many new searches from this address' };
+  return { ok: true };
 }
 
 export default {
@@ -53,20 +76,30 @@ export default {
     const cors = { 'Access-Control-Allow-Origin': env.ALLOWED_ORIGIN || 'null', 'Vary': 'Origin' };
     if (req.method === 'OPTIONS') return new Response(null, { headers: { ...cors, 'Access-Control-Allow-Methods': 'GET' } });
     if (!env.YT_API_KEY) return new Response(JSON.stringify({ error: 'not configured' }), { status: 503, headers: cors });
-    const u = new URL(req.url); const p = Object.fromEntries(['subject', 'topic', 'level', 'desc'].map(k => [k, (u.searchParams.get(k) || '').slice(0, 120)]));
+    const u = new URL(req.url);
+    const p = normalizeParams(Object.fromEntries(['subject', 'topic', 'level', 'desc'].map(k => [k, u.searchParams.get(k) || ''])));
     if (!p.topic) return new Response(JSON.stringify({ error: 'topic required' }), { status: 400, headers: cors });
-    const key = 'v1|' + p.subject + '|' + p.topic + '|' + p.level;
+    if (!validTopic(p.topic) || p.subject.length > 80) return new Response(JSON.stringify({ error: 'invalid topic' }), { status: 400, headers: cors });
+    const key = cacheKeyFor(p);
+    const respond = (raw, xcache) => new Response(JSON.stringify({ items: rank(raw, p.topic, p.level).slice(0, 4) }), { headers: { ...cors, 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=3600', 'X-Cache': xcache } });
     try {
-      // Cache API (free, no setup) keyed by topic only, so every visitor shares one search. Optional KV adds a longer-lived copy.
+      // Cache API (free, no setup) keyed by topic only, so every visitor shares one search. Raw candidates are cached; ranking by level happens per request.
       const cacheKey = new Request('https://cache.invalid/' + encodeURIComponent(key));
       const edge = typeof caches !== 'undefined' ? caches.default : null;
       const hitEdge = edge && await edge.match(cacheKey);
-      if (hitEdge) return new Response(await hitEdge.text(), { headers: { ...cors, 'Content-Type': 'application/json', 'X-Cache': 'hit' } });
+      if (hitEdge) return respond(JSON.parse(await hitEdge.text()).items || [], 'hit');
       const hit = env.CACHE && await env.CACHE.get(key);
-      const body = hit || JSON.stringify({ items: await search(env, p) });
-      if (env.CACHE && !hit) await env.CACHE.put(key, body, { expirationTtl: 604800 });
-      if (edge) await edge.put(cacheKey, new Response(body, { headers: { 'Cache-Control': 'public, max-age=604800' } }));
-      return new Response(body, { headers: { ...cors, 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=3600' } });
+      let raw;
+      if (hit) raw = JSON.parse(hit).items || [];
+      else {
+        const g = await allowNewSearch(edge, env, req.headers.get('CF-Connecting-IP') || 'unknown');
+        if (!g.ok) return new Response(JSON.stringify({ error: 'busy', reason: g.why }), { status: 429, headers: { ...cors, 'Retry-After': '3600' } });
+        raw = await search(env, p, fetch, { raw: true });
+        const body = JSON.stringify({ items: raw });
+        if (env.CACHE) await env.CACHE.put(key, body, { expirationTtl: 604800 });
+      }
+      if (edge) await edge.put(cacheKey, new Response(JSON.stringify({ items: raw }), { headers: { 'Cache-Control': 'public, max-age=604800' } }));
+      return respond(raw, hit ? 'kv' : 'miss');
     } catch (e) { return new Response(JSON.stringify({ error: 'upstream' }), { status: 502, headers: cors }); }
   }
 };

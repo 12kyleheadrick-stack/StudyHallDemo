@@ -47,7 +47,8 @@ Each item scored 1 (low) to 3 (high) for value (UX, AI/content quality, reliabil
 | R6 IndexedDB state | 1 now | 3 (user data) | Only if storage limit is hit |
 | E1 provider layer | 0 today | 2 | Only with a first AI feature |
 
-## R1. Harden the video Worker (recommended first)
+## R1. Harden the video Worker (code merged, NOT deployed: run `npx wrangler deploy`)
+**Status:** implemented in `server/youtube-proxy.js` with tests. Topic validated (2-80 characters, letters/digits and basic punctuation), cache key `v2|subject|topic` lowercased with no level (ranking by level now happens per request on cached candidates), each IP gets 10 new searches an hour, and a daily budget of 80 new searches (Pacific day, matching Google's reset) returns HTTP 429 `{error:'busy'}`, which the app already handles by showing search links. Limits are best-effort because the free Cache API counts per data centre; tune with `DAILY_SEARCH_BUDGET` and `IP_SEARCHES_PER_HOUR` in `wrangler.toml` `[vars]`. After deploying, check one live call (header `X-Cache: miss` then `hit`). Original proposal:
 - **Existing:** CORS-only protection; cache key `subject|topic|level`; any caller can force uncached searches.
 - **Limits:** about 100 new searches/day total; one script can exhaust it; level in the key triples searches.
 - **Proposal:** normalize key (lowercase, trimmed, no level; rank per request), reject topics over a length or with odd characters, add a daily search counter and per-IP rate limit using the free Cache API (or KV, free limits above), return a clear `{error:'busy'}` that the client shows as a friendly note (UX U4).

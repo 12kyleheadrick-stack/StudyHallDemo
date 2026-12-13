@@ -12,8 +12,8 @@ Read this before recommending anything. Do not re-propose a rejected or deferred
 | 2026-12-12 | Adding an LLM for vocabulary | Rejected for now | Cost, accuracy and safety work with no verified free fit. The hand-written library plus "add your own terms" stays. |
 | 2026-12-12 | Six specialist agents | Done as five | API modernization merged into system-architect, evaluation kept separate as ai-quality-evaluator; too small a codebase for six. |
 | 2026-12-12 | CI test workflow, library checks (PR #21) | Done | First CI run caught a real 1px mobile overflow (fixed: `.day-head .grow`). Found because CI fonts differ from local ones; test locally with `font-family: 'DejaVu Sans'` when layout tests are flaky. |
-| 2026-12-12 | Worker hardening (quota, cache key, abuse) | Proposed | MODERNIZATION_ROADMAP.md R1. Needs Worker redeploy approval. |
-| 2026-12-12 | Claude Code hooks (PR #22) | Proposed | Run on Kyle's computer; waiting for review. |
+| 2026-12-13 | Worker hardening (quota, cache key, abuse) | Done in repo, deploy pending | Kyle said to go ahead with repo changes. Code merged, Worker not deployed: Kyle runs `npx wrangler deploy`. Cache key changed from v1 to v2, so existing cached results are simply re-fetched once. |
+| 2026-12-13 | Claude Code hooks (PR #22) | Done | Merged after Kyle said to go ahead with repo changes. Remove `.claude/settings.json` to undo. |
 | 2026-12-12 | Video suggestions live (PRs #17-18) | Done | Cloudflare Worker + YouTube Data API; key is a Worker secret. |
 
 ## Known limitations (kept current)
