@@ -97,6 +97,23 @@ const contrast = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y
     ok(`dashboard/on: no sideways scroll and the side column fits at ${w}px`, !m.over && m.side <= w, JSON.stringify(m));
     if (w < 500) ok('dashboard/on: day buttons are at least 44px tall on a phone', m.pills.length === 7 && m.pills.every(x => x >= 43.5), JSON.stringify(m.pills));
     await q.close(); }
+  // ---- plan and schedule (PR 4) ----
+  for (const [w, h, touch] of [[390, 800, true], [820, 1000, false], [1280, 900, false]]) {
+    const q = await mk('?flag=design2:on', { width: w, height: h }, touch);
+    await q.evaluate(() => { goAdd(); draft.name = 'Biology'; draft.topics = ['Mitosis', 'Cell cycle', 'Meiosis', 'Photosynthesis', 'Respiration', 'DNA replication', 'Genetics', 'Evolution']; draft.endDate = new Date(Date.now() + 864e5 * 25).toISOString().slice(0, 10); savePlan(); openSubject(state.subjects[0].id); }); await q.waitForTimeout(300);
+    const m = await q.evaluate(() => ({ hero: !!document.querySelector('.d2-hero h1'), tabs: [...document.querySelectorAll('.tabs button')].map(e => Math.round(e.getBoundingClientRect().height)), over: document.documentElement.scrollWidth > innerWidth + 1, acts: [...document.querySelectorAll('.tc .act')].map(e => Math.round(e.getBoundingClientRect().height)) }));
+    ok(`plan/${w}: plan header card, 44px+ tabs and lesson rows, no sideways scroll`, m.hero && m.tabs.every(x => x >= 44) && m.acts.every(x => x >= 44) && !m.over, JSON.stringify(m));
+    await q.evaluate(() => window.scrollTo({ top: 1400, behavior: 'instant' })); await q.waitForTimeout(400);
+    const st = await q.evaluate(() => { const tb = document.querySelector('.topbar').getBoundingClientRect(), dn = document.querySelector('.daynav').getBoundingClientRect(); return { tbBottom: Math.round(tb.bottom), dnTop: Math.round(dn.top), dnBottom: Math.round(dn.bottom), vh: innerHeight }; });
+    ok(`plan/${w}: the day changer stays pinned under the header while scrolling`, Math.abs(st.dnTop - st.tbBottom) <= 1 && st.dnBottom < st.vh * .5, JSON.stringify(st));
+    const sp = await q.evaluate(() => { const cur = document.querySelector('.daynav-cur')?.textContent || ''; const secs = [...document.querySelectorAll('#app section.day[data-day]')]; return { cur, nSecs: secs.length, sel: selectedDayISO, today: todayISO() }; });
+    ok(`plan/${w}: scrolling the schedule moves the selected day (scroll spy)`, sp.nSecs > 3 && sp.sel !== sp.today, JSON.stringify(sp));
+    await q.evaluate(() => goDay(addDays(todayISO(), 3))); await q.waitForTimeout(900);
+    const gd = await q.evaluate(() => { const sec = document.querySelector('#app section.day[data-day="' + addDays(todayISO(), 3) + '"]'); const tb = document.querySelector('.topbar').getBoundingClientRect().bottom + document.querySelector('.daynav').offsetHeight; const r = sec ? sec.getBoundingClientRect() : null; return { top: r ? Math.round(r.top) : null, limit: Math.round(tb) }; });
+    ok(`plan/${w}: jumping to a day lands it just below the pinned bars`, gd.top !== null && gd.top >= gd.limit - 4 && gd.top <= gd.limit + 120, JSON.stringify(gd));
+    await q.evaluate(() => { const c = document.querySelector('.tc-chk'); c.click(); }); await q.waitForTimeout(150);
+    ok(`plan/${w}: ticking a topic still saves it as done`, await q.evaluate(() => state.subjects[0].topics.some(t => topicDone(state.subjects[0], t))));
+    await q.close(); }
   //@@MORE@@
   ok('no page errors', errs.length === 0, errs.slice(0, 3).join(' | '));
   await b.close();
