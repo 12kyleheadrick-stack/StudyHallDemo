@@ -12,7 +12,7 @@ const contrast = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y
     const ctx = await b.newContext({ viewport: vp }); const p = await ctx.newPage();
     p.on('pageerror', e => errs.push(e.message)); p.on('console', m => { if (m.type() === 'error' && !/ERR_FAILED/.test(m.text())) errs.push(m.text().slice(0, 160)); });
     await p.route(/workers\.dev/, r => r.abort());
-    await p.goto(url + (qs || '')); return p;
+    await p.goto(url + '?flag=design2:off'); await p.goto(url + (qs || '')); return p;
   };
   const seed = p => p.evaluate(() => { goAdd(); draft.name = 'Biology'; draft.topics = ['Mitosis', 'Cell cycle', 'Meiosis']; savePlan(); go('dashboard'); });
   const info = p => p.evaluate(() => { const cs = getComputedStyle(document.body), h = document.querySelector('h1'); const a = getComputedStyle(document.documentElement).getPropertyValue('--accent-strong').trim();
@@ -24,10 +24,10 @@ const contrast = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y
   ok('off: body text is 15px as before', i.body === '15px', i.body);
   ok('off: radius token is the old 8px and no design tokens exist', i.r === '8px' && i.token === '', i.r + '/' + i.token);
   const subj = () => p.evaluate(() => JSON.stringify((JSON.parse(localStorage.getItem('studyHallDemo_v1')) || {}).subjects));
-  await p.goto(url); await p.waitForTimeout(300); const offState = await subj();
+  await p.waitForTimeout(1500); await p.goto(url); await p.waitForTimeout(300); const offState = await subj();
 
   // flag ON via URL override
-  await p.goto(url + '?flag=design:on'); i = await info(p);
+  await p.waitForTimeout(400); await p.goto(url + '?flag=design:on'); i = await info(p);
   ok('on: design class set', i.cls === true);
   ok('on: body text 16px, radius 10px', i.body === '16px' && i.r === '10px', JSON.stringify(i));
   ok('on: accent comes from the design tokens (inline theme accent removed)', /^#(1f5f8c|0b4a75)$/i.test(i.accent), i.accent);
@@ -54,7 +54,7 @@ const contrast = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y
     await q.close();
   }
   // 44px tap targets on a phone with touch
-  { const ctx = await b.newContext({ viewport: { width: 390, height: 800 }, hasTouch: true, isMobile: true }); const q = await ctx.newPage(); await q.route(/workers\.dev/, r => r.abort()); await q.goto(url + '?flag=design:on'); await seed(q);
+  { const ctx = await b.newContext({ viewport: { width: 390, height: 800 }, hasTouch: true, isMobile: true }); const q = await ctx.newPage(); await q.route(/workers\.dev/, r => r.abort()); await q.waitForTimeout(400); await q.goto(url + '?flag=design:on'); await seed(q);
     const small = await q.evaluate(() => [...document.querySelectorAll('.nav .pill,.btn-small,.xbtn,.tmenu summary')].filter(e => e.offsetParent && e.getBoundingClientRect().height < 43.5).map(e => e.className));
     ok('on: phone tap targets stay 44px', small.length === 0, small.join(',')); await ctx.close(); }
 
@@ -63,7 +63,7 @@ const contrast = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y
   { const q = await mk('?flag=design:off'); await seed(q);
     const g = () => q.evaluate(() => { const s = document.querySelector('.layout>.side'), pl = document.querySelector('.plan'), d = pl.querySelector('.btn-ghost:last-child'); return { sideR: getComputedStyle(s).borderRadius, sideBg: getComputedStyle(s).backgroundColor, sh: getComputedStyle(pl).boxShadow, del: getComputedStyle(d).color, card: getComputedStyle(pl).backgroundColor }; });
     const off = await g(); ok('dashboard off: Today column is a plain column and plan cards have no shadow', off.sideR === '0px' && off.sh === 'none', JSON.stringify(off));
-    await q.goto(url + '?flag=design:on'); const on = await g();
+    await q.waitForTimeout(400); await q.goto(url + '?flag=design:on'); const on = await g();
     ok('dashboard on: Today column is a rounded card and plans have a soft shadow', on.sideR === '16px' && on.sh !== 'none', JSON.stringify(on));
     ok('dashboard on: quieter Delete text still has 4.5:1 contrast', contrast(rgb(on.del), rgb(on.card)) >= 4.5, on.del + ' on ' + on.card);
     await q.close(); }
@@ -72,7 +72,7 @@ const contrast = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y
   { const q = await mk('?flag=design:off'); await seed(q); await q.evaluate(() => openSubject(state.subjects[0].id));
     const g = () => q.evaluate(() => { const d = document.querySelector('.day'), tb = document.querySelector('.tabs button.active'); return { dayB: getComputedStyle(d).borderTopWidth, tabB: getComputedStyle(tb).borderBottomWidth, top: getComputedStyle(document.querySelector('.topbar')).boxShadow }; });
     const off = await g(); ok('schedule off: 3px day rule, 2px tab underline, flat top bar', off.dayB === '3px' && off.tabB === '2px' && off.top === 'none', JSON.stringify(off));
-    await q.goto(url + '?flag=design:on'); await q.evaluate(() => openSubject(state.subjects[0].id)); const on = await g();
+    await q.waitForTimeout(400); await q.goto(url + '?flag=design:on'); await q.evaluate(() => openSubject(state.subjects[0].id)); const on = await g();
     ok('schedule on: 1px day rule, 3px tab underline, soft top bar shadow', on.dayB === '1px' && on.tabB === '3px' && on.top !== 'none', JSON.stringify(on));
     ok('schedule on: sticky day changer still sticks', await q.evaluate(() => getComputedStyle(document.querySelector('.daynav')).position) === 'sticky');
     await q.close(); }
@@ -82,7 +82,7 @@ const contrast = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y
     const g = () => q.evaluate(() => { const c = document.querySelector('.tc'), n = c.querySelector('.tc-name'), m = c.querySelector('.small'); const cs = getComputedStyle(c); return { bl: cs.borderLeftWidth, r: cs.borderRadius, bg: cs.backgroundColor, name: getComputedStyle(n).color, small: getComputedStyle(m).color }; });
     const off = await g(); ok('topic card off: 4px colored left bar', off.bl === '4px', JSON.stringify(off));
     for (const [tone, col] of [['dark', '#121214'], ['light', '#F6F5F2']]) {
-      await q.goto(url + '?flag=design:on'); await q.evaluate(c => { state.settings.themeColor = c; applyTheme(); openSubject(state.subjects[0].id); }, col); const on = await g();
+      await q.waitForTimeout(400); await q.goto(url + '?flag=design:on'); await q.evaluate(c => { state.settings.themeColor = c; applyTheme(); openSubject(state.subjects[0].id); }, col); const on = await g();
       ok(`topic card on/${tone}: no side bar, rounded 16px`, on.bl === '1px' && on.r === '16px', JSON.stringify(on));
       ok(`topic card on/${tone}: title and small text readable on the tinted card (4.5:1)`, contrast(rgb(on.name), rgb(on.bg)) >= 4.5 && contrast(rgb(on.small), rgb(on.bg)) >= 4.5, JSON.stringify(on)); }
     await q.close(); }
@@ -91,7 +91,7 @@ const contrast = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y
   { const q = await mk('?flag=design:off'); await seed(q); await q.evaluate(() => go('flash'));
     const fl = () => q.evaluate(() => { const f = document.querySelector('.flash'), cs = getComputedStyle(f); return { r: cs.borderRadius, mh: cs.minHeight, sh: cs.boxShadow, fs: cs.fontSize }; });
     const off = await fl(); ok('flashcard off: 8px corners and no shadow', off.r === '8px' && off.sh === 'none', JSON.stringify(off));
-    await q.goto(url + '?flag=design:on'); await q.evaluate(() => go('flash')); const on = await fl();
+    await q.waitForTimeout(400); await q.goto(url + '?flag=design:on'); await q.evaluate(() => go('flash')); const on = await fl();
     ok('flashcard on: bigger rounded card with shadow', on.r === '16px' && on.mh === '200px' && on.sh !== 'none' && parseFloat(on.fs) >= 18, JSON.stringify(on));
     ok('flashcard on: Show answer and card text still work', (await q.click('text=Show answer'), await q.locator('text=Got it').count() === 1));
     await q.evaluate(() => openTopic(state.subjects[0].id, 'Mitosis', 'Practice')); await q.click('text=Start practice');
@@ -103,7 +103,7 @@ const contrast = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y
   { const q = await mk('?flag=design:off'); await seed(q); await q.evaluate(() => go('progress'));
     const g = () => q.evaluate(() => { const t = document.querySelector('.tile'), cs = getComputedStyle(t), n = getComputedStyle(t.querySelector('.big')); return { b: cs.borderTopWidth, r: cs.borderRadius, fs: n.fontSize }; });
     const off = await g(); ok('progress off: tiles are plain with a top rule', off.r === '0px' && off.fs === '22px', JSON.stringify(off));
-    await q.goto(url + '?flag=design:on'); await q.evaluate(() => go('progress')); const on = await g();
+    await q.waitForTimeout(400); await q.goto(url + '?flag=design:on'); await q.evaluate(() => go('progress')); const on = await g();
     ok('progress on: tiles are rounded cards with a bigger number', on.r === '16px' && on.fs === '28px', JSON.stringify(on));
     await q.evaluate(() => go('settings')); ok('settings on: appearance card is rounded and the color picker is still there', await q.evaluate(() => getComputedStyle(document.querySelector('.card')).borderRadius === '16px' && !!document.getElementById('colorPicker')));
     await q.close(); }
