@@ -58,6 +58,16 @@ const contrast = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y
     const small = await q.evaluate(() => [...document.querySelectorAll('.nav .pill,.btn-small,.xbtn,.tmenu summary')].filter(e => e.offsetParent && e.getBoundingClientRect().height < 43.5).map(e => e.className));
     ok('on: phone tap targets stay 44px', small.length === 0, small.join(',')); await ctx.close(); }
 
+
+  // dashboard area (PR 2)
+  { const q = await mk(''); await seed(q);
+    const g = () => q.evaluate(() => { const s = document.querySelector('.layout>.side'), pl = document.querySelector('.plan'), d = pl.querySelector('.btn-ghost:last-child'); return { sideR: getComputedStyle(s).borderRadius, sideBg: getComputedStyle(s).backgroundColor, sh: getComputedStyle(pl).boxShadow, del: getComputedStyle(d).color, card: getComputedStyle(pl).backgroundColor }; });
+    const off = await g(); ok('dashboard off: Today column is a plain column and plan cards have no shadow', off.sideR === '0px' && off.sh === 'none', JSON.stringify(off));
+    await q.goto(url + '?flag=design:on'); const on = await g();
+    ok('dashboard on: Today column is a rounded card and plans have a soft shadow', on.sideR === '16px' && on.sh !== 'none', JSON.stringify(on));
+    ok('dashboard on: quieter Delete text still has 4.5:1 contrast', contrast(rgb(on.del), rgb(on.card)) >= 4.5, on.del + ' on ' + on.card);
+    await q.close(); }
+
   // turning it off again restores today's look
   await p.goto(url + '?flag=design:off'); i = await info(p);
   ok('off again: class removed and 15px text back', !i.cls && i.body === '15px', JSON.stringify(i));
