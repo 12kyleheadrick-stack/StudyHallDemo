@@ -4,6 +4,7 @@ Read this before recommending anything. Do not re-propose a rejected or deferred
 
 | Date | Topic | Status | What and why |
 |---|---|---|---|
+| 2026-12-13 | Student accounts and cross-device sync | Proposed | Plan in ACCOUNTS_AND_SYNC_PLAN.md: Firebase Auth + Firestore on the free Spark plan via REST, $0 to about 10,000 students, guest mode kept, flag `accounts`. Nothing built. Waiting for Kyle's approval, age policy and legal review. Alternatives: Supabase (auto-pauses after a week idle), Cloudflare D1 with own auth (most security work, email needs paid plan or a provider). |
 | 2026-12-12 | Compatibility checklist, validation methods, scorecard | Done | Added to MODERNIZATION_ROADMAP.md; second requirements list overlapped the first, so only the missing parts were added. |
 | 2026-12-12 | Feature flags (`flag()` in app.js) | Done | Tiny built-in helper: defaults, `?flag=name:on|off`, percent rollout by a per-browser bucket. A paid or hosted flag service was rejected: no server exists, nothing to roll out to centrally. No flag is in use yet. |
 | 2026-12-12 | Regression baseline (`tests/baseline.json`, `tests/run-all.js`) | Done | CI fails if a test or library count drops below the recorded minimum, so tests cannot be removed quietly. Raise the numbers when adding tests. |
