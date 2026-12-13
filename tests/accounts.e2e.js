@@ -1,0 +1,124 @@
+#!/usr/bin/env node
+// Phase 2 accounts tests: the real app in a browser against a FAKE Firebase (nothing reaches Google). Run: NODE_PATH=$(npm root -g) node tests/accounts.e2e.js [index.html]
+const { chromium } = require('playwright'); const path = require('path'); const fs = require('fs');
+const indexPath = path.resolve(process.argv[2] || path.join(__dirname, '..', 'index.html')); const PAGE = 'file://' + indexPath;
+let pass = 0, fail = 0; const ok = (n, c, d) => { if (c) { pass++; console.log('PASS ' + n); } else { fail++; console.log('FAIL ' + n + (d ? '  [' + d + ']' : '')); } };
+
+function fakeFirebase() {
+  const users = {}, docs = {}, tokens = {}; let n = 0, ts = 0; const hits = []; const s = { users, docs, hits, quota: false };
+  s.verify = email => { Object.values(users).filter(u => u.email === email).forEach(u => { u.verified = true; }); };
+  const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*', 'content-type': 'application/json' };
+  const send = (route, status, body) => route.fulfill({ status, headers: cors, body: JSON.stringify(body) });
+  const tok = u => { const t = 'tok' + (++n); tokens[t] = u.uid; return t; };
+  const auth = u => ({ localId: u.uid, email: u.email, idToken: tok(u), refreshToken: 'rt-' + u.uid, expiresIn: '3600' });
+  s.attach = async ctx => {
+    await ctx.route(/https:\/\/(identitytoolkit|securetoken|firestore)\.googleapis\.com\/.*/, async route => {
+      const req = route.request(); const url = new URL(req.url()); const m = req.method(); hits.push(m + ' ' + url.pathname);
+      if (m === 'OPTIONS') return route.fulfill({ status: 204, headers: cors });
+      let body = {}; try { body = JSON.parse(req.postData() || '{}'); } catch (e) { body = Object.fromEntries(new URLSearchParams(req.postData() || '')); }
+      const p = url.pathname;
+      if (p.endsWith('accounts:signUp')) { if (Object.values(users).some(u => u.email === body.email)) return send(route, 400, { error: { message: 'EMAIL_EXISTS' } }); const u = { uid: 'u' + (Object.keys(users).length + 1), email: body.email, pw: body.password, verified: false }; users[u.uid] = u; return send(route, 200, auth(u)); }
+      if (p.endsWith('accounts:signInWithPassword')) { const u = Object.values(users).find(x => x.email === body.email && x.pw === body.password); return u ? send(route, 200, auth(u)) : send(route, 400, { error: { message: 'INVALID_LOGIN_CREDENTIALS' } }); }
+      if (p.endsWith('accounts:sendOobCode')) return send(route, 200, {});
+      if (p.endsWith('accounts:lookup')) { const u = users[tokens[body.idToken]]; return u ? send(route, 200, { users: [{ emailVerified: u.verified }] }) : send(route, 400, { error: { message: 'INVALID_ID_TOKEN' } }); }
+      if (p.endsWith('accounts:delete')) { delete users[tokens[body.idToken]]; return send(route, 200, {}); }
+      if (p.endsWith('/token')) { const u = users[(body.refresh_token || '').replace('rt-', '')]; return u ? send(route, 200, { id_token: tok(u), refresh_token: body.refresh_token, expires_in: '3600', user_id: u.uid }) : send(route, 400, { error: { message: 'TOKEN_EXPIRED' } }); }
+      const dm = /\/documents\/users\/([^/]+)$/.exec(p);
+      if (dm) {
+        const uid = decodeURIComponent(dm[1]); const bearer = (req.headers()['authorization'] || '').replace('Bearer ', ''); const u = users[tokens[bearer]];
+        if (!u || u.uid !== uid) return send(route, 403, { error: { status: 'PERMISSION_DENIED' } });
+        if (s.quota) return send(route, 429, { error: { status: 'RESOURCE_EXHAUSTED' } });
+        if (m === 'GET') return docs[uid] ? send(route, 200, { fields: { blob: { stringValue: docs[uid].blob } }, updateTime: docs[uid].t }) : send(route, 404, { error: { status: 'NOT_FOUND' } });
+        if (m === 'DELETE') { delete docs[uid]; return send(route, 200, {}); }
+        if (m === 'PATCH') {
+          if (!u.verified) return send(route, 403, { error: { status: 'PERMISSION_DENIED' } });
+          const want = url.searchParams.get('currentDocument.updateTime'), mustNew = url.searchParams.get('currentDocument.exists') === 'false';
+          if ((mustNew && docs[uid]) || (want && (!docs[uid] || docs[uid].t !== want))) return send(route, 409, { error: { status: 'ABORTED' } });
+          docs[uid] = { blob: body.fields.blob.stringValue, t: '2026-12-13T00:00:' + String(++ts).padStart(2, '0') + 'Z' }; return send(route, 200, { updateTime: docs[uid].t });
+        }
+      }
+      return send(route, 404, {});
+    });
+  };
+  return s;
+}
+const subj = (id, name) => ({ id, name, topics: ['T-' + name], schedule: {}, cards: [], materials: [], topicMeta: {}, endDate: '2027-01-30', difficulty: 'Moderate', mode: 'topics' });
+const stateOf = p => p.evaluate(() => JSON.parse(JSON.stringify(state)));
+async function open(browser, srv, { query = '?flag=accounts:on', seed } = {}) {
+  const ctx = await browser.newContext({ viewport: { width: 900, height: 1000 } }); if (srv) await srv.attach(ctx);
+  if (seed) await ctx.addInitScript(s => { if (!localStorage.getItem('__seeded')) { localStorage.setItem('studyHallDemo_v1', JSON.stringify(s)); localStorage.setItem('__seeded', '1'); } }, seed);
+  const page = await ctx.newPage(); const errs = []; page.on('pageerror', e => errs.push(String(e))); page.errs = errs;
+  await page.goto(PAGE + query); await page.waitForSelector('#navSet'); return page;
+}
+const settings = async p => { await p.click('#navSet'); await p.waitForSelector('#acctCard'); };
+const signUp = async (p, email, { shared = false, age = true } = {}) => { await p.fill('#acctEmail', email); await p.fill('#acctPw', 'pw-123456'); if (shared) await p.check('#acctShared'); if (age) await p.check('#acctAge'); await p.click('text=Create account'); };
+const signIn = async (p, email, { shared = false } = {}) => { await p.fill('#acctEmail', email); await p.fill('#acctPw', 'pw-123456'); if (shared) await p.check('#acctShared'); await p.click('button:text-is("Sign in")'); };
+const text = p => p.locator('#acctCard').innerText();
+const guestState = (name, id = 'g1') => ({ subjects: [subj(id, name)], quickTasks: [], settings: { themeColor: '#121214', autoAccent: true }, logged: {}, stopwatch: { elapsed: 0, loggedToday: 0, running: false, lastStart: 0 } });
+
+(async () => {
+  const browser = await chromium.launch();
+  // 1. flag off
+  { const srv = fakeFirebase(); const p = await open(browser, srv, { query: '' }); await p.click('#navSet'); await p.waitForTimeout(300);
+    ok('flag off: no account card in Settings', await p.locator('#acctCard').count() === 0);
+    ok('flag off: no request to any Firebase host', srv.hits.length === 0); await p.context().close(); }
+  // 2. sign up, verification, first sync, age gate
+  const srv = fakeFirebase();
+  const A = await open(browser, srv, { seed: guestState('Biology') }); await settings(A);
+  ok('flag on: account card shows', (await text(A)).includes('Create account'));
+  await signUp(A, 'ann@example.com', { age: false }); await A.waitForTimeout(300);
+  ok('age gate: no account without the 13+ box', (await text(A)).includes('13 or older') && Object.keys(srv.users).length === 0);
+  await A.check('#acctAge'); await A.click('text=Create account'); await A.waitForSelector('text=Add my plans'); ok('a plan already on the device is only added after the student says so', Object.keys(srv.docs).length === 0); await A.click('text=Add my plans'); await A.waitForSelector('text=Check your email');
+  ok('sign up creates the account and asks for email verification', Object.keys(srv.users).length === 1 && !srv.docs.u1);
+  srv.verify('ann@example.com'); await A.click('text=I have verified my email'); await A.waitForSelector('text=Sync now');
+  ok('after verification the guest plan is uploaded to the cloud', !!srv.docs.u1);
+  const guestKey = await A.evaluate(() => localStorage.getItem('studyHallDemo_v1'));
+  ok('guest data key left untouched, premerge backup kept', JSON.parse(guestKey).subjects[0].name === 'Biology' && !!(await A.evaluate(() => localStorage.getItem('studyHallDemo_v1_premerge_backup'))));
+  ok('signed-in data lives under an account key, session stored', await A.evaluate(() => !!localStorage.getItem('studyHallDemo_acct_u1') && !!localStorage.getItem('studyHallDemo_session')));
+  // 3. second device
+  const B = await open(browser, srv); await settings(B); await signIn(B, 'ann@example.com'); await B.waitForSelector('text=Sync now');
+  ok('second device gets the plan after sign-in', (await stateOf(B)).subjects.some(s => s.name === 'Biology'));
+  await A.evaluate(() => { state.quickTasks.push({ id: 'qa', text: 'from A', done: false }); save(); }); await A.click('text=Sync now'); await A.waitForSelector('text=Synced just now');
+  await B.evaluate(() => { state.subjects.push({ id: 'sb', name: 'Chem', topics: ['T'], schedule: {}, cards: [], materials: [], topicMeta: {} }); save(); }); await B.click('text=Sync now'); await B.waitForSelector('text=Synced just now');
+  await A.click('text=Sync now'); await A.waitForSelector('text=Synced just now');
+  const sa = await stateOf(A), sb2 = await stateOf(B);
+  ok('edits made on two devices both end up on device A', sa.subjects.some(s => s.name === 'Chem') && sa.quickTasks.some(q => q.id === 'qa'));
+  await B.click('text=Sync now'); await B.waitForSelector('text=Synced just now');
+  ok('and on device B (converged)', (await stateOf(B)).quickTasks.some(q => q.id === 'qa'));
+  // 4. quota pause
+  srv.quota = true; await A.evaluate(() => { state.quickTasks.push({ id: 'qq', text: 'offline', done: false }); save(); }); await A.click('text=Sync now'); await A.waitForSelector('text=paused');
+  ok('free quota reached: sync pauses with a plain message, app keeps working', (await text(A)).includes('paused') && (await stateOf(A)).quickTasks.some(q => q.id === 'qq'));
+  srv.quota = false; await A.click('text=Sync now'); await A.waitForSelector('text=Synced just now');
+  ok('after the limit resets, the waiting change syncs', JSON.parse(srv.docs.u1.blob.slice(2)).state.quickTasks.some(q => q.id === 'qq'));
+  // 5. both have data -> choice
+  const C = await open(browser, srv, { seed: guestState('Physics', 'g2') }); await settings(C); await signIn(C, 'ann@example.com'); await C.waitForSelector('text=Add my plans'); await C.click('text=Add my plans'); await C.waitForSelector('text=Combine both');
+  ok('device and account both have plans: asks before combining', true);
+  await C.click('text=Combine both'); await C.waitForSelector('text=Synced just now');
+  const sc = await stateOf(C); ok('combining keeps everything from both sides', ['Physics', 'Biology', 'Chem'].every(n => sc.subjects.some(s => s.name === n)));
+  // 6. wrong password and duplicate
+  const D = await open(browser, srv); await settings(D); await D.fill('#acctEmail', 'ann@example.com'); await D.fill('#acctPw', 'nope'); await D.click('button:text-is("Sign in")'); await D.waitForSelector('text=Wrong email or password');
+  ok('wrong password: plain message, nothing stored', !(await D.evaluate(() => localStorage.getItem('studyHallDemo_session'))));
+  // 7. shared computer
+  const E = await open(browser, srv, { seed: guestState('Owner private', 'g3') }); await settings(E); await signIn(E, 'ann@example.com', { shared: true }); await E.waitForSelector('text=Sync now');
+  const leak = await E.evaluate(() => ({ ls: Object.keys(localStorage).filter(k => /acct|session/.test(k)), ss: Object.keys(sessionStorage).filter(k => /acct|session/.test(k)) }));
+  ok('shared computer: nothing of the account is kept in localStorage', leak.ls.length === 0 && leak.ss.length >= 2);
+  ok('shared computer: the owner\'s guest plan was not uploaded or merged', !(await stateOf(E)).subjects.some(s => s.name === 'Owner private'));
+  srv.quota = true; await E.evaluate(() => { state.quickTasks.push({ id: 'unsaved', text: 'unsaved', done: false }); save(); });
+  await E.click('button:text-is("Sign out")'); await E.waitForSelector('text=Sign out anyway');
+  ok('shared computer: sign-out with unsynced edits asks first and keeps them', (await stateOf(E)).quickTasks.some(q => q.id === 'unsaved') && await E.evaluate(() => Object.keys(sessionStorage).some(k => /acct/.test(k))));
+  srv.quota = false; await E.click('button:text-is("Sign out anyway")'); await E.waitForSelector('text=Signed out');
+  ok('shared computer: sign out wipes the account copy', await E.evaluate(() => Object.keys(sessionStorage).filter(k => /acct|session/.test(k)).length) === 0);
+  ok('shared computer: owner guest plan is still there afterwards', (await stateOf(E)).subjects.some(s => s.name === 'Owner private'));
+  // 8. reload keeps the session; legacy key untouched
+  await A.evaluate(() => localStorage.setItem('studyPlannerV2', '{"keep":"me"}')); await A.waitForTimeout(6500); /* headless file:// storage flushes to disk lazily; a reload sooner can read the older copy */ await A.reload(); await A.waitForSelector('#navSet'); await settings(A);
+  ok('reload: still signed in', (await text(A)).includes('ann@example.com'));
+  ok('studyPlannerV2 is untouched by accounts', await A.evaluate(() => localStorage.getItem('studyPlannerV2')) === '{"keep":"me"}');
+  // 9. sign out on own device keeps cache; guest data back; delete account
+  await A.click('button:text-is("Sign out")'); await A.waitForSelector('text=Signed out');
+  ok('own device: sign out returns to guest mode and keeps the local account copy', (await text(A)).includes('Sign in') && await A.evaluate(() => !!localStorage.getItem('studyHallDemo_acct_u1') && !localStorage.getItem('studyHallDemo_session')));
+  await signIn(A, 'ann@example.com'); await A.waitForSelector('text=Sync now'); await A.click('text=Delete my account'); await A.click('text=Really delete'); await A.waitForSelector('text=deleted');
+  ok('delete account removes the cloud copy and the login', !srv.docs.u1 && Object.keys(srv.users).length === 0);
+  ok('delete account keeps plans on the device', (await stateOf(A)).subjects.length > 0);
+  const allErrs = [A, B, C, D, E].flatMap(p => p.errs); ok('no page errors during account flows', allErrs.length === 0, allErrs.join(' | '));
+  await browser.close(); console.log(`${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);
+})();

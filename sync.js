@@ -171,7 +171,7 @@
         st.status = e && e.code === 'quota' ? 'paused' : 'offline'; st.error = (e && e.code) || String(e); return null;
       });
     }
-    return { sync: sync, status: function () { return Object.assign({}, st); } };
+    return { sync: sync, baseExists: function () { return !!readBase(); }, status: function () { return Object.assign({}, st); } };
   }
 
   var api = { SYNC_KEYS: SYNC_KEYS, syncable: syncable, merge: merge, stamp: stamp, encode: encode, decode: decode, keys: keys, createEngine: createEngine };

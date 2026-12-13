@@ -67,3 +67,6 @@ node simtest/report.js            # today's report (New York date)
 - Practice-answer correctness uses the app's own answer function for some answers (a student who "knows the material"), not reading the problem.
 - Videos are only YouTube search links in the app; the test does not watch videos. Module reordering and import are not exercised.
 - Contrast check ignores gradients/images; tap-target size is measured on phone-sized screens only.
+
+## Accounts
+The simulated students run with the `accounts` flag off (the default), so they never see sign-in and never create accounts. Do not turn the flag on for simtest: real sign-ups would send emails and use Firebase quota. Test the account screens with `tests/accounts.e2e.js` (fake Firebase). When the flag goes public, add probes that sign-in never blocks first use and that the account card reads clearly at phone width.

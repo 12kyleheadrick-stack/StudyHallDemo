@@ -8,7 +8,7 @@ let indexPath = path.resolve(process.argv[2] || 'index.html'); let url = 'file:/
 { const o = fs.readFileSync(indexPath, 'utf8');
   const n = o.replace(/(<meta name="studyhall-video-api" content=")[^"]*(">)/, '$1$2').replace(/(Content-Security-Policy" content="[^"]*?) connect-src [^;"]*;/, '$1');
   if (n !== o) { const d = fs.mkdtempSync(path.join(os.tmpdir(), 'sh-off-')); const src = path.dirname(indexPath);
-    ['app.js', 'sync.js', 'style.css'].forEach(f => fs.copyFileSync(path.join(src, f), path.join(d, f)));
+    ['app.js', 'sync.js', 'accounts.js', 'style.css'].forEach(f => fs.copyFileSync(path.join(src, f), path.join(d, f)));
     fs.writeFileSync(path.join(d, 'index.html'), n); indexPath = path.join(d, 'index.html'); url = 'file://' + indexPath; } }
 const R = []; const ok = (n, c, d) => R.push((c ? 'PASS ' : 'FAIL ') + n + (d !== undefined && !c ? '  [' + d + ']' : ''));
 const LS = p => p.evaluate(() => JSON.parse(localStorage.getItem('studyHallDemo_v1')));
@@ -401,11 +401,14 @@ ok('app has no available-time code left', !/availab/i.test(fs.readFileSync(path.
   ok('without a video service: honest message, no made-up videos', /not switched on/.test(vtxt) && await page.locator('.vid').count() === 0);
   ok('without a video service: topic-specific search links are offered', (await page.locator('.a-Watch a').first().getAttribute('href')).includes('Mitosis') && (await page.locator('.a-Watch a').first().getAttribute('href')).includes('Biology'));
   ok('the paste-a-YouTube-link feature is gone', await page.locator('input[placeholder*="Paste"]').count() === 0 && !/Paste a YouTube/i.test(await page.evaluate(() => document.body.innerText)) && await page.evaluate(() => typeof saveVideo) === 'undefined');
-  ok('no secrets or API keys in the front-end files', !/AIza[0-9A-Za-z_-]{20,}/.test(srcApp + fs.readFileSync(indexPath, 'utf8')));
+  { // The Firebase WEB key is a public identifier (restricted to the site origin in Google Cloud); it may appear only in the studyhall-firebase meta tag.
+    const idx = fs.readFileSync(indexPath, 'utf8'); const noFbMeta = idx.replace(/<meta name="studyhall-firebase" content='[^']*'>/, '');
+    const other = ['sync.js', 'accounts.js'].map(f => fs.readFileSync(path.join(path.dirname(indexPath), f), 'utf8')).join('');
+    ok('no secrets or API keys in the front-end files (only the public Firebase web key, in its meta tag)', !/AIza[0-9A-Za-z_-]{20,}/.test(srcApp + noFbMeta + other)); }
   await page.ctx.close();
   // with a configured service (mocked), CSP copy that allows the mock origin
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'sh-')); const srcDir = path.dirname(indexPath);
-  ['app.js', 'sync.js', 'style.css'].forEach(f => fs.copyFileSync(path.join(srcDir, f), path.join(tmp, f)));
+  ['app.js', 'sync.js', 'accounts.js', 'style.css'].forEach(f => fs.copyFileSync(path.join(srcDir, f), path.join(tmp, f)));
   fs.writeFileSync(path.join(tmp, 'index.html'), fs.readFileSync(indexPath, 'utf8').replace("base-uri 'none'", "connect-src https://videos.test; base-uri 'none'"));
   const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64');
   const vids = [{ id: 'dQw4w9WgXcQ', title: 'Mitosis: Cell Division Explained', channel: 'Amoeba Sisters', thumb: 'https://i.ytimg.com/vi/dQw4w9WgXcQ/hq.jpg', durationSec: 18 * 60 + 5, description: 'Phases of mitosis.', embeddable: true },

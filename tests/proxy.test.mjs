@@ -46,5 +46,11 @@ const api = (/<meta name="studyhall-video-api" content="([^"]*)">/.exec(html) ||
 assert.notEqual(api, undefined, 'video api meta missing');
 const csp = /Content-Security-Policy" content="([^"]*)"/.exec(html)[1];
 if (api.trim()) { assert.ok(/^https:\/\/[\w.-]+$/.test(api.trim().replace(/\/+$/, '')), 'proxy URL must be an https origin'); assert.ok(csp.includes('connect-src ' + api.trim().replace(/\/+$/, '')), 'CSP connect-src must include the proxy origin'); }
-else assert.ok(!/connect-src/.test(csp), 'connect-src set but no proxy URL');
+else assert.ok(!/connect-src https:\/\/[^ ;]*workers\.dev/.test(csp), 'connect-src has a workers.dev host but no proxy URL');
+// accounts: the Firebase hosts the app calls must be in connect-src, and nothing else beyond the proxy.
+for (const h of ['https://identitytoolkit.googleapis.com', 'https://securetoken.googleapis.com', 'https://firestore.googleapis.com']) assert.ok(csp.includes(h), 'CSP connect-src missing ' + h);
+const allowed = new Set([api.trim().replace(/\/+$/, ''), 'https://identitytoolkit.googleapis.com', 'https://securetoken.googleapis.com', 'https://firestore.googleapis.com'].filter(Boolean));
+const cs = (/connect-src ([^;]*)/.exec(csp) || [, ''])[1].split(/\s+/).filter(Boolean); for (const h of cs) assert.ok(allowed.has(h), 'unexpected connect-src host ' + h);
+const fb = JSON.parse((/<meta name="studyhall-firebase" content='([^']*)'>/.exec(html) || [, '{}'])[1]); assert.ok(fb.apiKey && fb.projectId, 'firebase meta missing');
+assert.ok(!/(^|[^\w])(sk_|AAAA[\w-]{20,}:)/.test(html), 'secret-looking value in index.html');
 console.log('proxy tests passed');
