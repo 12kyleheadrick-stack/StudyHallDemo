@@ -69,4 +69,4 @@ node simtest/report.js            # today's report (New York date)
 - Contrast check ignores gradients/images; tap-target size is measured on phone-sized screens only.
 
 ## Accounts
-The simulated students run with the `accounts` flag off (the default), so they never see sign-in and never create accounts. Do not turn the flag on for simtest: real sign-ups would send emails and use Firebase quota. Test the account screens with `tests/accounts.e2e.js` (fake Firebase). When the flag goes public, add probes that sign-in never blocks first use and that the account card reads clearly at phone width.
+The `accounts` flag is on by default since 2026-12-13, so simulated students see the Account card in Settings but never sign in or create accounts. Never let simtest sign up: real sign-ups would send emails and use Firebase quota. Test the account screens with `tests/accounts.e2e.js` (fake Firebase). Consider adding probes that sign-in never blocks first use and that the account card reads clearly at phone width.
