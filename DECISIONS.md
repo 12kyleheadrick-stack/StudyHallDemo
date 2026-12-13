@@ -45,7 +45,7 @@ Read this before recommending anything. Do not re-propose a rejected or deferred
 - A literary essay prompt now correctly maps to English topics; the "no false positives" test uses a school newsletter instead.
 
 ## Known limitations (kept current)
-Single device, no sync. Library covers 36 topics. About 100 new video searches a day. No offline mode. `app.js` is one large file. See SYSTEM_AUDIT.md.
+Single device, no sync. Library covers 63 topics (2026-12-13). About 100 new video searches a day. No offline mode. `app.js` is one large file. See SYSTEM_AUDIT.md.
 
 ## API and platform migration history
 - 2026-12: Google's YouTube quota page lists a default of 100 `search.list` calls a day; older material said 100 units each of 10,000. Code comment and docs updated.
@@ -74,3 +74,4 @@ Single device, no sync. Library covers 36 topics. About 100 new video searches a
 - A worksheet word ("project", "notes", "test") no longer turns an entry into a resource when the entry as a whole is a known topic ("Project management", "Cornell notes"). A bare "foundations" alias on civil engineering was removed (it hijacked "MCAT ... foundations").
 - Batch 3 (2026-12-13): a third, fresh sample (`h3-*.txt`: AP unit titles, university textbook chapters) scored 93.6% before any fixes, which is the honest number at that point. Fixed with ~120 extra phrasings (economics and psychology textbook chapter names, AP Biology and AP Environmental unit titles, history events) plus 12 new topics: AP English skills (claims and reasoning, AP Language essays, tone and syntax, literary argument, narrator and point of view, short fiction, subjects and predicates) and general pathology (cell injury, inflammation, hemodynamics, neoplasia, genetic disease). 1,155 topics.
 - Observed but left alone: book titles ("The Great Gatsby") are deliberately not mapped to a topic by the matcher; a student typing a title gets the "keep as written" path.
+- Vocabulary and practice, second set (2026-12-13): +27 hand-written entries (KB now 63 entries, 474 terms, 159 questions) in `catalog/kb-vocabulary.js`, appended after the original KB so existing matching is unchanged. Chosen over an AI-written library (rejected earlier: cost, accuracy). Existing plans pick up vocabulary cards for matching topics through the normal path (additive). Subject kinds used: biology, chemistry, physics, history (also covers government and economics because of how class names are read), psychology. Not done: entries for languages, math beyond the original, and the many deeper catalog topics.

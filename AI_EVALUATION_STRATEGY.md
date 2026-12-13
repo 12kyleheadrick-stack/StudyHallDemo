@@ -1,7 +1,7 @@
 # AI and content quality evaluation strategy
 
 ## What is true today
-StudyHall makes **no AI model calls**. Vocabulary and practice come from hand-written libraries (`KB`: 36 topics, 258 terms, 78 questions; `QLIB`: generated math problems). Topics outside the library intentionally get nothing invented. Metrics such as token efficiency, tool-call accuracy or retrieval quality do not apply and are not tracked. If a model is ever added (the unused `vocabApi` hook), this file must be extended first.
+StudyHall makes **no AI model calls**. Vocabulary and practice come from hand-written libraries (`KB`: 63 topics, 474 terms, 159 questions; `QLIB`: generated math problems). Topics outside the library intentionally get nothing invented. Metrics such as token efficiency, tool-call accuracy or retrieval quality do not apply and are not tracked. If a model is ever added (the unused `vocabApi` hook), this file must be extended first.
 
 What *can* be wrong, and what checks it:
 | Quality dimension | Where it matters | Check | Status |
@@ -39,7 +39,7 @@ There is no model output to score, so the baseline is what exists. Compare futur
 | Measure | Value |
 |---|---|
 | End-to-end checks | 190 passed, 0 failed, about 30 s locally |
-| Library | 36 entries, 258 terms, 78 questions, 0 structural problems |
+| Library | 63 entries, 474 terms, 159 questions, 0 structural problems |
 | Proxy unit tests | pass |
 | Page weight (gzip) | app.js 66.9 KB, style.css 4.7 KB, index.html 1.4 KB; about 73 KB total |
 | Video suggestions | Relevance not yet measured (needs golden set R3); latency and cache-hit rate not recorded (needs R1/E3) |
