@@ -1,0 +1,80 @@
+#!/usr/bin/env node
+// Tests for sync.js (phase 1 of ACCOUNTS_AND_SYNC_PLAN.md): merge without data loss, blob encoding, engine with an in-memory backend. No browser, no network.
+const S = require('../sync.js'); const fs = require('fs'); const path = require('path');
+let pass = 0, fail = 0; const ok = (n, c) => { if (c) { pass++; console.log('PASS ' + n); } else { fail++; console.log('FAIL ' + n); } };
+const clone = o => JSON.parse(JSON.stringify(o));
+const mkState = () => ({ subjects: [{ id: 's1', name: 'Bio', topics: ['Cells'], cards: [{ id: 'c1', q: 'a' }], schedule: { '2026-12-14': [{ id: 'b1', type: 'Watch', done: false, actualSec: 0 }] }, topicMeta: {}, materials: [], vocabGone: [] }], quickTasks: [{ id: 'q1', text: 'x', done: false }], assignments: [], activity: { '2026-12-13': { sec: 600 } }, settings: { themeColor: '#121214' }, logged: {}, stopwatch: { running: true, elapsed: 5 } });
+const env = (state, t, s) => ({ state: S.syncable(state), meta: { t, s: s || {} } });
+const mem = () => { const m = {}; return { getItem: k => (k in m ? m[k] : null), setItem: (k, v) => { m[k] = String(v); }, removeItem: k => { delete m[k]; }, _m: m }; };
+const backend = () => { const db = {}; let calls = 0; return { db, get calls() { return calls; }, get: async uid => { calls++; return db[uid] ? clone(db[uid]) : null; }, put: async (uid, rec, exp) => { calls++; const cur = db[uid] ? db[uid].rev : 0; if (cur !== exp) { const e = new Error('c'); e.code = 'conflict'; throw e; } db[uid] = Object.assign(clone(rec), { rev: cur + 1 }); return { rev: cur + 1 }; } }; };
+
+(async () => {
+  // what is synced
+  const st = mkState(); st.subjects[0].materials = [{ id: 'm1', name: 'f.pdf', isFile: true, dataUrl: 'data:x' }];
+  const sy = S.syncable(st);
+  ok('syncable drops the running stopwatch', !('stopwatch' in sy));
+  ok('syncable drops inline file bodies, keeps names', sy.subjects[0].materials[0].dataUrl === null && sy.subjects[0].materials[0].name === 'f.pdf');
+  ok('syncable does not change the live state', st.subjects[0].materials[0].dataUrl === 'data:x');
+
+  // merge
+  const base = env(mkState(), 1);
+  const a = clone(base), b = clone(base);
+  a.state.subjects[0].cards.push({ id: 'c2', q: 'phone card' }); a.meta = { t: 5, s: { s1: 5 } };
+  b.state.quickTasks.push({ id: 'q2', text: 'laptop task', done: false }); b.meta = { t: 6, s: {} };
+  let m = S.merge(base, a, b).state;
+  ok('merge: change on each device both kept', m.subjects[0].cards.length === 2 && m.quickTasks.length === 2);
+  const a2 = clone(base), b2 = clone(base); a2.state.activity['2026-12-13'].sec = 900; b2.state.activity['2026-12-13'].sec = 700;
+  ok('merge: logged time takes the larger value, never adds', S.merge(base, a2, b2).state.activity['2026-12-13'].sec === 900);
+  const a3 = clone(base), b3 = clone(base); a3.state.subjects[0].schedule['2026-12-14'][0].done = true; a3.meta = { t: 7, s: { s1: 7 } };
+  b3.state.subjects[0].topics.push('Genetics'); b3.meta = { t: 9, s: { s1: 9 } };
+  m = S.merge(base, a3, b3).state;
+  ok('merge: both changed a subject, newer wins but a finished block is kept', m.subjects[0].topics.includes('Genetics') && m.subjects[0].schedule['2026-12-14'][0].done === true);
+  const a4 = clone(base), b4 = clone(base); a4.state.quickTasks = []; 
+  ok('merge: deleting on one device deletes (other unchanged)', S.merge(base, a4, b4).state.quickTasks.length === 0);
+  const a5 = clone(base), b5 = clone(base); a5.state.quickTasks = []; b5.state.quickTasks[0].done = true;
+  ok('merge: deleted on one side but edited on the other keeps the edit', S.merge(base, a5, b5).state.quickTasks.length === 1);
+  const a6 = clone(base), b6 = clone(base); a6.state.subjects[0].vocabGone = ['x']; b6.state.subjects[0].vocabGone = ['y']; a6.meta = { t: 3, s: { s1: 3 } }; b6.meta = { t: 4, s: { s1: 4 } };
+  ok('merge: deleted vocabulary stays deleted from both sides', S.merge(base, a6, b6).state.subjects[0].vocabGone.sort().join() === 'x,y');
+  const L = env(mkState(), 2), R = env(mkState(), 3); L.state.subjects.push({ id: 's2', name: 'Chem', cards: [], schedule: {}, materials: [] }); R.state.subjects.push({ id: 's3', name: 'Phys', cards: [], schedule: {}, materials: [] });
+  ok('merge: first sign-in with no base is a union and loses nothing', S.merge(null, L, R).state.subjects.length === 3);
+  ok('merge: identical sides give identical result', JSON.stringify(S.merge(base, clone(base), clone(base)).state) === JSON.stringify(base.state));
+  ok('merge does not modify its inputs', (() => { const x = clone(a), y = clone(b), bb = clone(base); S.merge(bb, x, y); return JSON.stringify(x) === JSON.stringify(a) && JSON.stringify(y) === JSON.stringify(b); })());
+
+  // blob
+  const big = env(mkState(), 1); big.state.subjects[0].notes = 'lorem ipsum '.repeat(40000);
+  const blob = await S.encode(big); ok('blob: large state is compressed and smaller', blob.startsWith('z:') && blob.length < JSON.stringify(big).length / 4);
+  ok('blob: round trip is exact', JSON.stringify(await S.decode(blob)) === JSON.stringify(big));
+  ok('blob: small state stays plain JSON', (await S.encode(base)).startsWith('j:'));
+  let bad = false; try { await S.decode('x:1'); } catch (e) { bad = true; } ok('blob: unknown format is rejected, not guessed', bad);
+
+  // engine, two devices
+  const be = backend(), sPhone = mem(), sLap = mem();
+  const phone = S.createEngine({ backend: be, uid: 'u1', store: sPhone, now: () => 100 }), lap = S.createEngine({ backend: be, uid: 'u1', store: sLap, now: () => 200 });
+  const s0 = mkState(); const r1 = await phone.sync(s0);
+  ok('engine: first sync uploads', be.db.u1 && be.db.u1.rev === 1 && phone.status().status === 'ok');
+  const lapState = { subjects: [], quickTasks: [], assignments: [], activity: {}, settings: {}, logged: {} };
+  const r2 = await lap.sync(lapState);
+  ok('engine: second device with nothing downloads the plan', r2.subjects.length === 1 && r2.subjects[0].name === 'Bio');
+  const p2 = clone(r1); p2.quickTasks.push({ id: 'q9', text: 'phone', done: false });
+  const l2 = clone(r2); l2.subjects[0].cards.push({ id: 'c9', q: 'laptop' });
+  await phone.sync(p2); const r3 = await lap.sync(l2);
+  ok('engine: edits on two devices converge with both changes', r3.quickTasks.some(q => q.id === 'q9') && r3.subjects[0].cards.some(c => c.id === 'c9'));
+  const r4 = await phone.sync(p2); ok('engine: phone then gets the laptop change', r4.subjects[0].cards.some(c => c.id === 'c9'));
+  // conflict retry
+  const be2 = backend(); let first = true; const flaky = Object.assign({}, be2, { get: be2.get, put: async (u, r, e) => { if (first) { first = false; be2.db[u] = { blob: await S.encode(env(mkState(), 1)), rev: 1 }; } return be2.put(u, r, e); } });
+  const eng = S.createEngine({ backend: flaky, uid: 'u', store: mem(), now: () => 5 }); const rr = await eng.sync(mkState());
+  ok('engine: another device writing in between is retried and merged', rr && eng.status().status === 'ok');
+  // failure
+  const down = { get: async () => { const e = new Error('q'); e.code = 'quota'; throw e; }, put: async () => {} };
+  const e3 = S.createEngine({ backend: down, uid: 'u', store: mem() }); ok('engine: quota error pauses sync, does not throw, returns null', (await e3.sync(mkState())) === null && e3.status().status === 'paused');
+  const off = { get: async () => { throw new TypeError('network'); }, put: async () => {} };
+  const e4 = S.createEngine({ backend: off, uid: 'u', store: mem() }); ok('engine: network error is reported as offline', (await e4.sync(mkState())) === null && e4.status().status === 'offline');
+  ok('engine: never touches the guest key or studyPlannerV2', !Object.keys(sPhone._m).concat(Object.keys(sLap._m)).some(k => k === 'studyHallDemo_v1' || k === 'studyPlannerV2'));
+  ok('keys: guest key is unchanged, account keys are separate', S.keys.guest === 'studyHallDemo_v1' && S.keys.account('u1') !== S.keys.guest);
+
+  // flag and inertness
+  const app = fs.readFileSync(path.join(__dirname, '..', 'app.js'), 'utf8');
+  ok('app.js does not call the sync engine yet (phase 1 is inert)', !/StudyHallSync/.test(app));
+  ok('sync.js makes no network calls', !/fetch\(|XMLHttpRequest|WebSocket/.test(fs.readFileSync(path.join(__dirname, '..', 'sync.js'), 'utf8')));
+  console.log(`${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);
+})();

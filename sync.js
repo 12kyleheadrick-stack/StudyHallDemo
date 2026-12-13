@@ -1,0 +1,179 @@
+/* StudyHall sync engine, PHASE 1 (see ACCOUNTS_AND_SYNC_PLAN.md). Inert: nothing in app.js calls it yet and it makes no network calls.
+   It holds the pure parts of cross-device sync so they can be tested before any account service exists:
+   merge (three-way, no data loss), what is synced, local key names for accounts and shared computers, and a push/pull engine that talks to a
+   backend object with get(uid) and put(uid, record, expectedRev). Tests use an in-memory mock backend; the real backend arrives in phase 2.
+   Rules kept from CLAUDE.md: never change the shape of saved data (sync metadata lives beside the state, not inside it), never touch studyPlannerV2. */
+(function (root) {
+  'use strict';
+  var SYNC_KEYS = ['subjects', 'quickTasks', 'assignments', 'activity', 'settings', 'logged'];
+  var eq = function (a, b) { return JSON.stringify(a) === JSON.stringify(b); };
+  var clone = function (o) { return o === undefined ? undefined : JSON.parse(JSON.stringify(o)); };
+  var isObj = function (o) { return o && typeof o === 'object' && !Array.isArray(o); };
+
+  /* The part of the state that is synced. Never: stopwatch (running timer is per device), caches, flags. File bodies are not in state (IndexedDB), and any
+     leftover inline dataUrl is dropped so a document stays small. */
+  function syncable(state) {
+    var out = {};
+    SYNC_KEYS.forEach(function (k) { if (state && state[k] !== undefined) out[k] = clone(state[k]); });
+    (out.subjects || []).forEach(function (s) { (s.materials || []).forEach(function (m) { if (m && m.dataUrl) { m.dataUrl = null; m.syncedNameOnly = true; } }); });
+    return out;
+  }
+
+  /* Three-way merge of arrays of items that have an identity. base may be undefined (first sign-in): then it is a plain union.
+     Item only on one side: if it was in base, the other side deleted it (kept if this side changed it since); if not in base it is new, keep it. */
+  function mergeList(base, local, remote, idOf, both) {
+    var bm = {}, lm = {}, rm = {}, order = [];
+    (base || []).forEach(function (x) { bm[idOf(x)] = x; });
+    (local || []).forEach(function (x) { var i = idOf(x); lm[i] = x; order.push(i); });
+    (remote || []).forEach(function (x) { var i = idOf(x); rm[i] = x; if (!(i in lm)) order.push(i); });
+    var out = [], hasBase = Array.isArray(base);
+    order.forEach(function (i) {
+      var L = lm[i], R = rm[i], B = bm[i];
+      if (L !== undefined && R !== undefined) {
+        if (eq(L, R)) out.push(L);
+        else if (hasBase && B !== undefined && eq(L, B)) out.push(R);
+        else if (hasBase && B !== undefined && eq(R, B)) out.push(L);
+        else out.push(both(L, R, B));
+      } else if (L !== undefined) { if (!(hasBase && B !== undefined && eq(L, B))) out.push(L); }
+      else if (R !== undefined) { if (!(hasBase && B !== undefined && eq(R, B))) out.push(R); }
+    });
+    return out;
+  }
+  var idOrKey = function (x) { return x && (x.id || x.key || JSON.stringify(x)); };
+
+  function mergeBlocks(win, lose) {
+    // Same date, both sides changed: keep the winner's blocks, but never lose a finished block or logged time from the other side.
+    var lm = {}; (lose || []).forEach(function (b) { if (b && b.id) lm[b.id] = b; });
+    var wm = {}; (win || []).forEach(function (b) { if (b && b.id) wm[b.id] = 1; });
+    var out = (win || []).map(function (b) {
+      var o = lm[b && b.id]; if (!o) return b; var m = Object.assign({}, b);
+      if (o.done) m.done = true;
+      if ((o.actualSec || 0) > (m.actualSec || 0)) m.actualSec = o.actualSec;
+      return m;
+    });
+    (lose || []).forEach(function (b) { if (b && b.id && !wm[b.id] && (b.done || b.actualSec)) out.push(b); });
+    return out;
+  }
+
+  function mergeSubject(L, R, B, localWins) {
+    var w = localWins ? L : R, l = localWins ? R : L, out = clone(w);
+    // a card changed on both sides: the winner's version
+    var wc = {}; (w.cards || []).forEach(function (c) { wc[idOrKey(c)] = c; });
+    out.cards = mergeList(B && B.cards, L.cards, R.cards, idOrKey, function (a, b) { return wc[idOrKey(a)] || a; });
+    out.materials = mergeList(B && B.materials, L.materials, R.materials, idOrKey, function (a, b) { return localWins ? a : b; });
+    out.vocabGone = Array.from(new Set([].concat(L.vocabGone || [], R.vocabGone || [])));
+    var sched = {}; var dates = new Set(Object.keys(L.schedule || {}).concat(Object.keys(R.schedule || {})));
+    dates.forEach(function (d) {
+      var a = (L.schedule || {})[d], b = (R.schedule || {})[d], c = B && B.schedule && B.schedule[d];
+      if (a === undefined) { sched[d] = b; return; } if (b === undefined) { sched[d] = a; return; }
+      if (eq(a, b)) sched[d] = a; else if (c !== undefined && eq(a, c)) sched[d] = b; else if (c !== undefined && eq(b, c)) sched[d] = a;
+      else sched[d] = mergeBlocks(localWins ? a : b, localWins ? b : a);
+    });
+    out.schedule = sched;
+    out.topicMeta = Object.assign({}, l.topicMeta, w.topicMeta);
+    Object.keys(out.topicMeta).forEach(function (t) { var a = (L.topicMeta || {})[t], b = (R.topicMeta || {})[t]; if (a && b && (a.complete || b.complete)) out.topicMeta[t] = Object.assign({}, out.topicMeta[t], { complete: true }); });
+    return out;
+  }
+
+  /* envelope: {state, meta:{t, s:{subjectId: ms}}}. meta says who changed what last; the larger time wins a both-sides-changed conflict. */
+  function merge(base, local, remote) {
+    var B = base && base.state, L = local.state, R = remote.state, lm = local.meta || { t: 0, s: {} }, rm = remote.meta || { t: 0, s: {} };
+    var out = {};
+    out.subjects = mergeList(B && B.subjects, L.subjects || [], R.subjects || [], function (s) { return s.id; }, function (a, b, c) {
+      return mergeSubject(a, b, c, ((lm.s || {})[a.id] || 0) >= ((rm.s || {})[a.id] || 0));
+    });
+    var pick = function (a, b) { return a; };
+    out.quickTasks = mergeList(B && B.quickTasks, L.quickTasks || [], R.quickTasks || [], idOrKey, function (a, b) { return a.done ? a : b.done ? b : lm.t >= rm.t ? a : b; });
+    out.assignments = mergeList(B && B.assignments, L.assignments || [], R.assignments || [], idOrKey, function (a, b) { return a.done ? a : b.done ? b : lm.t >= rm.t ? a : b; });
+    // activity: real time already studied, take the larger value per date and per field, never add.
+    var act = {}, ad = new Set(Object.keys(L.activity || {}).concat(Object.keys(R.activity || {})));
+    ad.forEach(function (d) {
+      var a = (L.activity || {})[d], b = (R.activity || {})[d];
+      if (a === undefined) { act[d] = b; return; } if (b === undefined) { act[d] = a; return; }
+      if (isObj(a) && isObj(b)) { var m = Object.assign({}, a, b); Object.keys(m).forEach(function (k) { if (typeof a[k] === 'number' && typeof b[k] === 'number') m[k] = Math.max(a[k], b[k]); }); act[d] = m; }
+      else act[d] = (a && a.sec || 0) >= (b && b.sec || 0) ? a : b;
+    });
+    out.activity = act;
+    var mergeKV = function (bs, ls, rs) {
+      var o = {}; var keys = new Set(Object.keys(ls || {}).concat(Object.keys(rs || {})));
+      keys.forEach(function (k) {
+        var a = (ls || {})[k], b = (rs || {})[k], c = (bs || {})[k];
+        if (a === undefined) o[k] = b; else if (b === undefined) o[k] = a; else if (eq(a, b)) o[k] = a;
+        else if (c !== undefined && eq(a, c)) o[k] = b; else if (c !== undefined && eq(b, c)) o[k] = a;
+        else if (typeof a === 'number' && typeof b === 'number') o[k] = Math.max(a, b); else o[k] = lm.t >= rm.t ? a : b;
+      });
+      return o;
+    };
+    out.settings = mergeKV(B && B.settings, L.settings, R.settings);
+    out.logged = mergeKV(B && B.logged, L.logged, R.logged);
+    var meta = { t: Math.max(lm.t || 0, rm.t || 0), s: Object.assign({}, rm.s, lm.s) };
+    Object.keys(meta.s).forEach(function (k) { meta.s[k] = Math.max((lm.s || {})[k] || 0, (rm.s || {})[k] || 0); });
+    return { state: out, meta: meta };
+  }
+
+  /* Updates meta for what changed on this device since the last synced copy (base). */
+  function stamp(state, base, meta, now) {
+    var m = { t: (meta && meta.t) || 0, s: Object.assign({}, meta && meta.s) }, cur = syncable(state), B = base && base.state;
+    if (!B || !eq(cur, B)) m.t = now;
+    (cur.subjects || []).forEach(function (s) { var b = B && (B.subjects || []).find(function (x) { return x.id === s.id; }); if (!b || !eq(b, s)) m.s[s.id] = now; });
+    return { state: cur, meta: m };
+  }
+
+  /* Blob: JSON, gzip + base64 when large (browser CompressionStream; Node 18+ has it too). Prefix tells the reader which. */
+  var enc = { toB64: function (u8) { var s = ''; for (var i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s); },
+    fromB64: function (b) { var s = atob(b), u = new Uint8Array(s.length); for (var i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u; } };
+  function pipe(bytes, ts) { return new Response(new Blob([bytes]).stream().pipeThrough(ts)).arrayBuffer().then(function (b) { return new Uint8Array(b); }); }
+  function encode(env, limit) {
+    var json = JSON.stringify(env); if (json.length < (limit || 200000) || typeof CompressionStream === 'undefined') return Promise.resolve('j:' + json);
+    return pipe(new TextEncoder().encode(json), new CompressionStream('gzip')).then(function (u) { return 'z:' + enc.toB64(u); });
+  }
+  function decode(blob) {
+    if (typeof blob !== 'string') return Promise.reject(new Error('bad blob'));
+    if (blob.slice(0, 2) === 'j:') return Promise.resolve(JSON.parse(blob.slice(2)));
+    if (blob.slice(0, 2) === 'z:') return pipe(enc.fromB64(blob.slice(2)), new DecompressionStream('gzip')).then(function (u) { return JSON.parse(new TextDecoder().decode(u)); });
+    return Promise.reject(new Error('unknown blob format'));
+  }
+
+  /* Local storage names. Guest data keeps the existing key untouched. A signed-in own device caches under an account key; a shared computer keeps
+     nothing in localStorage at all and everything in sessionStorage. */
+  var keys = {
+    guest: 'studyHallDemo_v1',
+    account: function (uid) { return 'studyHallDemo_acct_' + uid; },
+    base: function (uid) { return 'studyHallDemo_acct_' + uid + '_base'; },
+    backup: 'studyHallDemo_v1_premerge_backup'
+  };
+
+  /* Engine. opts: {backend, uid, store (get/set/remove like Storage), now(), deviceId}. Everything is async and never throws into the app: errors become status. */
+  function createEngine(opts) {
+    var st = { status: 'idle', error: null, rev: 0 };
+    var now = opts.now || Date.now, store = opts.store, bk = keys.base(opts.uid);
+    var readBase = function () { try { return JSON.parse(store.getItem(bk) || 'null'); } catch (e) { return null; } };
+    var meta = (readBase() || {}).meta || { t: 0, s: {} };
+    function pull() {
+      return opts.backend.get(opts.uid).then(function (rec) { return rec ? decode(rec.blob).then(function (env) { return { env: env, rev: rec.rev }; }) : null; });
+    }
+    /* One sync round: pull, merge, push. Returns the merged state for the app to adopt. retries covers other devices writing in between. */
+    function sync(localState, tries) {
+      tries = tries == null ? 3 : tries; st.status = 'syncing';
+      var base = readBase(), local = stamp(localState, base, meta, now());
+      return pull().then(function (r) {
+        var merged = r ? merge(base, local, r.env) : local, expect = r ? r.rev : 0;
+        if (r && eq(merged, r.env)) { st.rev = r.rev; return merged; }
+        return encode(merged).then(function (blob) {
+          return opts.backend.put(opts.uid, { blob: blob, device: opts.deviceId || '', updatedAt: new Date(now()).toISOString(), schema: 1 }, expect).then(function (res) { st.rev = res.rev; return merged; });
+        });
+      }).then(function (merged) {
+        meta = merged.meta;
+        try { store.setItem(bk, JSON.stringify({ state: merged.state, meta: merged.meta })); } catch (e) { /* base is a cache; sync still worked */ }
+        st.status = 'ok'; st.error = null; return merged.state;
+      }, function (e) {
+        if (e && e.code === 'conflict' && tries > 0) return sync(localState, tries - 1);
+        st.status = e && e.code === 'quota' ? 'paused' : 'offline'; st.error = (e && e.code) || String(e); return null;
+      });
+    }
+    return { sync: sync, status: function () { return Object.assign({}, st); } };
+  }
+
+  var api = { SYNC_KEYS: SYNC_KEYS, syncable: syncable, merge: merge, stamp: stamp, encode: encode, decode: decode, keys: keys, createEngine: createEngine };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.StudyHallSync = api;
+})(typeof window !== 'undefined' ? window : globalThis);

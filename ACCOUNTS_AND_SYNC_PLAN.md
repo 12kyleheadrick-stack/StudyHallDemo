@@ -1,6 +1,8 @@
 # Student accounts and cross-device sync: plan (PROPOSED, not approved, nothing built)
 
-Status: **Proposed, waiting for Kyle.** No app code, accounts or services were created. Written 2026-12-13.
+Status: **Kyle approved Phase 1 only (2026-12-13).** Phase 1 (`sync.js`, inert, flag `accounts` off, no service) is built; later phases still need his go-ahead. The plan itself was written 2026-12-13.
+
+Phase 1 differences from the text below: conflicts use the locally stored last-synced copy (`base`) so deletions need no tombstones; if that copy is lost, the merge becomes a union and a deleted item can come back (nothing is lost). `app.js` does not call the engine yet, and `tests/sync.test.js` asserts that; remove that assertion in Phase 2.
 Goal: a student logs in on their own computer, phone, or someone else's device and their plans and progress follow them, free if possible, otherwise cheapest.
 
 ## 1. Recommendation
