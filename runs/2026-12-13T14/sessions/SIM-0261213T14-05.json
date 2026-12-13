@@ -1,0 +1,197 @@
+{
+ "persona": {
+  "key": "college-overloaded",
+  "label": "College student juggling several hard classes",
+  "age": 20,
+  "tech": 5,
+  "patience": 4,
+  "focus": "plan",
+  "device": "desktop",
+  "hours": 4,
+  "messy": 0.2,
+  "multiPlan": true,
+  "subjects": [
+   "Organic Chemistry",
+   "Calculus II",
+   "Microeconomics",
+   "Statistics"
+  ],
+  "id": "SIM-0261213T14-05",
+  "name": "Priya",
+  "planName": "Organic Chemistry",
+  "topicsText": "reaction rates\nAcids and bases\nelectron configuration",
+  "daysToDeadline": 71,
+  "seed": 367852182
+ },
+ "device": "desktop",
+ "steps": [
+  {
+   "name": "first impression",
+   "ok": true,
+   "ms": 181,
+   "clicks": 0,
+   "newFindings": 0
+  },
+  {
+   "name": "get a plan",
+   "ok": true,
+   "ms": 1333,
+   "clicks": 5,
+   "newFindings": 0
+  },
+  {
+   "name": "look at today",
+   "ok": true,
+   "ms": 6,
+   "clicks": 0,
+   "newFindings": 0
+  },
+  {
+   "name": "practice questions",
+   "ok": true,
+   "ms": 421,
+   "clicks": 2,
+   "newFindings": 1
+  },
+  {
+   "name": "flashcards",
+   "ok": true,
+   "ms": 6000,
+   "clicks": 0,
+   "newFindings": 2
+  },
+  {
+   "name": "stopwatch",
+   "ok": true,
+   "ms": 3528,
+   "clicks": 2,
+   "newFindings": 1
+  },
+  {
+   "name": "come back later",
+   "ok": true,
+   "ms": 295,
+   "clicks": 0,
+   "newFindings": 0
+  }
+ ],
+ "findings": [
+  {
+   "sev": "friction",
+   "kind": "no-questions",
+   "area": "practice questions",
+   "text": "Pressing Start practice showed no question to answer."
+  },
+  {
+   "sev": "friction",
+   "kind": "cannot-find",
+   "area": "flashcards",
+   "text": "Looked for \"Open plan\" and could not find it on this screen."
+  },
+  {
+   "sev": "friction",
+   "kind": "cannot-find",
+   "area": "flashcards",
+   "text": "Looked for \"Flashcards tab\" and could not find it on this screen."
+  },
+  {
+   "sev": "friction",
+   "kind": "buried-feature",
+   "area": "stopwatch",
+   "text": "The stopwatch is not on the Today screen; it only appears after opening a plan."
+  },
+  {
+   "sev": "bug",
+   "kind": "js-error",
+   "area": "come back later",
+   "text": "JavaScript errors during Priya's session: console: Access to fetch at 'https://studyhall-youtube-proxy.12kyleheadrick.workers.dev/?subject=Organic+Chemistry&topic=Reaction+rates&level=Moderate' from origin 'http://127.0.0.1:8123' has been blo"
+  }
+ ],
+ "pageErrors": [
+  "console: Access to fetch at 'https://studyhall-youtube-proxy.12kyleheadrick.workers.dev/?subject=Organic+Chemistry&topic=Reaction+rates&level=Moderate' from origin 'http://127.0.0.1:8123' has been blocked by CORS policy: The 'Access-Control-Allow-Origin' header has a value 'https://12kyleheadrick-stack.github.io' that is not equal to the supplied origin. Have the server send the header with a valid value.",
+  "console: Failed to load resource: net::ERR_FAILED"
+ ],
+ "clicks": 9,
+ "gaveUp": false,
+ "probes": {
+  "first-screen": {
+   "horizontalOverflow": false,
+   "controls": 6,
+   "smallTargets": [],
+   "unnamedControls": [],
+   "inputsWithoutLabel": 0,
+   "imagesNoAlt": 0,
+   "lowContrast": [],
+   "minFontPx": 14,
+   "visibleTextChars": 802
+  },
+  "plan-form": {
+   "horizontalOverflow": false,
+   "controls": 29,
+   "smallTargets": [],
+   "unnamedControls": [],
+   "inputsWithoutLabel": 0,
+   "imagesNoAlt": 0,
+   "lowContrast": [],
+   "minFontPx": 13,
+   "visibleTextChars": 1578
+  },
+  "today": {
+   "horizontalOverflow": false,
+   "controls": 26,
+   "smallTargets": [],
+   "unnamedControls": [],
+   "inputsWithoutLabel": 0,
+   "imagesNoAlt": 0,
+   "lowContrast": [],
+   "minFontPx": 12,
+   "visibleTextChars": 696
+  }
+ },
+ "loadMs": 122,
+ "firstScreenButtons": 5,
+ "tasksOnToday": 1,
+ "misses": 2,
+ "totalMs": 11764,
+ "review": {
+  "label": "AI-GENERATED SIMULATED FEEDBACK — not a real student review",
+  "draft": false,
+  "rating": 2,
+  "short": "★★☆☆☆ I used it as college student juggling several hard classes. Creating a plan was the strongest part. My main issue: javaScript errors during Priya's session: console: Access to fetch at 'https://studyhall-youtube-proxy.12kyleheadrick.workers.dev/?subject=Organic+Chemistry&topic=Reaction+rates&level=Moderate' from origin 'http://127.0.0.1:8123' has been blo. Suggestion: reproduce from the session file, fix the throwing handler. I would not rely on it as it stands.",
+  "favoriteFeature": "creating a plan",
+  "biggestFrustration": "JavaScript errors during Priya's session: console: Access to fetch at 'https://studyhall-youtube-proxy.12kyleheadrick.workers.dev/?subject=Organic+Chemistry&topic=Reaction+rates&level=Moderate' from origin 'http://127.0.0.1:8123' has been blo",
+  "mostImportantSuggestion": "Reproduce from the session file, fix the throwing handler.",
+  "wouldContinue": "no",
+  "answers": {
+   "1 liked most": "Creating a plan worked smoothly for me.",
+   "2 disliked": "Pressing Start practice showed no question to answer.",
+   "3 confused": "Looked for \"Open plan\" and could not find it on this screen. Looked for \"Flashcards tab\" and could not find it on this screen.",
+   "4 unnecessary": "Nothing felt unnecessary in what I used.",
+   "5 hard to find": "I looked for \"Open plan\", \"Flashcards tab\" and could not find it.",
+   "6 worked well": "creating a plan, the Today list, my plan still being there when I came back.",
+   "7 slow/frustrating": "the app threw errors in the background",
+   "8 expected but missing": "Nothing I expected was missing in the parts I tried.",
+   "9 use again if": "If this got fixed: Reproduce from the session file, fix the throwing handler.",
+   "10 stop using if": "It keeps breaking or loses my work.",
+   "11 would change": "Reproduce from the session file, fix the throwing handler.",
+   "12 recommend": "Not yet, because of the problems above."
+  },
+  "completedSteps": "7/7",
+  "liked": [
+   "Creating a plan worked smoothly."
+  ],
+  "disliked": [
+   "Pressing Start practice showed no question to answer.",
+   "Looked for \"Open plan\" and could not find it on this screen.",
+   "Looked for \"Flashcards tab\" and could not find it on this screen.",
+   "The stopwatch is not on the Today screen; it only appears after opening a plan.",
+   "JavaScript errors during Priya's session: console: Access to fetch at 'https://studyhall-youtube-proxy.12kyleheadrick.workers.dev/?subject=Organic+Chemistry&topic=Reaction+rates&level=Moderate' from origin 'http://127.0.0.1:8123' has been blo"
+  ],
+  "suggestions": [
+   "Check question generation for that topic.",
+   "Use the plain word students expect and keep it near the related content.",
+   "Make the existing stopwatch reachable from Today (reuse it, do not add a second timer).",
+   "Reproduce from the session file, fix the throwing handler."
+  ]
+ }
+}

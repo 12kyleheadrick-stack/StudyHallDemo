@@ -1,0 +1,216 @@
+{
+ "persona": {
+  "key": "techie",
+  "label": "Tech-comfortable student expecting advanced features",
+  "age": 22,
+  "tech": 5,
+  "patience": 3,
+  "focus": "explore",
+  "device": "desktop",
+  "hours": 3,
+  "messy": 0.1,
+  "power": true,
+  "edgeCases": true,
+  "subjects": [
+   "Computer Science",
+   "Linear Algebra"
+  ],
+  "id": "SIM-0261213T14-09",
+  "name": "Owen",
+  "planName": "Computer Science",
+  "topicsText": "practice test\npast papers\nchapter 1 review\nlecture 3 notes\nkey vocabulary",
+  "daysToDeadline": 32,
+  "seed": 770120500
+ },
+ "device": "desktop",
+ "steps": [
+  {
+   "name": "first impression",
+   "ok": true,
+   "ms": 177,
+   "clicks": 0,
+   "newFindings": 0
+  },
+  {
+   "name": "get a plan",
+   "ok": true,
+   "ms": 1332,
+   "clicks": 5,
+   "newFindings": 0
+  },
+  {
+   "name": "look at today",
+   "ok": true,
+   "ms": 5,
+   "clicks": 0,
+   "newFindings": 0
+  },
+  {
+   "name": "flashcards",
+   "ok": true,
+   "ms": 937,
+   "clicks": 7,
+   "newFindings": 0
+  },
+  {
+   "name": "settings",
+   "ok": true,
+   "ms": 188,
+   "clicks": 1,
+   "newFindings": 1
+  },
+  {
+   "name": "stress inputs",
+   "ok": true,
+   "ms": 1224,
+   "clicks": 4,
+   "newFindings": 0
+  },
+  {
+   "name": "stopwatch",
+   "ok": true,
+   "ms": 3535,
+   "clicks": 2,
+   "newFindings": 1
+  },
+  {
+   "name": "come back later",
+   "ok": true,
+   "ms": 265,
+   "clicks": 0,
+   "newFindings": 0
+  },
+  {
+   "name": "export data",
+   "ok": true,
+   "ms": 252,
+   "clicks": 2,
+   "newFindings": 0
+  }
+ ],
+ "findings": [
+  {
+   "sev": "friction",
+   "kind": "no-hours",
+   "area": "settings",
+   "text": "Could not find where to say how many hours per day are available."
+  },
+  {
+   "sev": "friction",
+   "kind": "buried-feature",
+   "area": "stopwatch",
+   "text": "The stopwatch is not on the Today screen; it only appears after opening a plan."
+  }
+ ],
+ "pageErrors": [],
+ "clicks": 21,
+ "gaveUp": false,
+ "probes": {
+  "first-screen": {
+   "horizontalOverflow": false,
+   "controls": 6,
+   "smallTargets": [],
+   "unnamedControls": [],
+   "inputsWithoutLabel": 0,
+   "imagesNoAlt": 0,
+   "lowContrast": [],
+   "minFontPx": 14,
+   "visibleTextChars": 802
+  },
+  "plan-form": {
+   "horizontalOverflow": false,
+   "controls": 29,
+   "smallTargets": [],
+   "unnamedControls": [],
+   "inputsWithoutLabel": 0,
+   "imagesNoAlt": 0,
+   "lowContrast": [],
+   "minFontPx": 13,
+   "visibleTextChars": 1578
+  },
+  "today": {
+   "horizontalOverflow": false,
+   "controls": 26,
+   "smallTargets": [],
+   "unnamedControls": [],
+   "inputsWithoutLabel": 0,
+   "imagesNoAlt": 0,
+   "lowContrast": [],
+   "minFontPx": 12,
+   "visibleTextChars": 688
+  },
+  "flashcards": {
+   "horizontalOverflow": false,
+   "controls": 25,
+   "smallTargets": [],
+   "unnamedControls": [],
+   "inputsWithoutLabel": 0,
+   "imagesNoAlt": 0,
+   "lowContrast": [],
+   "minFontPx": 13,
+   "visibleTextChars": 627
+  },
+  "settings": {
+   "horizontalOverflow": false,
+   "controls": 41,
+   "smallTargets": [],
+   "unnamedControls": [],
+   "inputsWithoutLabel": 0,
+   "imagesNoAlt": 0,
+   "lowContrast": [],
+   "minFontPx": 13,
+   "visibleTextChars": 1032
+  },
+  "long-names": {
+   "horizontalOverflow": false,
+   "controls": 31,
+   "smallTargets": [],
+   "unnamedControls": [],
+   "inputsWithoutLabel": 0,
+   "imagesNoAlt": 0,
+   "lowContrast": [],
+   "minFontPx": 12,
+   "visibleTextChars": 1745
+  }
+ },
+ "loadMs": 114,
+ "firstScreenButtons": 5,
+ "tasksOnToday": 1,
+ "totalMs": 7915,
+ "review": {
+  "label": "AI-GENERATED SIMULATED FEEDBACK — not a real student review",
+  "draft": false,
+  "rating": 4,
+  "short": "★★★★☆ Creating a plan is solid. Friction: could not find where to say how many hours per day are available. I would want: make hours discoverable from the plan or Today screen. Usable daily.",
+  "favoriteFeature": "creating a plan",
+  "biggestFrustration": "Could not find where to say how many hours per day are available.",
+  "mostImportantSuggestion": "Make hours discoverable from the plan or Today screen.",
+  "wouldContinue": "yes",
+  "answers": {
+   "1 liked most": "Creating a plan worked smoothly for me.",
+   "2 disliked": "Could not find where to say how many hours per day are available.",
+   "3 confused": "Nothing confused me in the parts I tried.",
+   "4 unnecessary": "Nothing felt unnecessary in what I used.",
+   "5 hard to find": "Everything I looked for was findable.",
+   "6 worked well": "creating a plan, the Today list, flashcards, my plan still being there when I came back, export.",
+   "7 slow/frustrating": "Nothing felt slow.",
+   "8 expected but missing": "Could not find where to say how many hours per day are available.",
+   "9 use again if": "If this got fixed: Make hours discoverable from the plan or Today screen.",
+   "10 stop using if": "The friction above keeps happening.",
+   "11 would change": "Make hours discoverable from the plan or Today screen.",
+   "12 recommend": "Yes, to friends who want something simple."
+  },
+  "completedSteps": "9/9",
+  "liked": [
+   "Creating a plan worked smoothly."
+  ],
+  "disliked": [
+   "Could not find where to say how many hours per day are available.",
+   "The stopwatch is not on the Today screen; it only appears after opening a plan."
+  ],
+  "suggestions": [
+   "Make hours discoverable from the plan or Today screen.",
+   "Make the existing stopwatch reachable from Today (reuse it, do not add a second timer)."
+  ]
+ }
+}

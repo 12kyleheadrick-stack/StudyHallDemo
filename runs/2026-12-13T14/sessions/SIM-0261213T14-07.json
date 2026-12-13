@@ -1,0 +1,208 @@
+{
+ "persona": {
+  "key": "todo-only",
+  "label": "Only wants a simple to-do list",
+  "age": 21,
+  "tech": 2,
+  "patience": 2,
+  "focus": "todo",
+  "device": "phone",
+  "hours": 1,
+  "messy": 0.4,
+  "subjects": [
+   "Homework"
+  ],
+  "id": "SIM-0261213T14-07",
+  "name": "Elena",
+  "planName": "Homework",
+  "topicsText": "past papers, Practice test, Lecture 3 notes, Key vocabulary , chapter 1 review",
+  "daysToDeadline": 25,
+  "seed": 565801826
+ },
+ "device": "phone",
+ "steps": [
+  {
+   "name": "first impression",
+   "ok": true,
+   "ms": 194,
+   "clicks": 0,
+   "newFindings": 1
+  },
+  {
+   "name": "get a plan",
+   "ok": true,
+   "ms": 1347,
+   "clicks": 5,
+   "newFindings": 1
+  },
+  {
+   "name": "look at today",
+   "ok": true,
+   "ms": 6,
+   "clicks": 0,
+   "newFindings": 1
+  },
+  {
+   "name": "quick to-do list",
+   "ok": true,
+   "ms": 227,
+   "clicks": 3,
+   "newFindings": 1
+  },
+  {
+   "name": "stopwatch",
+   "ok": true,
+   "ms": 3566,
+   "clicks": 2,
+   "newFindings": 1
+  },
+  {
+   "name": "come back later",
+   "ok": true,
+   "ms": 264,
+   "clicks": 0,
+   "newFindings": 0
+  }
+ ],
+ "findings": [
+  {
+   "sev": "friction",
+   "kind": "tap-target",
+   "area": "first impression",
+   "text": "Tiny tap targets on first-screen (phone): Skip to content, Dashboard, Progress, Settings."
+  },
+  {
+   "sev": "friction",
+   "kind": "tap-target",
+   "area": "get a plan",
+   "text": "Tiny tap targets on plan-form (phone): Skip to content, Start, Break, Reset, More."
+  },
+  {
+   "sev": "friction",
+   "kind": "tap-target",
+   "area": "look at today",
+   "text": "Tiny tap targets on today (phone): Skip to content, Dashboard, Progress, Settings, How it works."
+  },
+  {
+   "sev": "idea",
+   "kind": "todo-first",
+   "area": "quick to-do list",
+   "text": "Elena only wanted a to-do list; the study-plan machinery around it is more than they need."
+  },
+  {
+   "sev": "friction",
+   "kind": "buried-feature",
+   "area": "stopwatch",
+   "text": "The stopwatch is not on the Today screen; it only appears after opening a plan."
+  }
+ ],
+ "pageErrors": [],
+ "clicks": 10,
+ "gaveUp": false,
+ "probes": {
+  "first-screen": {
+   "horizontalOverflow": false,
+   "controls": 6,
+   "smallTargets": [
+    "Skip to content",
+    "Dashboard",
+    "Progress",
+    "Settings"
+   ],
+   "unnamedControls": [],
+   "inputsWithoutLabel": 0,
+   "imagesNoAlt": 0,
+   "lowContrast": [],
+   "minFontPx": 12,
+   "visibleTextChars": 796
+  },
+  "plan-form": {
+   "horizontalOverflow": false,
+   "controls": 29,
+   "smallTargets": [
+    "Skip to content",
+    "Start",
+    "Break",
+    "Reset",
+    "More",
+    "Dashboard",
+    "Progress",
+    "Settings",
+    "Privacy policy",
+    "Upload files",
+    "Customize"
+   ],
+   "unnamedControls": [],
+   "inputsWithoutLabel": 0,
+   "imagesNoAlt": 0,
+   "lowContrast": [],
+   "minFontPx": 12,
+   "visibleTextChars": 1572
+  },
+  "today": {
+   "horizontalOverflow": false,
+   "controls": 26,
+   "smallTargets": [
+    "Skip to content",
+    "Dashboard",
+    "Progress",
+    "Settings",
+    "How it works",
+    "Add homework or an exam",
+    "Key vocabulary",
+    "‹",
+    "›",
+    "Homework — Past papers"
+   ],
+   "unnamedControls": [],
+   "inputsWithoutLabel": 0,
+   "imagesNoAlt": 0,
+   "lowContrast": [],
+   "minFontPx": 12,
+   "visibleTextChars": 649
+  }
+ },
+ "loadMs": 113,
+ "firstScreenButtons": 5,
+ "tasksOnToday": 1,
+ "totalMs": 5604,
+ "review": {
+  "label": "AI-GENERATED SIMULATED FEEDBACK — not a real student review",
+  "draft": false,
+  "rating": 3,
+  "short": "★★★☆☆ I liked my plan still being there when I came back; it was simple. I got stuck: tiny tap targets on first-screen (phone): Skip to content, Dashboard, Progress, Settings. I would keep using it.",
+  "favoriteFeature": "my plan still being there when I came back",
+  "biggestFrustration": "Tiny tap targets on first-screen (phone): Skip to content, Dashboard, Progress, Settings.",
+  "mostImportantSuggestion": "Raise touch targets to about 44px.",
+  "wouldContinue": "maybe",
+  "answers": {
+   "1 liked most": "My plan still being there when I came back worked smoothly for me.",
+   "2 disliked": "Tiny tap targets on first-screen (phone): Skip to content, Dashboard, Progress, Settings.",
+   "3 confused": "Nothing confused me in the parts I tried.",
+   "4 unnecessary": "The planning features were more than I needed; I only wanted a list.",
+   "5 hard to find": "Everything I looked for was findable.",
+   "6 worked well": "my plan still being there when I came back.",
+   "7 slow/frustrating": "tiny tap targets on first-screen (phone): Skip to content, Dashboard, Progress, Settings; tiny tap targets on plan-form (phone): Skip to content, Start, Break, Reset, More; tiny tap targets on today (phone): Skip to content, Dashboard, Progress, Settings, How it works",
+   "8 expected but missing": "Nothing I expected was missing in the parts I tried.",
+   "9 use again if": "If this got fixed: Raise touch targets to about 44px.",
+   "10 stop using if": "The friction above keeps happening.",
+   "11 would change": "Raise touch targets to about 44px.",
+   "12 recommend": "Maybe, once the rough spots are smoothed out."
+  },
+  "completedSteps": "6/6",
+  "liked": [
+   "My plan still being there when I came back worked smoothly."
+  ],
+  "disliked": [
+   "Tiny tap targets on first-screen (phone): Skip to content, Dashboard, Progress, Settings.",
+   "Tiny tap targets on plan-form (phone): Skip to content, Start, Break, Reset, More.",
+   "Tiny tap targets on today (phone): Skip to content, Dashboard, Progress, Settings, How it works.",
+   "The stopwatch is not on the Today screen; it only appears after opening a plan."
+  ],
+  "suggestions": [
+   "Raise touch targets to about 44px.",
+   "Make the quick to-do list prominent on Today instead of creating a new mode.",
+   "Make the existing stopwatch reachable from Today (reuse it, do not add a second timer)."
+  ]
+ }
+}
