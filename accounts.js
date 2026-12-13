@@ -131,7 +131,7 @@
   };
   function account(kind, sharedArg, isNew) {
     var em = ((document.getElementById('acctEmail') || {}).value || '').trim(), pw = (document.getElementById('acctPw') || {}).value || '', shared = (document.getElementById('acctShared') || {}).checked;
-    if (isNew && !(document.getElementById('acctAge') || {}).checked) { ui.err = 'Accounts are for people 13 or older. Tick the box to confirm, or keep using StudyHall without an account.'; host.render(); return; }
+    if (isNew && !(document.getElementById('acctAge') || {}).checked) { ui.err = 'Accounts are for people 18 or older. Tick the box to confirm, or keep using StudyHall without an account (no sign-in needed).'; host.render(); return; }
     if (!em || !pw) { ui.err = 'Enter your email and password.'; host.render(); return; }
     ui.busy = true; ui.err = ''; ui.msg = 'Working...'; host.render();
     return post(IT + 'accounts:' + kind + '?key=' + encodeURIComponent(cfg.apiKey), { email: em, password: pw, returnSecureToken: true }).then(function (j) {
@@ -177,10 +177,10 @@
       else h += '<div class="flex mt"><button class="btn" onclick="acct(\'sync\')"' + (ui.busy ? ' disabled' : '') + '>Sync now</button></div>';
       h += '<div class="flex mt"><button class="btn btn-small" onclick="acct(\'signOut\')">Sign out</button><button class="btn btn-small" onclick="acct(\'del\')">' + (ui.confirmDelete ? 'Really delete my account and cloud data?' : 'Delete my account') + '</button></div>';
     } else {
-      h += '<div class="small">Optional. Sign in to keep your plans on every device. Without an account, StudyHall stays on this browser only.</div>';
+      h += '<div class="small">Optional. Sign in to keep your plans on every device (accounts are for ages 18 and up). Without an account, StudyHall works fully and stays on this browser only.</div>';
       h += '<div class="mt"><label class="label" for="acctEmail">Email</label><input id="acctEmail" type="email" autocomplete="username" ' + inp + '></div><div class="mt"><label class="label" for="acctPw">Password</label><input id="acctPw" type="password" autocomplete="current-password" ' + inp + '></div>';
       h += '<label class="flex mt"><input type="checkbox" id="acctShared" style="width:14px;height:14px"> This is a shared computer (keep nothing here after I sign out)</label>';
-      h += '<label class="flex mt"><input type="checkbox" id="acctAge" style="width:14px;height:14px"> I am 13 or older (needed to create an account)</label>';
+      h += '<label class="flex mt"><input type="checkbox" id="acctAge" style="width:14px;height:14px"> I am 18 or older (needed to create an account)</label>';
       h += '<div class="small mt">By creating an account you agree to the <a href="privacy.html" target="_blank" rel="noopener">privacy policy and terms</a>.</div>';
       h += '<div class="flex mt"><button class="btn" onclick="acct(\'signIn\')"' + (ui.busy ? ' disabled' : '') + '>Sign in</button><button class="btn btn-small" onclick="acct(\'signUp\')"' + (ui.busy ? ' disabled' : '') + '>Create account</button><button class="btn btn-small" onclick="acct(\'reset\')">Forgot password</button></div>';
     }

@@ -44,7 +44,7 @@ function fakeFirebase() {
 }
 const subj = (id, name) => ({ id, name, topics: ['T-' + name], schedule: {}, cards: [], materials: [], topicMeta: {}, endDate: '2027-01-30', difficulty: 'Moderate', mode: 'topics' });
 const stateOf = p => p.evaluate(() => JSON.parse(JSON.stringify(state)));
-async function open(browser, srv, { query = '?flag=accounts:on', seed } = {}) {
+async function open(browser, srv, { query = '', seed } = {}) {
   const ctx = await browser.newContext({ viewport: { width: 900, height: 1000 } }); if (srv) await srv.attach(ctx);
   if (seed) await ctx.addInitScript(s => { if (!localStorage.getItem('__seeded')) { localStorage.setItem('studyHallDemo_v1', JSON.stringify(s)); localStorage.setItem('__seeded', '1'); } }, seed);
   const page = await ctx.newPage(); const errs = []; page.on('pageerror', e => errs.push(String(e))); page.errs = errs;
@@ -58,8 +58,8 @@ const guestState = (name, id = 'g1') => ({ subjects: [subj(id, name)], quickTask
 
 (async () => {
   const browser = await chromium.launch();
-  // 1. flag off
-  { const srv = fakeFirebase(); const p = await open(browser, srv, { query: '' }); await p.click('#navSet'); await p.waitForTimeout(300);
+  // 1. flag off (the default is now ON: accounts launched; ?flag=accounts:off is the kill switch)
+  { const srv = fakeFirebase(); const p = await open(browser, srv, { query: '?flag=accounts:off' }); await p.click('#navSet'); await p.waitForTimeout(300);
     ok('flag off: no account card in Settings', await p.locator('#acctCard').count() === 0);
     ok('flag off: no request to any Firebase host', srv.hits.length === 0); await p.context().close(); }
   { const t = fs.readFileSync(path.join(path.dirname(indexPath), 'privacy.html'), 'utf8'); ok('privacy page exists with operator and contact', /Kyle Headrick/.test(t) && /studyhall\.helpdesk@gmail\.com/.test(t) && !/\[(CONTACT|DATE|Reviewer)/i.test(t)); ok('privacy page has its own strict CSP and no scripts', /Content-Security-Policy/.test(t) && !/<script/i.test(t));
@@ -70,7 +70,7 @@ const guestState = (name, id = 'g1') => ({ subjects: [subj(id, name)], quickTask
   ok('flag on: account card shows', (await text(A)).includes('Create account'));
   await signUp(A, 'ann@example.com', { age: false }); await A.waitForTimeout(300);
   ok('sign-up form links to the privacy policy', await A.locator('#acctCard a[href="privacy.html"]').count() === 1);
-  ok('age gate: no account without the 13+ box', (await text(A)).includes('13 or older') && Object.keys(srv.users).length === 0);
+  ok('age gate: no account without the 18+ box', (await text(A)).includes('18 or older') && Object.keys(srv.users).length === 0);
   await A.check('#acctAge'); await A.click('text=Create account'); await A.waitForSelector('text=Add my plans'); ok('a plan already on the device is only added after the student says so', Object.keys(srv.docs).length === 0); await A.click('text=Add my plans'); await A.waitForSelector('text=Check your email');
   ok('sign up creates the account and asks for email verification', Object.keys(srv.users).length === 1 && !srv.docs.u1);
   srv.verify('ann@example.com'); await A.click('text=I have verified my email'); await A.waitForSelector('text=Sync now');

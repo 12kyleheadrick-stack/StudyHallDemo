@@ -178,7 +178,7 @@ Sources read (2026-12-12/13): Cloudflare [D1 pricing](https://developers.cloudfl
 ## 14. Phase 2 as built (2026-12-13)
 - `accounts.js` (REST client for Firebase Auth and Firestore, account card, shared-computer mode) and small hooks in `app.js`; `sync.js` is the engine from Phase 1. Everything starts only when `flag('accounts')` is on. Turn it on for yourself with `?flag=accounts:on` (the browser remembers it); `?flag=accounts:off` or `:default` turns it off. Default stays off for everyone.
 - The browser key is restricted to `https://12kyleheadrick-stack.github.io/*` (website restriction, saved in the Google Cloud console; the key's API list was already limited to Firebase APIs). The key and project id are in the `studyhall-firebase` meta tag in `index.html`; they are public identifiers. The CSP `connect-src` gained three hosts: `identitytoolkit`, `securetoken` and `firestore` on `googleapis.com`.
-- Settings shows "Account and sync": email and password sign-in, create account (requires ticking "13 or older"), email verification, password reset, sync now, sign out, delete account.
+- Settings shows "Account and sync": email and password sign-in, create account (requires ticking "18 or older"), email verification, password reset, sync now, sign out, delete account.
 - Sync starts only after the email is verified (the Firestore rules require it). Changes sync about 60 s after you stop editing, when the tab is hidden, and when you press Sync now.
 - First sign-in: guest data is copied (not moved) into the account's own local copy, the guest key is left as it was, and a backup is kept in `studyHallDemo_v1_premerge_backup`. If both the device and the cloud have plans you choose "Combine both" or "Use my account copy only". Shared-computer mode never reads the device's guest data, keeps the session and a copy in `sessionStorage` only, wipes them at sign-out and after 30 minutes of no use.
 - Not built yet: the `prev` one-step-back copy in the cloud document, files sync, Google sign-in, App Check, a published privacy policy page and the link to it in the app (draft: `PRIVACY_POLICY_DRAFT.md`). **Do not turn the flag on for the public before the policy is reviewed and linked.**
@@ -187,3 +187,7 @@ Sources read (2026-12-12/13): Cloudflare [D1 pricing](https://developers.cloudfl
 
 ## 15. Launch prep (2026-12-13)
 `privacy.html` (policy and terms, own strict CSP, linked from the sign-up form and copied by the deploy workflow) is live. Wording differences from the draft: deletion after 24 months of inactivity is stated as something we *may* do (no automatic deletion exists). Still open before turning `accounts` on for the public: a qualified review of the policy and age approach, and Kyle's decision to launch (flag default change, one-line PR in `FLAG_DEFAULTS`; rollback is the same line).
+
+## 16. Public launch (2026-12-13)
+
+Kyle chose: guest mode stays the main product (no sign-in is ever required), accounts require age 18+, and accounts launched to the public on the web. `FLAG_DEFAULTS.accounts` in `app.js` is now `true`. Rollback: set it back to `false` in a one-line PR (or revert), or per browser use `?flag=accounts:off`. The privacy page says 18+. No lawyer has reviewed the policy. App stores are deferred; Apple ($99/yr) and Google ($25 once) need Kyle's yes first.
