@@ -4,6 +4,7 @@ Read this before recommending anything. Do not re-propose a rejected or deferred
 
 | Date | Topic | Status | What and why |
 |---|---|---|---|
+| 2026-12-12 | Compatibility checklist, validation methods, scorecard | Done | Added to MODERNIZATION_ROADMAP.md; second requirements list overlapped the first, so only the missing parts were added. |
 | 2026-12-12 | Feature flags (`flag()` in app.js) | Done | Tiny built-in helper: defaults, `?flag=name:on|off`, percent rollout by a per-browser bucket. A paid or hosted flag service was rejected: no server exists, nothing to roll out to centrally. No flag is in use yet. |
 | 2026-12-12 | Regression baseline (`tests/baseline.json`, `tests/run-all.js`) | Done | CI fails if a test or library count drops below the recorded minimum, so tests cannot be removed quietly. Raise the numbers when adding tests. |
 | 2026-12-12 | Provider-independent AI layer | Deferred | App makes no model calls. An adapter layer with one provider is speculative. Designed in MODERNIZATION_ROADMAP.md (E1); build only when a first AI feature is approved. |
