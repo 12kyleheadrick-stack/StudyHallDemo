@@ -21,4 +21,12 @@ await t('the per-visitor limit stops a flood', async () => { const env = { GAPS:
 await t('the Worker routes /gaps and allows POST in CORS preflight, without needing the YouTube key', async () => {
   const r = await worker.fetch(new Request('https://x.invalid/gaps', { method: 'POST', body: '{"names":["krebs cycle"]}' }), { ALLOWED_ORIGIN: 'https://o.invalid' }); assert.equal(r.status, 204);
   const p = await worker.fetch(new Request('https://x.invalid/gaps', { method: 'OPTIONS' }), { ALLOWED_ORIGIN: 'https://o.invalid' }); assert.match(p.headers.get('Access-Control-Allow-Methods'), /POST/); });
+await t('total KV writes per day are capped by name, and a failing KV never throws', async () => {
+  const env = { GAPS: kv(), GAPS_WRITES_PER_DAY: '5' }; const c = new Map(); const edge = { match: async r => c.get(r.url) || undefined, put: async (r, v) => { c.set(r.url, new Response(await v.text())); } };
+  const h = { edge, bump: async (e, key) => { const r = new Request('https://c.invalid/' + key); const hit = await e.match(r); const k = (hit ? parseInt(await hit.clone().text(), 10) : 0) + 1; await e.put(r, new Response(String(k))); return k; } };
+  let puts = 0; const orig = env.GAPS.put; env.GAPS.put = async (...a) => { puts++; return orig(...a); };
+  for (let i = 0; i < 4; i++) { const r = await handleGaps(new Request('https://x.invalid/gaps', { method: 'POST', headers: { 'CF-Connecting-IP': '9.9.9.' + i }, body: JSON.stringify({ names: ['alpha topic', 'beta topic', 'gamma topic', 'delta topic'] }) }), env, {}, h); assert.equal(r.status, 204); }
+  assert.ok(puts <= 5, 'puts ' + puts);
+  const bad = { GAPS: { get: async () => { throw new Error('limit'); }, put: async () => { throw new Error('limit'); } } };
+  assert.equal((await handleGaps(req({ names: ['krebs cycle'] }), bad, {})).status, 204); });
 console.log('passed ' + n);

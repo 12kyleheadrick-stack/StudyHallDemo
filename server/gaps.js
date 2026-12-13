@@ -27,11 +27,15 @@ export async function handleGaps(req, env, cors, h) {
   const ip = req.headers.get('CF-Connecting-IP') || 'unknown';
   if (h && h.edge) {
     if (await h.bump(h.edge, 'gapip|' + ip + '|' + new Date().toISOString().slice(0, 13), 3700) > 6) return no(204);       // per visitor per hour
-    if (await h.bump(h.edge, 'gapday|' + new Date().toISOString().slice(0, 10), 90000) > 300) return no(204);               // stays well under the free KV write limit
   }
+  // Free KV allows 1,000 writes a day (docs, 2026-12). Count every single write against a budget of 500 so the limit is never reached; the rest is dropped.
+  const budget = parseInt(env.GAPS_WRITES_PER_DAY, 10) || 500;
   for (const n of names) {
-    const k = 'g:' + n; const cur = parseInt(await env.GAPS.get(k), 10) || 0;
-    await env.GAPS.put(k, String(cur + 1), { expirationTtl: 60 * 60 * 24 * 120 });
+    try {
+      if (h && h.edge && await h.bump(h.edge, 'gapwrites|' + new Date().toISOString().slice(0, 10), 90000) > budget) break;
+      const k = 'g:' + n; const cur = parseInt(await env.GAPS.get(k), 10) || 0;
+      await env.GAPS.put(k, String(cur + 1), { expirationTtl: 60 * 60 * 24 * 120 });
+    } catch (e) { break; }                                                                                                 // over a free limit or KV error: stop quietly
   }
   return no(204);
 }

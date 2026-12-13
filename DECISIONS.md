@@ -50,7 +50,7 @@ Single device, no sync. Library covers 36 topics. About 100 new video searches a
 - 2026-12: Google's YouTube quota page lists a default of 100 `search.list` calls a day; older material said 100 units each of 10,000. Code comment and docs updated.
 
 ## Unrecognised-topics report (2026-12-13)
-- Kyle asked for the catalog to grow from real use. Built: an opt-in checkbox on the review screen (off by default, only shown when typed topics matched nothing). When ticked, Build sends the plain names (max 12) to Worker `POST /gaps`; it stores a count per cleaned name in KV `GAPS` (free tier, 120-day expiry, 300 writes/day cap, per-visitor hourly cap). No IP, account, file, link or goal is stored. Emails, links, long numbers and sentences are dropped server-side.
+- Kyle asked for the catalog to grow from real use. Built: an opt-in checkbox on the review screen (off by default, only shown when typed topics matched nothing). When ticked, Build sends the plain names (max 12) to Worker `POST /gaps`; it stores a count per cleaned name in KV `GAPS` (free tier, 120-day expiry, 500 writes/day cap (free KV allows 1,000), per-visitor hourly cap). No IP, account, file, link or goal is stored. Emails, links, long numbers and sentences are dropped server-side.
 - Inert until a KV namespace is bound (wrangler.toml comment explains; needs `npx wrangler kv namespace create GAPS` from the PC, free). Without it the route answers 204 and stores nothing.
 - Review happens by me reading the list; nothing auto-publishes into the catalog. Privacy draft updated (section 3); still not lawyer-reviewed.
 - Rejected: auto-adding crowd topics (spam/wrong content); logging in Worker Logs (cost unclear).
