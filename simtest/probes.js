@@ -9,7 +9,7 @@ module.exports.probe = async function (page, { phone }) {
     const ctl = [...document.querySelectorAll('button, a[href], input:not([type=hidden]), select, textarea, [role=button], summary, [onclick]')].filter(vis);
     out.controls = ctl.length;
     out.smallTargets = phone ? ctl.filter(e => { const r = e.getBoundingClientRect(); return Math.min(r.width, r.height) < 40; }).slice(0, 12).map(e => (e.innerText || e.getAttribute('aria-label') || e.id || e.tagName).trim().slice(0, 30)) : [];
-    const name = e => (e.getAttribute('aria-label') || e.innerText || e.value || e.title || '').trim() || (e.id && document.querySelector('label[for="' + e.id + '"]') ? 'x' : '') || e.getAttribute('placeholder') || '';
+    const name = e => (e.getAttribute('aria-label') || e.textContent || e.innerText || e.value || e.title || '').trim() || (e.id && document.querySelector('label[for="' + e.id + '"]') ? 'x' : '') || e.getAttribute('placeholder') || '';
     out.unnamedControls = ctl.filter(e => !name(e) && !(e.type === 'checkbox' && e.closest('label'))).slice(0, 10).map(e => e.tagName.toLowerCase() + (e.id ? '#' + e.id : '') + (e.className ? '.' + String(e.className).split(' ')[0] : ''));
     out.inputsWithoutLabel = [...document.querySelectorAll('input:not([type=hidden]):not([type=checkbox]), textarea, select')].filter(vis).filter(e => !(e.getAttribute('aria-label') || (e.id && document.querySelector('label[for="' + e.id + '"]')) || e.closest('label'))).length;
     out.imagesNoAlt = [...document.images].filter(i => !i.hasAttribute('alt')).length;
