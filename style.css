@@ -301,3 +301,20 @@ fieldset.opts{border:0;padding:0;margin:0}
 .crumb,.sec-body,.qblock,.tc-sec,.tc-page{min-width:0;overflow-wrap:anywhere}
 h1,h2{overflow-wrap:anywhere;min-width:0}
 .flex.space{flex-wrap:wrap}
+
+/* Touch screens: make every small control at least 44px tall (WCAG target size, comfortable for thumbs). */
+@media (pointer:coarse){
+.nav .pill{min-height:44px;display:inline-flex;align-items:center}
+.btn-small,.timer .btn,.timer .btn-ghost,.chip{min-height:44px}
+.tmenu summary,details.more summary,.fcrow summary,details:not(.tc-sec)>summary{min-height:44px;display:flex;align-items:center}
+.tmenu summary{display:inline-flex;padding:3px 14px}
+.xbtn{min-width:44px;min-height:44px;display:inline-flex;align-items:center;justify-content:center}
+.ik-mv{min-height:44px}
+.tlink{min-height:44px;display:inline-flex;align-items:center}
+.btn-small{min-width:44px}
+.toast{pointer-events:none}
+a.skip{min-height:44px}
+}
+
+/* Phones: the review screen's action bar covered a third of the screen when pinned, so it sits at the end of the list instead. */
+@media (max-width:520px){.ik-foot{position:static}}
