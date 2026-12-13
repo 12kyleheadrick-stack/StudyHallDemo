@@ -26,3 +26,5 @@ Single device, no sync. Library covers 36 topics. About 100 new video searches a
 
 ## API and platform migration history
 - 2026-12: Google's YouTube quota page lists a default of 100 `search.list` calls a day; older material said 100 units each of 10,000. Code comment and docs updated.
+
+- 2026-12-13: The edit-plan screen now has the same materials, link and goal panel as new plans. Existing topics go into the review as typed topics; Save plan stays for plain edits but is refused while materials or a new goal are waiting, so the review cannot be skipped. An unfinished edit review is not saved to localStorage (it would resume as a new plan).
