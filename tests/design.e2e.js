@@ -1,0 +1,69 @@
+// Tests for the "design" flag: off = today's look untouched, on = the refreshed look, no data or layout breakage.
+// Usage: NODE_PATH=$(npm root -g) node tests/design.e2e.js [index.html]
+const { chromium } = require('playwright'); const path = require('path');
+const indexPath = path.resolve(process.argv[2] || path.join(__dirname, '..', 'index.html')); const url = 'file://' + indexPath;
+const R = []; const ok = (n, c, d) => R.push((c ? 'PASS ' : 'FAIL ') + n + (d !== undefined && !c ? '  [' + d + ']' : ''));
+const lum = c => { const f = v => { v /= 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); }; return .2126 * f(c[0]) + .7152 * f(c[1]) + .0722 * f(c[2]); };
+const rgb = s => (s.match(/\d+(\.\d+)?/g) || []).slice(0, 3).map(Number);
+const contrast = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05); };
+(async () => {
+  const b = await chromium.launch(); const errs = [];
+  const mk = async (qs, vp = { width: 1200, height: 900 }) => {
+    const ctx = await b.newContext({ viewport: vp }); const p = await ctx.newPage();
+    p.on('pageerror', e => errs.push(e.message)); p.on('console', m => { if (m.type() === 'error') errs.push(m.text().slice(0, 160)); });
+    await p.route(/workers\.dev/, r => r.abort());
+    await p.goto(url + (qs || '')); return p;
+  };
+  const seed = p => p.evaluate(() => { goAdd(); draft.name = 'Biology'; draft.topics = ['Mitosis', 'Cell cycle', 'Meiosis']; savePlan(); go('dashboard'); });
+  const info = p => p.evaluate(() => { const cs = getComputedStyle(document.body), h = document.querySelector('h1'); const a = getComputedStyle(document.documentElement).getPropertyValue('--accent-strong').trim();
+    return { cls: document.documentElement.classList.contains('design'), body: cs.fontSize, h1: h ? getComputedStyle(h).fontSize : '', r: getComputedStyle(document.documentElement).getPropertyValue('--r').trim(), token: getComputedStyle(document.documentElement).getPropertyValue('--d-r').trim(), accent: a, tone: document.documentElement.dataset.tone, over: document.documentElement.scrollWidth > innerWidth + 1 }; });
+
+  // flag OFF (the default): nothing from the new look applies
+  let p = await mk(); await seed(p); let i = await info(p);
+  ok('off by default: no design class', i.cls === false, JSON.stringify(i));
+  ok('off: body text is 15px as before', i.body === '15px', i.body);
+  ok('off: radius token is the old 8px and no design tokens exist', i.r === '8px' && i.token === '', i.r + '/' + i.token);
+  const subj = () => p.evaluate(() => JSON.stringify((JSON.parse(localStorage.getItem('studyHallDemo_v1')) || {}).subjects));
+  await p.goto(url); await p.waitForTimeout(300); const offState = await subj();
+
+  // flag ON via URL override
+  await p.goto(url + '?flag=design:on'); i = await info(p);
+  ok('on: design class set', i.cls === true);
+  ok('on: body text 16px, radius 10px', i.body === '16px' && i.r === '10px', JSON.stringify(i));
+  ok('on: accent comes from the design tokens (inline theme accent removed)', /^#(1f5f8c|0b4a75)$/i.test(i.accent), i.accent);
+  ok('on: the override survives a reload', (await (async () => { await p.goto(url); return (await info(p)).cls; })()) === true);
+  const onState = await subj();
+  ok('on: saved plans and topics are identical to off (look only)', onState === offState, offState.slice(0,200)+' VS '+onState.slice(0,200));
+
+  // contrast of white button text on the accent in both tones
+  for (const [name, bg] of [['dark', '#121214'], ['light', '#FFFFFF']]) {
+    await p.evaluate(c => { state.settings.themeColor = c; applyTheme(); render(); }, bg); i = await info(p);
+    const btn = await p.evaluate(() => { const e = document.querySelector('.btn'); return e ? getComputedStyle(e).backgroundColor : ''; });
+    ok(`on/${name}: tone detected as ${name}`, i.tone === name, i.tone);
+    ok(`on/${name}: button text has at least 4.5:1 contrast`, btn && contrast([255, 255, 255], rgb(btn)) >= 4.5, btn);
+    const m = await p.evaluate(() => { const e = document.querySelector('.muted,.small'); const c = e ? getComputedStyle(e).color : ''; const bgc = getComputedStyle(document.body).backgroundColor; return [c, bgc]; });
+    ok(`on/${name}: small text has at least 4.5:1 contrast`, contrast(rgb(m[0]), rgb(m[1])) >= 4.5, m.join(' on '));
+  }
+  // theme color is still the user's
+  ok('on: the chosen theme color is kept', await p.evaluate(() => state.settings.themeColor) === '#FFFFFF');
+
+  // layout: no sideways scroll at phone, tablet, desktop; dashboard and settings
+  for (const [w, h] of [[390, 800], [768, 1000], [1200, 900]]) {
+    const q = await mk('?flag=design:on', { width: w, height: h }); await seed(q);
+    for (const v of ['dashboard', 'settings', 'progress']) { await q.evaluate(v => go(v), v); ok(`on: no sideways scroll on ${v} at ${w}px`, !(await info(q)).over); }
+    await q.close();
+  }
+  // 44px tap targets on a phone with touch
+  { const ctx = await b.newContext({ viewport: { width: 390, height: 800 }, hasTouch: true, isMobile: true }); const q = await ctx.newPage(); await q.route(/workers\.dev/, r => r.abort()); await q.goto(url + '?flag=design:on'); await seed(q);
+    const small = await q.evaluate(() => [...document.querySelectorAll('.nav .pill,.btn-small,.xbtn,.tmenu summary')].filter(e => e.offsetParent && e.getBoundingClientRect().height < 43.5).map(e => e.className));
+    ok('on: phone tap targets stay 44px', small.length === 0, small.join(',')); await ctx.close(); }
+
+  // turning it off again restores today's look
+  await p.goto(url + '?flag=design:off'); i = await info(p);
+  ok('off again: class removed and 15px text back', !i.cls && i.body === '15px', JSON.stringify(i));
+  await p.goto(url + '?flag=design:default'); i = await info(p);
+  ok('default restored: still off', !i.cls);
+  ok('no page errors', errs.length === 0, errs.join(' | '));
+  await b.close();
+  console.log(R.join('\n')); const f = R.filter(x => x.startsWith('FAIL')).length; console.log(`${R.length - f} passed, ${f} failed`); process.exit(f ? 1 : 0);
+})();
