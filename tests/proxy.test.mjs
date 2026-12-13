@@ -49,7 +49,8 @@ if (api.trim()) { assert.ok(/^https:\/\/[\w.-]+$/.test(api.trim().replace(/\/+$/
 else assert.ok(!/connect-src https:\/\/[^ ;]*workers\.dev/.test(csp), 'connect-src has a workers.dev host but no proxy URL');
 // accounts: the Firebase hosts the app calls must be in connect-src, and nothing else beyond the proxy.
 for (const h of ['https://identitytoolkit.googleapis.com', 'https://securetoken.googleapis.com', 'https://firestore.googleapis.com']) assert.ok(csp.includes(h), 'CSP connect-src missing ' + h);
-const allowed = new Set([api.trim().replace(/\/+$/, ''), 'https://identitytoolkit.googleapis.com', 'https://securetoken.googleapis.com', 'https://firestore.googleapis.com'].filter(Boolean));
+const allowed = new Set([api.trim().replace(/\/+$/, ''), 'https://identitytoolkit.googleapis.com', 'https://securetoken.googleapis.com', 'https://firestore.googleapis.com', "'self'"].filter(Boolean)); /* 'self' = this site's own files: the scan reader loads its language data from vendor/tesseract */
+assert.ok(/script-src 'self' 'wasm-unsafe-eval';/.test(csp), "script-src must be exactly 'self' plus 'wasm-unsafe-eval' (needed by the scan reader; no unsafe-inline or unsafe-eval)");
 const cs = (/connect-src ([^;]*)/.exec(csp) || [, ''])[1].split(/\s+/).filter(Boolean); for (const h of cs) assert.ok(allowed.has(h), 'unexpected connect-src host ' + h);
 const fb = JSON.parse((/<meta name="studyhall-firebase" content='([^']*)'>/.exec(html) || [, '{}'])[1]); assert.ok(fb.apiKey && fb.projectId, 'firebase meta missing');
 assert.ok(!/(^|[^\w])(sk_|AAAA[\w-]{20,}:)/.test(html), 'secret-looking value in index.html');

@@ -22,7 +22,7 @@ const goalFound = 'Create a schedule that teaches me the foundational algebraic 
     await p.goto(base + qs); return p;
   };
   const st = p => p.evaluate(() => JSON.parse(localStorage.getItem('studyHallDemo_v1') || '{"subjects":[]}'));
-  const settle = async p => { await p.waitForFunction(() => { const e = document.getElementById('ik-sources'); return !e || !/Reading/.test(e.innerText); }, null, { timeout: 30000 }); };
+  const settle = async p => { await p.waitForFunction(() => { const e = document.getElementById('ik-sources'); return !e || !/Reading|Getting the page reader/.test(e.innerText); }, null, { timeout: 30000 }); };
   const upload = async (p, name, buf, type) => { await p.setInputFiles('#ikfile', { name, mimeType: type || 'application/octet-stream', buffer: buf }); await settle(p); };
   const newPlan = async (p, name, extra = {}) => { await p.click('text=+ New plan'); await p.fill('#planName', name); if (extra.subject) await p.fill('#ik-subject', extra.subject); if (extra.course) await p.fill('#ik-course', extra.course); if (extra.typed) await p.fill('#topicsInput', extra.typed); if (extra.goal) await p.fill('#ik-goal', extra.goal); };
   const review = async p => { await p.click('button:has-text("Review topics")'); await p.waitForSelector('h1:has-text("Review your topics")'); };
@@ -205,7 +205,7 @@ const goalFound = 'Create a schedule that teaches me the foundational algebraic 
   await newPlan(p, 'Doomed plan');
   await upload(p, 'broken.docx', Buffer.from('this is not a zip file at all'), 'application/octet-stream'); await upload(p, 'scan.pdf', F.pdf([[{ t: ' ', size: 11 }]]), 'application/pdf'); await upload(p, 'movie.mp4', Buffer.from('x'.repeat(100)), 'video/mp4'); await upload(p, 'old.doc', Buffer.from('x'.repeat(100)), 'application/msword'); await upload(p, 'empty.txt', Buffer.alloc(0), 'text/plain');
   txt = await p.innerText('#ik-sources');
-  ok('G: damaged, image-only, unsupported, old-format and empty files each give a specific message', /could not read this docx/.test(txt) && /almost no readable text/.test(txt) && /\.mp4 files are not supported/.test(txt) && /Older DOC files/.test(txt) && /is empty/.test(txt), txt);
+  ok('G: damaged, image-only, unsupported, old-format and empty files each give a specific message', /could not read this docx/.test(txt) && /looks like a scan/.test(txt) && /found almost no text/.test(txt) && /\.mp4 files are not supported/.test(txt) && /Older DOC files/.test(txt) && /is empty/.test(txt), txt);
   await p.click('button:has-text("Review topics")'); ok('G: with nothing readable the review is refused and the existing plan is untouched', /Add at least one topic/.test(await p.locator('#planErr').innerText()) && JSON.stringify((await st(p)).subjects) === before);
   await p.click('button:has-text("Cancel")'); ok('G: cancelling leaves existing plans exactly as they were', JSON.stringify((await st(p)).subjects) === before);
   await p.ctx.close();

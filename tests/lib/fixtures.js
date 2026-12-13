@@ -41,3 +41,21 @@ function pdf(pages) {
   return Buffer.from(out, 'latin1');
 }
 module.exports = { zip, docx, pptx, pdf };
+
+/* A "scanned" PDF: every page is only a picture (JPEG bytes), with no text layer. pages = [{jpeg:Buffer, w, h}] */
+function scannedPdf(pages) {
+  const parts = []; let len = 0; const push = b => { const bb = Buffer.isBuffer(b) ? b : Buffer.from(b, 'latin1'); parts.push(bb); len += bb.length; return bb.length; };
+  const offs = []; const obj = (n, body) => { offs[n] = len; push(n + ' 0 obj\n'); push(body); push('\nendobj\n'); };
+  push('%PDF-1.4\n'); const np = pages.length; const kids = pages.map((_, i) => (3 + i * 3) + ' 0 R').join(' ');
+  obj(1, '<< /Type /Catalog /Pages 2 0 R >>'); obj(2, '<< /Type /Pages /Count ' + np + ' /Kids [' + kids + '] >>');
+  pages.forEach((pg, i) => {
+    const pn = 3 + i * 3, im = pn + 1, ct = pn + 2; const ops = 'q 612 0 0 792 0 0 cm /Im1 Do Q';
+    obj(pn, '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /XObject << /Im1 ' + im + ' 0 R >> >> /Contents ' + ct + ' 0 R >>');
+    offs[im] = len; push(im + ' 0 obj\n<< /Type /XObject /Subtype /Image /Width ' + pg.w + ' /Height ' + pg.h + ' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ' + pg.jpeg.length + ' >>\nstream\n'); push(pg.jpeg); push('\nendstream\nendobj\n');
+    obj(ct, '<< /Length ' + ops.length + ' >>\nstream\n' + ops + '\nendstream');
+  });
+  const total = 3 + np * 3; const xr = len; let x = 'xref\n0 ' + total + '\n0000000000 65535 f \n'; for (let n = 1; n < total; n++) x += String(offs[n]).padStart(10, '0') + ' 00000 n \n';
+  push(x + 'trailer\n<< /Size ' + total + ' /Root 1 0 R >>\nstartxref\n' + xr + '\n%%EOF');
+  return Buffer.concat(parts);
+}
+module.exports.scannedPdf = scannedPdf;
