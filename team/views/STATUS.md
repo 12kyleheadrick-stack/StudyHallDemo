@@ -1,7 +1,8 @@
 # Project status (generated 2026-12-13, do not edit by hand)
 
-### In progress (1)
+### In progress (2)
 - **T-20261213-2pzd** [in_progress] Design and build AI team system (owner: developer)
+- **T-20261213-m03y** [in_progress] Fix top 6 simulated-student UX issues (tap targets, Today timer, nav, hours/day, empty practice, a11y name) (owner: build)
 ### In QA (0)
 _none_
 ### Needs rework (0)
@@ -10,11 +11,10 @@ _none_
 _none_
 ### Blocked (0)
 _none_
-### Proposed / approved, not started (3)
+### Proposed / approved, not started (2)
 - **T-20261213-albb** [proposed] Research Claude Pro/Code capabilities and multi-AI architecture (owner: researcher)
-- **T-20261213-m03y** [proposed] Fix top 6 simulated-student UX issues (tap targets, Today timer, nav, hours/day, empty practice, a11y name) (owner: build)
 - **T-20261213-nul5** [proposed] Impeccable design refresh behind flag design (reversible, per-area PRs) (owner: build)
 ### Done (0)
 _none_
 
-Pending approvals: 0. Open blockers: 2 (1 need Kyle). Open recommendations: 11. Unread notifications: 0.
+Pending approvals: 0. Open blockers: 2 (1 need Kyle). Open recommendations: 11. Unread notifications: 1.
