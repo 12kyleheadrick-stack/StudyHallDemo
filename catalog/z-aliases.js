@@ -136,5 +136,69 @@ st_exam|test anxiety
 ma_costs|break-even analysis;break even analysis;break-even point
 fn_deriv|options and derivatives;stock options
 ac_liab|bonds and long-term liabilities;long-term liabilities;bonds payable
+# ---- Batch C: wording found with the third sample (tests/coverage/h3-*.txt) ----
+ec_scarcity|ten principles of economics;thinking like an economist;principles of economics
+ec_gdp|measuring a nation's income;national income accounts
+ec_growth|production and growth;economic development and poverty traps;poverty traps;foreign aid
+ec_money|the monetary system;money growth and inflation;saving, investment and the financial system;saving and investment
+ec_trade|the open economy;international trade theory;trade barriers and tariffs;foreign exchange markets;the world trade organization
+ec_structures|firms in competitive markets
+ec_demand|consumer choice and indifference curves;the theory of consumer choice;indifference curves;budget constraint;utility maximization
+ec_externality|public goods and common resources;asymmetric information
+ec_factor|labor markets and wage determination;income inequality and poverty
+ec_equil|the costs of taxation
+ec_adas|the influence of monetary and fiscal policy on aggregate demand
+ec_cycle|the short-run trade-off between inflation and unemployment
+areabetween|areas between curves
+convtests|infinite sequences
+datadisp|types of data and levels of measurement;levels of measurement;categorical and quantitative data
+normal|normal distribution table;the normal distribution table;z-table
+m_ode2|homogeneous equations with constant coefficients;undetermined coefficients;variation of parameters
+m_intapps|applications to physics and engineering
+m_abstract|rings and fields;groups, subgroups and cyclic groups;polynomial rings
+m_analysis|real number axioms and completeness;sequences and limits in real analysis;compactness and open sets;uniform convergence;riemann integrability
+units|metric and apothecary conversions
+measure|reading scales and measurement
+cellresp|cellular energetics
+membrane|membrane permeability;water potential
+cellstruct|endosymbiosis;endosymbiotic theory
+beyondmendel|chi-square test in genetics;linkage and genetic mapping
+bi_genetics2|pedigree analysis;chromosome structure and aberrations;linkage and genetic mapping
+cb_trafficking|vesicle trafficking;protein sorting and the endoplasmic reticulum
+respiratory|respiratory mechanics and gas transport
+digestive|gastrointestinal motility and secretion
+endocrine|reproductive endocrinology;endocrine regulation: insulin and glucagon
+agri|land and water use;integrated pest management;sustainable agriculture
+climate|global change
+airpoll|biomagnification;bioaccumulation;eutrophication and dead zones;acid rain
+gravlaw|gravitation;kepler's laws and orbital motion
+ph_geoopt|geometric and physical optics
+ph_physopt|geometric and physical optics
+atomicphys|quantum, atomic and nuclear physics
+oc_carbonyl|carbonyl chemistry;enolates and alpha substitution;claisen condensation;michael addition;aldol and claisen reactions
+oc_arom|phenols
+orgrxn|pericyclic reactions;diels-alder reaction;retrosynthesis;protecting groups
+us_native|the native americans and the first europeans
+us_revwar|the revolutionary war and saratoga;saratoga
+us_fedperiod|hamilton's financial program;alien and sedition acts
+us_manifest|the texas revolution;the gold rush
+wh_rivers|hammurabi's code;code of hammurabi
+wh_nations|the boer war
+wh_ru_soviet|the bolshevik revolution
+ar_ancient|roman engineering;the colosseum and the pantheon;the colosseum
+ar_nonwestern|west african masks;african masks
+mu_notation|elements of music;melody harmony and rhythm;melody, harmony, rhythm
+mu_modes|blues and the origins of jazz;blues
+ps_sens|the visual system;hearing and the other senses
+ps_dev|adolescence and identity;adulthood and aging;late adulthood and death;infant temperament;peer relationships;theory of mind;vygotsky;piaget's stages of cognitive development
+ps_moral|moral reasoning
+ps_person|trait theories
+ps_social|group behavior
+mg_org|change management
+fn_markets|efficient markets
+ac_ratios|financial statement analysis
+en_stat_beam|shear and moment diagrams;internal forces in beams
+en_th_cycles|refrigeration cycles;rankine cycle
+en_th_basics|psychrometrics;properties of pure substances
 `);
 })(typeof window !== 'undefined' ? window : globalThis);

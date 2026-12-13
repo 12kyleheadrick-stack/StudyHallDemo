@@ -1,0 +1,101 @@
+@ Calculus I textbook | Math
+The tangent and velocity problems
+Limits at infinity and horizontal asymptotes
+Derivative as a function
+Higher derivatives
+The chain rule
+Logarithmic differentiation
+Inverse trigonometric functions derivatives
+Related rates problems
+The mean value theorem
+The second derivative test
+Newton's method
+Riemann sums and the definite integral
+The substitution rule
+Areas between curves
+Average value of a function
+@ Trigonometry | Math
+Angles in standard position and radians
+The unit circle
+Graphs of sine, cosine and tangent
+Inverse trigonometric functions
+Solving trigonometric equations
+Sum and difference identities
+Law of sines and the ambiguous case
+Law of cosines
+Polar coordinates and complex numbers
+Vectors and dot product
+@ Statistics 101 | Math
+Types of data and levels of measurement
+Frequency tables and histograms
+Measures of center and spread
+Quartiles and outliers
+The empirical rule
+Sampling bias
+Probability and the addition rule
+Binomial probability
+The normal distribution table
+The central limit theorem
+Confidence interval for a mean
+Hypothesis test for a proportion
+Type I and Type II errors
+Paired t-test
+Simple linear regression
+Chi-square goodness of fit
+@ Math for Nursing and Trades | Math
+Fractions and mixed numbers
+Decimal operations
+Percent word problems
+Ratio and proportion in dosage
+Metric and apothecary conversions
+Reading scales and measurement
+Geometry for construction
+Basic algebra for technicians
+@ Differential Equations | Math
+First-order linear equations and integrating factors
+Exact equations
+Homogeneous equations with constant coefficients
+Undetermined coefficients
+Variation of parameters
+Systems of differential equations
+Series solutions
+Numerical methods: Euler's method
+@ Number Theory and Combinatorics | Math
+Divisibility and the Euclidean algorithm
+Prime factorization
+Congruences and the Chinese remainder theorem
+Fermat's little theorem
+Permutations with repetition
+Binomial coefficients
+Generating functions
+The pigeonhole principle
+@ Microeconomics textbook | Economics
+Ten principles of economics
+Thinking like an economist
+Interdependence and the gains from trade
+Elasticity and its applications
+Consumer choice and indifference curves
+Firms in competitive markets
+The costs of taxation
+Public goods and common resources
+Asymmetric information
+The theory of consumer choice
+Labor markets and wage determination
+Income inequality and poverty
+@ Macroeconomics textbook | Economics
+Measuring a nation's income
+Production and growth
+Saving, investment and the financial system
+The monetary system
+Money growth and inflation
+The open economy
+Aggregate demand and aggregate supply
+The influence of monetary and fiscal policy on aggregate demand
+The short-run trade-off between inflation and unemployment
+@ Development and International Economics | Economics
+Economic development and poverty traps
+Foreign aid
+International trade theory
+Trade barriers and tariffs
+Foreign exchange markets
+The World Trade Organization
