@@ -89,8 +89,9 @@ async function simulate(browser, P) {
       if (!await typeInto('topics', ['#topicsInput', 'textarea', page.getByPlaceholder(/topic/i)], P.topicsText)) return;
       const d = new Date(); d.setDate(d.getDate() + P.daysToDeadline); const dateIn = page.locator('input[type=date]').filter({ visible: true }).first();
       if (await dateIn.count()) { await dateIn.fill(iso(d)).catch(() => { }); } else if (P.examSoon) find('friction', 'no-deadline', 'An exam is coming up but the plan form has no visible place to enter the exam date.');
-      await click('Save plan', [btn(/save plan|create plan|save/i), text(/save plan/i)]);
+      await click('Save plan', [btn(/save plan|create plan|review topics/i), text(/save plan|review topics/i)]);
       await page.waitForTimeout(300);
+      if (await page.locator('#ik-build').count()) { await click('Build my schedule', [page.locator('#ik-build')]); await page.waitForTimeout(300); }
       const err = (await page.locator('#planErr').count()) ? await page.locator('#planErr').innerText({ timeout: 1000 }).catch(() => '') : '';
       if (err) find('friction', 'form-error', `Saving the plan showed an error ("${err.slice(0, 80)}") — ${P.name} typed topics as "${P.topicsText.replace(/\n/g, ' / ').slice(0, 60)}".`);
       planned = !err;
@@ -157,7 +158,8 @@ async function simulate(browser, P) {
       await click('New plan', [btn(/new plan/i), text(/\+ ?new plan/i)]);
       await typeInto('plan name', ['#planName', 'input[type=text]'], '<img src=x onerror=window.__xss=1>' + 'x'.repeat(200) + ' 📚');
       await typeInto('topics', ['#topicsInput', 'textarea'], "<script>window.__xss=1</script>, O'Brien's \"quote\", ,,, 日本語, " + 'long '.repeat(60));
-      await click('Save plan', [btn(/save/i)]); await page.waitForTimeout(300);
+      await click('Save plan', [btn(/save|review topics/i)]); await page.waitForTimeout(300);
+      if (await page.locator('#ik-build').count()) { await page.locator('#ik-build').click().catch(() => { }); await page.waitForTimeout(300); }
       if (await page.evaluate(() => window.__xss === 1)) find('bug', 'xss', 'Script typed into a plan name/topic executed (XSS).');
       await doProbe('long-names');
     });

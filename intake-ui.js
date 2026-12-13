@@ -1,0 +1,377 @@
+/* StudyHall topic intake: reading files and links, the "add materials and a goal" panel, and the mandatory topic-review screen.
+   Loaded before app.js. The analysis itself is in intake.js. All reading happens in the browser; only link reading uses the Worker.
+   Nothing is saved to a plan until the student presses "Build my schedule". */
+(function (root) {
+'use strict';
+const I = root.StudyHallIntake; if (!I) return;
+const IK = { rv: null, seq: 0 };
+const KEY = 'studyHallDemo_intake_v1';
+const MAX_FILE = 25 * 1024 * 1024, MAX_LINES = 60000, MAX_PAGES = 250;
+const EXAMPLES = [
+  'Teach me everything I need to know to complete these calculus problems, including the foundational algebra skills.',
+  'I have a biology exam coming up. Build a schedule that teaches me the material from the beginning.',
+  'I understand basic algebra but struggle with word problems. Focus on the skills I need to improve.',
+  'I need to learn the concepts in this review packet, not just memorize the answers.',
+  'I already understand the basics, so focus on advanced problems and exam preparation.',
+  'Start with the prerequisites I am missing and gradually build toward the difficult topics.'
+];
+const E = s => root.esc ? root.esc(s) : String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const uid = () => 'k' + (++IK.seq) + Math.random().toString(36).slice(2, 5);
+const toast = (m, ms) => root.toast && root.toast(m, ms);
+const ikDraft = () => { const d = typeof draft !== 'undefined' ? draft : null; if (d && !d.ik) d.ik = { subject: '', course: '', goal: '', sources: [], links: '' }; return d && d.ik; };
+const repaint = () => root.render && root.render();
+
+/* ---------------- Reading files ---------------- */
+function lineKind(t, size, med) {
+  const s = String(t).trim(); if (!s) return 0;
+  if (/^(chapter|unit|module|lesson|section)\s+\d+/i.test(s) && s.length < 70) return 1;
+  if (size && med && size >= med * 1.45 && s.length < 90) return 1;
+  if (size && med && size >= med * 1.18 && s.length < 90) return 2;
+  if (/^\d+(\.\d+){1,2}[.)]?\s+[A-Za-z]/.test(s) && s.length < 80 && !/[.?!]$/.test(s)) return 2;
+  if (/^[A-Z][A-Z0-9 ,:&'\-]{4,60}$/.test(s) && /[A-Z]{3}/.test(s)) return 2;
+  return 0;
+}
+function textToLines(text) {
+  const raw = String(text || '').replace(/\r/g, '').split('\n'); const out = [];
+  raw.forEach((ln, i) => {
+    let t = ln.trim(); if (!t) return; let h = 0; const md = t.match(/^(#{1,4})\s+(.*)$/); if (md) { h = Math.min(3, md[1].length); t = md[2].trim(); }
+    else { h = lineKind(t, 0, 0); if (!h && t.length < 60 && !/[.,;?!]$/.test(t) && !/^[-*•\d]/.test(t) && t.split(/\s+/).length <= 7 && (i === 0 || !raw[i - 1].trim()) && (i + 1 >= raw.length || !raw[i + 1].trim())) h = 3; }
+    out.push({ t: t.slice(0, 400), h });
+  });
+  return out.slice(0, MAX_LINES);
+}
+function xmlDoc(str) { const d = new DOMParser().parseFromString(str, 'application/xml'); if (d.getElementsByTagName('parsererror').length) throw new Error('bad xml'); return d; }
+/* Minimal ZIP reader (Word and PowerPoint files are zip files). Uses the browser's built-in DecompressionStream. */
+async function unzip(buf, want) {
+  const dv = new DataView(buf), u8 = new Uint8Array(buf); let eocd = -1;
+  for (let i = u8.length - 22; i >= Math.max(0, u8.length - 70000); i--) if (dv.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
+  if (eocd < 0) throw new Error('not a zip'); const n = dv.getUint16(eocd + 10, true); let p = dv.getUint32(eocd + 16, true); const out = {}; let total = 0;
+  for (let k = 0; k < n; k++) {
+    if (dv.getUint32(p, true) !== 0x02014b50) break; const method = dv.getUint16(p + 10, true), cs = dv.getUint32(p + 20, true), us = dv.getUint32(p + 24, true), nl = dv.getUint16(p + 28, true), el = dv.getUint16(p + 30, true), cl = dv.getUint16(p + 32, true), off = dv.getUint32(p + 42, true);
+    const name = new TextDecoder().decode(u8.subarray(p + 46, p + 46 + nl)); p += 46 + nl + el + cl; if (!want(name)) continue;
+    if (us > 40 * 1024 * 1024 || (total += us) > 120 * 1024 * 1024) throw new Error('too big');
+    const lh = off, ln = dv.getUint16(lh + 26, true), le = dv.getUint16(lh + 28, true), start = lh + 30 + ln + le; const data = u8.subarray(start, start + cs);
+    if (method === 0) out[name] = new TextDecoder().decode(data);
+    else if (method === 8) { if (typeof DecompressionStream === 'undefined') throw new Error('nodecomp'); const ds = new DecompressionStream('deflate-raw'); const w = ds.writable.getWriter(); w.write(data); w.close(); out[name] = new TextDecoder().decode(await new Response(ds.readable).arrayBuffer()); }
+  }
+  return out;
+}
+const txt = el => Array.from(el.getElementsByTagName('*')).filter(x => x.localName === 't' || x.localName === 'tab' || x.localName === 'br').map(x => x.localName === 't' ? x.textContent : ' ').join('').replace(/\s+/g, ' ').trim();
+async function docxLines(buf) {
+  const z = await unzip(buf, n => n === 'word/document.xml'); const x = z['word/document.xml']; if (!x) throw new Error('empty'); const doc = xmlDoc(x); const lines = [];
+  Array.from(doc.getElementsByTagName('*')).filter(e => e.localName === 'p').forEach(p => {
+    const t = txt(p); if (!t) return; let h = 0; const st = Array.from(p.getElementsByTagName('*')).find(e => e.localName === 'pStyle'); const v = st ? (st.getAttribute('w:val') || st.getAttribute('val') || '') : '';
+    const m = v.match(/^(heading|title|subtitle)\s*(\d)?/i); if (m) h = /^title/i.test(m[1]) ? 1 : Math.min(3, +m[2] || 1); else h = lineKind(t, 0, 0);
+    lines.push({ t: t.slice(0, 400), h });
+  });
+  return lines.slice(0, MAX_LINES);
+}
+async function pptxLines(buf) {
+  const z = await unzip(buf, n => /^ppt\/slides\/slide\d+\.xml$/.test(n)); const names = Object.keys(z).sort((a, b) => parseInt(a.match(/(\d+)\.xml/)[1]) - parseInt(b.match(/(\d+)\.xml/)[1]));
+  if (!names.length) throw new Error('empty'); const lines = [];
+  names.forEach(n => { const doc = xmlDoc(z[n]); Array.from(doc.getElementsByTagName('*')).filter(e => e.localName === 'sp').forEach(sp => { const ph = Array.from(sp.getElementsByTagName('*')).find(e => e.localName === 'ph'); const type = ph ? (ph.getAttribute('type') || '') : ''; const isTitle = /title/i.test(type);
+    Array.from(sp.getElementsByTagName('*')).filter(e => e.localName === 'p').forEach(p => { const t = Array.from(p.getElementsByTagName('*')).filter(x => x.localName === 't').map(x => x.textContent).join('').replace(/\s+/g, ' ').trim(); if (t) lines.push({ t: t.slice(0, 400), h: isTitle ? 2 : 0 }); }); }); });
+  return lines.slice(0, MAX_LINES);
+}
+function loadScript(src) { return new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = () => rej(new Error('script')); document.head.appendChild(s); }); }
+async function pdfLines(buf) {
+  if (!root.pdfjsLib) await loadScript('vendor/pdfjs/pdf.min.js');
+  root.pdfjsLib.GlobalWorkerOptions.workerSrc = 'vendor/pdfjs/pdf.worker.min.js';
+  const doc = await root.pdfjsLib.getDocument({ data: new Uint8Array(buf), isEvalSupported: false, disableFontFace: true, useSystemFonts: false, disableRange: true, disableStream: true }).promise;
+  const pages = Math.min(doc.numPages, MAX_PAGES); const raw = []; const sizes = [];
+  for (let pn = 1; pn <= pages; pn++) {
+    const tc = await (await doc.getPage(pn)).getTextContent(); const rows = [];
+    tc.items.forEach(it => { if (!it.str || !it.str.trim()) return; const y = Math.round(it.transform[5] / 3); let r = rows.find(q => Math.abs(q.y - y) <= 1); if (!r) { r = { y, parts: [], size: 0 }; rows.push(r); } r.parts.push({ x: it.transform[4], s: it.str, w: it.width }); r.size = Math.max(r.size, it.height || Math.abs(it.transform[3]) || 0); });
+    rows.sort((a, b) => b.y - a.y).forEach(r => { r.parts.sort((a, b) => a.x - b.x); let s = ''; let last = null; r.parts.forEach(q => { if (last && q.x - (last.x + last.w) > 1.5 && !/\s$/.test(s)) s += ' '; s += q.s; last = q; }); const t = s.replace(/\s+/g, ' ').trim(); if (t) { raw.push({ t, size: r.size }); sizes.push(r.size); } });
+  }
+  sizes.sort((a, b) => a - b); const med = sizes.length ? sizes[Math.floor(sizes.length / 2)] : 0;
+  const lines = raw.map(l => ({ t: l.t.slice(0, 400), h: lineKind(l.t, l.size, med) })).slice(0, MAX_LINES);
+  return { lines, pages: doc.numPages, read: pages };
+}
+const extOf = n => (String(n).toLowerCase().match(/\.([a-z0-9]+)$/) || [])[1] || '';
+/* Returns {lines, note}; throws Error with a message a student can understand. */
+async function readBuffer(name, buf, ext) {
+  try {
+    if (ext === 'pdf') {
+      const r = await pdfLines(buf); const chars = r.lines.reduce((a, l) => a + l.t.length, 0);
+      if (chars < 30 * Math.max(1, r.read)) throw new Error('This PDF has almost no readable text. It may be a scan or photo of a page, and StudyHall cannot read images yet. Try a text-based PDF, or type the topics.');
+      return { lines: r.lines, note: r.read + ' page' + (r.read === 1 ? '' : 's') + ' read' + (r.pages > r.read ? ' (the first ' + r.read + ' of ' + r.pages + ')' : '') };
+    }
+    if (ext === 'docx') { const l = await docxLines(buf); if (!l.length) throw new Error('This Word file has no text in it.'); return { lines: l, note: l.length + ' lines read' }; }
+    if (ext === 'pptx') { const l = await pptxLines(buf); if (!l.length) throw new Error('This PowerPoint has no text on its slides.'); return { lines: l, note: 'slides read' }; }
+    const l = textToLines(new TextDecoder('utf-8', { fatal: false }).decode(buf)); if (!l.length) throw new Error('This file is empty.'); return { lines: l, note: l.length + ' lines read' };
+  } catch (e) {
+    const m = String(e && e.message || e); if (/^This /.test(m)) throw e;
+    if (/Password/i.test(m + (e && e.name))) throw new Error('This PDF is password protected. Remove the password and add it again.');
+    if (/nodecomp/.test(m)) throw new Error('This browser cannot open Word or PowerPoint files. Try a current version of Chrome, Edge, Firefox or Safari, or save the file as a PDF.');
+    if (/too big/.test(m)) throw new Error('This file expands to more than StudyHall can safely read.');
+    throw new Error('StudyHall could not read this ' + (ext || 'file') + ' file. It may be damaged or in an unusual format. Try saving it as a PDF or .txt, or type the topics.');
+  }
+}
+const SUPPORTED = ['pdf', 'docx', 'pptx', 'txt', 'md', 'csv', 'text'];
+async function readFile(file) {
+  const ext = extOf(file.name);
+  if (ext === 'doc' || ext === 'ppt' || ext === 'rtf' || ext === 'pages' || ext === 'key') throw new Error('Older ' + ext.toUpperCase() + ' files cannot be read. Save it as .docx, .pptx or PDF and add it again.');
+  if (!SUPPORTED.includes(ext)) throw new Error('.' + (ext || 'this') + ' files are not supported. Use PDF, Word (.docx), PowerPoint (.pptx) or a text file.');
+  if (file.size > MAX_FILE) throw new Error('This file is over 25 MB. Split it or add the chapters you need.');
+  if (!file.size) throw new Error('This file is empty.');
+  return readBuffer(file.name, await file.arrayBuffer(), ext);
+}
+
+/* ---------------- Reading links (needs the Worker's /link route) ---------------- */
+const LINK_MSG = {
+  invalid: 'That does not look like a web address. Paste a full link starting with https://.',
+  blocked: 'StudyHall cannot open that address. It must be a public https:// web page.',
+  private: 'That link is private or needs a sign-in, so StudyHall could not read it. Make it public ("anyone with the link") or download it and upload the file instead.',
+  login: 'That link sends visitors to a sign-in page, so StudyHall could not read it. Download the file and upload it instead.',
+  not_found: 'That page was not found (the link may be broken).',
+  unsupported: 'That link is not a web page or document StudyHall can read (for example a video or an image). Type the topics or upload a file.',
+  too_large: 'That page or file is too large to read.',
+  timeout: 'That site took too long to answer.',
+  unreachable: 'StudyHall could not reach that site.',
+  empty: 'The page loaded but had almost no readable text (it may need JavaScript, or be mostly images).',
+  busy: 'The link reader is busy right now. Try again in a little while.'
+};
+function linkBase() { const m = document.querySelector('meta[name="studyhall-video-api"]'); const c = (root.STUDYHALL_CONFIG && root.STUDYHALL_CONFIG.linkApi) || (m && m.content) || ''; return String(c).replace(/\/+$/, ''); }
+async function readLink(url) {
+  let u; try { u = new URL(/^[a-z]+:\/\//i.test(url) ? url : 'https://' + url); } catch (e) { throw new Error(LINK_MSG.invalid); }
+  if (u.protocol !== 'https:' && u.protocol !== 'http:') throw new Error(LINK_MSG.invalid);
+  const base = linkBase(); if (!base) throw new Error('Link reading is not switched on for this copy of StudyHall. Upload the file or type the topics instead.');
+  let r; const ac = new AbortController(); const to = setTimeout(() => ac.abort(), 20000);
+  try { r = await fetch(base + '/link?url=' + encodeURIComponent(u.href), { signal: ac.signal }); } catch (e) { throw new Error(ac.signal.aborted ? LINK_MSG.timeout : 'StudyHall could not reach the link reader. Check your connection, or upload the file instead.'); } finally { clearTimeout(to); }
+  const ct = r.headers.get('Content-Type') || '';
+  if (/application\/json/.test(ct)) {
+    let j = null; try { j = await r.json(); } catch (e) { /* fall through */ }
+    if (!j || (j.ok === undefined && !j.reason)) throw new Error('Link reading is not switched on yet (the StudyHall link reader has not been updated). Upload the file or type the topics instead.');
+    if (!j.ok) throw new Error(LINK_MSG[j.reason] || 'StudyHall could not read that link.');
+    const lines = (j.lines || []).slice(0, MAX_LINES).map(l => ({ t: String(l.t || '').slice(0, 400), h: Math.min(3, +l.h || 0) })).filter(l => l.t);
+    if (lines.reduce((a, l) => a + l.t.length, 0) < 200) throw new Error(LINK_MSG.empty);
+    return { lines, title: String(j.title || '').slice(0, 120), note: 'page read' };
+  }
+  if (!r.ok) throw new Error(LINK_MSG.unreachable);
+  const kind = r.headers.get('X-Source-Type') || ''; if (!/^(pdf|docx|pptx)$/.test(kind)) throw new Error(LINK_MSG.unsupported);
+  const res = await readBuffer(u.hostname, await r.arrayBuffer(), kind); return Object.assign(res, { title: decodeURIComponent((u.pathname.split('/').pop() || u.hostname)).slice(0, 120) });
+}
+
+/* ---------------- Form panel (new plan) ---------------- */
+const KINDS_NOTE = 'PDF, Word (.docx), PowerPoint (.pptx) or text files';
+function srcStatus(s) { return s.status === 'reading' ? '<span class="small">Reading…</span>' : s.status === 'ok' ? '<span class="ok small">✓ ' + E(s.msg) + '</span>' : '<span class="err small" role="alert">Could not read: ' + E(s.msg) + '</span>'; }
+function classHTML() {
+  const k = ikDraft(); if (!k) return '';
+  return '<div class="ik-box"><h2 class="ik-h">About this class</h2><div class="row2"><div><div class="label">Subject <span class="opt">optional</span></div><input id="ik-subject" list="ik-subjects" value="' + E(k.subject) + '" oninput="draftIk(this)" data-k="subject" placeholder="e.g. Mathematics"><datalist id="ik-subjects"><option>Mathematics</option><option>Biology</option><option>Chemistry</option><option>Physics</option><option>History</option><option>English</option></datalist></div>'
+    + '<div><div class="label">Class or course <span class="opt">optional</span></div><input id="ik-course" value="' + E(k.course) + '" oninput="draftIk(this)" data-k="course" placeholder="e.g. Algebra II"></div></div>'
+    + '<div class="small mt">StudyHall uses this to work out what a vague topic like \u201CEquations\u201D means in your class.</div></div>';
+}
+function materialsHTML() {
+  const k = ikDraft(); if (!k) return '';
+  return '<div class="ik-box"><h2 class="ik-h">Add your materials <span class="opt">optional</span></h2><div class="small">Upload ' + KINDS_NOTE + ', or paste a link. StudyHall reads them and proposes topics. You review everything before a schedule is made.</div>'
+    + '<div class="flex mt" style="gap:8px;flex-wrap:wrap"><label class="btn btn-small ik-file">Upload files<input type="file" id="ikfile" multiple accept=".pdf,.docx,.pptx,.txt,.md,.csv" class="sr-only"></label></div>'
+    + '<div class="label">Or paste a link to a document, syllabus or course page</div><div class="flex" style="gap:8px"><input id="ik-link" placeholder="https://..." style="flex:1" inputmode="url"><button class="btn-ghost btn-small" onclick="ikAddLink()">Read link</button></div>'
+    + '<div id="ik-sources" aria-live="polite">' + (k.sources.length ? '<div class="mt">' + k.sources.map(s => '<div class="topic-row"><span>' + (s.kind === 'link' ? '\u{1F517} ' : '\u{1F4C4} ') + E(s.name) + '<br>' + srcStatus(s) + '</span><button class="xbtn" onclick="ikRemoveSource(\'' + s.id + '\')" aria-label="Remove ' + E(s.name) + '">\u00D7</button></div>').join('') + '</div>' : '') + '</div></div>'
+    + '<div class="ik-box"><h2 class="ik-h">What would you like this study plan to help you learn? <span class="opt">optional</span></h2><textarea id="ik-goal" oninput="draftIk(this)" data-k="goal" placeholder="Tell StudyHall your goal in your own words" maxlength="600">' + E(k.goal) + '</textarea>'
+    + '<div class="small mt">Examples (tap one to use it):</div><div class="ik-ex">' + EXAMPLES.map((e, i) => '<button type="button" class="chip ik-chip" onclick="ikExample(\'' + i + '\')">' + E(e) + '</button>').join('') + '</div></div>';
+}
+function bind() {
+  const f = document.getElementById('ikfile'); if (f && !f.dataset.bound) { f.dataset.bound = 1; f.addEventListener('change', () => { addFiles(f.files); f.value = ''; }); }
+}
+function addFiles(files) {
+  const k = ikDraft(); if (!k) return;
+  Array.from(files || []).forEach(file => {
+    const s = { id: uid(), kind: 'file', name: file.name, status: 'reading', msg: '', file };
+    k.sources.push(s); repaint();
+    readFile(file).then(r => {
+      const h = I.hash(r.lines.map(l => l.t).join('\n'));
+      if (k.sources.some(x => x !== s && x.status === 'ok' && x.hash === h)) { s.status = 'error'; s.msg = 'You already added this same content, so it was skipped.'; }
+      else { s.status = 'ok'; s.lines = r.lines; s.msg = r.note; s.hash = h; }
+    }).catch(e => { s.status = 'error'; s.msg = e.message; }).then(() => { if (typeof draft !== 'undefined' && draft && draft.ik === k) repaint(); });
+  });
+}
+function ikAddLink() {
+  const k = ikDraft(); const el = document.getElementById('ik-link'); if (!k || !el) return; const v = el.value.trim(); if (!v) { toast('Paste a link first.'); return; }
+  if (k.sources.some(s => s.kind === 'link' && s.url === v)) { toast('That link is already added.'); return; }
+  el.value = ''; const s = { id: uid(), kind: 'link', name: v, url: v, status: 'reading', msg: '' }; k.sources.push(s); repaint();
+  readLink(v).then(r => { const h = I.hash(r.lines.map(l => l.t).join('\n')); if (k.sources.some(x => x !== s && x.status === 'ok' && x.hash === h)) { s.status = 'error'; s.msg = 'You already added this same content, so it was skipped.'; return; } s.status = 'ok'; s.lines = r.lines; s.msg = r.note; s.hash = h; if (r.title) s.name = r.title + ' (' + v.replace(/^https?:\/\//, '').slice(0, 40) + ')'; })
+    .catch(e => { s.status = 'error'; s.msg = e.message; }).then(() => { if (typeof draft !== 'undefined' && draft && draft.ik === k) repaint(); });
+}
+function ikRemoveSource(id) { const k = ikDraft(); if (!k) return; k.sources = k.sources.filter(s => s.id !== id); repaint(); }
+function ikExample(i) { const k = ikDraft(); if (!k) return; k.goal = EXAMPLES[+i] || ''; repaint(); const g = document.getElementById('ik-goal'); if (g) g.focus(); }
+function draftIk(el) { const k = ikDraft(); if (k) k[el.dataset.k] = el.value; }
+
+/* ---------------- Review ---------------- */
+function flat(rv) { const out = []; rv.mods.forEach(m => m.items.forEach(id => { const it = rv.map[id]; if (it) out.push(it); })); return out; }
+function included(rv) { return flat(rv).filter(i => i.include && i.status !== 'resource' && i.status !== 'unclear'); }
+function rebuildMods(rv, keepOrder) {
+  const items = rv.all.filter(i => i.status !== 'resource'); const mods = I.arrange(items, { keepOrder });
+  rv.mods = mods.map(m => ({ id: 'm' + (++IK.seq), name: m.name, items: m.items.map(i => i.id) }));
+  rv.map = {}; rv.all.forEach(i => { rv.map[i.id] = i; });
+}
+function dirName(d) { return { foundations: 'Build up from the foundations', standard: 'Balanced: your topics, with prerequisites offered', targeted: 'Targeted: skip what you know, focus on what you named', advanced: 'Advanced: skip the basics' }[d] || d; }
+function goalTweaks(rv) {
+  const g = rv.goal, d = (typeof draft !== 'undefined' && draft) || {}, out = [];
+  const set = (k, v, why) => { if ((d[k] || 'Balanced') === 'Balanced') out.push({ k, v, why }); };
+  if (g.direction === 'advanced' || g.exam) set('learnBalance', 'More Practice', g.direction === 'advanced' ? 'you want advanced problems' : 'you mentioned an exam');
+  else if (g.direction === 'foundations') set('learnBalance', 'More Videos', 'you are building up from the foundations, so each topic starts with more explanation');
+  if (g.conceptual) set('vocabBalance', 'More Concepts / Word Problems', 'you want to understand the concepts, not just memorize');
+  else if (g.memorize) set('vocabBalance', 'More Vocab / Practice Problems', 'you mentioned memorizing');
+  return out;
+}
+const TWEAK_NAME = { learnBalance: { 'More Practice': 'more practice than watching', 'More Videos': 'more watching than practice' }, vocabBalance: { 'More Concepts / Word Problems': 'more concepts and word problems', 'More Vocab / Practice Problems': 'more definitions and drills' } };
+function startReview() {
+  const d = draft; if (!d || d.isEdit) return; const k = ikDraft();
+  const name = (d.name || '').trim(); if (!name) { d.err = 'Give your plan a name.'; repaint(); const f = document.getElementById('planName'); if (f) f.focus(); return; }
+  const el = document.getElementById('topicsInput'); const typedText = [(d.topics || []).join('\n'), el ? el.value : ''].join('\n');
+  if (k.sources.some(s => s.status === 'reading')) { d.err = 'StudyHall is still reading your files. Wait a moment, then try again.'; repaint(); return; }
+  const good = k.sources.filter(s => s.status === 'ok'); const bad = k.sources.filter(s => s.status === 'error');
+  const typed = I.parseList(typedText);
+  if (!typed.length && !good.length && !(k.goal || '').trim()) { d.err = 'Add at least one topic, a file or a link so StudyHall has something to work from.'; repaint(); const f = document.getElementById('topicsInput'); if (f) f.focus(); return; }
+  d.err = '';
+  const p = I.buildProposal({ typed, sources: good.map(s => ({ name: s.name, kind: s.kind, lines: s.lines })), goal: k.goal, course: k.course, subject: k.subject, planName: name });
+  const pm = ((document.getElementById('planModule') || {}).value || '').trim(); const typedSet = new Set(I.parseList(el ? el.value : ''));
+  p.items.forEach(it => { if (it.origin === 'typed' || it.origin === 'interpreted') { const m = (d.mods || {})[it.orig] || (typedSet.has(it.orig) ? pm : ''); if (m) it.modName = m; } });
+  /* "Apply it": practice on the real file, when the goal is about completing those problems */
+  if (p.goal.applied) good.filter(s => s.kind === 'file').slice(0, 3).forEach(s => p.items.push({ id: 'ap' + uid(), name: ('Apply it: ' + s.name.replace(/\.[a-z0-9]+$/i, '')).slice(0, 70), orig: '', origin: 'applied', status: 'ok', include: true, nodeIds: [], note: 'Practice on the real problems in your file, once the skills above are in place.', conf: 'med', count: 0, from: [{ src: s.name, quote: '' }] }));
+  const rv = { items: p.items, all: p.items, goal: p.goal, ctx: p.ctx, warnings: p.warnings, notes: [], touched: false, depthExtra: 0, srcs: k.sources.map(s => ({ name: s.name, kind: s.kind, status: s.status, msg: s.msg })), failed: bad.length, hasMaterial: good.length > 0, mods: [], map: {}, name };
+  /* keep what the student typed in order unless something else (material, goal) calls for reordering */
+  const reorder = good.length > 0 || !!p.goal.text || p.items.some(i => i.auto === 'prereq' && i.include);
+  rv.keepTyped = !reorder; rebuildMods(rv, !reorder);
+  IK.rv = rv; state.view = 'review'; persist(); repaint(); window.scrollTo(0, 0);
+}
+function persist() { try { const rv = IK.rv, d = draft; if (!rv || !d) return; const st = typeof STORE !== 'undefined' ? STORE : localStorage; st.setItem(KEY, JSON.stringify({ rv: Object.assign({}, rv, { map: undefined, items: undefined, all: rv.all }), draft: { name: d.name, endDate: d.endDate, mode: d.mode, difficulty: d.difficulty, topicsPerDay: d.topicsPerDay, learnBalance: d.learnBalance, vocabBalance: d.vocabBalance, reviewAmount: d.reviewAmount, ik: { subject: d.ik.subject, course: d.ik.course, goal: d.ik.goal } } })); } catch (e) { /* storage full: the review still works, it just cannot be resumed */ } }
+function savedDraft() { try { const st = typeof STORE !== 'undefined' ? STORE : localStorage; const r = st.getItem(KEY); return r ? JSON.parse(r) : null; } catch (e) { return null; } }
+function clearSaved() { try { (typeof STORE !== 'undefined' ? STORE : localStorage).removeItem(KEY); } catch (e) { /* ignore */ } }
+function resumeCardHTML() { const s = savedDraft(); if (!s || !s.rv) return ''; return '<div class="card ik-resume" role="status"><b>You have an unfinished plan: “' + E(s.rv.name || 'New plan') + '”</b><div class="small">Its topic review was not finished, so nothing was scheduled.</div><div class="flex mt"><button class="btn btn-small" onclick="ikResume()">Resume review</button><button class="btn-ghost btn-small" onclick="ikDiscard()">Discard</button></div></div>'; }
+function ikResume() { if (IK.rv && typeof draft !== 'undefined' && draft) { state.view = 'review'; repaint(); return; } const s = savedDraft(); if (!s) return; root.goAdd(); const d = draft; Object.assign(d, s.draft); d.ik = Object.assign({ sources: [], links: '' }, s.draft.ik); const rv = s.rv; rv.map = {}; rv.items = rv.all; rv.all.forEach(i => { rv.map[i.id] = i; }); IK.rv = rv; state.view = 'review'; repaint(); }
+function ikDiscard() { clearSaved(); IK.rv = null; repaint(); }
+
+const BADGE = { material: ['From your material', 'b-mat'], typed: ['You typed this', 'b-typed'], interpreted: ['Reworded by StudyHall', 'b-interp'], prereq: ['Suggested prerequisite', 'b-pre'], goal: ['From your goal', 'b-goal'], applied: ['Practice on your file', 'b-goal'] };
+function itemHTML(rv, it, mi, ii, mod) {
+  const b = BADGE[it.origin] || BADGE.typed; const auto = it.auto === 'prereq' || it.auto === 'skip' || it.origin === 'prereq' || it.skippedWhy;
+  const cb = auto ? '<input type="checkbox" class="ik-cb" ' + (it.include ? 'checked' : '') + ' onclick="ikToggle(\'' + it.id + '\')" aria-label="Include ' + E(it.name) + '">' : '';
+  const evid = (it.from || []).filter(f => f.quote).slice(0, 2).map(f => '“' + E(f.quote.slice(0, 100)) + '” in ' + E(String(f.src).slice(0, 40))).join('; ');
+  const info = [it.skippedWhy, it.note, it.orig && it.origin === 'interpreted' ? '' : '', (it.count > 1 && it.origin === 'material') ? 'Appears ' + it.count + ' times.' : '', evid ? 'Found: ' + evid : ''].filter(Boolean).join(' ');
+  const mods = rv.mods.map(m => '<option value="' + m.id + '"' + (m.id === mod.id ? ' selected' : '') + '>' + E(m.name) + '</option>').join('') + '<option value="__new">New module…</option>';
+  return '<div class="ik-item' + (it.include ? '' : ' ik-off') + '" data-item="' + it.id + '"><div class="ik-row">' + cb + '<input class="ik-name" id="ik-n-' + it.id + '" value="' + E(it.name) + '" onchange="ikName(\'' + it.id + '\',this.value)" aria-label="Topic name" maxlength="120">'
+    + '<span class="ik-badge ' + b[1] + '">' + b[0] + '</span></div>' + (info ? '<div class="small ik-info">' + info + '</div>' : '')
+    + '<div class="ik-ctl"><button class="btn-ghost btn-small" onclick="ikUp(\'' + it.id + '\')" aria-label="Move ' + E(it.name) + ' up"' + (mi === 0 && ii === 0 ? ' disabled' : '') + '>▲</button><button class="btn-ghost btn-small" onclick="ikDown(\'' + it.id + '\')" aria-label="Move ' + E(it.name) + ' down">▼</button>'
+    + '<select class="ik-mv" onchange="ikMoveTo(\'' + it.id + '\',this.value)" aria-label="Module for ' + E(it.name) + '">' + mods + '</select><button class="xbtn" onclick="ikRemove(\'' + it.id + '\')" aria-label="Remove ' + E(it.name) + '">×</button></div></div>';
+}
+const isOptional = i => !i.include && (i.origin === 'prereq' || !!i.skippedWhy);
+function optionalHTML(rv) {
+  const rows = rv.all.filter(i => i.status === 'ok' && isOptional(i)); if (!rows.length) return '';
+  const pre = rows.filter(i => i.origin === 'prereq'), skip = rows.filter(i => i.origin !== 'prereq');
+  const row = i => '<label class="ik-opt" data-item="' + i.id + '"><input type="checkbox" class="ik-cb" onclick="ikToggle(\'' + i.id + '\')" aria-label="Add ' + E(i.name) + '"> <span><b>' + E(i.name) + '</b><br><span class="small">' + E(i.skippedWhy || i.note) + '</span></span></label>';
+  return '<div class="ik-box ik-sugg"><h2 class="ik-h">' + (pre.length ? 'Optional prerequisites StudyHall suggests' : 'Left out because of your goal') + '</h2><div class="small">Tick any you want. They are placed in the right spot in your plan.</div>' + pre.map(row).join('') + (skip.length ? (pre.length ? '<div class="small mt"><b>Left out because of your goal</b></div>' : '') + skip.map(row).join('') : '') + '</div>';
+}
+function attentionHTML(rv) {
+  const rows = rv.all.filter(i => i.status === 'broad' || i.status === 'unclear' || i.status === 'resource'); if (!rows.length) return '';
+  return '<div class="ik-box ik-attn"><h2 class="ik-h">Needs your decision</h2>' + rows.map(it => {
+    if (it.status === 'resource') return '<div class="ik-item"><div class="ik-row"><b>“' + E(it.orig || it.name) + '”</b><span class="ik-badge b-res">Looks like a title</span></div><div class="small ik-info">' + E(it.note) + ' It is saved with your plan’s materials and is <b>not</b> scheduled.</div><div class="ik-ctl"><button class="btn-ghost btn-small" onclick="ikKeep(\'' + it.id + '\')">Schedule it as a topic anyway</button><button class="xbtn" onclick="ikRemove(\'' + it.id + '\')" aria-label="Remove">×</button></div></div>';
+    const opts = (it.options || []).map(o => '<label class="ik-opt"><input type="checkbox" ' + (o.pick ? 'checked' : '') + ' onclick="ikPick(\'' + it.id + '\',\'' + o.id + '\')"> <span><b>' + E(o.name) + '</b><br><span class="small">' + E(o.why) + '</span></span></label>').join('');
+    const any = (it.options || []).some(o => o.pick);
+    if (it.status === 'broad') return '<div class="ik-item"><div class="ik-row"><b>“' + E(it.orig) + '”</b><span class="ik-badge b-interp">Too broad</span></div><div class="small ik-info">' + E(it.note) + '</div>' + opts + '<div class="ik-ctl"><button class="btn btn-small" onclick="ikUseOptions(\'' + it.id + '\')"' + (any ? '' : ' disabled') + '>Use the ticked topics</button><button class="btn-ghost btn-small" onclick="ikKeep(\'' + it.id + '\')">Keep “' + E(it.orig) + '” as written</button><button class="xbtn" onclick="ikRemove(\'' + it.id + '\')" aria-label="Remove">×</button></div></div>';
+    return '<div class="ik-item"><div class="ik-row"><b>“' + E(it.orig) + '”</b><span class="ik-badge b-res">Unclear</span></div><div class="small ik-info">' + E(it.note) + ' It is <b>not</b> scheduled until you decide.</div>' + opts + '<div class="ik-ctl">' + ((it.options || []).length ? '<button class="btn btn-small" onclick="ikAccept(\'' + it.id + '\')">Use the suggestion</button>' : '') + '<button class="btn-ghost btn-small" onclick="ikKeep(\'' + it.id + '\')">Keep it as written</button><button class="xbtn" onclick="ikRemove(\'' + it.id + '\')" aria-label="Remove">×</button></div></div>';
+  }).join('') + '</div>';
+}
+function reviewHTML() {
+  const rv = IK.rv; if (!rv) return '<h1>Review topics</h1><div class="card">Nothing to review. <button class="btn-ghost btn-small" onclick="go(\'dashboard\')">Back</button></div>';
+  const inc = included(rv); const mods = rv.mods.filter(m => m.custom || m.items.some(id => rv.map[id] && rv.map[id].status === 'ok' && !isOptional(rv.map[id])));
+  const ntm = {}; inc.forEach(i => { ntm[i.name] = i.nodeIds || []; }); const warns = I.prereqWarnings(inc.map(i => i.name), ntm);
+  const g = rv.goal; const tweaks = goalTweaks(rv); const sugg = rv.all.filter(i => i.auto === 'prereq').length;
+  const dirBtn = (k, label) => '<button type="button" class="chip ik-dir' + (g.direction === k ? ' on' : '') + '" aria-pressed="' + (g.direction === k) + '" onclick="ikDirection(\'' + k + '\')">' + label + '</button>';
+  const srcs = rv.srcs.length ? '<div class="small">' + rv.srcs.map(s => (s.status === 'ok' ? '✓ ' : '✗ ') + E(s.name) + (s.status === 'ok' ? ' (' + E(s.msg) + ')' : ' — not read: ' + E(s.msg))).join('<br>') + '</div>' : '';
+  const modHTML = mods.map((m, mi) => '<div class="ik-mod card"><div class="ik-modh"><input class="ik-modname" id="ik-m-' + m.id + '" value="' + E(m.name) + '" onchange="ikModName(\'' + m.id + '\',this.value)" aria-label="Module name"><button class="btn-ghost btn-small" onclick="ikModUp(\'' + m.id + '\')" aria-label="Move module up"' + (mi === 0 ? ' disabled' : '') + '>▲</button><button class="btn-ghost btn-small" onclick="ikModDown(\'' + m.id + '\')" aria-label="Move module down">▼</button></div>'
+    + m.items.map(id => rv.map[id]).filter(i => i && i.status === 'ok' && !isOptional(i)).map((it, ii) => itemHTML(rv, it, mi, ii, m)).join('')
+    + '<div class="flex mt" style="gap:8px"><input id="ik-add-' + m.id + '" placeholder="Add a topic to this module" aria-label="Add a topic to ' + E(m.name) + '" style="flex:1"><button class="btn-ghost btn-small" onclick="ikAddTopic(\'' + m.id + '\')">Add</button></div></div>').join('');
+  const nIn = inc.length, nMod = new Set(inc.map(i => (rv.mods.find(m => m.items.includes(i.id)) || {}).id)).size;
+  return '<h1>Review your topics</h1><div class="small" style="margin:-4px 0 12px">Step 2 of 2. Nothing is scheduled yet. Edit, remove, add or reorder anything, then build your schedule.</div>'
+    + (rv.failed ? '<div class="notice" role="alert">' + rv.failed + ' file or link could not be read, so its topics are not here. Everything else is.</div>' : '') + (rv.warnings || []).map(w => '<div class="notice">' + E(w) + '</div>').join('')
+    + '<div class="card ik-goalbox"><b>Learning direction</b>' + (g.text ? '<div class="small">Your goal: “' + E(g.text.slice(0, 220)) + '”</div>' : '<div class="small">You did not write a goal, so StudyHall keeps your topics and only offers prerequisites.</div>')
+    + '<div class="ik-dirs" role="group" aria-label="Learning direction">' + dirBtn('foundations', 'Build up from the foundations') + dirBtn('standard', 'Just my topics') + dirBtn('targeted', 'Skip what I know') + dirBtn('advanced', 'Advanced, skip the basics') + '</div>'
+    + '<div class="small mt"><b>' + E(dirName(g.direction)) + '.</b> ' + (g.reasons.length ? E(g.reasons.join(' ')) : '') + '</div>'
+    + (tweaks.length ? '<div class="small">Also: ' + tweaks.map(t => E(TWEAK_NAME[t.k][t.v] + ' (' + t.why + ')')).join('; ') + '.</div>' : '')
+    + (g.direction !== 'foundations' && g.direction !== 'advanced' && sugg ? '<div class="flex mt"><button class="btn-ghost btn-small" onclick="ikMore()">Show more foundations</button></div>' : '') + srcs + '</div>'
+    + attentionHTML(rv) + optionalHTML(rv)
+    + (warns.length ? '<div class="notice" role="alert"><b>Order check:</b> ' + warns.slice(0, 4).map(w => '“' + E(w.topic) + '” comes before “' + E(w.needs) + '”, which it builds on').join('; ') + '. <button class="btn-ghost btn-small" onclick="ikFixOrder()">Fix the order</button></div>' : '')
+    + modHTML + '<div class="flex mt" style="gap:8px"><button class="btn-ghost btn-small" onclick="ikNewModule()">+ New module</button></div>'
+    + '<div id="planErr" class="err" role="alert">' + E((typeof draft !== 'undefined' && draft && draft.err) || '') + '</div>'
+    + '<div class="card ik-foot"><div><b>' + nIn + ' topic' + (nIn === 1 ? '' : 's') + '</b> in ' + nMod + ' module' + (nMod === 1 ? '' : 's') + ' will be scheduled.</div><div class="flex mt" style="gap:8px;flex-wrap:wrap"><button class="btn" id="ik-build" onclick="ikBuild()"' + (nIn ? '' : ' disabled') + '>Build my schedule</button><button class="btn-ghost" onclick="ikBack()">‹ Back to plan details</button><button class="btn-ghost" onclick="ikCancel()">Cancel</button></div></div>';
+}
+
+/* ---- review handlers ---- */
+const R = () => IK.rv;
+const find = id => R() && R().map[id];
+const modOfItem = id => R().mods.find(m => m.items.includes(id));
+const touch = () => { R().touched = true; persist(); repaint(); };
+function ikName(id, v) { const it = find(id); if (!it) return; const nv = String(v || '').replace(/\s+/g, ' ').trim().slice(0, 120); if (!nv) { repaint(); return; } if (nv === it.name) return;
+  const r = I.interpretEntry(nv, { kind: R().ctx.kind, level: R().ctx.level, course: R().ctx.course, evidenceIds: new Map(R().all.flatMap(i => (i.nodeIds || []).map(n => [n, 'Another topic in your plan is about this.']))), hasMaterial: R().hasMaterial });
+  it.name = nv; it.orig = nv; if (it.origin === 'prereq' || it.origin === 'material' || it.origin === 'interpreted') { it.origin = 'typed'; it.auto = ''; } it.nodeIds = (r.status === 'ok' && r.nodeIds.length) ? r.nodeIds : (it.nodeIds || []); it.note = ''; it.skippedWhy = ''; touch(); }
+function ikToggle(id) {
+  const rv = R(); const it = find(id); if (!it) return; const wasOptional = isOptional(it); it.include = !it.include; it.skippedWhy = ''; it.auto = '';
+  if (wasOptional && it.include) { if (!rv.touched) { rv.keepTyped = false; rebuildMods(rv, false); } else placeBeforeDependents(rv, it); }
+  persist(); repaint();
+}
+/* after the student has arranged things by hand, a newly ticked prerequisite goes just before the first topic that needs it */
+function placeBeforeDependents(rv, it) {
+  const nid = it.nodeIds && it.nodeIds[0]; rv.mods.forEach(m => { m.items = m.items.filter(x => x !== it.id); }); let done = false;
+  if (nid) for (const m of rv.mods) { const k = m.items.findIndex(x => { const o = rv.map[x]; return o && o.include && o.nodeIds && o.nodeIds.some(n => I.ancestors([n], 9).has(nid)); }); if (k >= 0) { m.items.splice(k, 0, it.id); done = true; break; } }
+  if (!done) { const m = rv.mods[rv.mods.length - 1] || (rv.mods[0] = { id: 'm' + (++IK.seq), name: 'Your topics', items: [] }); m.items.push(it.id); }
+}
+function ikRemove(id) { const rv = R(); rv.all = rv.all.filter(i => i.id !== id); rv.mods.forEach(m => { m.items = m.items.filter(x => x !== id); }); delete rv.map[id]; rv.items = rv.all; touch(); }
+function swap(id, dir) { const m = modOfItem(id); if (!m) return; const vis = m.items.filter(x => rv_ok(x)); const i = vis.indexOf(id); const j = i + dir; if (j < 0 || j >= vis.length) { if (dir < 0) { const mi = R().mods.indexOf(m); if (mi > 0) { m.items = m.items.filter(x => x !== id); R().mods[mi - 1].items.push(id); } } else { const mi = R().mods.indexOf(m); if (mi < R().mods.length - 1) { m.items = m.items.filter(x => x !== id); R().mods[mi + 1].items.unshift(id); } } touch(); return; }
+  const a = m.items.indexOf(vis[i]), b = m.items.indexOf(vis[j]); const t = m.items[a]; m.items[a] = m.items[b]; m.items[b] = t; touch(); }
+const rv_ok = id => { const it = R().map[id]; return it && it.status === 'ok' && !isOptional(it); };
+function ikUp(id) { swap(id, -1); } function ikDown(id) { swap(id, 1); }
+function ikMoveTo(id, modId) { const rv = R(); if (modId === '__new') { const nm = { id: 'm' + (++IK.seq), name: 'New module', items: [], custom: true }; rv.mods.push(nm); modId = nm.id; } const from = modOfItem(id); const to = rv.mods.find(m => m.id === modId); if (!from || !to || from === to) { repaint(); return; } from.items = from.items.filter(x => x !== id); to.items.push(id); const it = find(id); it.modName = to.name; touch(); }
+function ikModName(mid, v) { const m = R().mods.find(x => x.id === mid); const nv = String(v || '').replace(/\s+/g, ' ').trim().slice(0, 60); if (!m || !nv) { repaint(); return; } m.name = nv; m.items.forEach(id => { const it = R().map[id]; if (it) it.modName = nv; }); touch(); }
+function ikModUp(mid) { const a = R().mods, i = a.findIndex(m => m.id === mid); if (i > 0) { const t = a[i]; a[i] = a[i - 1]; a[i - 1] = t; touch(); } }
+function ikModDown(mid) { const a = R().mods, i = a.findIndex(m => m.id === mid); if (i >= 0 && i < a.length - 1) { const t = a[i]; a[i] = a[i + 1]; a[i + 1] = t; touch(); } }
+function ikNewModule() { const rv = R(); rv.mods.push({ id: 'm' + (++IK.seq), name: 'New module', items: [], custom: true }); touch(); }
+function ikAddTopic(mid) {
+  const el = document.getElementById('ik-add-' + mid); if (!el) return; const list = I.parseList(el.value); if (!list.length) { toast('Type a topic first.'); return; }
+  const rv = R(); const m = rv.mods.find(x => x.id === mid); let n = 0;
+  list.forEach(t => { if (rv.all.some(i => I.sameTopic(i.name, t))) return; const r = I.interpretEntry(t, { kind: rv.ctx.kind, level: rv.ctx.level, course: rv.ctx.course, evidenceIds: new Map(rv.all.flatMap(i => (i.nodeIds || []).map(n => [n, 'Another topic in your plan is about this.']))), hasMaterial: rv.hasMaterial });
+    const it = { id: 'a' + uid(), name: r.name, orig: t, origin: r.renamed ? 'interpreted' : 'typed', status: r.status === 'ok' ? 'ok' : r.status, include: r.status === 'ok' || r.status === 'broad', nodeIds: r.nodeIds || [], note: r.note, options: r.options, conf: r.conf, from: [], modName: m.name };
+    rv.all.push(it); rv.map[it.id] = it; if (it.status === 'ok') m.items.push(it.id); n++; });
+  if (!n) toast('That topic is already in your list.'); el.value = ''; touch();
+}
+function ikEnter(id) { const m = id.match(/^ik-add-(.+)$/); if (m) return ikAddTopic(m[1]); if (id === 'ik-link') return ikAddLink(); }
+function reapply(dir) { const rv = R(); const before = rv.all.filter(i => i.auto === 'prereq').length; rv.items = rv.all; I.applyDirection(rv, rv.goal, rv.ctx, dir, rv.depthExtra); rv.all = rv.items; rv.map = {}; rv.all.forEach(i => { rv.map[i.id] = i; });
+  /* new automatic items go into the module the graph assigns; existing ones stay where the student put them */
+  const placed = new Set(rv.mods.flatMap(m => m.items)); rv.mods.forEach(m => { m.items = m.items.filter(id => rv.map[id]); });
+  const fresh = rv.all.filter(i => !placed.has(i.id) && i.status === 'ok'); if (fresh.length) { if (!rv.touched) { rebuildMods(rv, rv.keepTyped); } else { fresh.forEach(it => { const nm = it.nodeIds && it.nodeIds[0] ? I.BY[it.nodeIds[0]].mod : 'Suggested topics'; let m = rv.mods.find(x => x.name === nm); if (!m) { m = { id: 'm' + (++IK.seq), name: nm, items: [] }; rv.mods.unshift(m); } m.items.unshift(it.id); }); } }
+  else if (!rv.touched) rebuildMods(rv, rv.keepTyped);
+  persist(); repaint(); }
+function ikDirection(d) { const rv = R(); rv.depthExtra = 0; rv.keepTyped = false; if (!rv.touched) rv.keepTyped = false; reapply(d); }
+function ikMore() { const rv = R(); rv.depthExtra = (rv.depthExtra || 0) + 1; reapply(rv.goal.direction); }
+function ikFixOrder() { const rv = R(); const keepNames = new Map(); rv.mods.forEach(m => m.items.forEach(id => keepNames.set(id, m.name))); rv.all.forEach(i => { if (keepNames.has(i.id) && i.modName == null) i.modName = keepNames.get(i.id); }); const only = rv.all.filter(i => i.status === 'ok'); const mods = I.arrange(only, { keepOrder: false }); rv.mods = mods.map(m => ({ id: 'm' + (++IK.seq), name: m.name, items: m.items.map(i => i.id) })); rv.keepTyped = false; persist(); repaint(); }
+function ikPick(id, oid) { const it = find(id); if (!it) return; const o = (it.options || []).find(x => x.id === oid); if (o) o.pick = !o.pick; persist(); repaint(); }
+function ikUseOptions(id) { const rv = R(); const it = find(id); if (!it) return; const picks = (it.options || []).filter(o => o.pick); if (!picks.length) return; const m = modOfItem(id) || rv.mods[0];
+  rv.all = rv.all.filter(x => x !== it); rv.mods.forEach(mm => { mm.items = mm.items.filter(x => x !== id); }); delete rv.map[id];
+  picks.forEach(o => { if (rv.all.some(x => x.nodeIds && x.nodeIds[0] === o.id && x.status === 'ok')) return; const n = I.BY[o.id]; const ni = { id: 'a' + uid(), name: n.name, orig: it.orig, origin: 'interpreted', status: 'ok', include: true, nodeIds: [o.id], note: 'You wrote “' + it.orig + '”. ' + o.why, conf: 'med', from: [] }; rv.all.push(ni); rv.map[ni.id] = ni; });
+  rv.items = rv.all; rv.touched = false; rebuildMods(rv, rv.keepTyped && false); reapply(rv.goal.direction); }
+function ikKeep(id) { const it = find(id); if (!it) return; it.status = 'ok'; it.include = true; it.note = it.status === 'resource' ? '' : 'Kept as you wrote it.'; it.options = []; const rv = R(); if (!rv.mods.some(m => m.items.includes(id))) { let m = rv.mods.find(x => x.name === 'Your topics'); if (!m) { m = { id: 'm' + (++IK.seq), name: 'Your topics', items: [] }; rv.mods.push(m); } m.items.push(id); } touch(); }
+function ikAccept(id) { const it = find(id); if (!it) return; const o = (it.options || [])[0]; if (!o) return ikKeep(id); const n = I.BY[o.id]; it.name = n.name; it.nodeIds = [o.id]; it.origin = 'interpreted'; ikKeep(id); it.note = 'You wrote “' + it.orig + '”. StudyHall read it as this.'; persist(); repaint(); }
+function ikBack() { if (!R()) return; persist(); state.view = 'plan'; repaint(); }
+function ikCancel() { IK.rv = null; clearSaved(); draft = null; root.go('dashboard'); }
+function ikBuild() {
+  const rv = R(), d = draft; if (!rv || !d) return; const inc = included(rv);
+  if (!inc.length) { d.err = 'Keep at least one topic before building the schedule.'; repaint(); return; }
+  const names = []; const modFor = {}; const meta = {};
+  rv.mods.forEach(m => m.items.forEach(id => { const it = rv.map[id]; if (!it || !it.include || it.status !== 'ok') return; const key = it.name.toLowerCase(); if (names.some(n => n.toLowerCase() === key)) return; names.push(it.name); if (m.name !== 'Your topics') modFor[it.name] = m.name; meta[it.name] = { src: it.origin, why: (it.note || '').slice(0, 240), from: (it.from || []).filter(f => f.src).slice(0, 3).map(f => ({ src: String(f.src).slice(0, 60), quote: String(f.quote || '').slice(0, 140) })), nodes: it.nodeIds || [] }; }));
+  const tw = goalTweaks(rv); tw.forEach(t => { d[t.k] = t.v; });
+  const k = d.ik; d.topics = names; d.mods = modFor; const files = k.sources.filter(s => s.kind === 'file' && s.file).map(s => s.file);
+  const resources = rv.all.filter(i => i.status === 'resource' && !i.include).map(i => i.orig || i.name);
+  k.sources.filter(s => s.kind === 'link' && s.status === 'ok').forEach(s => { const u = (/^[a-z]+:\/\//i.test(s.url) ? s.url : 'https://' + s.url); if (root.safeUrl && root.safeUrl(u)) d.materials.push({ id: 'l' + uid(), name: s.name.slice(0, 80), url: u, isFile: false }); });
+  resources.forEach(r => d.materials.push({ id: 'r' + uid(), name: r.slice(0, 80) + ' (not scheduled)', size: 0, isFile: false }));
+  const typedEl = document.getElementById('topicsInput'); if (typedEl) typedEl.value = '';
+  const before = state.subjects.length; const saved = root.savePlan(); if (!saved || state.subjects.length === before) { repaint(); return; }
+  saved.course = (k.course || '').trim().slice(0, 60); saved.subjectArea = (k.subject || '').trim().slice(0, 60);
+  saved.goal = { text: rv.goal.text.slice(0, 600), direction: rv.goal.direction, reasons: rv.goal.reasons.slice(0, 4), tweaks: tw.map(t => ({ k: t.k, v: t.v })), at: root.todayISO ? root.todayISO() : '' };
+  names.forEach(n => { const m = root.metaOf(saved, n); const x = meta[n]; m.src = x.src; if (x.why) m.why = x.why; if (x.from.length) m.from = x.from; if (x.nodes.length) m.nodes = x.nodes; });
+  if (files.length && root.handleFiles) root.handleFiles(files, saved.materials);
+  root.save(); IK.rv = null; clearSaved();
+}
+
+Object.assign(root, { ikAddLink, ikRemoveSource, ikExample, draftIk, ikStartReview: startReview, ikName, ikToggle, ikRemove, ikUp, ikDown, ikMoveTo, ikModName, ikModUp, ikModDown, ikNewModule, ikAddTopic, ikEnter, ikDirection, ikMore, ikFixOrder, ikPick, ikUseOptions, ikKeep, ikAccept, ikBack, ikCancel, ikBuild, ikResume, ikDiscard });
+root.StudyHallIntakeUI = { classHTML, materialsHTML, reviewHTML, bind, resumeCardHTML, _IK: IK, readFile, readLink, textToLines, addFiles, EXAMPLES, active: () => !!IK.rv };
+})(typeof window !== 'undefined' ? window : globalThis);

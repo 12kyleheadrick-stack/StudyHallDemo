@@ -8,7 +8,7 @@ let indexPath = path.resolve(process.argv[2] || 'index.html'); let url = 'file:/
 { const o = fs.readFileSync(indexPath, 'utf8');
   const n = o.replace(/(<meta name="studyhall-video-api" content=")[^"]*(">)/, '$1$2').replace(/(Content-Security-Policy" content="[^"]*?) connect-src [^;"]*;/, '$1');
   if (n !== o) { const d = fs.mkdtempSync(path.join(os.tmpdir(), 'sh-off-')); const src = path.dirname(indexPath);
-    ['app.js', 'sync.js', 'accounts.js', 'style.css'].forEach(f => fs.copyFileSync(path.join(src, f), path.join(d, f)));
+    ['app.js', 'sync.js', 'accounts.js', 'intake.js', 'intake-ui.js', 'style.css'].forEach(f => fs.copyFileSync(path.join(src, f), path.join(d, f)));
     fs.writeFileSync(path.join(d, 'index.html'), n); indexPath = path.join(d, 'index.html'); url = 'file://' + indexPath; } }
 const R = []; const ok = (n, c, d) => R.push((c ? 'PASS ' : 'FAIL ') + n + (d !== undefined && !c ? '  [' + d + ']' : ''));
 const LS = p => p.evaluate(() => JSON.parse(localStorage.getItem('studyHallDemo_v1')));
@@ -37,19 +37,21 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   let page = await mk();
   ok('empty state shows how it works and a sample plan', await page.locator('text=Try a sample plan').count() === 1 && await page.locator('.steps li').count() >= 6);
   await page.click('text=+ New plan');
-  await page.click('text=Save plan');
+  await page.click('text=Review topics');
   ok('empty name shows inline error', (await page.locator('#planErr').innerText()).includes('name'));
-  await page.fill('#planName', 'Algebra Prep'); await page.click('text=Save plan');
+  await page.fill('#planName', 'Algebra Prep'); await page.click('text=Review topics');
   ok('no topics shows inline error', (await page.locator('#planErr').innerText()).includes('at least one topic'));
   await page.fill('#topicsInput', 'factoring, Factoring, Newton\'s Laws; domain\n  ');
   ok('live hint counts typed topics', (await page.locator('#topicHint').innerText()).includes('4 topics typed'));
   await page.click('button:has-text("Add topics")');
   ok('Add topics reports what was added and skips duplicates', /Added 3 topics.*1 already/.test(await page.locator('#planMsg').innerText()), await page.locator('#planMsg').innerText());
   await page.fill('#topicsInput', 'Limits, quadratic'); // typed but NOT added
-  await page.click('text=Save plan');
+  await page.click('text=Review topics');
+  ok('the review screen is shown before anything is saved', await page.locator('h1:has-text("Review your topics")').count() === 1 && (((await LS(page)) || { subjects: [] }).subjects.length === 0));
+  await page.click('text=Build my schedule');
   let st = await LS(page);
   ok('typed topics are saved without clicking Add topics', st.subjects[0].topics.length === 5 && st.subjects[0].topics.includes('Limits'), JSON.stringify(st.subjects[0].topics));
-  ok('save tells the student typed topics were included', /including 2 you had typed/.test(await page.locator('#toast').innerText()));
+  ok('topics typed but not added reach the review and the saved plan', st.subjects[0].topics.includes('Quadratic'));
   const s0 = st.subjects[0]; const types = {};
   Object.values(s0.schedule).forEach(l => l.forEach(a => { const t = a.topic.replace(/^Vocab: /, ''); (types[t] = types[t] || new Set()).add(a.type) }));
   const hasTerms = await page.evaluate(sid => { const s = state.subjects.find(x => x.id === sid); return Object.fromEntries(s.topics.map(t => [t, vocabTerms(s, t).length > 0])); }, s0.id);
@@ -408,7 +410,7 @@ ok('app has no available-time code left', !/availab/i.test(fs.readFileSync(path.
   await page.ctx.close();
   // with a configured service (mocked), CSP copy that allows the mock origin
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'sh-')); const srcDir = path.dirname(indexPath);
-  ['app.js', 'sync.js', 'accounts.js', 'style.css'].forEach(f => fs.copyFileSync(path.join(srcDir, f), path.join(tmp, f)));
+  ['app.js', 'sync.js', 'accounts.js', 'intake.js', 'intake-ui.js', 'style.css'].forEach(f => fs.copyFileSync(path.join(srcDir, f), path.join(tmp, f)));
   fs.writeFileSync(path.join(tmp, 'index.html'), fs.readFileSync(indexPath, 'utf8').replace("base-uri 'none'", "connect-src https://videos.test; base-uri 'none'"));
   const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64');
   const vids = [{ id: 'dQw4w9WgXcQ', title: 'Mitosis: Cell Division Explained', channel: 'Amoeba Sisters', thumb: 'https://i.ytimg.com/vi/dQw4w9WgXcQ/hq.jpg', durationSec: 18 * 60 + 5, description: 'Phases of mitosis.', embeddable: true },
