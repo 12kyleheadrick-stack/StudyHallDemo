@@ -21,9 +21,9 @@
 ## Zero-cost improvements (ranked)
 | Idea | Saves | Effort | Risk | Status |
 |---|---|---|---|---|
-| Drop `level` and normalize case in the Worker cache key; rank after caching | Up to ~3x fewer searches | Small | Low (Worker redeploy) | Roadmap R1 |
+| Drop `level` and normalize case in the Worker cache key; rank after caching | Up to ~3x fewer searches | Small | Low (Worker redeploy) | Code merged, deploy pending (R1) |
 | Pre-curate videos for the 36 library topics into a static file, so the Worker is only for unusual topics | Most traffic uses 0 quota | Medium | Low | Roadmap R2 |
-| Per-IP and daily-budget guard in the Worker (Cache API counter) | Stops drain by scripts | Medium | Low | Roadmap R1 |
+| Per-IP and daily-budget guard in the Worker (Cache API counter) | Stops drain by scripts | Medium | Low | Code merged, deploy pending (R1) |
 | Make the hourly simtest every 3 hours | Actions minutes only matter if repo goes private | Trivial | Reports fewer | Optional |
 
 No paid dependency is recommended. Paid alternatives (higher YouTube quota via Google's audit form, Workers Paid) are not needed at this scale.
