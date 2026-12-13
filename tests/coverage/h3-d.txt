@@ -1,0 +1,102 @@
+@ Intro to Psychology textbook | Psychology
+Psychology's roots and Freud
+Behaviorism and Skinner
+The biological perspective
+Hormones and the endocrine system
+The visual system
+Hearing and the other senses
+Sleep stages and dreams
+Hypnosis and drugs
+Habituation and operant conditioning
+Long-term potentiation
+Language development
+Prenatal development and infancy
+Adolescence and identity
+Adulthood and aging
+Theories of intelligence
+Freudian psychoanalytic theory
+Trait theories
+Anxiety disorders and depression
+Schizophrenia
+Psychotherapy and biomedical therapies
+Prejudice and discrimination
+Group behavior
+@ Cognitive Neuroscience | Psychology
+The cerebral cortex and lobes
+Synaptic plasticity
+Neuroimaging: fMRI and EEG
+Attention and perception
+Working memory
+Language areas of the brain
+Decision making and the prefrontal cortex
+Emotion and the limbic system
+@ Developmental Psychology | Psychology
+Piaget's stages of cognitive development
+Vygotsky and the zone of proximal development
+Erikson's psychosocial stages
+Infant temperament
+Theory of mind
+Moral reasoning
+Peer relationships
+Gender development
+Late adulthood and death
+@ Principles of Management | Business
+Evolution of management thought
+Decision making and problem solving
+Organizational culture
+Leadership styles
+Motivation: Maslow and Herzberg
+Group dynamics and teamwork
+Change management
+Control systems and performance measurement
+@ Business Statistics and Finance | Business
+Time value of money and annuities
+Net present value
+Efficient markets
+Mutual funds and ETFs
+Financial statement analysis
+Cost of goods sold
+Cash budgets
+Break-even point
+@ Introduction to Programming | Computer Science
+Algorithms and flowcharts
+Input, output and variables
+Operators and expressions
+If-else statements
+Loops and iteration
+Arrays and strings
+Functions and scope
+Pointers
+Object-oriented design
+Recursion and the call stack
+Searching and sorting
+Linked lists and stacks
+Big-O analysis
+@ Statics and Mechanics of Materials | Engineering
+Resultant of force systems
+Free-body diagrams
+Equilibrium of a rigid body
+Distributed loads
+Internal forces in beams
+Shear and moment diagrams
+Axial loading and deformation
+Stress concentrations
+@ Thermodynamics | Engineering
+Properties of pure substances
+Work and heat
+Energy balance for closed systems
+Entropy and the second law
+Rankine cycle
+Refrigeration cycles
+Psychrometrics
+@ Intro to Philosophy | Philosophy
+The ontological argument
+The problem of evil
+Hume on causation and induction
+Kant's categorical imperative
+Virtue ethics
+Social contract theory
+Nietzsche and nihilism
+Existentialism: Sartre
+Personal identity
+Philosophy of mind

@@ -203,5 +203,15 @@ t('batch 2: new depth topics are found by their usual wording', () => {
   assert(ids('lang', 'Passe compose versus imparfait').includes('lg_fr_past')); assert(ids('lang', 'Hiragana and katakana').includes('lg_ja_kana'));
   assert(ids(null, 'LSAT flaw questions').includes('st_lsat')); assert(ids(null, 'data sufficiency').includes('st_gmat'));
 });
+
+// ---------- batch 3: AP English skills, pathology, textbook-chapter wording ----------
+t('batch 3: AP English skills and pathology topics are found', () => {
+  assert(ids('english', 'Unreliable narrator and point of view').includes('en_narr2')); assert(ids('english', 'Synthesis essay and argument essay').includes('en_aplang'));
+  assert(ids('biology', 'Cell injury and necrosis').includes('pa_injury')); assert(ids('biology', 'Neoplasia and metastasis').includes('pa_neoplasia'));
+});
+t('batch 3: textbook chapter wording maps to existing topics', () => {
+  assert(ids('econ', 'Measuring a nation\'s income').includes('ec_gdp')); assert(ids('econ', 'The theory of consumer choice').includes('ec_demand'));
+  assert(ids('math', 'Areas between curves').includes('areabetween')); assert(ids('psych', 'Piaget\'s stages of cognitive development').includes('ps_dev'));
+});
 console.log(I.NODES.length + ' topics');
 console.log(pass + ' passed, ' + fail + ' failed'); process.exit(fail ? 1 : 0);
