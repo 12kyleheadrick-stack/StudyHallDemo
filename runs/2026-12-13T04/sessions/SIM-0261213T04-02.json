@@ -1,0 +1,247 @@
+{
+ "persona": {
+  "key": "flashcard-heavy",
+  "label": "Relies heavily on flashcards",
+  "age": 19,
+  "tech": 4,
+  "patience": 3,
+  "focus": "flash",
+  "device": "phone",
+  "hours": 2,
+  "messy": 0.3,
+  "subjects": [
+   "Spanish Vocabulary",
+   "Biology Terms",
+   "Anatomy"
+  ],
+  "id": "SIM-0261213T04-02",
+  "name": "Owen",
+  "planName": "Biology Terms",
+  "topicsText": "natural selection\nphotosynthesis\nmitosis",
+  "daysToDeadline": 72,
+  "seed": 998767015
+ },
+ "device": "phone",
+ "steps": [
+  {
+   "name": "first impression",
+   "ok": true,
+   "ms": 170,
+   "clicks": 0,
+   "newFindings": 1
+  },
+  {
+   "name": "get a plan",
+   "ok": true,
+   "ms": 1266,
+   "clicks": 5,
+   "newFindings": 2
+  },
+  {
+   "name": "look at today",
+   "ok": true,
+   "ms": 5,
+   "clicks": 0,
+   "newFindings": 2
+  },
+  {
+   "name": "flashcards",
+   "ok": true,
+   "ms": 1401,
+   "clicks": 13,
+   "newFindings": 1
+  },
+  {
+   "name": "stopwatch",
+   "ok": true,
+   "ms": 3528,
+   "clicks": 2,
+   "newFindings": 1
+  },
+  {
+   "name": "come back later",
+   "ok": true,
+   "ms": 273,
+   "clicks": 0,
+   "newFindings": 0
+  }
+ ],
+ "findings": [
+  {
+   "sev": "friction",
+   "kind": "tap-target",
+   "area": "first impression",
+   "text": "Tiny tap targets on first-screen (phone): Skip to content, Dashboard, Progress, Settings."
+  },
+  {
+   "sev": "friction",
+   "kind": "tap-target",
+   "area": "get a plan",
+   "text": "Tiny tap targets on plan-form (phone): Skip to content, Start, Break, Reset, More."
+  },
+  {
+   "sev": "a11y",
+   "kind": "unlabeled",
+   "area": "get a plan",
+   "text": "Controls without an accessible name on plan-form: input#ikfile.sr-only."
+  },
+  {
+   "sev": "friction",
+   "kind": "tap-target",
+   "area": "look at today",
+   "text": "Tiny tap targets on today (phone): Skip to content, Dashboard, Progress, Settings, How it works."
+  },
+  {
+   "sev": "friction",
+   "kind": "empty-today",
+   "area": "look at today",
+   "text": "After creating a plan, the first screen showed no tasks for today."
+  },
+  {
+   "sev": "friction",
+   "kind": "tap-target",
+   "area": "flashcards",
+   "text": "Tiny tap targets on flashcards (phone): Skip to content, Start, Break, Reset, More."
+  },
+  {
+   "sev": "friction",
+   "kind": "buried-feature",
+   "area": "stopwatch",
+   "text": "The stopwatch is not on the Today screen; it only appears after opening a plan."
+  }
+ ],
+ "pageErrors": [],
+ "clicks": 20,
+ "gaveUp": false,
+ "probes": {
+  "first-screen": {
+   "horizontalOverflow": false,
+   "controls": 6,
+   "smallTargets": [
+    "Skip to content",
+    "Dashboard",
+    "Progress",
+    "Settings"
+   ],
+   "unnamedControls": [],
+   "inputsWithoutLabel": 0,
+   "imagesNoAlt": 0,
+   "lowContrast": [],
+   "minFontPx": 12,
+   "visibleTextChars": 796
+  },
+  "plan-form": {
+   "horizontalOverflow": false,
+   "controls": 28,
+   "smallTargets": [
+    "Skip to content",
+    "Start",
+    "Break",
+    "Reset",
+    "More",
+    "Dashboard",
+    "Progress",
+    "Settings",
+    "ikfile",
+    "Customize"
+   ],
+   "unnamedControls": [
+    "input#ikfile.sr-only"
+   ],
+   "inputsWithoutLabel": 0,
+   "imagesNoAlt": 0,
+   "lowContrast": [],
+   "minFontPx": 12,
+   "visibleTextChars": 1417
+  },
+  "today": {
+   "horizontalOverflow": false,
+   "controls": 26,
+   "smallTargets": [
+    "Skip to content",
+    "Dashboard",
+    "Progress",
+    "Settings",
+    "How it works",
+    "Add homework or an exam",
+    "Photosynthesis",
+    "‹",
+    "›",
+    "Biology Terms — Natural select"
+   ],
+   "unnamedControls": [],
+   "inputsWithoutLabel": 0,
+   "imagesNoAlt": 0,
+   "lowContrast": [],
+   "minFontPx": 12,
+   "visibleTextChars": 663
+  },
+  "flashcards": {
+   "horizontalOverflow": false,
+   "controls": 28,
+   "smallTargets": [
+    "Skip to content",
+    "Start",
+    "Break",
+    "Reset",
+    "More",
+    "Dashboard",
+    "Progress",
+    "Settings"
+   ],
+   "unnamedControls": [],
+   "inputsWithoutLabel": 0,
+   "imagesNoAlt": 0,
+   "lowContrast": [],
+   "minFontPx": 12,
+   "visibleTextChars": 685
+  }
+ },
+ "loadMs": 91,
+ "firstScreenButtons": 5,
+ "tasksOnToday": 0,
+ "totalMs": 6643,
+ "review": {
+  "label": "AI-GENERATED SIMULATED FEEDBACK — not a real student review",
+  "draft": false,
+  "rating": 2,
+  "short": "★★☆☆☆ ok so my plan still being there when I came back was actually fine. But tiny tap targets on first-screen (phone): Skip to content, Dashboard, Progress, Settings. Probably not tbh.",
+  "favoriteFeature": "my plan still being there when I came back",
+  "biggestFrustration": "Tiny tap targets on first-screen (phone): Skip to content, Dashboard, Progress, Settings.",
+  "mostImportantSuggestion": "Raise touch targets to about 44px.",
+  "wouldContinue": "no",
+  "answers": {
+   "1 liked most": "My plan still being there when I came back worked smoothly for me.",
+   "2 disliked": "Tiny tap targets on first-screen (phone): Skip to content, Dashboard, Progress, Settings.",
+   "3 confused": "Nothing confused me in the parts I tried.",
+   "4 unnecessary": "Nothing felt unnecessary in what I used.",
+   "5 hard to find": "Everything I looked for was findable.",
+   "6 worked well": "my plan still being there when I came back.",
+   "7 slow/frustrating": "tiny tap targets on first-screen (phone): Skip to content, Dashboard, Progress, Settings; tiny tap targets on plan-form (phone): Skip to content, Start, Break, Reset, More; tiny tap targets on today (phone): Skip to content, Dashboard, Progress, Settings, How it works; tiny tap targets on flashcards (phone): Skip to content, Start, Break, Reset, More",
+   "8 expected but missing": "Nothing I expected was missing in the parts I tried.",
+   "9 use again if": "If this got fixed: Raise touch targets to about 44px.",
+   "10 stop using if": "The friction above keeps happening.",
+   "11 would change": "Raise touch targets to about 44px.",
+   "12 recommend": "Not yet, because of the problems above."
+  },
+  "completedSteps": "6/6",
+  "liked": [
+   "My plan still being there when I came back worked smoothly."
+  ],
+  "disliked": [
+   "Tiny tap targets on first-screen (phone): Skip to content, Dashboard, Progress, Settings.",
+   "Tiny tap targets on plan-form (phone): Skip to content, Start, Break, Reset, More.",
+   "Controls without an accessible name on plan-form: input#ikfile.sr-only.",
+   "Tiny tap targets on today (phone): Skip to content, Dashboard, Progress, Settings, How it works.",
+   "After creating a plan, the first screen showed no tasks for today.",
+   "Tiny tap targets on flashcards (phone): Skip to content, Start, Break, Reset, More.",
+   "The stopwatch is not on the Today screen; it only appears after opening a plan."
+  ],
+  "suggestions": [
+   "Raise touch targets to about 44px.",
+   "Add aria-labels or visible text.",
+   "Land on Today with the first task visible.",
+   "Make the existing stopwatch reachable from Today (reuse it, do not add a second timer)."
+  ]
+ }
+}

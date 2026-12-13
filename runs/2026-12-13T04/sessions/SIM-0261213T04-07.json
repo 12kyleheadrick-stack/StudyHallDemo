@@ -1,0 +1,182 @@
+{
+ "persona": {
+  "key": "deep-understanding",
+  "label": "Wants to understand hard topics, not memorize",
+  "age": 22,
+  "tech": 5,
+  "patience": 5,
+  "focus": "video",
+  "device": "desktop",
+  "hours": 2.5,
+  "messy": 0.2,
+  "subjects": [
+   "Thermodynamics",
+   "Real Analysis",
+   "Newton's Laws"
+  ],
+  "id": "SIM-0261213T04-07",
+  "name": "Theo",
+  "planName": "Thermodynamics",
+  "topicsText": "Newton's laws, momentum, kinematics",
+  "daysToDeadline": 36,
+  "seed": 418164557
+ },
+ "device": "desktop",
+ "steps": [
+  {
+   "name": "first impression",
+   "ok": true,
+   "ms": 132,
+   "clicks": 0,
+   "newFindings": 0
+  },
+  {
+   "name": "get a plan",
+   "ok": true,
+   "ms": 1253,
+   "clicks": 5,
+   "newFindings": 1
+  },
+  {
+   "name": "look at today",
+   "ok": true,
+   "ms": 5,
+   "clicks": 0,
+   "newFindings": 1
+  },
+  {
+   "name": "flashcards",
+   "ok": true,
+   "ms": 956,
+   "clicks": 7,
+   "newFindings": 0
+  },
+  {
+   "name": "stopwatch",
+   "ok": true,
+   "ms": 3528,
+   "clicks": 2,
+   "newFindings": 1
+  },
+  {
+   "name": "come back later",
+   "ok": true,
+   "ms": 249,
+   "clicks": 0,
+   "newFindings": 0
+  }
+ ],
+ "findings": [
+  {
+   "sev": "a11y",
+   "kind": "unlabeled",
+   "area": "get a plan",
+   "text": "Controls without an accessible name on plan-form: input#ikfile.sr-only."
+  },
+  {
+   "sev": "friction",
+   "kind": "empty-today",
+   "area": "look at today",
+   "text": "After creating a plan, the first screen showed no tasks for today."
+  },
+  {
+   "sev": "friction",
+   "kind": "buried-feature",
+   "area": "stopwatch",
+   "text": "The stopwatch is not on the Today screen; it only appears after opening a plan."
+  }
+ ],
+ "pageErrors": [],
+ "clicks": 14,
+ "gaveUp": false,
+ "probes": {
+  "first-screen": {
+   "horizontalOverflow": false,
+   "controls": 6,
+   "smallTargets": [],
+   "unnamedControls": [],
+   "inputsWithoutLabel": 0,
+   "imagesNoAlt": 0,
+   "lowContrast": [],
+   "minFontPx": 14,
+   "visibleTextChars": 802
+  },
+  "plan-form": {
+   "horizontalOverflow": false,
+   "controls": 28,
+   "smallTargets": [],
+   "unnamedControls": [
+    "input#ikfile.sr-only"
+   ],
+   "inputsWithoutLabel": 0,
+   "imagesNoAlt": 0,
+   "lowContrast": [],
+   "minFontPx": 13,
+   "visibleTextChars": 1423
+  },
+  "today": {
+   "horizontalOverflow": false,
+   "controls": 26,
+   "smallTargets": [],
+   "unnamedControls": [],
+   "inputsWithoutLabel": 0,
+   "imagesNoAlt": 0,
+   "lowContrast": [],
+   "minFontPx": 12,
+   "visibleTextChars": 670
+  },
+  "flashcards": {
+   "horizontalOverflow": false,
+   "controls": 28,
+   "smallTargets": [],
+   "unnamedControls": [],
+   "inputsWithoutLabel": 0,
+   "imagesNoAlt": 0,
+   "lowContrast": [],
+   "minFontPx": 13,
+   "visibleTextChars": 678
+  }
+ },
+ "loadMs": 85,
+ "firstScreenButtons": 5,
+ "tasksOnToday": 0,
+ "totalMs": 6123,
+ "review": {
+  "label": "AI-GENERATED SIMULATED FEEDBACK — not a real student review",
+  "draft": false,
+  "rating": 4,
+  "short": "★★★★☆ I used it as wants to understand hard topics, not memorize. Flashcards was the strongest part. My main issue: controls without an accessible name on plan-form: input#ikfile.sr-only. Suggestion: add aria-labels or visible text. I would keep it in my rotation.",
+  "favoriteFeature": "flashcards",
+  "biggestFrustration": "Controls without an accessible name on plan-form: input#ikfile.sr-only.",
+  "mostImportantSuggestion": "Add aria-labels or visible text.",
+  "wouldContinue": "yes",
+  "answers": {
+   "1 liked most": "Flashcards worked smoothly for me.",
+   "2 disliked": "Controls without an accessible name on plan-form: input#ikfile.sr-only.",
+   "3 confused": "Nothing confused me in the parts I tried.",
+   "4 unnecessary": "Nothing felt unnecessary in what I used.",
+   "5 hard to find": "Everything I looked for was findable.",
+   "6 worked well": "flashcards, my plan still being there when I came back.",
+   "7 slow/frustrating": "Nothing felt slow.",
+   "8 expected but missing": "Nothing I expected was missing in the parts I tried.",
+   "9 use again if": "If this got fixed: Add aria-labels or visible text.",
+   "10 stop using if": "The friction above keeps happening.",
+   "11 would change": "Add aria-labels or visible text.",
+   "12 recommend": "Yes, to friends who want something simple."
+  },
+  "completedSteps": "6/6",
+  "liked": [
+   "Flashcards worked smoothly."
+  ],
+  "disliked": [
+   "Controls without an accessible name on plan-form: input#ikfile.sr-only.",
+   "After creating a plan, the first screen showed no tasks for today.",
+   "The stopwatch is not on the Today screen; it only appears after opening a plan."
+  ],
+  "suggestions": [
+   "Add aria-labels or visible text.",
+   "Land on Today with the first task visible.",
+   "Make the existing stopwatch reachable from Today (reuse it, do not add a second timer)."
+  ]
+ }
+}

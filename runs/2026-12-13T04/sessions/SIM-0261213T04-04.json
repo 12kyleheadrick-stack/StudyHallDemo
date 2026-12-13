@@ -1,0 +1,239 @@
+{
+ "persona": {
+  "key": "disorganized-hs",
+  "label": "High school student who struggles with organization",
+  "age": 17,
+  "tech": 3,
+  "patience": 4,
+  "focus": "plan",
+  "device": "phone",
+  "hours": 1.5,
+  "messy": 0.5,
+  "subjects": [
+   "Algebra 1",
+   "Biology",
+   "World History"
+  ],
+  "id": "SIM-0261213T04-04",
+  "name": "Diego",
+  "planName": "World History",
+  "topicsText": "The Cold War\nRhetorical devices\nThesis statements\nreconstruction\ncauses of WWI",
+  "daysToDeadline": 48,
+  "seed": 88410638
+ },
+ "device": "phone",
+ "steps": [
+  {
+   "name": "first impression",
+   "ok": true,
+   "ms": 177,
+   "clicks": 0,
+   "newFindings": 1
+  },
+  {
+   "name": "get a plan",
+   "ok": true,
+   "ms": 1314,
+   "clicks": 5,
+   "newFindings": 2
+  },
+  {
+   "name": "look at today",
+   "ok": true,
+   "ms": 6,
+   "clicks": 0,
+   "newFindings": 2
+  },
+  {
+   "name": "practice questions",
+   "ok": true,
+   "ms": 484,
+   "clicks": 2,
+   "newFindings": 1
+  },
+  {
+   "name": "stopwatch",
+   "ok": true,
+   "ms": 3561,
+   "clicks": 2,
+   "newFindings": 1
+  },
+  {
+   "name": "come back later",
+   "ok": true,
+   "ms": 275,
+   "clicks": 0,
+   "newFindings": 0
+  }
+ ],
+ "findings": [
+  {
+   "sev": "friction",
+   "kind": "tap-target",
+   "area": "first impression",
+   "text": "Tiny tap targets on first-screen (phone): Skip to content, Dashboard, Progress, Settings."
+  },
+  {
+   "sev": "friction",
+   "kind": "tap-target",
+   "area": "get a plan",
+   "text": "Tiny tap targets on plan-form (phone): Skip to content, Start, Break, Reset, More."
+  },
+  {
+   "sev": "a11y",
+   "kind": "unlabeled",
+   "area": "get a plan",
+   "text": "Controls without an accessible name on plan-form: input#ikfile.sr-only."
+  },
+  {
+   "sev": "friction",
+   "kind": "tap-target",
+   "area": "look at today",
+   "text": "Tiny tap targets on today (phone): Skip to content, Dashboard, Progress, Settings, How it works."
+  },
+  {
+   "sev": "friction",
+   "kind": "empty-today",
+   "area": "look at today",
+   "text": "After creating a plan, the first screen showed no tasks for today."
+  },
+  {
+   "sev": "friction",
+   "kind": "no-questions",
+   "area": "practice questions",
+   "text": "Pressing Start practice showed no question to answer."
+  },
+  {
+   "sev": "friction",
+   "kind": "buried-feature",
+   "area": "stopwatch",
+   "text": "The stopwatch is not on the Today screen; it only appears after opening a plan."
+  },
+  {
+   "sev": "bug",
+   "kind": "js-error",
+   "area": "come back later",
+   "text": "JavaScript errors during Diego's session: console: Access to fetch at 'https://studyhall-youtube-proxy.12kyleheadrick.workers.dev/?subject=World+History&topic=The+Cold+War&level=Moderate' from origin 'http://127.0.0.1:8123' has been blocked b"
+  }
+ ],
+ "pageErrors": [
+  "console: Access to fetch at 'https://studyhall-youtube-proxy.12kyleheadrick.workers.dev/?subject=World+History&topic=The+Cold+War&level=Moderate' from origin 'http://127.0.0.1:8123' has been blocked by CORS policy: The 'Access-Control-Allow-Origin' header has a value 'https://12kyleheadrick-stack.github.io' that is not equal to the supplied origin. Have the server send the header with a valid value.",
+  "console: Failed to load resource: net::ERR_FAILED"
+ ],
+ "clicks": 9,
+ "gaveUp": false,
+ "probes": {
+  "first-screen": {
+   "horizontalOverflow": false,
+   "controls": 6,
+   "smallTargets": [
+    "Skip to content",
+    "Dashboard",
+    "Progress",
+    "Settings"
+   ],
+   "unnamedControls": [],
+   "inputsWithoutLabel": 0,
+   "imagesNoAlt": 0,
+   "lowContrast": [],
+   "minFontPx": 12,
+   "visibleTextChars": 796
+  },
+  "plan-form": {
+   "horizontalOverflow": false,
+   "controls": 28,
+   "smallTargets": [
+    "Skip to content",
+    "Start",
+    "Break",
+    "Reset",
+    "More",
+    "Dashboard",
+    "Progress",
+    "Settings",
+    "ikfile",
+    "Customize"
+   ],
+   "unnamedControls": [
+    "input#ikfile.sr-only"
+   ],
+   "inputsWithoutLabel": 0,
+   "imagesNoAlt": 0,
+   "lowContrast": [],
+   "minFontPx": 12,
+   "visibleTextChars": 1417
+  },
+  "today": {
+   "horizontalOverflow": false,
+   "controls": 26,
+   "smallTargets": [
+    "Skip to content",
+    "Dashboard",
+    "Progress",
+    "Settings",
+    "How it works",
+    "Add homework or an exam",
+    "Rhetorical devices",
+    "‹",
+    "›",
+    "World History — The Cold War"
+   ],
+   "unnamedControls": [],
+   "inputsWithoutLabel": 0,
+   "imagesNoAlt": 0,
+   "lowContrast": [],
+   "minFontPx": 12,
+   "visibleTextChars": 669
+  }
+ },
+ "loadMs": 94,
+ "firstScreenButtons": 5,
+ "tasksOnToday": 0,
+ "totalMs": 5817,
+ "review": {
+  "label": "AI-GENERATED SIMULATED FEEDBACK — not a real student review",
+  "draft": false,
+  "rating": 1,
+  "short": "★☆☆☆☆ ok so my plan still being there when I came back was actually fine. But javaScript errors during Diego's session: console: Access to fetch at 'https://studyhall-youtube-proxy.12kyleheadrick.workers.dev/?subject=World+History&topic=The+Cold+War&level=Moderate' from origin 'http://127.0.0.1:8123' has been blocked b. Probably not tbh.",
+  "favoriteFeature": "my plan still being there when I came back",
+  "biggestFrustration": "JavaScript errors during Diego's session: console: Access to fetch at 'https://studyhall-youtube-proxy.12kyleheadrick.workers.dev/?subject=World+History&topic=The+Cold+War&level=Moderate' from origin 'http://127.0.0.1:8123' has been blocked b",
+  "mostImportantSuggestion": "Reproduce from the session file, fix the throwing handler.",
+  "wouldContinue": "no",
+  "answers": {
+   "1 liked most": "My plan still being there when I came back worked smoothly for me.",
+   "2 disliked": "Tiny tap targets on first-screen (phone): Skip to content, Dashboard, Progress, Settings.",
+   "3 confused": "Nothing confused me in the parts I tried.",
+   "4 unnecessary": "Nothing felt unnecessary in what I used.",
+   "5 hard to find": "Everything I looked for was findable.",
+   "6 worked well": "my plan still being there when I came back.",
+   "7 slow/frustrating": "the app threw errors in the background; tiny tap targets on first-screen (phone): Skip to content, Dashboard, Progress, Settings; tiny tap targets on plan-form (phone): Skip to content, Start, Break, Reset, More; tiny tap targets on today (phone): Skip to content, Dashboard, Progress, Settings, How it works",
+   "8 expected but missing": "Nothing I expected was missing in the parts I tried.",
+   "9 use again if": "If this got fixed: Reproduce from the session file, fix the throwing handler.",
+   "10 stop using if": "It keeps breaking or loses my work.",
+   "11 would change": "Reproduce from the session file, fix the throwing handler.",
+   "12 recommend": "Not yet, because of the problems above."
+  },
+  "completedSteps": "6/6",
+  "liked": [
+   "My plan still being there when I came back worked smoothly."
+  ],
+  "disliked": [
+   "Tiny tap targets on first-screen (phone): Skip to content, Dashboard, Progress, Settings.",
+   "Tiny tap targets on plan-form (phone): Skip to content, Start, Break, Reset, More.",
+   "Controls without an accessible name on plan-form: input#ikfile.sr-only.",
+   "Tiny tap targets on today (phone): Skip to content, Dashboard, Progress, Settings, How it works.",
+   "After creating a plan, the first screen showed no tasks for today.",
+   "Pressing Start practice showed no question to answer.",
+   "The stopwatch is not on the Today screen; it only appears after opening a plan.",
+   "JavaScript errors during Diego's session: console: Access to fetch at 'https://studyhall-youtube-proxy.12kyleheadrick.workers.dev/?subject=World+History&topic=The+Cold+War&level=Moderate' from origin 'http://127.0.0.1:8123' has been blocked b"
+  ],
+  "suggestions": [
+   "Raise touch targets to about 44px.",
+   "Add aria-labels or visible text.",
+   "Land on Today with the first task visible.",
+   "Check question generation for that topic.",
+   "Make the existing stopwatch reachable from Today (reuse it, do not add a second timer).",
+   "Reproduce from the session file, fix the throwing handler."
+  ]
+ }
+}

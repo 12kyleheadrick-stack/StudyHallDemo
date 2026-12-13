@@ -1,0 +1,250 @@
+{
+ "persona": {
+  "key": "techie",
+  "label": "Tech-comfortable student expecting advanced features",
+  "age": 16,
+  "tech": 5,
+  "patience": 3,
+  "focus": "explore",
+  "device": "desktop",
+  "hours": 3,
+  "messy": 0.1,
+  "power": true,
+  "edgeCases": true,
+  "subjects": [
+   "Computer Science",
+   "Linear Algebra"
+  ],
+  "id": "SIM-0261213T04-09",
+  "name": "Noah",
+  "planName": "Linear Algebra",
+  "topicsText": "quadratic formula, linear equations, systems of equations",
+  "daysToDeadline": 18,
+  "seed": 15333197
+ },
+ "device": "desktop",
+ "steps": [
+  {
+   "name": "first impression",
+   "ok": true,
+   "ms": 138,
+   "clicks": 0,
+   "newFindings": 0
+  },
+  {
+   "name": "get a plan",
+   "ok": true,
+   "ms": 1248,
+   "clicks": 5,
+   "newFindings": 1
+  },
+  {
+   "name": "look at today",
+   "ok": true,
+   "ms": 5,
+   "clicks": 0,
+   "newFindings": 1
+  },
+  {
+   "name": "flashcards",
+   "ok": true,
+   "ms": 956,
+   "clicks": 7,
+   "newFindings": 0
+  },
+  {
+   "name": "settings",
+   "ok": true,
+   "ms": 172,
+   "clicks": 1,
+   "newFindings": 2
+  },
+  {
+   "name": "stress inputs",
+   "ok": true,
+   "ms": 1312,
+   "clicks": 4,
+   "newFindings": 1
+  },
+  {
+   "name": "stopwatch",
+   "ok": true,
+   "ms": 3529,
+   "clicks": 2,
+   "newFindings": 1
+  },
+  {
+   "name": "come back later",
+   "ok": true,
+   "ms": 266,
+   "clicks": 0,
+   "newFindings": 0
+  },
+  {
+   "name": "export data",
+   "ok": true,
+   "ms": 235,
+   "clicks": 2,
+   "newFindings": 0
+  }
+ ],
+ "findings": [
+  {
+   "sev": "a11y",
+   "kind": "unlabeled",
+   "area": "get a plan",
+   "text": "Controls without an accessible name on plan-form: input#ikfile.sr-only."
+  },
+  {
+   "sev": "friction",
+   "kind": "empty-today",
+   "area": "look at today",
+   "text": "After creating a plan, the first screen showed no tasks for today."
+  },
+  {
+   "sev": "a11y",
+   "kind": "unlabeled-input",
+   "area": "settings",
+   "text": "7 form field(s) on settings have no label."
+  },
+  {
+   "sev": "friction",
+   "kind": "no-hours",
+   "area": "settings",
+   "text": "Could not find where to say how many hours per day are available."
+  },
+  {
+   "sev": "bug",
+   "kind": "layout",
+   "area": "stress inputs",
+   "text": "Page scrolls sideways on the long-names screen (desktop)."
+  },
+  {
+   "sev": "friction",
+   "kind": "buried-feature",
+   "area": "stopwatch",
+   "text": "The stopwatch is not on the Today screen; it only appears after opening a plan."
+  }
+ ],
+ "pageErrors": [],
+ "clicks": 21,
+ "gaveUp": false,
+ "probes": {
+  "first-screen": {
+   "horizontalOverflow": false,
+   "controls": 6,
+   "smallTargets": [],
+   "unnamedControls": [],
+   "inputsWithoutLabel": 0,
+   "imagesNoAlt": 0,
+   "lowContrast": [],
+   "minFontPx": 14,
+   "visibleTextChars": 802
+  },
+  "plan-form": {
+   "horizontalOverflow": false,
+   "controls": 28,
+   "smallTargets": [],
+   "unnamedControls": [
+    "input#ikfile.sr-only"
+   ],
+   "inputsWithoutLabel": 0,
+   "imagesNoAlt": 0,
+   "lowContrast": [],
+   "minFontPx": 13,
+   "visibleTextChars": 1423
+  },
+  "today": {
+   "horizontalOverflow": false,
+   "controls": 26,
+   "smallTargets": [],
+   "unnamedControls": [],
+   "inputsWithoutLabel": 0,
+   "imagesNoAlt": 0,
+   "lowContrast": [],
+   "minFontPx": 12,
+   "visibleTextChars": 682
+  },
+  "flashcards": {
+   "horizontalOverflow": false,
+   "controls": 28,
+   "smallTargets": [],
+   "unnamedControls": [],
+   "inputsWithoutLabel": 0,
+   "imagesNoAlt": 0,
+   "lowContrast": [],
+   "minFontPx": 13,
+   "visibleTextChars": 719
+  },
+  "settings": {
+   "horizontalOverflow": false,
+   "controls": 37,
+   "smallTargets": [],
+   "unnamedControls": [],
+   "inputsWithoutLabel": 7,
+   "imagesNoAlt": 0,
+   "lowContrast": [],
+   "minFontPx": 13,
+   "visibleTextChars": 1032
+  },
+  "long-names": {
+   "horizontalOverflow": true,
+   "controls": 31,
+   "smallTargets": [],
+   "unnamedControls": [],
+   "inputsWithoutLabel": 0,
+   "imagesNoAlt": 0,
+   "lowContrast": [],
+   "minFontPx": 12,
+   "visibleTextChars": 1744
+  }
+ },
+ "loadMs": 84,
+ "firstScreenButtons": 5,
+ "tasksOnToday": 0,
+ "totalMs": 7861,
+ "review": {
+  "label": "AI-GENERATED SIMULATED FEEDBACK — not a real student review",
+  "draft": false,
+  "rating": 1,
+  "short": "★☆☆☆☆ Flashcards is solid. Friction: page scrolls sideways on the long-names screen (desktop). I would want: find the overflowing element at that width. Not yet a daily driver.",
+  "favoriteFeature": "flashcards",
+  "biggestFrustration": "Page scrolls sideways on the long-names screen (desktop).",
+  "mostImportantSuggestion": "Find the overflowing element at that width.",
+  "wouldContinue": "no",
+  "answers": {
+   "1 liked most": "Flashcards worked smoothly for me.",
+   "2 disliked": "Controls without an accessible name on plan-form: input#ikfile.sr-only.",
+   "3 confused": "Nothing confused me in the parts I tried.",
+   "4 unnecessary": "Nothing felt unnecessary in what I used.",
+   "5 hard to find": "Everything I looked for was findable.",
+   "6 worked well": "flashcards, my plan still being there when I came back, export.",
+   "7 slow/frustrating": "Nothing felt slow.",
+   "8 expected but missing": "Could not find where to say how many hours per day are available.",
+   "9 use again if": "If this got fixed: Find the overflowing element at that width.",
+   "10 stop using if": "It keeps breaking or loses my work.",
+   "11 would change": "Find the overflowing element at that width.",
+   "12 recommend": "Not yet, because of the problems above."
+  },
+  "completedSteps": "9/9",
+  "liked": [
+   "Flashcards worked smoothly."
+  ],
+  "disliked": [
+   "Controls without an accessible name on plan-form: input#ikfile.sr-only.",
+   "After creating a plan, the first screen showed no tasks for today.",
+   "7 form field(s) on settings have no label.",
+   "Could not find where to say how many hours per day are available.",
+   "The stopwatch is not on the Today screen; it only appears after opening a plan.",
+   "Page scrolls sideways on the long-names screen (desktop)."
+  ],
+  "suggestions": [
+   "Add aria-labels or visible text.",
+   "Land on Today with the first task visible.",
+   "Add <label for> or aria-label.",
+   "Make hours discoverable from the plan or Today screen.",
+   "Find the overflowing element at that width.",
+   "Make the existing stopwatch reachable from Today (reuse it, do not add a second timer)."
+  ]
+ }
+}

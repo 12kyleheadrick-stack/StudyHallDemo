@@ -1,0 +1,194 @@
+{
+ "persona": {
+  "key": "tablet-parent",
+  "label": "Parent setting up a plan for a middle schooler on a tablet",
+  "age": 50,
+  "tech": 2,
+  "patience": 3,
+  "focus": "plan",
+  "device": "tablet",
+  "hours": 1,
+  "messy": 0.5,
+  "subjects": [
+   "Pre-Algebra",
+   "Science"
+  ],
+  "rare": true,
+  "id": "SIM-0261213T04-01",
+  "name": "Caleb",
+  "planName": "Pre-Algebra",
+  "topicsText": "exponents, linear equations, domain and range,    ",
+  "daysToDeadline": 20,
+  "seed": 275872621
+ },
+ "device": "tablet",
+ "steps": [
+  {
+   "name": "first impression",
+   "ok": true,
+   "ms": 204,
+   "clicks": 0,
+   "newFindings": 1
+  },
+  {
+   "name": "get a plan",
+   "ok": true,
+   "ms": 295,
+   "clicks": 1,
+   "newFindings": 0
+  },
+  {
+   "name": "look at today",
+   "ok": true,
+   "ms": 240,
+   "clicks": 2,
+   "newFindings": 1
+  },
+  {
+   "name": "practice questions",
+   "ok": true,
+   "ms": 403,
+   "clicks": 2,
+   "newFindings": 1
+  },
+  {
+   "name": "stopwatch",
+   "ok": true,
+   "ms": 3564,
+   "clicks": 2,
+   "newFindings": 1
+  },
+  {
+   "name": "come back later",
+   "ok": true,
+   "ms": 274,
+   "clicks": 0,
+   "newFindings": 0
+  }
+ ],
+ "findings": [
+  {
+   "sev": "friction",
+   "kind": "tap-target",
+   "area": "first impression",
+   "text": "Tiny tap targets on first-screen (tablet): Skip to content, Dashboard, Progress, Settings."
+  },
+  {
+   "sev": "friction",
+   "kind": "tap-target",
+   "area": "look at today",
+   "text": "Tiny tap targets on today (tablet): Skip to content, Start, Break, Reset, More."
+  },
+  {
+   "sev": "friction",
+   "kind": "no-questions",
+   "area": "practice questions",
+   "text": "Pressing Start practice showed no question to answer."
+  },
+  {
+   "sev": "friction",
+   "kind": "buried-feature",
+   "area": "stopwatch",
+   "text": "The stopwatch is not on the Today screen; it only appears after opening a plan."
+  },
+  {
+   "sev": "bug",
+   "kind": "js-error",
+   "area": "come back later",
+   "text": "JavaScript errors during Caleb's session: console: Access to fetch at 'https://studyhall-youtube-proxy.12kyleheadrick.workers.dev/?subject=Sample%3A+Algebra+review&topic=Factoring&level=Moderate' from origin 'http://127.0.0.1:8123' has been b"
+  }
+ ],
+ "pageErrors": [
+  "console: Access to fetch at 'https://studyhall-youtube-proxy.12kyleheadrick.workers.dev/?subject=Sample%3A+Algebra+review&topic=Factoring&level=Moderate' from origin 'http://127.0.0.1:8123' has been blocked by CORS policy: The 'Access-Control-Allow-Origin' header has a value 'https://12kyleheadrick-stack.github.io' that is not equal to the supplied origin. Have the server send the header with a valid value.",
+  "console: Failed to load resource: net::ERR_FAILED"
+ ],
+ "clicks": 7,
+ "gaveUp": false,
+ "probes": {
+  "first-screen": {
+   "horizontalOverflow": false,
+   "controls": 6,
+   "smallTargets": [
+    "Skip to content",
+    "Dashboard",
+    "Progress",
+    "Settings"
+   ],
+   "unnamedControls": [],
+   "inputsWithoutLabel": 0,
+   "imagesNoAlt": 0,
+   "lowContrast": [],
+   "minFontPx": 12.5,
+   "visibleTextChars": 802
+  },
+  "today": {
+   "horizontalOverflow": false,
+   "controls": 58,
+   "smallTargets": [
+    "Skip to content",
+    "Start",
+    "Break",
+    "Reset",
+    "More",
+    "Dashboard",
+    "Progress",
+    "Settings",
+    "Topic completed: Factoring",
+    "Factoring",
+    "Topic completed: Exponent Rule",
+    "Exponent Rules"
+   ],
+   "unnamedControls": [],
+   "inputsWithoutLabel": 0,
+   "imagesNoAlt": 0,
+   "lowContrast": [],
+   "minFontPx": 12,
+   "visibleTextChars": 2021
+  }
+ },
+ "loadMs": 144,
+ "firstScreenButtons": 5,
+ "tasksOnToday": 4,
+ "totalMs": 4980,
+ "review": {
+  "label": "AI-GENERATED SIMULATED FEEDBACK — not a real student review",
+  "draft": false,
+  "rating": 2,
+  "short": "★★☆☆☆ ok so creating a plan was actually fine. But javaScript errors during Caleb's session: console: Access to fetch at 'https://studyhall-youtube-proxy.12kyleheadrick.workers.dev/?subject=Sample%3A+Algebra+review&topic=Factoring&level=Moderate' from origin 'http://127.0.0.1:8123' has been b. Probably not tbh.",
+  "favoriteFeature": "creating a plan",
+  "biggestFrustration": "JavaScript errors during Caleb's session: console: Access to fetch at 'https://studyhall-youtube-proxy.12kyleheadrick.workers.dev/?subject=Sample%3A+Algebra+review&topic=Factoring&level=Moderate' from origin 'http://127.0.0.1:8123' has been b",
+  "mostImportantSuggestion": "Reproduce from the session file, fix the throwing handler.",
+  "wouldContinue": "no",
+  "answers": {
+   "1 liked most": "Creating a plan worked smoothly for me.",
+   "2 disliked": "Tiny tap targets on first-screen (tablet): Skip to content, Dashboard, Progress, Settings.",
+   "3 confused": "Nothing confused me in the parts I tried.",
+   "4 unnecessary": "Nothing felt unnecessary in what I used.",
+   "5 hard to find": "Everything I looked for was findable.",
+   "6 worked well": "creating a plan, my plan still being there when I came back.",
+   "7 slow/frustrating": "the app threw errors in the background; tiny tap targets on first-screen (tablet): Skip to content, Dashboard, Progress, Settings; tiny tap targets on today (tablet): Skip to content, Start, Break, Reset, More",
+   "8 expected but missing": "Nothing I expected was missing in the parts I tried.",
+   "9 use again if": "If this got fixed: Reproduce from the session file, fix the throwing handler.",
+   "10 stop using if": "It keeps breaking or loses my work.",
+   "11 would change": "Reproduce from the session file, fix the throwing handler.",
+   "12 recommend": "Not yet, because of the problems above."
+  },
+  "completedSteps": "6/6",
+  "liked": [
+   "Creating a plan worked smoothly."
+  ],
+  "disliked": [
+   "Tiny tap targets on first-screen (tablet): Skip to content, Dashboard, Progress, Settings.",
+   "Tiny tap targets on today (tablet): Skip to content, Start, Break, Reset, More.",
+   "Pressing Start practice showed no question to answer.",
+   "The stopwatch is not on the Today screen; it only appears after opening a plan.",
+   "JavaScript errors during Caleb's session: console: Access to fetch at 'https://studyhall-youtube-proxy.12kyleheadrick.workers.dev/?subject=Sample%3A+Algebra+review&topic=Factoring&level=Moderate' from origin 'http://127.0.0.1:8123' has been b"
+  ],
+  "suggestions": [
+   "Raise touch targets to about 44px.",
+   "Check question generation for that topic.",
+   "Make the existing stopwatch reachable from Today (reuse it, do not add a second timer).",
+   "Reproduce from the session file, fix the throwing handler."
+  ]
+ }
+}
