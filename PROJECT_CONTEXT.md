@@ -72,6 +72,7 @@ New plans start from the form (subject, class, typed topics, files, links, goal)
 - Interpretation (`interpretEntry`): keeps valid wording; broad words ("Equations") become tick-to-confirm suggestions narrowed by class level and by evidence in material/goal/other topics; questions and descriptions are reworded with a visible note; worksheet/packet titles become a resource (saved as a material, not scheduled) unless a topic is named in them.
 - Goal (`parseGoal`): direction foundations | targeted | advanced | standard, known and weak skills, exam, conceptual/memorize, "complete these problems". It decides which prerequisites are added (all ancestors vs direct only, unticked), which intro topics are skipped (listed, tick to restore), study order (prerequisites first, module-cohesive), a final "Apply it" step per uploaded file, and sets watching/vocabulary balance only when those were left at Balanced. The review screen shows exactly what the goal changed and lets the student switch direction.
 - Saved shape: additive only. Plan gets optional `course`, `subjectArea`, `goal{text,direction,reasons,tweaks,at}`; `topicMeta[t]` gets optional `src`, `why`, `from[]`, `nodes[]`; `topicMeta[t].module` is the existing module field. Old plans open unchanged. An unfinished review is kept in `studyHallDemo_intake_v1` (topics only, no file text) and offered on the dashboard.
+- Edit plan has the same panel (button **Review new topics**): existing topics appear locked as "Already in your plan" (no remove/rename), new topics are proposed beside them, nothing changes until **Update my plan**, and existing progress and sessions are kept by the normal edit-save path. An unfinished edit review is not resumed.
 - Tests: `tests/intake.test.js` (engine), `tests/intake.e2e.js` (scenarios A-K in a real browser with real pdf.js, generated PDF/DOCX/PPTX, mocked link Worker), `tests/link.test.mjs` (SSRF, redirects, limits).
 
 ## 9e. Backup reminder
@@ -79,7 +80,7 @@ Flag `backupReminder` (on). Guests only (not signed in): `backupBannerHTML()` on
 
 ## 10. Known limitations
 - The video proxy is deployed and verified live (PRs #17-18). Its YouTube quota is small (Google's page lists a default of 100 `search.list` calls a day, see COST_OPTIMIZATION.md); hardening is proposed in MODERNIZATION_ROADMAP.md R1.
-- Topic intake covers the graph's subjects well and everything else only by headings; no OCR; edit mode of an existing plan does not have the intake panel; link reading needs the Worker redeployed.
+- Topic intake covers the graph's subjects well and everything else only by headings; no OCR; link reading needs the Worker redeployed.
 - Vocabulary covers only the hand-written library; other topics need the student's own terms.
 - Single device, no sync. Export/import is manual.
 - Practice questions for non-math subjects exist only for library topics.

@@ -83,7 +83,7 @@ N('trigderiv', 'Derivatives of trigonometric functions', 'math', 5, 'Derivatives
 N('explogderiv', 'Derivatives of exponential and logarithmic functions', 'math', 5, 'Derivatives', 'power expfn logs', /derivatives? of (e\^|ln|log|exponential|logarithm)|d\s*\/\s*dx\s*[\[(]?\s*(e\^|ln)/i);
 N('implicit', 'Implicit differentiation', 'math', 5, 'Derivatives', 'chain', /implicit(ly)? (differentiation|derivative|function)/i);
 N('higher', 'Higher-order derivatives', 'math', 5, 'Derivatives', 'deriv', /second derivative|higher.order derivative|\bf\s*(''|″)|concavity|inflection/i);
-N('extrema', 'Critical points and extrema', 'math', 5, 'Applications of derivatives', 'deriv', /critical (points?|numbers?|values?)|extrema|extreme values?|local (max|min)|first derivative test|second derivative test|increasing and decreasing|curve sketching/i);
+N('extrema', 'Critical points and extrema', 'math', 5, 'Applications of derivatives', 'deriv', /critical (points?|numbers?|values?)|extrema|extreme values?|local (max|min)|first derivative test|second derivative test|increasing and decreasing|curve sketching|absolute (max|min)(imum)?|global (max|min)/i);
 N('related', 'Related rates', 'math', 5, 'Applications of derivatives', 'chain implicit', /related rates?/i);
 N('optim', 'Optimization', 'math', 5, 'Applications of derivatives', 'extrema words', /optimi[sz]ation|maximi[sz]e|minimi[sz]e|largest possible|smallest possible|maximum (area|volume|profit)/i);
 N('mvt', 'Mean Value Theorem', 'math', 5, 'Applications of derivatives', 'continuity deriv', /mean value theorem|rolle'?s theorem/i);
@@ -266,7 +266,7 @@ function parseGoal(text, ctx) {
   weak.forEach(id => known.delete(id)); g.known = [...known]; g.weak = [...weak];
   const lc = t.toLowerCase();
   const adv = /\b(advanced|challenging|hard(er)? problems?|difficult problems?|skip (the )?(intro|basics|beginner|easy)|exam prep|exam preparation|already (understand|know|get) (the )?(basics?|fundamentals?|foundations?|intro))\b/.test(lc);
-  const found = /(from (the )?(beginning|scratch|ground up|start)|foundation|prerequisite|beginner|build(ing)? up|build toward|gradually|fundamentals|catch up|start with the basics|assume i struggle|don'?t (understand|know) (the )?basics|never (learned|seen|taken)|\\bbasics\\b|rusty|(math|algebra|skills|background) (that )?i need|teach me the (math|algebra|skills))/.test(lc) || (/\bstruggle\b|\bweak\b/.test(lc) && /\b(algebra|basics|math)\b/.test(lc) && g.weak.length === 0 && !/\bbut\b/.test(lc)) || /teach(es)? me (everything|the skills)|skills (i|that i) need|what i need to know/.test(lc);
+  const found = /(from (the )?(beginning|scratch|ground up|start)|foundation|prerequisite|beginner|build(ing)? up|build toward|gradually|fundamentals|catch up|start with the basics|assume i struggle|don'?t (understand|know) (the )?basics|never (learned|seen|taken)|\bbasics\b|rusty|(math|algebra|skills|background) (that )?i need|teach me the (math|algebra|skills))/.test(lc) || (/\bstruggle\b|\bweak\b/.test(lc) && /\b(algebra|basics|math)\b/.test(lc) && g.weak.length === 0 && !/\bbut\b/.test(lc)) || /teach(es)? me (everything|the skills)|skills (i|that i) need|what i need to know/.test(lc);
   if (adv && !/struggl/.test(lc)) { g.direction = 'advanced'; g.reasons.push('You said you already know the basics, so introductory topics StudyHall found are left out and no prerequisites are added.'); }
   else if (g.known.length && g.weak.length) { g.direction = 'targeted'; g.reasons.push('You said what you already understand and what you struggle with, so StudyHall skips what you know and focuses on what you named.'); }
   else if (found) { g.direction = 'foundations'; g.reasons.push('You asked to build up from the foundations, so StudyHall adds the prerequisite skills your topics rely on and teaches them first.'); }
@@ -308,21 +308,22 @@ function prereqWarnings(orderedNames, nameToNodes) {
 
 /* ---------------- Text from material -> topics ---------------- */
 const ADMIN = /\b(grad(e|es|ing)|polic(y|ies)|syllabus|office hours?|attendance|late work|academic integrity|honou?r code|textbook|contact|calendar|schedule|supplies|rubric|points? (possible|each)|counts? for|worth|due date|extra credit|applications?|overview|resources?|assignments?|exams?)\b/i;
+const GENERIC_SECTION = /^((first|second|third|another|alternative|simple|short|direct|formal)?\s*proofs?|statements?|history|see also|external links?|further reading|references?|notes|footnotes?|citations?|bibliography|sources?|etymology|background|special cases?|generali[sz]ations?|further generali[sz]ations?|intuitive explanation|explanation|definitions?|properties|uses|usage|contents?|navigation menu|examples?(:.*)?|example \d+.*|finding .*|solutions?|numerical solutions?|applications? in .*|in popular culture|legacy|criticism|related (topics|articles)|derivation|history and .*|overview)$/i;
 const BAD_HEADING = /^(name|date|period|class|teacher|directions?|instructions?|example|examples|solution|solutions|answer|answers|answer key|problems?|practice|exercises?|review|quiz|test|homework|worksheet|notes|page|table of contents|contents|introduction|summary|conclusion|references|bibliography|appendix|index|figure|table|score|points?|show your work|do now|warm.?up|agenda|objectives?|learning objectives?|key terms?|vocabulary|questions?|section|part [a-z0-9]+|unit \d+|chapter \d+|lesson \d+)$/i;
 function headingScore(line) {
   const t = line.t; if (!t || t.length < 3 || t.length > 90 || ADMIN.test(t)) return 0;
   RES_WORDS.lastIndex = 0; if (RES_WORDS.test(t.replace(/^(chapter|unit|section|module|lesson)\s*\d+\s*[:.-]?\s*/i, '')) && !/\b(and|of)\b/i.test(t) ) { RES_WORDS.lastIndex = 0; return 0; } RES_WORDS.lastIndex = 0; if (/[.?!]$/.test(t) || /^\d+[.)]?$/.test(t)) return 0;
   const words = t.split(/\s+/).length; if (words > 9 || words < 1) return 0;
   const cleaned = t.replace(/^((chapter|unit|section|module|lesson|topic|part)\s*)?[\dIVX]+([.:)-]\d+)*[.:)\s-]+/i, '').trim();
-  if (!cleaned || BAD_HEADING.test(cleaned) || /^\d/.test(cleaned) || /@|https?:/.test(cleaned)) return 0;
+  if (!cleaned || BAD_HEADING.test(cleaned) || GENERIC_SECTION.test(cleaned) || /^\d/.test(cleaned) || /@|https?:/.test(cleaned)) return 0;
   if (/\b\d{3,}\b/.test(cleaned) && words > 4) return 0;
   return cleaned.length >= 3 ? 1 : 0;
 }
 function cleanHeading(t) { return cap(clean1(t).replace(/^((chapter|unit|section|module|lesson|topic|part)\s*)?[\dIVX]+([.:)-]\d+)*[.:)\s-]+/i, '').replace(/[:\-–]+$/, '').trim()); }
 
 /* lines: [{t:text, h:0..3}] ; returns {found:[node hits], heads:[heading topics], modules:[...]} */
-function analyzeLines(lines, srcName, ctx) {
-  ctx = ctx || {}; const text = lines.map(l => l.t).join('\n').slice(0, 700000);
+function analyzeLines(lines, srcName, ctx, opts) {
+  ctx = ctx || {}; opts = opts || {}; const text = lines.map(l => l.t).join('\n').slice(0, 700000);
   let kinds = kindsFor(ctx.kind || 'other');
   if (!kinds) { /* unknown class: pick the subject the text itself points to */
     const tally = {}; NODES.forEach(n => { if (n.w) return; const m = text.match(new RegExp(n.re.source, 'gi')); if (m) tally[n.kind] = (tally[n.kind] || 0) + m.length; });
@@ -333,7 +334,7 @@ function analyzeLines(lines, srcName, ctx) {
     if (kinds && !kinds.has(n.kind)) return; const re = new RegExp(n.re.source, 'gi'); let count = 0, first = null, m; const quotes = [];
     for (const l of lines) { if (n.w && ADMIN.test(l.t) && !l.h) continue; re.lastIndex = 0; const c = (l.t.match(re) || []).length; if (c) { count += c; if (quotes.length < 2) quotes.push(l.t.slice(0, 140)); if (!first) first = l; } if (count > 500) break; }
     const inHeading = lines.some(l => l.h && new RegExp(n.re.source, 'i').test(l.t));
-    if (count >= (n.min && !inHeading ? n.min : n.w && !inHeading ? 2 : 1)) found.push({ id: n.id, count, quotes, inHeading, src: srcName });
+    const scale = Math.min(4, 1 + Math.floor(lines.length / 120)); if (count >= (inHeading ? 1 : Math.max(scale, n.min || 0, n.w ? 2 : 1))) found.push({ id: n.id, count, quotes, inHeading, src: srcName });
   });
   /* Headings that the graph does not know: keep as topics only when they look like topic names */
   const nodeMatched = l => NODES.some(n => (!kinds || kinds.has(n.kind)) && new RegExp(n.re.source, 'i').test(l.t));
@@ -345,6 +346,7 @@ function analyzeLines(lines, srcName, ctx) {
     if (counts[l.t.toLowerCase()] > 3) return; /* a heading that repeats on every page is a running header */
     if (hasH1 && hasSub && l.h === 1) { curMod = name; return; }
     if (nodeMatched(l)) return;
+    if (opts.strictHeads && found.length >= 4) return; /* long web pages: headings are page structure once the known topics were found */
     heads.push({ name, mod: curMod, src: srcName, quote: l.t.slice(0, 140) });
   });
   /* merge duplicates and near-duplicates */
@@ -360,7 +362,7 @@ function buildProposal(input) {
   const level = courseLevel(input.course || '') || courseLevel(input.planName || '');
   const baseCtx = { kind: ctxKind, level, course: clean1(input.course) };
   const ok = (input.sources || []).filter(s => s.lines && s.lines.length);
-  const analyses = ok.map(s => analyzeLines(s.lines, s.name, baseCtx));
+  const analyses = ok.map(s => analyzeLines(s.lines, s.name, baseCtx, { strictHeads: s.kind === 'link' }));
   if (ctxKind === 'other' && analyses.length) { const ks = analyses.map(a => a.kind).filter(k => k && k !== 'other'); if (ks.length) { ctxKind = ks[0]; baseCtx.kind = ctxKind; } }
   const matEv = new Map(); /* node id -> {count, quotes[], srcs[]} */
   const headTopics = [];
@@ -374,6 +376,8 @@ function buildProposal(input) {
   const ctx = Object.assign({}, baseCtx, { evidenceIds: evidence, hasMaterial });
   const items = []; const notes = []; const warnings = [];
   const add = it => { const dup = items.find(x => sameTopic(x.name, it.name) || (it.nodeIds && it.nodeIds[0] && x.nodeIds && x.nodeIds[0] === it.nodeIds[0] && x.status !== 'broad')); if (dup) { if (it.from) dup.from = (dup.from || []).concat(it.from).slice(0, 4); if (it.count) dup.count = (dup.count || 0) + it.count; if (dup.origin !== 'typed' && it.origin === 'typed') { dup.origin = 'typed'; } return dup; } items.push(it); return it; };
+  /* 0. topics already in the plan being edited: kept as they are, never removed or renamed here */
+  (input.existing || []).forEach(e => { const r = interpretEntry(e.name, ctx); items.push({ id: nid(), name: e.name, orig: e.name, origin: 'existing', locked: true, status: 'ok', include: true, nodeIds: r.status === 'ok' ? r.nodeIds : [], note: '', conf: 'high', count: 0, from: [], modName: e.module || '' }); });
   /* 1. typed entries */
   typed.forEach(t => {
     const r = interpretEntry(t, ctx);
