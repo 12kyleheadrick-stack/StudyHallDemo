@@ -24,7 +24,7 @@ t('qa fail sends task to rework', cli('set', id, 'qa', 'fail').ok && /rework/.te
 t('qa invalid value rejected', !cli('set', id, 'qa', 'maybe').ok);
 t('qa pass then done', cli('set', id, 'qa', 'pass').ok && cli('set', id, 'status', 'done').ok);
 // retries and recovery
-const c = cli('new', 'task', '--title', 'Flaky', '--owner', 'developer', '--max_attempts', '1').out;
+const c = cli('new', 'task', '--title', 'Flaky', '--owner', 'developer', '--max_attempts', '1').out; cli('set', c, 'status', 'in_progress');
 t('first failure goes to rework', /attempts=1 status=rework/.test(cli('fail', c, 'timeout').out));
 const f2 = cli('fail', c, 'timeout again').out; t('second failure blocks and opens blocker', /status=blocked blocker=B-/.test(f2), f2);
 t('blocker is listed', /Flaky|failed 2 times/.test(cli('list', 'blocker').out));
@@ -54,6 +54,68 @@ t('stale detects old in_progress', new RegExp(id).test(cli('stale').out)); fs.wr
 const ctx = JSON.parse(cli('context', 'qa-reviewer').out); t('qa context is small list', ctx.files.length <= 3 && ctx.model === 'opus');
 t('unknown role rejected', !cli('context', 'nobody').ok);
 const roles = JSON.parse(fs.readFileSync(path.join(repo, 'team/roles.json'), 'utf8')); t('every role has budget <= max', Object.entries(roles).filter(([k]) => k[0] !== '_').every(([, v]) => v.budget <= v.max));
+// regression tests for defects found by the independent QA review of PR #56
+{ const g = cli('new', 'task', '--title', 'Gate', '--owner', 'o', '--needs_approval', 'yes').out;
+  t('cannot switch needs_approval off', !cli('set', g, 'needs_approval', 'no').ok);
+  t('cannot switch qa_required off', !cli('set', g, 'qa_required', 'no').ok);
+  t('cannot set decided_by via set', !cli('set', g, 'decided_by', 'me').ok);
+  t('cannot set attempts via set', !cli('set', g, 'attempts', '0').ok);
+  t('newline in key rejected', !cli('set', g, 'x\nstatus', 'done').ok);
+  t('create cannot preset status', !cli('new', 'task', '--title', 'x', '--owner', 'o', '--status', 'done').ok);
+  t('create cannot preset qa', !cli('new', 'task', '--title', 'x', '--owner', 'o', '--qa', 'PASS').ok);
+  t('create cannot set id', !cli('new', 'task', '--title', 'x', '--owner', 'o', '--id', '../../evil').ok);
+  t('non-numeric max_attempts rejected', !cli('new', 'task', '--title', 'x', '--owner', 'o', '--max_attempts', 'abc').ok);
+  const ag = cli('new', 'approval', '--title', 'a', '--task', g, '--why', 'w', '--action', 'a', '--risk', 'r').out;
+  const agf = path.join(dir, 'records/approvals', ag + '.md'); fs.writeFileSync(agf, fs.readFileSync(agf, 'utf8').replace('status: pending', 'status: approved'));
+  t('hand-edited approval without decided_by does not open the gate', !cli('set', g, 'status', 'in_progress').ok);
+  t('validate flags that hand edit', !cli('validate').ok); fs.unlinkSync(agf); }
+// regression tests for QA round 2
+{ const g1 = cli('new', 'task', '--title', 'G1', '--owner', 'o', '--needs_approval', 'yes').out, g2 = cli('new', 'task', '--title', 'G2', '--owner', 'o', '--needs_approval', 'yes').out;
+  const a1 = cli('new', 'approval', '--title', 'a', '--task', g1, '--why', 'w', '--action', 'a', '--risk', 'r').out; cli('approve', a1, '--decided_by', 'Kyle, test');
+  t('approval cannot be moved to another task', !cli('set', a1, 'task', g2).ok && !cli('set', g2, 'status', 'in_progress').ok);
+  t('approve on an already approved approval refused', !cli('approve', a1, '--decided_by', 'x').ok);
+  const rj = cli('new', 'approval', '--title', 'r', '--task', g2, '--why', 'w', '--action', 'a', '--risk', 'r').out; cli('set', rj, 'status', 'rejected');
+  t('rejected approval cannot be approved', !cli('approve', rj, '--decided_by', 'x').ok);
+  t('approve on a task refused and writes nothing', !cli('approve', g1, '--decided_by', 'x').ok && !/decided_by/.test(fs.readFileSync(path.join(dir, 'records/tasks', g1 + '.md'), 'utf8')));
+  t('yes/no typo rejected', !cli('new', 'task', '--title', 'x', '--owner', 'o', '--needs_approval', 'Yes').ok && !cli('new', 'task', '--title', 'x', '--owner', 'o', '--qa_required', 'maybe').ok);
+  cli('set', g1, 'status', 'in_progress'); cli('set', g1, 'qa', 'pass'); cli('fail', g1, 'regression found');
+  t('a failure clears an earlier qa pass', !cli('set', g1, 'status', 'done').ok);
+  cli('set', g1, 'qa', 'pass'); cli('set', g1, 'status', 'done'); t('done task cannot take a failure', !cli('fail', g1, 'late').ok);
+  cli('set', g1, 'status', 'rework'); t('moving back to rework clears qa pass', !cli('set', g1, 'status', 'done').ok);
+  const b0 = cli('new', 'task', '--title', 'B0', '--owner', 'o', '--max_attempts', '0').out; cli('set', b0, 'status', 'in_progress'); cli('fail', b0, 'e'); t('fail on blocked task refused', !cli('fail', b0, 'again').ok && cli('validate').ok); }
+// regression tests for QA round 3
+{ const g = cli('new', 'task', '--title', 'R3', '--owner', 'o', '--needs_approval', 'yes').out;
+  t('approval for unknown task refused', !cli('new', 'approval', '--title', 'a', '--task', 'T-nope', '--why', 'w', '--action', 'a', '--risk', 'r').ok);
+  const a = cli('new', 'approval', '--title', 'a', '--task', g, '--why', 'w', '--action', 'a', '--risk', 'r').out;
+  t('set cannot approve an approval', !cli('set', a, 'status', 'approved').ok);
+  cli('approve', a, '--decided_by', 'Kyle, test'); cli('set', a, 'status', 'rejected');
+  t('approved approval is final (no reject after the fact)', /approved/.test(cli('list', 'approval', '--status', 'approved').out));
+  const a2 = cli('new', 'approval', '--title', 'b', '--task', g, '--why', 'w', '--action', 'a', '--risk', 'r').out; cli('set', a2, 'status', 'rejected');
+  t('rejected approval cannot be re-approved or reopened', !cli('set', a2, 'status', 'approved').ok && !cli('set', a2, 'status', 'pending').ok && !cli('approve', a2, '--decided_by', 'x').ok);
+  const rc = cli('new', 'rec', '--title', 'r', '--why', 'w', '--benefit', 'b', '--complexity', 'low', '--cost', '$0', '--risk', 'r', '--priority', 'P2').out;
+  t('rec cannot be approved through set', !cli('set', rc, 'status', 'approved').ok);
+  t('rec approved through approve with decided_by', cli('approve', rc, '--decided_by', 'Kyle, test').ok && /approved/.test(cli('list', 'rec', '--status', 'approved').out));
+  t('blank title rejected', !cli('new', 'task', '--title', '   ', '--owner', 'o').ok);
+  const q = cli('new', 'task', '--title', 'Q', '--owner', 'o').out; cli('set', q, 'status', 'in_progress'); cli('set', q, 'qa', 'pass'); cli('set', q, 'status', 'blocked'); cli('set', q, 'status', 'in_qa');
+  t('qa pass cleared by blocked', !cli('set', q, 'status', 'done').ok);
+  cli('set', q, 'status', 'cancelled'); t('qa cannot be set on a cancelled task', !cli('set', q, 'qa', 'fail').ok);
+  const bl = cli('new', 'blocker', '--title', 'b', '--impact', 'i', '--needs_user', 'yes').out; t('needs_user must be yes/no', !cli('set', bl, 'needs_user', 'maybe').ok); }
+// regression tests for QA round 4
+{ const x = cli('new', 'task', '--title', 'Blk', '--owner', 'o', '--max_attempts', '0').out; cli('set', x, 'status', 'in_progress');
+  const out = cli('fail', x, 'boom').out; const bid = (/blocker=(B-[\w-]+)/.exec(out) || [])[1];
+  t('fail past limit opens a linked blocker', !!bid, out);
+  t('blocked task cannot go back to work while blocker open', !cli('set', x, 'status', 'rework').ok && !cli('set', x, 'status', 'in_progress').ok);
+  cli('set', x, 'qa', 'pass'); t('blocked task cannot be done while blocker open', !cli('set', x, 'status', 'done').ok);
+  cli('set', bid, 'status', 'resolved'); t('after blocker resolved the task can resume', cli('set', x, 'status', 'rework').ok && cli('validate').ok);
+  const d = cli('new', 'task', '--title', 'Dn', '--owner', 'o').out; cli('set', d, 'status', 'in_progress'); cli('set', d, 'qa', 'pass'); cli('set', d, 'status', 'done'); cli('set', d, 'status', 'in_qa');
+  t('leaving done clears qa pass', !cli('set', d, 'status', 'done').ok); }
+// regression tests for QA round 5
+{ const y = cli('new', 'task', '--title', 'Y', '--owner', 'o', '--max_attempts', '0').out; cli('set', y, 'status', 'in_progress');
+  const bid = (/blocker=(B-[\w-]+)/.exec(cli('fail', y, 'e').out) || [])[1];
+  t('qa fail cannot lift a blocked task while blocker open', !cli('set', y, 'qa', 'fail').ok && /\[blocked\]/.test(cli('list', 'task', '--status', 'blocked').out));
+  t('blocker cannot be unlinked from its task', !cli('set', bid, 'task', 'none').ok);
+  cli('set', bid, 'status', 'resolved'); cli('set', y, 'status', 'rework'); cli('fail', y, 'again');
+  t('re-failing after a resolved blocker keeps the ledger valid', cli('validate').ok); }
 // the committed repo ledger itself must stay valid
 const real = spawnSync('node', [path.join(repo, 'team/ledger.mjs'), 'validate'], { encoding: 'utf8' }); t('repo ledger validates', real.status === 0, real.stdout + real.stderr);
 // agent files exist with the required front matter

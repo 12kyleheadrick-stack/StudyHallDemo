@@ -17,6 +17,10 @@ const KINDS = {
 };
 const REQUIRED = { task: ['title', 'owner'], approval: ['title', 'task', 'why', 'action', 'risk'], rec: ['title', 'why', 'benefit', 'complexity', 'cost', 'risk', 'priority'], blocker: ['title', 'impact', 'needs_user'], note: ['title'] };
 const TIERS = ['S', 'M', 'L'];
+const RESERVED = ['id', 'kind', 'status', 'created', 'updated', 'file', 'body', 'attempts', 'decided_by']; // never settable from the command line except through their own gated commands
+const GATE_FIELDS = ['needs_approval', 'qa_required', 'max_attempts', 'tier']; // fixed when the task is created; changing one is a deliberate hand edit reviewed in git
+const KEY_RE = /^[a-z][a-z0-9_]*$/;
+const NUM_FIELDS = ['attempts', 'max_attempts'];
 const today = () => new Date().toISOString().slice(0, 10);
 const die = m => { console.error('ERROR: ' + m); process.exit(1); };
 
@@ -27,7 +31,7 @@ export function parse(text) {
 }
 export function serialize(f) {
   const { body = '', ...rest } = f;
-  return '---\n' + Object.entries(rest).map(([k, v]) => `${k}: ${String(v).replace(/\n/g, ' ')}`).join('\n') + '\n---\n' + body + (body ? '\n' : '');
+  return '---\n' + Object.entries(rest).filter(([k]) => KEY_RE.test(k)).map(([k, v]) => `${k}: ${String(v).replace(/\n/g, ' ')}`).join('\n') + '\n---\n' + body + (body ? '\n' : '');
 }
 const dirOf = k => path.join(ROOT, 'records', KINDS[k].dir);
 export function loadAll(kind) {
@@ -40,35 +44,54 @@ const write = r => fs.writeFileSync(r.file, serialize(Object.fromEntries(Object.
 export function create(kind, fields) {
   const K = KINDS[kind]; if (!K) die('unknown kind ' + kind);
   const id = `${K.prefix}-${today().replace(/-/g, '')}-${Math.random().toString(36).slice(2, 6)}`; // unique without coordination
-  const r = { id, kind, status: K.first, created: today(), updated: today(), ...fields };
+  for (const k of Object.keys(fields)) { fields[k] = String(fields[k]).trim(); if (!fields[k]) die(`--${k} is empty`); if (!KEY_RE.test(k)) die(`bad field name "${k}"`); if (RESERVED.includes(k)) die(`--${k} cannot be set when creating a ${kind}`); if (kind === 'task' && k === 'qa') die('--qa cannot be set when creating a task'); }
+  const r = { ...fields, id, kind, status: K.first, created: today(), updated: today() };
   for (const k of REQUIRED[kind]) if (!r[k]) die(`${kind} needs --${k}`);
-  if (kind === 'task') { r.tier ||= 'M'; r.attempts ||= '0'; r.max_attempts ||= '2'; r.needs_approval ||= 'no'; r.qa_required ||= 'yes'; r.qa ||= 'none'; if (!TIERS.includes(r.tier)) die('tier must be S, M or L'); }
+  if (kind === 'approval' && !loadAll('task').some(x => x.id === r.task)) die(`approval --task ${r.task} is not an existing task`);
+  if (kind === 'task') { for (const k of NUM_FIELDS) if (r[k] !== undefined && !/^\d+$/.test(r[k])) die(`${k} must be a whole number`); r.tier ||= 'M'; r.attempts ||= '0'; r.max_attempts ||= '2'; r.needs_approval ||= 'no'; r.qa_required ||= 'yes'; r.qa ||= 'none'; if (!TIERS.includes(r.tier)) die('tier must be S, M or L'); }
+  for (const k of ['needs_approval', 'qa_required']) if (kind === 'task' && !['yes', 'no'].includes(r[k])) die(`${k} must be yes or no`);
   if (kind === 'blocker') r.needs_user = r.needs_user === 'yes' ? 'yes' : 'no';
   fs.mkdirSync(dirOf(kind), { recursive: true }); r.file = path.join(dirOf(kind), id + '.md'); write(r); return r;
 }
 
 // Gates: approvals are never implicit, QA is required before done, retries are bounded.
-export function setField(id, key, value) {
+export function setField(id, key, value, internal = false) {
   const r = find(id); if (!r) die('no such record ' + id);
   const K = KINDS[r.kind];
+  if (!KEY_RE.test(key)) die(`bad field name "${key}"`);
+  if (['id', 'kind', 'created', 'updated', 'file', 'body', 'attempts'].includes(key)) die(`${key} cannot be changed with set`);
+  if (GATE_FIELDS.includes(key) && r.kind === 'task') die(`${key} is fixed at creation; changing it is a hand edit that must go through review (git history is the audit trail)`);
+  if (['approval', 'blocker'].includes(r.kind) && key === 'task') die('a record cannot be re-pointed at another task: create a new one');
+  if (key === 'decided_by' && !internal) die('decided_by is set only by the approve command');
+  value = String(value).trim(); if (!value) die('empty value');
+  if (r.kind === 'blocker' && key === 'needs_user' && !['yes', 'no'].includes(value)) die('needs_user must be yes or no');
+  if (r.kind === 'task' && ['done', 'cancelled'].includes(r.status) && key === 'qa') die(`task is ${r.status}; reopen it with status rework first`);
+  if (r.kind === 'approval' && key === 'status' && !internal && !['rejected', 'expired'].includes(value)) die('an approval becomes approved only through the approve command; set can only reject or expire a pending one');
+  if (r.kind === 'approval' && key === 'status' && r.status !== 'pending' && !internal) die(`approval is ${r.status}; it is final. Create a new approval to revisit`);
+  if (r.kind === 'rec' && key === 'status' && value === 'approved' && !internal) die('a recommendation becomes approved only through the approve command');
   if (key === 'status') {
     if (!K.statuses.includes(value)) die(`${r.kind} status must be one of ${K.statuses.join(', ')}`);
     if (r.kind === 'task') {
+      if (!['blocked', 'cancelled'].includes(value) && loadAll('blocker').some(b => b.task === r.id && b.status === 'open')) die(`${r.id} has an open blocker; resolve it first (set <blocker-id> status resolved)`);
       if (['in_progress', 'in_qa', 'done'].includes(value) && r.needs_approval === 'yes') {
         const a = loadAll('approval').filter(x => x.task === r.id);
-        if (!a.some(x => x.status === 'approved')) die(`${r.id} needs an approved approval record before ${value} (silence is never approval)`);
+        if (!a.some(x => x.status === 'approved' && x.decided_by)) die(`${r.id} needs an approved approval record before ${value} (silence is never approval)`);
       }
       if (value === 'done' && r.qa_required === 'yes' && r.qa !== 'pass') die(`${r.id} cannot be done: qa is "${r.qa}", needs "pass" from an independent review`);
     }
-    if (r.kind === 'approval' && value === 'approved' && !r.decided_by) die('approval needs --decided_by (who said yes, with where/when) before approved');
+    if (r.kind === 'approval' && value === 'approved' && !r.decided_by && !internal) die('approval needs --decided_by (who said yes, with where/when) before approved');
   }
   if (r.kind === 'task' && key === 'qa' && !['none', 'pass', 'fail'].includes(value)) die('qa must be none, pass or fail');
+  if (r.kind === 'task' && key === 'status' && r.status === 'done' && value !== 'done') r.qa = 'none';
+  if (r.kind === 'task' && key === 'status' && ['rework', 'in_progress', 'proposed', 'approved', 'awaiting_approval', 'blocked', 'cancelled'].includes(value) && r.qa === 'pass') r.qa = 'none'; // changed work needs a new review
   r[key] = value; r.updated = today();
-  if (r.kind === 'task' && key === 'qa' && value === 'fail') r.status = 'rework';
+  if (r.kind === 'task' && key === 'qa' && value === 'fail') { if (loadAll('blocker').some(b => b.task === r.id && b.status === 'open')) die(`${r.id} has an open blocker; resolve it first`); r.status = 'rework'; }
   write(r); return r;
 }
 export function fail(id, reason) { // retry bookkeeping: count attempts, then raise a blocker instead of looping
   const r = find(id); if (!r || r.kind !== 'task') die('fail needs a task id');
+  if (!['approved', 'in_progress', 'in_qa', 'rework'].includes(r.status)) die(`cannot record a failure on a task that is ${r.status}`);
+  if (r.qa === 'pass') r.qa = 'none';
   r.attempts = String(+r.attempts + 1); r.last_error = reason; r.updated = today();
   let b = null;
   if (+r.attempts > +r.max_attempts) { r.status = 'blocked'; b = create('blocker', { title: `${r.id} failed ${r.attempts} times`, impact: r.title, needs_user: 'no', tried: reason, task: r.id }); }
@@ -82,13 +105,20 @@ export function problems() {
     const K = KINDS[kind], tag = r.id || path.basename(r.file);
     if (seen.has(r.id)) out.push(`${tag}: duplicate id`); seen.add(r.id);
     if (path.basename(r.file) !== r.id + '.md') out.push(`${tag}: file name does not match id`);
+    for (const k of Object.keys(r)) if (k !== 'file' && k !== 'body' && !KEY_RE.test(k)) out.push(`${tag}: bad field name "${k}"`);
     if (!K.statuses.includes(r.status)) out.push(`${tag}: bad status "${r.status}"`);
     for (const k of REQUIRED[kind]) if (!r[k]) out.push(`${tag}: missing ${k}`);
     if (kind === 'task') {
-      if (['in_progress', 'in_qa', 'done'].includes(r.status) && r.needs_approval === 'yes' && !loadAll('approval').some(a => a.task === r.id && a.status === 'approved')) out.push(`${tag}: ${r.status} without approved approval`);
+      if (['in_progress', 'in_qa', 'done'].includes(r.status) && r.needs_approval === 'yes' && !loadAll('approval').some(a => a.task === r.id && a.status === 'approved' && a.decided_by)) out.push(`${tag}: ${r.status} without approved approval`);
+      if (!['blocked', 'cancelled'].includes(r.status) && loadAll('blocker').some(b => b.task === r.id && b.status === 'open')) out.push(`${tag}: ${r.status} while it has an open blocker`);
       if (r.status === 'done' && r.qa_required === 'yes' && r.qa !== 'pass') out.push(`${tag}: done without qa pass`);
-      if (+r.attempts > +r.max_attempts + 1) out.push(`${tag}: retried past the limit`);
+      for (const k of ['needs_approval', 'qa_required']) if (!['yes', 'no'].includes(r[k])) out.push(`${tag}: ${k} must be yes or no`);
+      for (const k of NUM_FIELDS) if (!/^\d+$/.test(r[k] ?? '')) out.push(`${tag}: ${k} is not a whole number`);
+      if (+r.attempts > +r.max_attempts && r.status !== 'blocked' && !loadAll('blocker').some(b => b.task === r.id)) out.push(`${tag}: retried past the limit with no blocker recorded`);
     }
+    if (kind === 'approval' && !loadAll('task').some(x => x.id === r.task)) out.push(`${tag}: approval points at unknown task ${r.task}`);
+    if (kind === 'rec' && ['approved', 'implemented'].includes(r.status) && !r.decided_by) out.push(`${tag}: ${r.status} recommendation without decided_by`);
+    if (kind === 'blocker' && !['yes', 'no'].includes(r.needs_user)) out.push(`${tag}: needs_user must be yes or no`);
     if (kind === 'approval' && r.status === 'approved' && !r.decided_by) out.push(`${tag}: approved without decided_by`);
   }
   return out;
@@ -130,8 +160,8 @@ function opts(argv) { const o = {}, rest = []; for (let i = 0; i < argv.length; 
 if (process.argv[1] && fs.realpathSync(process.argv[1]) === fs.realpathSync(fileURLToPath(import.meta.url))) {
   const [cmd, ...a] = process.argv.slice(2); const { o, rest } = opts(a);
   if (cmd === 'new') { const r = create(rest[0], o); console.log(r.id); }
-  else if (cmd === 'set') { const r = setField(rest[0], rest[1], rest.slice(2).join(' ') || o.value || die('set <id> <field> <value> [--decided_by who]')); if (o.decided_by) setField(rest[0], 'decided_by', o.decided_by); console.log(`${r.id} ${rest[1]}=${rest.slice(2).join(' ')}`); }
-  else if (cmd === 'approve') { setField(rest[0], 'decided_by', o.decided_by || die('approve <id> --decided_by "Kyle, thread/time"')); setField(rest[0], 'status', 'approved'); console.log(rest[0] + ' approved'); }
+  else if (cmd === 'set') { const r = setField(rest[0], rest[1], rest.slice(2).join(' ') || o.value || die('set <id> <field> <value> [--decided_by who]')); console.log(`${r.id} ${rest[1]}=${rest.slice(2).join(' ')}`); }
+  else if (cmd === 'approve') { const ap = find(rest[0]); if (!ap || !['approval', 'rec'].includes(ap.kind)) die('approve needs an approval or recommendation id'); const ok = ap.kind === 'approval' ? ['pending'] : ['suggested', 'awaiting_approval']; if (!ok.includes(ap.status)) die(`${ap.kind} is ${ap.status}; only ${ok.join(' or ')} can be approved (create a new record to revisit)`); const who = o.decided_by || die('approve <id> --decided_by "Kyle, thread/time"'); setField(rest[0], 'decided_by', who, true); setField(rest[0], 'status', 'approved', true); console.log(rest[0] + ' approved'); }
   else if (cmd === 'fail') { const x = fail(rest[0], rest.slice(1).join(' ') || 'unspecified'); console.log(`${x.task.id} attempts=${x.task.attempts} status=${x.task.status}` + (x.blocker ? ` blocker=${x.blocker.id}` : '')); }
   else if (cmd === 'list') { const ks = rest[0] ? [rest[0]] : Object.keys(KINDS); for (const k of ks) for (const r of loadAll(k)) if (!o.status || r.status === o.status) console.log(line(r)); }
   else if (cmd === 'status') console.log(statusText());
