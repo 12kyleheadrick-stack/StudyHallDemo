@@ -42,7 +42,11 @@ jobs:
           NODE_PATH: /tmp/pw/node_modules
         run: |
           TARGET="${{ inputs.target_url }}"
-          if [ -z "$TARGET" ]; then python3 -m http.server 8123 >/dev/null 2>&1 & sleep 1; TARGET=http://127.0.0.1:8123/index.html; fi
+          # Default: the live GitHub Pages site (same origin real students use). Falls back to the main checkout on localhost.
+          if [ -z "$TARGET" ]; then TARGET="${{ vars.SIMTEST_TARGET_URL }}"; fi
+          if [ -z "$TARGET" ]; then TARGET="https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/"; fi
+          if ! curl -fsS -o /dev/null --max-time 20 "$TARGET"; then echo "::warning::$TARGET unreachable, falling back to local checkout"; python3 -m http.server 8123 >/dev/null 2>&1 & sleep 1; TARGET=http://127.0.0.1:8123/index.html; fi
+          echo "Testing $TARGET"
           ARGS=""; [ -n "${{ inputs.count }}" ] && ARGS="--count ${{ inputs.count }}"
           node simtest/run.js --target "$TARGET" --out _data/runs $ARGS
       - name: Commit results to simtest-data

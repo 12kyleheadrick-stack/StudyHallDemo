@@ -32,6 +32,7 @@ const info = g => K[g.kind] || DEFAULT;
 const N = traces.length;
 function priority(g) {
   const b = info(g).base; const multi = g.types >= 2 || g.count >= 3;
+  if (info(g).layer === 'env') return 'P3';
   if (b === 'P0') return 'P0';
   if (b === 'P1') return 'P1';
   if (g.kind === 'cannot-find') return multi ? 'P1' : 'P2';
@@ -91,6 +92,7 @@ if (!bugs.length) L.push('None observed today.'); else bugs.forEach(g => L.push(
 L.push('', '## 6. Observed friction (real interaction evidence, interpretation may vary)');
 const ux = G.filter(g => info(g).layer === 'ux'); if (!ux.length) L.push('None observed today.'); else ux.slice(0, 12).forEach(g => L.push(`- ${info(g).title} — ${g.count}x across ${g.types} student type(s) on ${[...g.devices].join('/')}. ${g.text}`));
 
+const envs = G.filter(g => info(g).layer === 'env'); if (envs.length) { L.push('', '### Test-environment notes (not counted as app bugs)'); envs.forEach(g => L.push(`- ${info(g).title}: ${g.count} session(s). ${info(g).why}`)); }
 L.push('', '## 7. Simulated opinions and preferences (AI-generated, unvalidated)');
 const op = G.filter(g => info(g).layer === 'opinion'); if (!op.length) L.push('None today.'); else op.forEach(g => L.push(`- ${info(g).title} — ${g.count} session(s). ${info(g).why}`));
 

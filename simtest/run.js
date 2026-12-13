@@ -166,7 +166,7 @@ async function simulate(browser, P) {
 
     await step('stopwatch', async () => {
       await home();
-      let s = await look('Start timer', [page.locator('.sw-bar').getByText(/start/i)], { timeout: 700, quiet: true });
+      let s = await look('Start timer', [page.locator('.sw-bar').getByText(/start/i), btn(/^start$/i)], { timeout: 700, quiet: true });
       if (!s) { // a student wondering where the timer is would open one of their plans
         const open = page.getByRole('button', { name: /^open$/i }).filter({ visible: true }).first();
         if (await open.count()) { await open.click(); T.clicks++; await page.waitForTimeout(200); s = await look('Start timer', [page.locator('.sw-bar').getByText(/start/i), btn(/^start$/i)], { timeout: 900 }); if (s) find('friction', 'buried-feature', 'The stopwatch is not on the Today screen; it only appears after opening a plan.'); }
@@ -197,7 +197,11 @@ async function simulate(browser, P) {
     if (P.power) await step('export data', async () => { if (!await click('Settings', [page.locator('.nav').getByText(/settings/i)])) return; const b = await look('Export', [btn(/export/i)], { timeout: 900 }); if (b) { const [d] = await Promise.all([page.waitForEvent('download', { timeout: 3000 }).catch(() => null), b.click()]); T.clicks++; if (!d) find('bug', 'export', 'Export did not produce a downloadable file.'); } });
   } catch (e) { if (e.message !== 'gave-up') T.fatal = e.message; }
 
-  if (T.pageErrors.length) find('bug', 'js-error', `JavaScript errors during ${P.name}'s session: ${[...new Set(T.pageErrors)].slice(0, 2).join(' | ').slice(0, 200)}`);
+  // Blocked requests to other sites (CORS, offline, DNS) are properties of the test environment, not app bugs.
+  const THIRD = /Access to fetch|has been blocked by CORS|net::ERR|Failed to load resource|Failed to fetch|NetworkError|Load failed/i;
+  const appErrs = T.pageErrors.filter(e => !THIRD.test(e)), netErrs = T.pageErrors.filter(e => THIRD.test(e));
+  if (appErrs.length) find('bug', 'js-error', `JavaScript errors during ${P.name}'s session: ${[...new Set(appErrs)].slice(0, 2).join(' | ').slice(0, 200)}`);
+  if (netErrs.length) find('env', 'third-party-blocked', `${netErrs.length} request(s) to another site failed in this test run (e.g. ${[...new Set(netErrs)][0].replace(/https?:\/\/\S+/, m => new URL(m).host).slice(0, 110)}). Often a test-origin/CORS limit, not an app bug.`);
   T.totalMs = T.steps.reduce((a, s) => a + s.ms, 0);
   T.gaveUp = T.gaveUp && !T.incomplete; T.review = draftReview(T); if (T.incomplete) T.review = { incomplete: true, rating: 1, label: 'Session did not complete; no review written', answers: {}, suggestions: [], liked: [], disliked: [] };
   await ctx.close(); return T;

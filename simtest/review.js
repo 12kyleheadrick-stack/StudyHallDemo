@@ -3,7 +3,7 @@
 // Nothing here is a real customer review. Statements about the app come only from recorded evidence;
 // where nothing was observed the review says so instead of inventing an opinion.
 const { K, DEFAULT } = require('./knowledge');
-const WEIGHT = { bug: 1.2, friction: 0.5, a11y: 0.4, motivation: 0.3, idea: 0 };
+const WEIGHT = { bug: 1.2, friction: 0.5, a11y: 0.4, motivation: 0.3, idea: 0, env: 0 };
 const STYLE = { 'disorganized-hs': 'casual', 'college-overloaded': 'detailed', 'procrastinator': 'blunt', 'efficiency-pro': 'detailed', 'overwhelmed': 'simple', 'visual': 'enthusiastic', 'practice-first': 'enthusiastic', 'flashcard-heavy': 'casual', 'newbie': 'simple', 'techie': 'advanced', 'exam-crunch': 'blunt', 'todo-only': 'simple', 'busy': 'blunt', 'forgetful': 'casual', 'deep-understanding': 'detailed' };
 const FEATURE = { 'get a plan': 'creating a plan', 'look at today': 'the Today list', 'practice questions': 'practice questions', 'flashcards': 'flashcards', 'quick to-do list': 'the quick to-do list', 'settings': 'settings (hours and color)', 'stopwatch': 'the stopwatch', 'export data': 'export', 'come back later': 'my plan still being there when I came back' };
 const lc = s => s.charAt(0).toLowerCase() + s.slice(1);
