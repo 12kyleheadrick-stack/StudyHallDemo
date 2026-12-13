@@ -57,12 +57,19 @@
   /* One sync round. Adopts the merged state only if the student did not change anything while it was running. */
   function syncNow(opts) {
     opts = opts || {};
-    if (!session || !session.emailVerified || ui.busy && !opts.force) return Promise.resolve(null);
-    var before = snap(), local = S.syncable(host.getState());
+    if (!session || !session.emailVerified || session.pendingDelete || (ui.busy && !opts.force)) return Promise.resolve(null);
+    var sess = session, before = snap(), beforeSt = JSON.parse(before), local = S.syncable(host.getState());
     if (opts.force) { ui.msg = 'Syncing...'; ui.err = ''; host.render(); }
     return getEngine().sync(opts.local || local).then(function (merged) {
+      if (session !== sess) return null; /* signed out or switched account while syncing: drop the result, never write it into someone else's storage */
       lastSync = Date.now();
-      if (merged && (opts.adoptAlways || snap() === before)) { if (JSON.stringify(S.syncable(merged)) !== before || opts.adoptAlways) host.adopt(merged); }
+      if (merged) {
+        if (snap() === before) { if (JSON.stringify(S.syncable(merged)) !== before) host.adopt(merged); }
+        else { /* the student changed things while syncing: keep their newer edits on top of what came back; the next sync pushes them */
+          var zero = { t: 0, s: {} }, b = { state: beforeSt, meta: zero }, l = S.stamp(host.getState(), b, zero, Date.now());
+          host.adopt(S.merge(b, l, { state: S.syncable(merged), meta: zero }).state);
+        }
+      }
       var s = getEngine().status().status; ui.msg = s === 'ok' ? 'Synced just now.' : ''; ui.err = s === 'paused' ? 'Syncing is paused for today (free limit reached). Your plans are safe on this device.' : s === 'offline' ? 'Offline or busy. Saved on this device; will retry.' : '';
       host.render(); return merged;
     });
@@ -73,16 +80,22 @@
   function acctKey() { return S.keys.account(session.uid); }
 
   /* After a successful sign-in or sign-up. Moves the app onto this account's local storage, then syncs. */
-  function begin(first) {
+  function begin(guestChoice) {
     var st = store(session.shared), key = acctKey(), local = null;
     try { var r = st.getItem(key); local = r ? JSON.parse(r) : null; } catch (e) {}
-    if (!local && !session.shared) { var g = guestState(); if (hasData(g)) { local = g; try { root.localStorage.setItem(S.keys.backup, JSON.stringify(g)); } catch (e) {} } }
+    if (!local && !session.shared) {
+      var g = guestState();
+      if (hasData(g)) {
+        if (guestChoice === 'add') { local = g; try { root.localStorage.setItem(S.keys.backup, JSON.stringify(g)); } catch (e) {} }
+        else if (!guestChoice) { ui.addGuest = true; ui.busy = false; ui.msg = ''; host.render(); return Promise.resolve(null); }
+      }
+    }
     host.switchStore(st, key, local);
     return lookup().then(function (ok) {
       if (!ok) { ui.msg = 'Check your email for a verification link, then press "I have verified".'; host.render(); return null; }
       return backend.get(session.uid).then(function (remote) {
         if (remote && hasData(host.getState()) && !getEngine().baseExists()) { ui.choice = true; host.render(); return null; }
-        return syncNow({ force: true, adoptAlways: true });
+        return syncNow({ force: true });
       });
     });
   }
@@ -91,21 +104,29 @@
   var acts = {
     signUp: function (shared) { return account('signUp', shared, true); },
     signIn: function (shared) { return account('signInWithPassword', shared, false); },
-    verified: function () { ui.busy = true; host.render(); return begin(false).then(function () { ui.busy = false; host.render(); }, fail); },
+    verified: function () { ui.busy = true; host.render(); return begin().then(function () { ui.busy = false; host.render(); }, fail); },
     resend: function () { return refresh(true).then(function (t) { return post(IT + 'accounts:sendOobCode?key=' + encodeURIComponent(cfg.apiKey), { requestType: 'VERIFY_EMAIL', idToken: t }); }).then(function () { ui.msg = 'Verification email sent again.'; ui.err = ''; host.render(); }, fail); },
     reset: function () {
       var em = (document.getElementById('acctEmail') || {}).value || ''; if (!em.trim()) { ui.err = 'Type your email above first.'; host.render(); return; }
       return post(IT + 'accounts:sendOobCode?key=' + encodeURIComponent(cfg.apiKey), { requestType: 'PASSWORD_RESET', email: em.trim() }).then(function () { ui.msg = 'If that email has an account, a reset link is on its way.'; ui.err = ''; host.render(); }, function (e) { if (e && e.code === 'EMAIL_NOT_FOUND') { ui.msg = 'If that email has an account, a reset link is on its way.'; ui.err = ''; host.render(); } else fail(e); });
     },
     sync: function () { return syncNow({ force: true }); },
-    combine: function () { ui.choice = null; return syncNow({ force: true, adoptAlways: true }); },
-    cloud: function () { ui.choice = null; host.switchStore(store(session.shared), acctKey(), false); return syncNow({ force: true, adoptAlways: true, local: { subjects: [], quickTasks: [], assignments: [], activity: {}, settings: {}, logged: {} } }); },
+    addGuest: function () { ui.addGuest = false; ui.busy = true; host.render(); return begin('add').then(function () { ui.busy = false; host.render(); }, fail); },
+    skipGuest: function () { ui.addGuest = false; ui.busy = true; host.render(); return begin('skip').then(function () { ui.busy = false; host.render(); }, fail); },
+    signOutAnyway: function () { return signOut(true, 'Signed out. Changes that were not saved to your account were discarded.'); },
+    combine: function () { ui.choice = null; return syncNow({ force: true }); },
+    cloud: function () { ui.choice = null; host.switchStore(store(session.shared), acctKey(), false); return syncNow({ force: true, local: { subjects: [], quickTasks: [], assignments: [], activity: {}, settings: {}, logged: {} } }); },
     signOut: function () { return signOut(); },
     del: function () {
       if (!ui.confirmDelete) { ui.confirmDelete = true; host.render(); return; }
-      ui.confirmDelete = false; ui.busy = true; host.render();
+      ui.confirmDelete = false; ui.busy = true; host.render(); var sess = session;
       return fsFetch('DELETE', docUrl(session.uid)).then(function () { return refresh(true); }).then(function (t) { return post(IT + 'accounts:delete?key=' + encodeURIComponent(cfg.apiKey), { idToken: t }); })
-        .then(function () { try { store(session.shared).removeItem(acctKey()); store(session.shared).removeItem(S.keys.base(session.uid)); } catch (e) {} ui.busy = false; return signOut(true, 'Your account and cloud data were deleted. Plans on this device were kept.'); }, fail);
+        .then(function () {
+          var msg = 'Your account and cloud data were deleted. Plans on this device were kept.';
+          if (!sess.shared) { try { if (!hasData(guestState())) root.localStorage.setItem(S.keys.guest, JSON.stringify(host.getState())); } catch (e) {} } else msg = 'Your account and cloud data were deleted. Plans from this shared session were not kept.';
+          try { store(sess.shared).removeItem(S.keys.account(sess.uid)); store(sess.shared).removeItem(S.keys.base(sess.uid)); } catch (e) {}
+          ui.busy = false; return signOut(true, msg);
+        }, function (e) { sess.pendingDelete = true; ui.busy = false; ui.err = nice(e && e.code) + ' Your cloud copy was removed but the account was not, so syncing is paused. Sign out, sign in again, then delete again.'; ui.msg = ''; host.render(); });
     }
   };
   function account(kind, sharedArg, isNew) {
@@ -115,7 +136,7 @@
     ui.busy = true; ui.err = ''; ui.msg = 'Working...'; host.render();
     return post(IT + 'accounts:' + kind + '?key=' + encodeURIComponent(cfg.apiKey), { email: em, password: pw, returnSecureToken: true }).then(function (j) {
       session = fromAuth(j, em); session.shared = !!shared; session.emailVerified = false; saveSession(); engine = null; lastActive = Date.now();
-      var go = function () { return begin(isNew).then(function () { ui.busy = false; host.render(); }); };
+      var go = function () { return begin().then(function () { ui.busy = false; host.render(); }); };
       if (isNew) return post(IT + 'accounts:sendOobCode?key=' + encodeURIComponent(cfg.apiKey), { requestType: 'VERIFY_EMAIL', idToken: session.idToken }).then(go);
       return go();
     }).then(null, fail);
@@ -124,11 +145,19 @@
     var done = function () {
       var shared = session && session.shared, uid = session && session.uid;
       if (shared && uid) { try { root.sessionStorage.removeItem(S.keys.account(uid)); root.sessionStorage.removeItem(S.keys.base(uid)); } catch (e) {} }
-      clearSession(); ui = { busy: false, msg: message || 'Signed out.', err: '', choice: null, confirmDelete: false };
+      clearSession(); ui = { busy: false, msg: message || 'Signed out.', err: '', choice: null, confirmDelete: false, addGuest: false, confirmSignOut: false };
       host.switchStore(root.localStorage, S.keys.guest, null); host.render();
     };
-    if (skipSync || !session || !session.emailVerified) { done(); return Promise.resolve(); }
-    return syncNow({ force: true }).then(done, done);
+    if (!session) return Promise.resolve();
+    if (skipSync) { done(); return Promise.resolve(); }
+    var sess = session;
+    return (session.emailVerified ? syncNow({ force: true }) : Promise.resolve(null)).then(function () {
+      if (session !== sess) return;
+      var saved = sess.emailVerified && getEngine().status().status === 'ok';
+      /* on a shared computer sign-out deletes the local copy: never do that silently if the latest edits are not in the cloud */
+      if (sess.shared && !saved && hasData(host.getState())) { ui.confirmSignOut = true; ui.err = 'Your latest changes are not saved to your account yet. Try Sync now, or sign out anyway and lose them.'; ui.msg = ''; host.render(); return; }
+      done();
+    });
   }
 
   /* Public */
@@ -138,9 +167,12 @@
     if (!ready()) return h + '<div class="small">Accounts are not configured on this site.</div></div>';
     if (ui.err) h += '<div class="small" role="alert" style="color:#d33">' + e(ui.err) + '</div>';
     if (ui.msg) h += '<div class="small" role="status">' + e(ui.msg) + '</div>';
-    if (session) {
+    if (session && ui.addGuest) {
+      h += '<div class="panel mt"><b>Add the plans on this device to your account?</b><div class="small">This device already has plans (made before you signed in). Only choose Add if they are yours.</div><div class="flex mt"><button class="btn" onclick="acct(\'addGuest\')">Add my plans</button><button class="btn btn-small" onclick="acct(\'skipGuest\')">Start with my account only</button></div></div>';
+    } else if (session) {
       h += '<div class="mt">Signed in as <b>' + e(session.email) + '</b>' + (session.shared ? ' <span class="small">(shared computer: nothing is kept here after you sign out)</span>' : '') + '</div>';
-      if (ui.choice) h += '<div class="panel mt"><b>This device and your account both have plans.</b><div class="small">Combining keeps everything from both. Nothing is deleted.</div><div class="flex mt"><button class="btn" onclick="acct(\'combine\')">Combine both (recommended)</button><button class="btn btn-small" onclick="acct(\'cloud\')">Use my account copy only</button></div></div>';
+      if (ui.confirmSignOut) h += '<div class="flex mt"><button class="btn" onclick="acct(\'sync\')">Sync now</button><button class="btn btn-small" onclick="acct(\'signOutAnyway\')">Sign out anyway</button></div>';
+      else if (ui.choice) h += '<div class="panel mt"><b>This device and your account both have plans.</b><div class="small">Combining keeps everything from both. Nothing is deleted.</div><div class="flex mt"><button class="btn" onclick="acct(\'combine\')">Combine both (recommended)</button><button class="btn btn-small" onclick="acct(\'cloud\')">Use my account copy only</button></div></div>';
       else if (!session.emailVerified) h += '<div class="flex mt"><button class="btn" onclick="acct(\'verified\')">I have verified my email</button><button class="btn btn-small" onclick="acct(\'resend\')">Send email again</button></div>';
       else h += '<div class="flex mt"><button class="btn" onclick="acct(\'sync\')"' + (ui.busy ? ' disabled' : '') + '>Sync now</button></div>';
       h += '<div class="flex mt"><button class="btn btn-small" onclick="acct(\'signOut\')">Sign out</button><button class="btn btn-small" onclick="acct(\'del\')">' + (ui.confirmDelete ? 'Really delete my account and cloud data?' : 'Delete my account') + '</button></div>';
@@ -159,7 +191,7 @@
     host = h; if (!ready() || !S) return api;
     lastActive = Date.now();
     ['click', 'keydown'].forEach(function (t) { document.addEventListener(t, function () { lastActive = Date.now(); }, true); });
-    setInterval(function () { if (session && session.shared && Date.now() - lastActive > IDLE_MS) signOut(true, 'Signed out after 30 minutes of no use.'); }, 60000);
+    setInterval(function () { if (session && session.shared && Date.now() - lastActive > IDLE_MS) signOut(false, 'Signed out after 30 minutes of no use.'); }, 60000);
     document.addEventListener('visibilitychange', function () { if (session && session.emailVerified && (document.hidden || Date.now() - lastSync > 300000)) syncNow(); });
     if (session) setTimeout(function () { if (!session) return; lookup().then(function (ok) { if (ok) { return syncNow({ force: true, adoptAlways: !getEngine().baseExists() }); } host.render(); }, function () {}); }, 1200);
     return api;

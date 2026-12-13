@@ -68,7 +68,7 @@ const guestState = (name, id = 'g1') => ({ subjects: [subj(id, name)], quickTask
   ok('flag on: account card shows', (await text(A)).includes('Create account'));
   await signUp(A, 'ann@example.com', { age: false }); await A.waitForTimeout(300);
   ok('age gate: no account without the 13+ box', (await text(A)).includes('13 or older') && Object.keys(srv.users).length === 0);
-  await A.check('#acctAge'); await A.click('text=Create account'); await A.waitForTimeout(1500); await A.waitForSelector('text=I have verified my email');
+  await A.check('#acctAge'); await A.click('text=Create account'); await A.waitForSelector('text=Add my plans'); ok('a plan already on the device is only added after the student says so', Object.keys(srv.docs).length === 0); await A.click('text=Add my plans'); await A.waitForSelector('text=Check your email');
   ok('sign up creates the account and asks for email verification', Object.keys(srv.users).length === 1 && !srv.docs.u1);
   srv.verify('ann@example.com'); await A.click('text=I have verified my email'); await A.waitForSelector('text=Sync now');
   ok('after verification the guest plan is uploaded to the cloud', !!srv.docs.u1);
@@ -91,7 +91,7 @@ const guestState = (name, id = 'g1') => ({ subjects: [subj(id, name)], quickTask
   srv.quota = false; await A.click('text=Sync now'); await A.waitForSelector('text=Synced just now');
   ok('after the limit resets, the waiting change syncs', JSON.parse(srv.docs.u1.blob.slice(2)).state.quickTasks.some(q => q.id === 'qq'));
   // 5. both have data -> choice
-  const C = await open(browser, srv, { seed: guestState('Physics', 'g2') }); await settings(C); await signIn(C, 'ann@example.com'); await C.waitForSelector('text=Combine both');
+  const C = await open(browser, srv, { seed: guestState('Physics', 'g2') }); await settings(C); await signIn(C, 'ann@example.com'); await C.waitForSelector('text=Add my plans'); await C.click('text=Add my plans'); await C.waitForSelector('text=Combine both');
   ok('device and account both have plans: asks before combining', true);
   await C.click('text=Combine both'); await C.waitForSelector('text=Synced just now');
   const sc = await stateOf(C); ok('combining keeps everything from both sides', ['Physics', 'Biology', 'Chem'].every(n => sc.subjects.some(s => s.name === n)));
@@ -103,11 +103,14 @@ const guestState = (name, id = 'g1') => ({ subjects: [subj(id, name)], quickTask
   const leak = await E.evaluate(() => ({ ls: Object.keys(localStorage).filter(k => /acct|session/.test(k)), ss: Object.keys(sessionStorage).filter(k => /acct|session/.test(k)) }));
   ok('shared computer: nothing of the account is kept in localStorage', leak.ls.length === 0 && leak.ss.length >= 2);
   ok('shared computer: the owner\'s guest plan was not uploaded or merged', !(await stateOf(E)).subjects.some(s => s.name === 'Owner private'));
-  await E.click('button:text-is("Sign out")'); await E.waitForSelector('text=Signed out');
+  srv.quota = true; await E.evaluate(() => { state.quickTasks.push({ id: 'unsaved', text: 'unsaved', done: false }); save(); });
+  await E.click('button:text-is("Sign out")'); await E.waitForSelector('text=Sign out anyway');
+  ok('shared computer: sign-out with unsynced edits asks first and keeps them', (await stateOf(E)).quickTasks.some(q => q.id === 'unsaved') && await E.evaluate(() => Object.keys(sessionStorage).some(k => /acct/.test(k))));
+  srv.quota = false; await E.click('button:text-is("Sign out anyway")'); await E.waitForSelector('text=Signed out');
   ok('shared computer: sign out wipes the account copy', await E.evaluate(() => Object.keys(sessionStorage).filter(k => /acct|session/.test(k)).length) === 0);
   ok('shared computer: owner guest plan is still there afterwards', (await stateOf(E)).subjects.some(s => s.name === 'Owner private'));
   // 8. reload keeps the session; legacy key untouched
-  await A.evaluate(() => localStorage.setItem('studyPlannerV2', '{"keep":"me"}')); await A.reload(); await A.waitForSelector('#navSet'); await settings(A);
+  await A.evaluate(() => localStorage.setItem('studyPlannerV2', '{"keep":"me"}')); await A.waitForTimeout(3000); /* headless file:// storage flushes to disk lazily; a reload sooner can read the older copy */ await A.reload(); await A.waitForSelector('#navSet'); await settings(A);
   ok('reload: still signed in', (await text(A)).includes('ann@example.com'));
   ok('studyPlannerV2 is untouched by accounts', await A.evaluate(() => localStorage.getItem('studyPlannerV2')) === '{"keep":"me"}');
   // 9. sign out on own device keeps cache; guest data back; delete account
