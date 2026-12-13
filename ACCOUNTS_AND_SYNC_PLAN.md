@@ -184,3 +184,6 @@ Sources read (2026-12-12/13): Cloudflare [D1 pricing](https://developers.cloudfl
 - Not built yet: the `prev` one-step-back copy in the cloud document, files sync, Google sign-in, App Check, a published privacy policy page and the link to it in the app (draft: `PRIVACY_POLICY_DRAFT.md`). **Do not turn the flag on for the public before the policy is reviewed and linked.**
 - Tests: `tests/accounts.e2e.js` runs the real page against a fake Firebase (26 checks), counted in `tests/baseline.json` (`accountsPassed`).
 - Rollback: set the flag off (or revert the PR). Local data is untouched; cloud data stays until deleted.
+
+## 15. Launch prep (2026-12-13)
+`privacy.html` (policy and terms, own strict CSP, linked from the sign-up form and copied by the deploy workflow) is live. Wording differences from the draft: deletion after 24 months of inactivity is stated as something we *may* do (no automatic deletion exists). Still open before turning `accounts` on for the public: a qualified review of the policy and age approach, and Kyle's decision to launch (flag default change, one-line PR in `FLAG_DEFAULTS`; rollback is the same line).
