@@ -96,7 +96,7 @@ t('document: a calculus worksheet does not pick up computer science or other cat
 
 t('class names are mapped to the right subject area', () => {
   const m = { 'AP Calculus BC': 'math', 'Anatomy & Physiology': 'biology', 'Nursing Fundamentals': 'biology', 'Organic Chemistry': 'chemistry', 'Engineering Statics': 'eng', 'Physics 1': 'physics', 'AP Government': 'gov', 'AP US History': 'history', 'AP Art History': 'art', 'Music Theory': 'art',
-    'Macroeconomics': 'econ', 'Financial Accounting': 'business', 'Corporate Finance': 'business', 'Intro to Psychology': 'psych', 'Intro to Philosophy': 'phil', 'AP Human Geography': 'geog', 'Environmental Science': 'earth', 'Computer Science': 'cs', 'Biochemistry': 'biology', 'Microbiology': 'biology', 'Marketing 101': 'business' };
+    'Macroeconomics': 'econ', 'Financial Accounting': 'business', 'Corporate Finance': 'business', 'Intro to Psychology': 'psych', 'Intro to Philosophy': 'phil', 'AP Human Geography': 'geog', 'Environmental Science': 'earth', 'Computer Science': 'cs', 'Biochemistry': 'biology', 'Microbiology': 'biology', 'Marketing 101': 'business', 'Spanish 2': 'lang', 'AP Latin': 'lang', 'English 11': 'english', 'AP Lang': 'english', 'SAT Prep': 'study', 'Study Skills': 'study', 'AP Literature': 'english' };
   Object.keys(m).forEach(k => assert(I.kindOf(k) === m[k], k + ' -> ' + I.kindOf(k) + ' (expected ' + m[k] + ')'));
 });
 t('typed: accounting, finance and marketing terms (and the right order: basics before statements before analysis)', () => {
@@ -115,6 +115,13 @@ t('typed: engineering, philosophy, art history, music and geography terms', () =
   assert(ids('art', 'circle of fifths and key signatures').includes('mu_scales')); assert(ids('geog', "Von Thunen model and central place theory").length >= 2); assert(ids('geog', 'demographic transition model').includes('gg_pop'));
 });
 
+t('typed: languages, English and study skills', () => {
+  assert(ids('lang', 'preterite vs imperfect').includes('lg_past')); assert(ids('lang', 'ser and estar').includes('lg_present')); assert(ids('lang', 'latin declensions').includes('lg_cases'));
+  assert(ids('english', 'comma splices and run-ons').includes('en_sentence')); assert(ids('english', 'Hamlet and Macbeth').includes('en_drama')); assert(ids('english', 'ethos pathos logos').some(x => ['en_argument', 'en_rhet'].includes(x)));
+  assert(ids(null, 'spaced repetition and active recall').includes('st_techniques')); assert(ids(null, 'Cornell notes').includes('st_notes')); assert(ids(null, 'the DBQ').includes('st_ap'));
+  const p = I.buildProposal({ typed: ['subjunctive', 'preterite', 'present tense'], course: 'Spanish 2', subject: 'Spanish', goal: '' });
+  const o = order(p).map(id => (p.items.find(i => i.id === id).nodeIds || [])[0]); assert(o.indexOf('lg_present') < o.indexOf('lg_past') && o.indexOf('lg_past') < o.indexOf('lg_subj'), o.join(' '));
+});
 // ---------- documents ----------
 const apush = L([{ t: 'AP US History Unit Review Guide', h: 1 }, { t: 'Unit 4: Antebellum America', h: 1 }, { t: 'Jacksonian democracy and the Indian Removal Act', h: 2 }, 'Andrew Jackson used the spoils system and fought the Second Bank of the United States. The Trail of Tears followed the Indian Removal Act.',
   { t: 'The Second Great Awakening and reform', h: 2 }, 'Abolitionism, temperance and the Seneca Falls convention grew out of the Second Great Awakening. Frederick Douglass and William Lloyd Garrison led the abolition movement.',
@@ -133,9 +140,18 @@ t('document: with no class given, a biology handout is recognised as biology and
   const p = I.buildProposal({ typed: [], sources: [{ name: 'notes.txt', kind: 'file', lines }], course: '', subject: '', goal: '' });
   const got = p.items.flatMap(i => i.nodeIds || []); assert(got.includes('glycolysis') && (got.includes('krebs') || got.includes('cellresp')), got.join(' ')); assert(!got.some(x => I.BY[x] && I.BY[x].kind === 'chemistry'), got.join(' '));
 });
-t('document: ordinary essay prose does not produce catalog topics (no false positives)', () => {
-  const lines = L(['The author uses imagery and a steady tone to show how the narrator changes over the story.', 'In the second chapter, the family moves to a small town where the culture is very different.', 'The character struggles with identity, and the theme of belonging grows stronger.', 'Compare how the writer treats power, love and family in the first and last scenes.', 'Remember to add a thesis, three body paragraphs and a conclusion with a clear argument.']);
-  const r = I.analyzeLines(lines, 'essay.txt', { kind: 'other' }); assert(r.found.length === 0, 'found ' + r.found.map(f => f.id).join(' '));
+t('document: a school newsletter does not produce catalog topics (no false positives)', () => {
+  const lines = L(['Welcome back! Picture day is Friday, so please wear your best smile and bring a signed form.', 'The lunch menu this week has pizza on Monday, tacos on Wednesday and fruit cups every day.', 'Parents are invited to the open house on Thursday evening in the gym and the library.', 'Please remember to return library books, pay for the field trip and check the lost and found box.', 'The soccer team plays at home on Saturday morning. Come and cheer them on!']);
+  const r = I.analyzeLines(lines, 'newsletter.txt', { kind: 'other' }); assert(r.found.length === 0, 'found ' + r.found.map(f => f.id).join(' '));
+});
+t('document: an English essay prompt maps to English topics, not to science or history', () => {
+  const lines = L(['Write a five-paragraph essay with a clear thesis. Compare how the author uses imagery, symbolism and tone to develop the theme.', 'Use evidence from the text, include a counterargument, and cite your sources in MLA format.', 'Revise for sentence variety, parallel structure and subject-verb agreement before you proofread.']);
+  const r = I.analyzeLines(lines, 'prompt.txt', { kind: 'other' }); const k = r.found.map(f => I.BY[f.id].kind); assert(r.found.length >= 3 && k.every(x => x === 'english'), r.found.map(f => f.id).join(' '));
+});
+t('prefilter: the word pre-check never hides a topic that the full pattern would find', () => {
+  const samples = I.NODES.filter(n => n.anchors).map(n => n.name + ' and ' + n.name.toLowerCase() + 's');
+  const text = samples.join('. '); const words = text.toLowerCase().match(/[a-z0-9]+/g); const set = new Set(); words.forEach(w => { set.add(w); if (w.length > 3 && w.endsWith('s')) set.add(w.slice(0, -1)); });
+  I.NODES.filter(n => n.anchors).forEach(n => { if (n.re.test(n.name)) assert(n.anchors.some(a => set.has(a)), n.id + ' would be skipped by the pre-check'); });
 });
 t('speed: a 4,000-line document is read in under 2 seconds with the full catalog', () => {
   const lines = []; for (let i = 0; i < 4000; i++) lines.push({ t: 'Problem ' + i + ': use the quadratic formula, then explain supply and demand and the French Revolution for line ' + i + '.', h: 0 });
