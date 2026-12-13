@@ -62,11 +62,14 @@ const guestState = (name, id = 'g1') => ({ subjects: [subj(id, name)], quickTask
   { const srv = fakeFirebase(); const p = await open(browser, srv, { query: '' }); await p.click('#navSet'); await p.waitForTimeout(300);
     ok('flag off: no account card in Settings', await p.locator('#acctCard').count() === 0);
     ok('flag off: no request to any Firebase host', srv.hits.length === 0); await p.context().close(); }
+  { const t = fs.readFileSync(path.join(path.dirname(indexPath), 'privacy.html'), 'utf8'); ok('privacy page exists with operator and contact', /Kyle Headrick/.test(t) && /studyhall\.helpdesk@gmail\.com/.test(t) && !/\[(CONTACT|DATE|Reviewer)/i.test(t)); ok('privacy page has its own strict CSP and no scripts', /Content-Security-Policy/.test(t) && !/<script/i.test(t));
+    const dep = fs.readFileSync(path.join(path.dirname(indexPath), '.github/workflows/deploy.yml'), 'utf8'); ok('deploy copies privacy.html, accounts.js and sync.js', ['privacy.html', 'accounts.js', 'sync.js'].every(f => dep.includes(f))); }
   // 2. sign up, verification, first sync, age gate
   const srv = fakeFirebase();
   const A = await open(browser, srv, { seed: guestState('Biology') }); await settings(A);
   ok('flag on: account card shows', (await text(A)).includes('Create account'));
   await signUp(A, 'ann@example.com', { age: false }); await A.waitForTimeout(300);
+  ok('sign-up form links to the privacy policy', await A.locator('#acctCard a[href="privacy.html"]').count() === 1);
   ok('age gate: no account without the 13+ box', (await text(A)).includes('13 or older') && Object.keys(srv.users).length === 0);
   await A.check('#acctAge'); await A.click('text=Create account'); await A.waitForSelector('text=Add my plans'); ok('a plan already on the device is only added after the student says so', Object.keys(srv.docs).length === 0); await A.click('text=Add my plans'); await A.waitForSelector('text=Check your email');
   ok('sign up creates the account and asks for email verification', Object.keys(srv.users).length === 1 && !srv.docs.u1);
