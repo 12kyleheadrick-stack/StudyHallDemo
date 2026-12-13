@@ -367,3 +367,23 @@ html.design input,html.design select,html.design textarea{transition:border-colo
 html.design input:focus-visible,html.design select:focus-visible,html.design textarea:focus-visible{outline:2px solid var(--accent-light);outline-offset:1px;border-color:var(--accent-light)}
 html.design .card,html.design .panel{box-shadow:var(--d-shadow-1)}
 @media(max-width:820px){html.design h1{font-size:var(--d-fs-h1)}}
+
+/* ---- design refresh 2/6: dashboard (all under html.design) ---- */
+html.design .layout{gap:var(--s5)}
+html.design .layout>.side{background:var(--card);border:1px solid var(--border);border-radius:var(--d-r-lg);padding:var(--s4);box-shadow:var(--d-shadow-1)}
+html.design .layout>.side>.flex.space h1{font-size:1.5rem}
+html.design .layout>.main>.flex.space:first-child h2{font-size:1.25rem;font-weight:680}
+html.design .plan{border-radius:var(--d-r-lg);box-shadow:var(--d-shadow-1);transition:box-shadow var(--d-dur) var(--d-ease),border-color var(--d-dur) var(--d-ease)}
+html.design .plan:hover{box-shadow:var(--d-shadow-2);border-color:color-mix(in srgb,var(--accent-light) 40%,var(--border))}
+html.design .plan-title{font-size:1.25rem}
+html.design .plan-pct{font-size:1.25rem;font-weight:700;font-variant-numeric:tabular-nums}
+html.design .plan .progress{height:10px}
+html.design .plan .btn-ghost:last-child{color:var(--muted)}
+html.design .plan .btn-ghost:last-child:hover{color:var(--danger);border-color:var(--danger);background:transparent}
+html.design .group>b:first-child{display:block;font-size:var(--d-fs-h2);font-weight:650;margin-bottom:var(--s1)}
+html.design .todo .trow2{padding:12px 0}
+html.design .notice{border-left-width:1px;border-color:color-mix(in srgb,var(--accent-light) 45%,var(--border));background:color-mix(in srgb,var(--accent-light) 8%,var(--card));border-radius:var(--d-r)}
+html.design .empty{border-radius:var(--d-r-lg);background:color-mix(in srgb,var(--panel) 50%,transparent)}
+html.design .day-pill{border-radius:var(--d-r)}
+html.design details.more{border-top-color:var(--border)}
+@media(max-width:820px){html.design .layout>.side{padding:var(--s3)}}
