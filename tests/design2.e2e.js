@@ -144,6 +144,20 @@ const contrast = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y
     await q.evaluate(() => { document.querySelector('.qblock label input').click(); }); await q.waitForTimeout(100);
     ok(`quiz/${w}: choosing an answer marks the row`, await q.evaluate(() => { const l = document.querySelector('.qblock label:has(input:checked)'); return !!l && getComputedStyle(l).borderColor !== getComputedStyle(document.querySelector('.qblock label:not(:has(input:checked))') || l).borderColor; }));
     await q.close(); }
+  // ---- progress and settings (PR 7) ----
+  for (const [w, h, touch] of [[390, 800, true], [820, 1000, false], [1280, 900, false]]) {
+    const q = await mk('?flag=design2:on', { width: w, height: h }, touch); await seed(q);
+    await q.evaluate(() => go('progress')); await q.waitForTimeout(200);
+    const pg = await q.evaluate(() => ({ tiles: document.querySelectorAll('.tile').length, groups: [...document.querySelectorAll('.tiles~.group')].map(e => getComputedStyle(e).borderTopWidth), over: document.documentElement.scrollWidth > innerWidth + 1 }));
+    ok(`progress/${w}: four tiles and section cards, no sideways scroll`, pg.tiles === 4 && pg.groups.length >= 3 && pg.groups.every(x => x === '1px') && !pg.over, JSON.stringify(pg));
+    await q.evaluate(() => go('settings')); await q.waitForTimeout(250);
+    const st = await q.evaluate(() => { const cs = [...document.querySelectorAll('.d2-settings>.card')]; const lefts = [...new Set(cs.map(c => Math.round(c.getBoundingClientRect().left)))]; const inp = [...document.querySelectorAll('.d2-settings input:not([type=checkbox]):not([type=radio]):not([type=color]),.d2-settings .btn,.d2-settings .btn-ghost,.d2-settings select')].filter(e => e.offsetParent).map(e => Math.round(e.getBoundingClientRect().height)); return { n: cs.length, cols: lefts.length, over: document.documentElement.scrollWidth > innerWidth + 1, inp }; });
+    ok(`settings/${w}: cards in ${w >= 900 ? 'two columns' : 'one column'}, no sideways scroll, 44px controls on a phone`, st.n >= 3 && st.cols === (w >= 900 ? 2 : 1) && !st.over && (w > 500 || st.inp.every(x => x >= 43.5)), JSON.stringify(st));
+    if (w > 1000) { await q.evaluate(() => { document.getElementById('hexInput').value = '#FFF7E0'; applySettings(); }); await q.waitForTimeout(300);
+      ok('settings: changing the theme color still works', await q.evaluate(() => /fff7e0/i.test(state.settings.themeColor) && document.documentElement.classList.contains('design2'))); }
+    await q.evaluate(() => goAdd()); await q.waitForTimeout(250);
+    ok(`add plan/${w}: the form has no sideways scroll`, !(await info(q)).over);
+    await q.close(); }
   //@@MORE@@
   ok('no page errors', errs.length === 0, errs.slice(0, 3).join(' | '));
   await b.close();
