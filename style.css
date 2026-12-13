@@ -419,3 +419,27 @@ html.design .ik-box{box-shadow:var(--d-shadow-1)}
 html.design .dropzone{border-radius:var(--d-r-lg);border-width:2px}
 html.design .progress{background:color-mix(in srgb,var(--border) 55%,transparent)}
 html.design .tmenu .menu{border-radius:var(--d-r-lg);box-shadow:var(--d-shadow-2)}
+
+/* ---- design refresh 4/6: subject and topic pages (all under html.design) ---- */
+/* topic cards: a tinted card and tinted border in the topic's color instead of a colored bar down one side */
+html.design .tc{border-left-width:1px;border-radius:var(--d-r-lg);background:color-mix(in srgb,var(--tcc) 7%,var(--card));border-color:color-mix(in srgb,var(--tcc) 38%,var(--border));box-shadow:var(--d-shadow-1);padding:var(--s4) var(--s4) var(--s3)}
+html.design .tc-name{font-size:1.125rem;font-weight:680}
+html.design .tc-chk{accent-color:var(--accent-strong)}
+html.design .act{border-radius:12px;background:color-mix(in srgb,var(--panel) 80%,var(--card));padding:10px 12px}
+html.design .act:hover{border-color:var(--tcc);box-shadow:var(--d-shadow-1)}
+html.design .chip{font-weight:650;letter-spacing:.01em}
+html.design details.tc-sec{border-radius:12px;background:color-mix(in srgb,var(--panel) 80%,var(--card))}
+html.design details.tc-sec>summary{padding:11px 14px}
+html.design .sec-body{padding:0 14px 14px}
+html.design .qblock{border-radius:var(--d-r-lg);border:1px solid var(--border)}
+html.design .term{padding:var(--s3) 0}
+html.design .vthumb,html.design .vframe iframe{border-radius:var(--d-r)}
+html.design .vt{font-weight:650}
+html.design .matcard,html.design .fcrow{border-radius:var(--d-r)}
+html.design .matcard{background:var(--card);box-shadow:var(--d-shadow-1)}
+html.design .crumb .btn-ghost,html.design .crumb button{border-radius:var(--d-r)}
+html.design .tc-page{border-radius:var(--d-r-lg)}
+html.design .module>h2,html.design .module>.flex>h2{font-size:1.125rem}
+html.design .tc.is-done{opacity:.85}
+@keyframes d-tcflash{0%,35%{box-shadow:0 0 0 3px var(--accent-light)}100%{box-shadow:var(--d-shadow-1)}}
+html.design .tc.tc-flash{animation:d-tcflash 2.2s var(--d-ease)}

@@ -4,7 +4,7 @@ const { chromium } = require('playwright'); const path = require('path');
 const indexPath = path.resolve(process.argv[2] || path.join(__dirname, '..', 'index.html')); const url = 'file://' + indexPath;
 const R = []; const ok = (n, c, d) => R.push((c ? 'PASS ' : 'FAIL ') + n + (d !== undefined && !c ? '  [' + d + ']' : ''));
 const lum = c => { const f = v => { v /= 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); }; return .2126 * f(c[0]) + .7152 * f(c[1]) + .0722 * f(c[2]); };
-const rgb = s => (s.match(/\d+(\.\d+)?/g) || []).slice(0, 3).map(Number);
+const rgb = s => { const n = (s.match(/\d*\.?\d+/g) || []).slice(0, 3).map(Number); return /^color\(srgb/.test(s) ? n.map(v => v * 255) : n; };
 const contrast = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05); };
 (async () => {
   const b = await chromium.launch(); const errs = [];
@@ -75,6 +75,16 @@ const contrast = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y
     await q.goto(url + '?flag=design:on'); await q.evaluate(() => openSubject(state.subjects[0].id)); const on = await g();
     ok('schedule on: 1px day rule, 3px tab underline, soft top bar shadow', on.dayB === '1px' && on.tabB === '3px' && on.top !== 'none', JSON.stringify(on));
     ok('schedule on: sticky day changer still sticks', await q.evaluate(() => getComputedStyle(document.querySelector('.daynav')).position) === 'sticky');
+    await q.close(); }
+
+  // subject and topic area (PR 4)
+  { const q = await mk(''); await seed(q); await q.evaluate(() => openSubject(state.subjects[0].id));
+    const g = () => q.evaluate(() => { const c = document.querySelector('.tc'), n = c.querySelector('.tc-name'), m = c.querySelector('.small'); const cs = getComputedStyle(c); return { bl: cs.borderLeftWidth, r: cs.borderRadius, bg: cs.backgroundColor, name: getComputedStyle(n).color, small: getComputedStyle(m).color }; });
+    const off = await g(); ok('topic card off: 4px colored left bar', off.bl === '4px', JSON.stringify(off));
+    for (const [tone, col] of [['dark', '#121214'], ['light', '#F6F5F2']]) {
+      await q.goto(url + '?flag=design:on'); await q.evaluate(c => { state.settings.themeColor = c; applyTheme(); openSubject(state.subjects[0].id); }, col); const on = await g();
+      ok(`topic card on/${tone}: no side bar, rounded 16px`, on.bl === '1px' && on.r === '16px', JSON.stringify(on));
+      ok(`topic card on/${tone}: title and small text readable on the tinted card (4.5:1)`, contrast(rgb(on.name), rgb(on.bg)) >= 4.5 && contrast(rgb(on.small), rgb(on.bg)) >= 4.5, JSON.stringify(on)); }
     await q.close(); }
 
   // turning it off again restores today's look
