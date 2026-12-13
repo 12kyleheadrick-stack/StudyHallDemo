@@ -10,5 +10,6 @@
   "intakeE2ePassed": 94,
   "linkPassed": 9,
   "catalogPassed": 22,
-  "catalogTopics": 545
+  "catalogTopics": 545,
+  "ocrPassed": 9
 }

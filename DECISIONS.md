@@ -28,6 +28,11 @@ Read this before recommending anything. Do not re-propose a rejected or deferred
 - History topics use the id prefix `us_` or `wh_`; the class name (World, US, American...) picks which set is used when it says so. Government classes also read history topics but prefer government ones on a tie.
 - Not done: scanned PDFs (OCR) and loading catalog files on demand. A paid AI tier would replace only the "find topics" step and feed the same review screen.
 
+## Scanned PDFs and photos (2026-12-13)
+- Chosen: free in-browser OCR (Tesseract.js 7 + English data, Apache-2.0/MIT) vendored in `vendor/tesseract/` (about 11 MB, downloaded only when a scan or photo is added). Nothing is uploaded anywhere. Up to 30 pages per scan; English only; pictures (.png .jpg .webp) are accepted too.
+- CSP changed on purpose: `script-src 'self' 'wasm-unsafe-eval'` (needed to run the reader's WebAssembly; inline scripts and eval stay blocked) and `connect-src ... 'self'` (the reader loads its own language file from this site). `tests/proxy.test.mjs` now checks these exact values.
+- Rejected for now: paid cloud OCR or AI vision (better with handwriting, but costs money per page; would need Kyle's yes). Other languages need more data files (about 3 MB each).
+
 ## Known limitations (kept current)
 Single device, no sync. Library covers 36 topics. About 100 new video searches a day. No offline mode. `app.js` is one large file. See SYSTEM_AUDIT.md.
 

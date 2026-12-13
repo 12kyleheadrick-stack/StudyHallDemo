@@ -86,17 +86,63 @@ async function pdfLines(buf) {
   }
   sizes.sort((a, b) => a - b); const med = sizes.length ? sizes[Math.floor(sizes.length / 2)] : 0;
   const lines = raw.map(l => ({ t: l.t.slice(0, 400), h: lineKind(l.t, l.size, med) })).slice(0, MAX_LINES);
-  return { lines, pages: doc.numPages, read: pages };
+  return { lines, pages: doc.numPages, read: pages, doc };
 }
+
+/* ---------------- Reading scans and photos (OCR, runs in this browser; nothing is uploaded) ---------------- */
+const OCR_MAX_PAGES = 30, OCR_DIR = 'vendor/tesseract/';
+async function ocrStart(prog) {
+  if (!root.Tesseract) await loadScript(OCR_DIR + 'tesseract.min.js');
+  const base = new URL(OCR_DIR, document.baseURI).href; /* a worker resolves paths from its own folder, so give full addresses */
+  const simd = typeof WebAssembly === 'object' && WebAssembly.validate(new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0, 1, 5, 1, 96, 0, 1, 123, 3, 2, 1, 0, 10, 10, 1, 8, 0, 65, 0, 253, 15, 253, 98, 11]));
+  if (typeof WebAssembly !== 'object') throw new Error('This browser cannot read scanned pages. Try a current version of Chrome, Edge, Firefox or Safari, or type the topics.');
+  prog('Getting the page reader ready (first time only)…');
+  return root.Tesseract.createWorker('eng', 1, { workerPath: base + 'worker.min.js', corePath: base + (simd ? 'tesseract-core-simd-lstm.wasm.js' : 'tesseract-core-lstm.wasm.js'), langPath: base, gzip: true, workerBlobURL: false, cacheMethod: 'none' });
+}
+/* canvas -> [{t, h}] ; the height of each recognised line decides which lines look like headings, as with text PDFs */
+async function ocrCanvas(w, canvas) {
+  const r = await w.recognize(canvas, {}, { blocks: true }); const d = r.data || {}; const rows = [];
+  (d.blocks || []).forEach(b => (b.paragraphs || []).forEach(p => (p.lines || []).forEach(l => { const t = String(l.text || '').replace(/\s+/g, ' ').trim(); if (t.length >= 2 && (l.confidence == null || l.confidence >= 30)) rows.push({ t, size: l.bbox ? Math.abs(l.bbox.y1 - l.bbox.y0) : 0 }); })));
+  if (!rows.length && d.text) String(d.text).split(/\n+/).forEach(x => { const t = x.replace(/\s+/g, ' ').trim(); if (t.length >= 2) rows.push({ t, size: 0 }); });
+  const sz = rows.map(x => x.size).filter(Boolean).sort((a, b) => a - b); const med = sz.length ? sz[Math.floor(sz.length / 2)] : 0;
+  return rows.map(x => ({ t: x.t.slice(0, 400), h: lineKind(x.t, x.size, med) }));
+}
+async function ocrPdf(doc, total, prog) {
+  const pages = Math.min(total, OCR_MAX_PAGES); const w = await ocrStart(prog); const lines = [];
+  try {
+    for (let pn = 1; pn <= pages; pn++) {
+      prog('Reading scanned page ' + pn + ' of ' + pages + '…');
+      const page = await doc.getPage(pn); const v1 = page.getViewport({ scale: 1 }); const scale = Math.min(3, Math.max(1, 2000 / Math.max(v1.width, v1.height)));
+      const vp = page.getViewport({ scale }); const c = document.createElement('canvas'); c.width = Math.ceil(vp.width); c.height = Math.ceil(vp.height);
+      await page.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise; lines.push(...await ocrCanvas(w, c)); c.width = c.height = 0;
+    }
+  } finally { try { await w.terminate(); } catch (e) { /* ignore */ } }
+  return { lines: lines.slice(0, MAX_LINES), read: pages };
+}
+async function ocrImage(file, prog) {
+  const w = await ocrStart(prog);
+  try {
+    prog('Reading the picture…'); const bmp = await createImageBitmap(file); const k = Math.min(1, 3000 / Math.max(bmp.width, bmp.height));
+    const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(bmp.width * k)); c.height = Math.max(1, Math.round(bmp.height * k)); const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(bmp, 0, 0, c.width, c.height);
+    return await ocrCanvas(w, c);
+  } finally { try { await w.terminate(); } catch (e) { /* ignore */ } }
+}
+const NOTEXT = 'StudyHall tried to read this page as a picture but found almost no text. A clearer, straighter scan or photo usually works. Or type the topics.';
 const extOf = n => (String(n).toLowerCase().match(/\.([a-z0-9]+)$/) || [])[1] || '';
 /* Returns {lines, note}; throws Error with a message a student can understand. */
-async function readBuffer(name, buf, ext) {
+async function readBuffer(name, buf, ext, prog) {
+  prog = prog || (() => {});
   try {
     if (ext === 'pdf') {
       const r = await pdfLines(buf); const chars = r.lines.reduce((a, l) => a + l.t.length, 0);
-      if (chars < 30 * Math.max(1, r.read)) throw new Error('This PDF has almost no readable text. It may be a scan or photo of a page, and StudyHall cannot read images yet. Try a text-based PDF, or type the topics.');
+      if (chars < 30 * Math.max(1, r.read)) { /* little or no text layer: it is a scan or photo, so read it as pictures */
+        const o = await ocrPdf(r.doc, r.pages, prog); const oc = o.lines.reduce((a, l) => a + l.t.length, 0);
+        if (oc < 30 * Math.max(1, o.read)) throw new Error('This ' + NOTEXT.replace(/^StudyHall tried to read this page/, 'PDF looks like a scan. StudyHall tried to read it').replace(/\.$/, '.'));
+        return { lines: o.lines, note: o.read + ' scanned page' + (o.read === 1 ? '' : 's') + ' read' + (r.pages > o.read ? ' (the first ' + o.read + ' of ' + r.pages + '). Scans can have mistakes, so check the review screen.' : '. Scans can have mistakes, so check the review screen.') };
+      }
       return { lines: r.lines, note: r.read + ' page' + (r.read === 1 ? '' : 's') + ' read' + (r.pages > r.read ? ' (the first ' + r.read + ' of ' + r.pages + ')' : '') };
     }
+    if (IMG.includes(ext)) { const l = await ocrImage(buf instanceof Blob ? buf : new Blob([buf]), prog); if (l.reduce((a, x) => a + x.t.length, 0) < 30) throw new Error('This ' + NOTEXT.replace(/^StudyHall tried to read this page/, 'picture has almost no readable text. StudyHall tried to read it').replace(/\.$/, '.')); return { lines: l, note: l.length + ' lines read from the picture. Pictures can have mistakes, so check the review screen.' }; }
     if (ext === 'docx') { const l = await docxLines(buf); if (!l.length) throw new Error('This Word file has no text in it.'); return { lines: l, note: l.length + ' lines read' }; }
     if (ext === 'pptx') { const l = await pptxLines(buf); if (!l.length) throw new Error('This PowerPoint has no text on its slides.'); return { lines: l, note: 'slides read' }; }
     const l = textToLines(new TextDecoder('utf-8', { fatal: false }).decode(buf)); if (!l.length) throw new Error('This file is empty.'); return { lines: l, note: l.length + ' lines read' };
@@ -108,14 +154,15 @@ async function readBuffer(name, buf, ext) {
     throw new Error('StudyHall could not read this ' + (ext || 'file') + ' file. It may be damaged or in an unusual format. Try saving it as a PDF or .txt, or type the topics.');
   }
 }
-const SUPPORTED = ['pdf', 'docx', 'pptx', 'txt', 'md', 'csv', 'text'];
-async function readFile(file) {
+const IMG = ['png', 'jpg', 'jpeg', 'webp'];
+const SUPPORTED = ['pdf', 'docx', 'pptx', 'txt', 'md', 'csv', 'text'].concat(IMG);
+async function readFile(file, prog) {
   const ext = extOf(file.name);
   if (ext === 'doc' || ext === 'ppt' || ext === 'rtf' || ext === 'pages' || ext === 'key') throw new Error('Older ' + ext.toUpperCase() + ' files cannot be read. Save it as .docx, .pptx or PDF and add it again.');
-  if (!SUPPORTED.includes(ext)) throw new Error('.' + (ext || 'this') + ' files are not supported. Use PDF, Word (.docx), PowerPoint (.pptx) or a text file.');
+  if (!SUPPORTED.includes(ext)) throw new Error('.' + (ext || 'this') + ' files are not supported. Use PDF, Word (.docx), PowerPoint (.pptx), a text file or a picture (.png, .jpg).');
   if (file.size > MAX_FILE) throw new Error('This file is over 25 MB. Split it or add the chapters you need.');
   if (!file.size) throw new Error('This file is empty.');
-  return readBuffer(file.name, await file.arrayBuffer(), ext);
+  return readBuffer(file.name, await file.arrayBuffer(), ext, prog);
 }
 
 /* ---------------- Reading links (needs the Worker's /link route) ---------------- */
@@ -155,7 +202,7 @@ async function readLink(url) {
 
 /* ---------------- Form panel (new plan) ---------------- */
 const KINDS_NOTE = 'PDF, Word (.docx), PowerPoint (.pptx) or text files';
-function srcStatus(s) { return s.status === 'reading' ? '<span class="small">Reading…</span>' : s.status === 'ok' ? '<span class="ok small">✓ ' + E(s.msg) + '</span>' : '<span class="err small" role="alert">Could not read: ' + E(s.msg) + '</span>'; }
+function srcStatus(s) { return s.status === 'reading' ? '<span class="small" role="status">' + E(s.msg || 'Reading…') + '</span>' : s.status === 'ok' ? '<span class="ok small">✓ ' + E(s.msg) + '</span>' : '<span class="err small" role="alert">Could not read: ' + E(s.msg) + '</span>'; }
 function classHTML() {
   const k = ikDraft(); if (!k) return '';
   return '<div class="ik-box"><h2 class="ik-h">About this class</h2><div class="row2"><div><div class="label">Subject <span class="opt">optional</span></div><input id="ik-subject" list="ik-subjects" value="' + E(k.subject) + '" oninput="draftIk(this)" data-k="subject" placeholder="e.g. Mathematics"><datalist id="ik-subjects"><option>Mathematics</option><option>Biology</option><option>Chemistry</option><option>Physics</option><option>History</option><option>English</option></datalist></div>'
@@ -165,7 +212,7 @@ function classHTML() {
 function materialsHTML() {
   const k = ikDraft(); if (!k) return '';
   return '<div class="ik-box"><h2 class="ik-h">Add your materials <span class="opt">optional</span></h2><div class="small">Upload ' + KINDS_NOTE + ', or paste a link. StudyHall reads them and proposes topics. You review everything before a schedule is made.</div>'
-    + '<div class="flex mt" style="gap:8px;flex-wrap:wrap"><label class="btn btn-small ik-file">Upload files<input type="file" id="ikfile" multiple accept=".pdf,.docx,.pptx,.txt,.md,.csv" class="sr-only"></label></div>'
+    + '<div class="flex mt" style="gap:8px;flex-wrap:wrap"><label class="btn btn-small ik-file">Upload files<input type="file" id="ikfile" multiple accept=".pdf,.docx,.pptx,.txt,.md,.csv,.png,.jpg,.jpeg,.webp" class="sr-only"></label></div>'
     + '<div class="label">Or paste a link to a document, syllabus or course page</div><div class="flex" style="gap:8px"><input id="ik-link" placeholder="https://..." style="flex:1" inputmode="url"><button class="btn-ghost btn-small" onclick="ikAddLink()">Read link</button></div>'
     + '<div id="ik-sources" aria-live="polite">' + (k.sources.length ? '<div class="mt">' + k.sources.map(s => '<div class="topic-row"><span>' + (s.kind === 'link' ? '\u{1F517} ' : '\u{1F4C4} ') + E(s.name) + '<br>' + srcStatus(s) + '</span><button class="xbtn" onclick="ikRemoveSource(\'' + s.id + '\')" aria-label="Remove ' + E(s.name) + '">\u00D7</button></div>').join('') + '</div>' : '') + '</div></div>'
     + '<div class="ik-box"><h2 class="ik-h">What would you like this study plan to help you learn? <span class="opt">optional</span></h2><textarea id="ik-goal" oninput="draftIk(this)" data-k="goal" placeholder="Tell StudyHall your goal in your own words" maxlength="600">' + E(k.goal) + '</textarea>'
@@ -179,7 +226,7 @@ function addFiles(files) {
   Array.from(files || []).forEach(file => {
     const s = { id: uid(), kind: 'file', name: file.name, status: 'reading', msg: '', file };
     k.sources.push(s); repaint();
-    readFile(file).then(r => {
+    readFile(file, m => { s.msg = m; if (typeof draft !== 'undefined' && draft && draft.ik === k) repaint(); }).then(r => {
       const h = I.hash(r.lines.map(l => l.t).join('\n'));
       if (k.sources.some(x => x !== s && x.status === 'ok' && x.hash === h)) { s.status = 'error'; s.msg = 'You already added this same content, so it was skipped.'; }
       else { s.status = 'ok'; s.lines = r.lines; s.msg = r.note; s.hash = h; }
