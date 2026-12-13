@@ -657,6 +657,29 @@ ok('app has no available-time code left', !/availab/i.test(fs.readFileSync(path.
     ok('S5: no page errors', an.errs.length === 0, an.errs.join('|')); await an.ctx.close();
   }
 
+  // =================== S6. stopwatch resets at 3 AM ===================
+  {
+    const sp = await mk({}, url);
+    const T = (h, m, d) => new Date(2026, 11, d || 14, h, m, 0).getTime();
+    const run = (setup, at) => sp.evaluate(([setup, at]) => { const sw = state.stopwatch; Object.assign(sw, { elapsed: 0, running: false, lastStart: 0, breakEnd: 0, focusEnd: 0, focusLeft: 0, focusKind: '', task: null, resetAt: 0 }, setup); const before = JSON.stringify(state.activity); const changed = swRollover(at); return { changed, sw: { ...state.stopwatch }, act: state.activity, before } }, [setup, at]);
+    let r = await run({ elapsed: 600000, resetAt: T(3, 0) }, T(23, 0));
+    ok('S6: before the next 3 AM the stopwatch keeps its time', !r.changed && r.sw.elapsed === 600000);
+    r = await run({ elapsed: 600000, resetAt: T(3, 0), breakEnd: 5, focusKind: 'pomodoro', focusLeft: 1000 }, T(3, 1, 15));
+    ok('S6: after 3 AM the next day the stopwatch is zero and break/focus are cleared', r.changed && r.sw.elapsed === 0 && !r.sw.breakEnd && !r.sw.focusKind && !r.sw.focusLeft);
+    r = await run({ elapsed: 600000, resetAt: T(3, 0) }, T(2, 59, 15));
+    ok('S6: at 2:59 AM it is still the previous stopwatch day', !r.changed && r.sw.elapsed === 600000);
+    r = await run({ elapsed: 600000, resetAt: T(3, 0) }, T(1, 0, 15));
+    ok('S6: shortly after midnight the stopwatch is not reset (only the 3 AM rollover applies)', !r.changed);
+    await sp.evaluate(() => { state.activity = {}; });
+    r = await run({ running: true, lastStart: T(2, 0, 15), elapsed: 0, resetAt: T(3, 0) }, T(3, 30, 15));
+    ok('S6: a timer running across 3 AM keeps running from zero', r.changed && r.sw.running && r.sw.elapsed === 0 && r.sw.lastStart === T(3, 0, 15));
+    ok('S6: the hour before 3 AM is credited to the previous day, nothing is lost', Object.values(r.act).reduce((n, d) => n + (d.sec || 0), 0) === 3600 && !!r.act['2026-12-15'], JSON.stringify(r.act));
+    await sp.evaluate(() => { state.activity = {}; state.stopwatch.elapsed = 5000; state.stopwatch.running = false; state.stopwatch.resetAt = new Date(2026, 0, 1, 3).getTime(); save(); });
+    await sp.waitForTimeout(6800); await sp.reload(); await sp.waitForTimeout(300);
+    ok('S6: on reopen the stale time is cleared and progress data is unchanged', await sp.evaluate(() => state.stopwatch.elapsed === 0 && JSON.stringify(state.activity) === '{}'));
+    ok('S6: no page errors', sp.errs.length === 0, sp.errs.join('|')); await sp.ctx.close();
+  }
+
   await b.close();
   fs.rmSync(tmp, { recursive: true, force: true });
   const fails = R.filter(r => r.startsWith('FAIL'));

@@ -53,6 +53,8 @@ Dashboard layout: wide left column = Your plans, Coming up, Quick tasks, Up next
 Today screen: every unfinished topic row has a **Start** button (`startTopicTimer`). It opens the topic page and starts the one existing timer tied to that topic; if the timer is already running it is left running. There is no second timer and no new saved data.
 In the sticky top bar between the brand and nav. Start / Pause / Resume, Break (5 min), Reset (clears the display, the time stays in today's total), More: Pomodoro (25 min), 10-minute quick start. On phones the brand shortens to "Study Planner". Starting from a topic page logs time to that topic.
 
+**3 AM reset (stopwatch only).** `swRollover()` (called on load, on every timer click and every second) clears the stopwatch display, any break and any Pomodoro/quick-start countdown when the most recent local 3 AM is newer than `stopwatch.resetAt` (new field, set by the function). A timer running across 3 AM has its time up to 3 AM credited to the previous day's `activity`, then keeps running from zero. Recorded time, progress and streaks still roll over at midnight as before. Tests: e2e section S6.
+
 ## 7. Vocabulary, practice, flashcards
 - **Offline library `KB`** (top of `app.js`): hand-written entries for 63 topics (Biology, Chemistry, Physics, History, English, Math), 258 terms, each with definition, plain-language explanation and sometimes a multiple-choice question with a `why`. Topics not in the library get **no invented vocabulary**; the page says so and the student can add terms. This is not AI generation.
 - `subjectKind` / `kbFor` decide the subject. Math problem generators (`QLIB`) only run for math or unknown plans, so History or Biology never get equations.
