@@ -289,6 +289,14 @@ ok('app has no available-time code left', !/availab/i.test(fs.readFileSync(path.
   await page.evaluate(() => openSubject(state.subjects[0].id));
   const mw = await page.evaluate(() => ({ sw: document.documentElement.scrollWidth, iw: innerWidth, over: [...document.querySelectorAll('.tc,.act')].filter(e => e.getBoundingClientRect().right > innerWidth + 1).length }));
   ok('mobile: topic containers fit the screen', mw.sw <= mw.iw && mw.over === 0, JSON.stringify(mw));
+  // very long names must wrap, not scroll sideways
+  const longName = 'Advanced Placement Comprehensive Review of ' + 'Extraordinarily'.repeat(8) + ' Studies';
+  const longTopic = 'Understanding ' + 'Interdisciplinary'.repeat(9) + ' connections';
+  await addPlan(page, longName, [longTopic, 'Mitosis'], { topicsPerDay: 2 });
+  const longViews = await page.evaluate(async () => { const out = []; const chk = n => out.push([n, document.documentElement.scrollWidth <= innerWidth + 1]);
+    go('dashboard'); chk('dashboard'); go('progress'); chk('progress'); go('settings'); chk('settings');
+    const sub = state.subjects[state.subjects.length - 1]; openSubject(sub.id); chk('subject'); return out; });
+  ok('long plan and topic names wrap on a phone (no sideways scroll)', longViews.every(v => v[1]), JSON.stringify(longViews));
   await page.ctx.close();
 
   // =================== G/H. vocabulary, subject-specific practice, flashcards ===================
@@ -418,7 +426,7 @@ ok('app has no available-time code left', !/availab/i.test(fs.readFileSync(path.
     { id: 'bbbbbbbbbbb', title: 'Mitosis lecture (no embed)', channel: 'Uni', thumb: 'https://evil.example/x.jpg', durationSec: 2400, embeddable: false },
     { id: 'bad', title: 'invalid id is dropped', channel: 'x', durationSec: 5 }];
   let hits = 0, mode = 'ok';
-  const route = async ctx => { await ctx.route('https://videos.test/**', r => { hits++; if (mode === 'err') return r.fulfill({ status: 500, body: 'no' }); if (mode === 'empty') return r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: '{"items":[]}' }); r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify({ items: vids }) }) }); await ctx.route('https://i.ytimg.com/**', r => r.fulfill({ status: 200, contentType: 'image/png', body: png })); await ctx.route('https://www.youtube-nocookie.com/**', r => r.fulfill({ status: 200, contentType: 'text/html', body: '<p>player</p>' })) };
+  const route = async ctx => { await ctx.route('https://videos.test/**', r => { hits++; if (mode === 'err') return r.fulfill({ status: 500, body: 'no' }); if (mode === 'busy') return r.fulfill({ status: 429, headers: { 'access-control-allow-origin': '*' }, contentType: 'application/json', body: '{"error":"busy"}' }); if (mode === 'empty') return r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: '{"items":[]}' }); r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify({ items: vids }) }) }); await ctx.route('https://i.ytimg.com/**', r => r.fulfill({ status: 200, contentType: 'image/png', body: png })); await ctx.route('https://www.youtube-nocookie.com/**', r => r.fulfill({ status: 200, contentType: 'text/html', body: '<p>player</p>' })) };
   const cfg = "window.STUDYHALL_CONFIG={videoApi:'https://videos.test/search'}";
   page = await mk({}, 'file://' + path.join(tmp, 'index.html'), null);
   await page.ctx.close();
@@ -445,7 +453,9 @@ ok('app has no available-time code left', !/availab/i.test(fs.readFileSync(path.
   ok('service error is handled with a message, retry and search links', /unavailable right now/.test(await page.locator('.a-Watch').innerText()) && await page.locator('.a-Watch >> text=Try again').count() === 1 && await page.locator('.a-Watch >> text=Search YouTube').count() === 1);
   mode = 'empty'; await page.click('.a-Watch >> text=Try again'); await sleep(500);
   ok('empty result is handled', /No good matches/.test(await page.locator('.a-Watch').innerText()));
-  ok('no page errors with a video service (the 500 is the mocked outage)', page.errs.filter(e => !/status of 500/.test(e)).length === 0, page.errs.join(' | '));
+  mode = 'busy'; await page.evaluate(() => { localStorage.removeItem('studyHallDemo_videoCache_v1'); Object.keys(videoState).forEach(k => delete videoState[k]); loadVideos(state.subjects[0].id, 'Meiosis', true); }); await sleep(500);
+  ok('daily limit (429) shows a plain "resting" message, no retry button, and search links', /resting for now/.test(await page.locator('.a-Watch').innerText()) && await page.locator('.a-Watch button:has-text("Try again")').count() === 0 && await page.locator('.a-Watch >> text=Search Yo').count() >= 1);
+  ok('no page errors with a video service (the 500 and 429 are mocked outages)', page.errs.filter(e => !/status of (500|429)/.test(e)).length === 0, page.errs.join(' | '));
   await ctx2.close();
 
   // =================== K. misc quality, a11y, student scenarios ===================

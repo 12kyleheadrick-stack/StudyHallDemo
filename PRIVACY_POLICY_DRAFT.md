@@ -45,3 +45,6 @@ If this policy changes in a way that matters, we will say so in the app before i
 - You are responsible for keeping your password safe. We may suspend accounts that abuse the service.
 - Study suggestions, vocabulary and practice questions are aids, not a guarantee of grades or accuracy.
 - [Reviewer: governing law, liability limits, and age language.]
+
+
+> Added 2026-12-13 (also in privacy.html section 3): if you paste a link when adding study materials, the web address is sent to our Cloudflare service, which fetches the page for you and passes its text back; the code does not store or log it. Still not reviewed by a lawyer.
