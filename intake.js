@@ -7,7 +7,8 @@
 
 /* ---------------- Course and subject context ---------------- */
 const KIND_RE = [['math', /math|algebra|geometry|calculus|calc\b|trig|statistic|precalc|pre-calc|arithmetic/i], ['biology', /bio|anatomy|life science|ecology|genetic/i],
-  ['chemistry', /chem/i], ['physics', /physic|mechanics/i], ['history', /histor|civics|government/i], ['english', /english|literature|writing|language arts|\bela\b/i]];
+  ['chemistry', /chem/i], ['physics', /physic|mechanics/i], ['gov', /govern|civics|politic|\bgov\b/i], ['history', /histor/i], ['english', /english|literature|writing|language arts|\bela\b/i],
+  ['earth', /earth|geolog|astronom|environmental|meteorolog|oceanograph|climate/i], ['econ', /econom|finance|business|accounting/i], ['psych', /psycholog|sociolog/i], ['cs', /computer|programming|coding|\bcs\b|software|python|data structures/i]];
 function kindOf(txt) { const t = String(txt || ''); const k = KIND_RE.find(x => x[1].test(t)); return k ? k[0] : 'other'; }
 /* typical course level: 1 pre-algebra, 2 Algebra I, 3 Algebra II / geometry, 4 precalculus, 5 calculus. 0 = unknown */
 function courseLevel(txt) {
@@ -23,6 +24,27 @@ function courseLevel(txt) {
 /* ---------------- Knowledge graph (hand-written; prerequisite edges are judgement calls, listed in DECISIONS.md) ---------------- */
 const NODES = []; const BY = {};
 function N(id, name, kind, lv, mod, pre, re, o) { const n = Object.assign({ id, name, kind, lv, mod, pre: pre ? pre.split(' ') : [], re, w: 0 }, o || {}); NODES.push(n); BY[id] = n; }
+/* Catalog format (one topic per line, "|" separated): id | Name | level | Module | prerequisite ids (space separated) | extra aliases (";" separated) | flags (w = weak word, min=N)
+   The topic's own name is always an alias. Matching is whole-word, case-insensitive, ignores a trailing plural "s", and treats a space as space or hyphen.
+   Catalog files live in catalog/ and call StudyHallIntake.addCatalog(kind, text). Subjects are separate files so a subject can be loaded on demand later. */
+function aliasRe(a) {
+  const e = String(a).trim().toLowerCase().replace(/[.*+?^${}()|[\]\\\/]/g, '\\$&').replace(/['\u2019]/g, "['\u2019]?").replace(/\s+/g, '[\\s-]+');
+  return e + (/[a-z)]$/.test(e) && !/s$/.test(e) ? 's?' : '');
+}
+function addCatalog(kind, text) {
+  let added = 0;
+  String(text).split('\n').forEach(line => {
+    line = line.trim(); if (!line || line[0] === '#') return; const p = line.split('|').map(x => x.trim());
+    if (p.length < 5) throw new Error('catalog line needs 5+ fields: ' + line);
+    const al = [p[1]].concat((p[5] || '').split(';').map(x => x.trim()).filter(Boolean));
+    const o = {}; (p[6] || '').split(/\s+/).filter(Boolean).forEach(f => { if (f === 'w') o.w = 1; else if (/^min=\d+$/.test(f)) o.min = +f.slice(4); });
+    if (BY[p[0]]) throw new Error('duplicate topic id ' + p[0]);
+    N(p[0], p[1], kind, +p[2], p[3], p[4], new RegExp('\\b(?:' + al.map(aliasRe).join('|') + ')\\b', 'i'), o); added++;
+  });
+  return added;
+}
+const rxOf = n => n.rxi || (n.rxi = new RegExp(n.re.source, 'i'));
+const rxG = n => n.rxg || (n.rxg = new RegExp(n.re.source, 'gi'));
 /* ===== Math ===== */
 N('ints', 'Integers and negative numbers', 'math', 1, 'Arithmetic foundations', '', /integers?\b|negative numbers?|signed numbers?|adding negatives?|number line/i, { w: 1 });
 N('orderops', 'Order of operations', 'math', 1, 'Arithmetic foundations', 'ints', /order of operations|pemdas|bodmas|gemdas|please excuse/i);
@@ -55,7 +77,7 @@ N('rationaleq', 'Rational equations', 'math', 3, 'Equations and inequalities', '
 N('funcs', 'Understanding functions', 'math', 3, 'Graphs and functions', 'coord vars', /\bfunctions?\b|vertical line test|input.output|\brelations?\b/i, { w: 1 });
 N('fnotation', 'Function notation and evaluation', 'math', 3, 'Graphs and functions', 'funcs', /function notation|evaluat(e|ing) (the )?functions?|\bf\s*\(\s*[-\w]+\s*\)|\bg\s*\(\s*x\s*\)|\bh\s*\(\s*x\s*\)/i);
 N('domain', 'Domain and range', 'math', 3, 'Graphs and functions', 'funcs', /\bdomain\b|\brange of\b|\bdomain and range\b/i, { w: 1 });
-N('graphs', 'Graph interpretation', 'math', 3, 'Graphs and functions', 'coord funcs', /interpret(ing)? (a )?graphs?|reading (a )?graphs?|from the graph|the graph (of|shows)|x.intercepts?|y.intercepts?|intercepts?|sketch (the )?graph|asymptotes?/i);
+N('graphs', 'Graph interpretation', 'math', 3, 'Graphs and functions', 'coord funcs', /graph interpretation|interpret(ing)? (a )?graphs?|reading (a )?graphs?|from the graph|the graph (of|shows)|x.intercepts?|y.intercepts?|intercepts?|sketch (the )?graph|asymptotes?/i);
 N('transform', 'Function transformations', 'math', 3, 'Graphs and functions', 'fnotation graphs', /transformations?\b|horizontal shift|vertical shift|reflections?\b|stretch(es)?\b|compress/i, { w: 1 });
 N('composite', 'Composite functions', 'math', 3, 'Graphs and functions', 'fnotation', /composite functions?|function composition|composition of functions|\bf\s*∘\s*g|\(\s*f\s*o\s*g\s*\)|\bf\s*\(\s*g\s*\(\s*x\s*\)\s*\)/i);
 N('inverse', 'Inverse functions', 'math', 3, 'Graphs and functions', 'fnotation', /inverse functions?|\bf\^?\{?-1\}?\s*\(|find the inverse/i);
@@ -98,7 +120,7 @@ N('vectors', 'Vectors and components', 'physics', 3, 'Motion', 'trig', /\bvector
 N('projectile', 'Projectile motion', 'physics', 3, 'Motion', 'kinematics vectors quad', /projectile|launch angle|launched (at|from)|thrown (at|from)/i);
 N('newton', "Newton's laws of motion", 'physics', 3, 'Forces', 'kinematics vectors', /newton|net force|free.body|\binertia\b|\bforces?\b/i, { w: 1 });
 N('friction', 'Friction and inclined planes', 'physics', 3, 'Forces', 'newton', /friction|inclined? planes?|normal force|\bramps?\b/i);
-N('workenergy', 'Work and energy', 'physics', 3, 'Energy', 'newton', /kinetic energy|potential energy|work.energy|conservation of (mechanical )?energy|\bwork\s*=|\bjoules?\b|\bpower\s*=/i);
+N('workenergy', 'Work and energy', 'physics', 3, 'Energy', 'newton', /work and energy|work.energy theorem|kinetic energy|potential energy|work.energy|conservation of (mechanical )?energy|\bwork\s*=|\bjoules?\b|\bpower\s*=/i);
 N('momentum', 'Momentum and collisions', 'physics', 3, 'Energy', 'newton', /momentum|impulse|collisions?/i);
 N('circular', 'Circular motion', 'physics', 4, 'Forces', 'newton unitcircle', /centripetal|circular motion|angular (velocity|speed)|\bperiod\b.*\brevolution/i);
 N('waves', 'Waves and sound', 'physics', 3, 'Waves', 'ratios', /\bwaves?\b|wavelength|frequency|amplitude|doppler/i, { w: 1 });
@@ -106,7 +128,7 @@ N('circuits', 'Electric circuits', 'physics', 3, 'Electricity', 'lineq', /circui
 /* ===== Chemistry ===== */
 N('atoms', 'Atomic structure', 'chemistry', 1, 'Atoms and the periodic table', '', /atomic structure|\batoms?\b|isotopes?|subatomic|protons?|neutrons?|electrons?\b|bohr/i);
 N('periodic', 'The periodic table and trends', 'chemistry', 2, 'Atoms and the periodic table', 'atoms', /periodic (table|trends?)|electron configurations?|ionization energy|electronegativity|valence/i);
-N('bonding', 'Chemical bonding', 'chemistry', 2, 'Bonding', 'periodic', /ionic|covalent|\bbonds?\b|lewis (structures?|dot)|vsepr|molecular geometry/i, { w: 1 });
+N('bonding', 'Chemical bonding', 'chemistry', 2, 'Bonding', 'periodic', /chemical bonding|chemical bonds|ionic|covalent|\bbonds?\b|lewis (structures?|dot)|vsepr|molecular geometry/i, { w: 1 });
 N('nomen', 'Naming compounds', 'chemistry', 2, 'Bonding', 'bonding', /nomenclature|naming compounds?|formulas? (of|for) compounds?|polyatomic/i);
 N('balancing', 'Balancing chemical equations', 'chemistry', 2, 'Reactions', 'nomen', /balanc(e|ing) (chemical )?equations?|reaction types?|types of reactions?|synthesis reaction|combustion/i);
 N('moles', 'Moles and stoichiometry', 'chemistry', 3, 'Quantities', 'balancing units ratios sci', /stoichiom|\bmoles?\b|molar mass|limiting reagent|avogadro|percent yield/i);
@@ -119,7 +141,7 @@ N('equil', 'Chemical equilibrium', 'chemistry', 4, 'Reactions', 'moles', /equili
 N('macromol', 'Macromolecules', 'biology', 1, 'Chemistry of life', '', /macromolecules?|carbohydrates?|\blipids?\b|\bproteins?\b|nucleic acids?|monomers?|polymers?|amino acids?/i, { w: 1 });
 N('enzymes', 'Enzymes', 'biology', 2, 'Chemistry of life', 'macromol', /\benzymes?\b|active site|substrate|activation energy|catalyst/i);
 N('cellstruct', 'Cell structure and organelles', 'biology', 1, 'Cell biology', 'macromol', /organelles?|cell structure|\bnucleus\b|mitochondri|ribosomes?|plasma membrane|cell theory|prokaryot|eukaryot/i);
-N('transport', 'Membrane transport', 'biology', 2, 'Cell biology', 'cellstruct', /osmosis|diffusion|cell membrane|active transport|cell transport|tonicity|passive transport/i);
+N('transport', 'Membrane transport', 'biology', 2, 'Cell biology', 'cellstruct', /membrane transport|osmosis|diffusion|cell membrane|active transport|cell transport|tonicity|passive transport/i);
 N('atp', 'ATP and energy transfer', 'biology', 2, 'Cell energy', 'macromol enzymes', /\batp\b|adenosine triphosphate|energy (transfer|currency)/i);
 N('glycolysis', 'Glycolysis', 'biology', 2, 'Cell energy', 'atp', /glycoly|pyruvate/i);
 N('cellresp', 'Cellular respiration', 'biology', 2, 'Cell energy', 'atp glycolysis', /cellular respiration|krebs|citric acid cycle|electron transport|oxidative phosphorylation|fermentation/i);
@@ -186,10 +208,13 @@ function parseList(text) {
 /* ---------------- Matching entries against the graph ---------------- */
 function aliasHits(text, kinds) {
   const t = String(text || ''); const hits = [];
-  NODES.forEach(n => { if (kinds && !kinds.has(n.kind)) return; const m = t.match(new RegExp(n.re.source, 'i')); if (m) hits.push({ node: n, len: m[0].length, at: m.index }); });
+  NODES.forEach(n => { if (kinds && (!kinds.has(n.kind) || !scopeOk(n, kinds))) return; const m = t.match(rxOf(n)); if (m) hits.push({ node: n, len: m[0].length, at: m.index }); });
   return hits;
 }
-function kindsFor(ctxKind) { return ctxKind === 'other' || !ctxKind ? null : new Set(ctxKind === 'physics' || ctxKind === 'chemistry' ? [ctxKind, 'math'] : [ctxKind]); }
+function kindsFor(ctxKind, scope) { if (ctxKind === 'other' || !ctxKind) return null; const ks = new Set(ctxKind === 'physics' || ctxKind === 'chemistry' ? [ctxKind, 'math'] : ctxKind === 'gov' ? ['gov', 'history'] : ctxKind === 'econ' ? ['econ', 'math'] : [ctxKind]); if (scope) ks.scope = scope; return ks; }
+/* history classes are either US or world: ids start with us_ or wh_, and the class name decides which set is used when it says so */
+function histScope(txt) { const t = String(txt || ''); return /\b(world|global|european|ancient|medieval)\b/i.test(t) ? 'wh_' : /\bu\.?s\.?\b|american|united states|apush/i.test(t) ? 'us_' : ''; }
+const scopeOk = (n, kinds) => !(kinds && kinds.scope && /^(us|wh)_/.test(n.id) && n.id.slice(0, 3) !== kinds.scope);
 
 const RES_WORDS = /\b(review packet|packet|worksheet|study guide|homework|home work|hw\s*#?\d*|problem set|pset|midterm|final exam|finals?|practice (test|exam|problems?|set)|quiz(zes)?\s*#?\d*|assignment|lab report|lab\s*\d+|syllabus|handout|slides?|exam|test|notes|project|essay|chapter\s*\d+|ch\.?\s*\d+|unit\s*\d+|section\s*\d+|module\s*\d+|lesson\s*\d+)\b/gi;
 const FILLER = /^(i (really )?(need|want|have|got|am trying|am struggling|struggle|don'?t (understand|get|know)) ?(to|with|help with|help|on|about)?|help me (with|understand)?|help with|can you (teach|explain)( me)?|teach me|explain|how (do|does|to|can i)|what (is|are|does)|why (is|does|do)|learn(ing)?( about)?|study(ing)?( for| about)?|review(ing)?|understand(ing)?|about|the|my|some|stuff (about|on|with)|things (about|on|with)|topics? (on|about))\s+/i;
@@ -200,7 +225,7 @@ function stripFiller(s, keepArticles) { let x = clean1(s).replace(/[?!.]+$/, '')
 /* Judge one typed entry. ctx = {kind, level, evidenceIds:Set (nodes seen in material/goal/other topics)}.
    Returns {status: ok|broad|resource|unclear, name, nodeIds, note, options[], conf}. The student's wording is kept whenever it is already a usable topic. */
 function interpretEntry(entry, ctx) {
-  ctx = ctx || {}; const kinds = kindsFor(ctx.kind || 'other'); const orig = clean1(entry); const ev = ctx.evidenceIds || new Set();
+  ctx = ctx || {}; const kinds = kindsFor(ctx.kind || 'other', ctx.hscope); const orig = clean1(entry); const ev = ctx.evidenceIds || new Set();
   const res = { orig, name: cap(orig), status: 'ok', nodeIds: [], note: '', options: [], conf: 'low' };
   const core = stripFiller(orig); const asked = /\?\s*$/.test(orig) || /^(how|what|why|when|which|can|could|do|does|is|are)\b/i.test(orig);
   /* 1. broad area names */
@@ -229,13 +254,14 @@ function interpretEntry(entry, ctx) {
     return Object.assign(res, { status: 'resource', conf: 'high', note: 'This looks like the title of a worksheet, packet or test, not a topic. StudyHall cannot see inside it unless you upload it or type what it covers.' });
   }
   if (hits.length) {
-    hits.sort((a, c) => c.len - a.len); const top = hits[0];
+    hits.sort((a, c) => (c.len - a.len) || ((c.node.kind === ctx.kind) - (a.node.kind === ctx.kind))); const top = hits[0];
     const ids = hits.filter(h => h.len >= top.len * 0.5 || h.node.mod === top.node.mod).map(h => h.node.id).slice(0, 3);
     const wordy = tokens(core).length > 7;
     if (wordy) { return Object.assign(res, { status: 'unclear', nodeIds: [top.node.id], conf: 'low', note: 'This reads like a description. StudyHall thinks it is about "' + top.node.name + '". Edit it or accept the suggestion.', options: [{ id: top.node.id, name: top.node.name, pick: true, why: 'Matched the words you used.' }] }); }
     const keep = !asked && core.length >= 3 && core === orig.replace(/[?!.]+$/, '') ;
-    if (asked || core.toLowerCase() !== orig.toLowerCase().replace(/[?!.]+$/, '')) return Object.assign(res, { name: top.node.name, nodeIds: ids, conf: 'med', renamed: true, note: 'You wrote "' + orig + '". StudyHall read it as "' + top.node.name + '".' });
-    return Object.assign(res, { name: cap(core), nodeIds: ids, conf: 'high', note: keep ? '' : '' });
+    const origT = orig.replace(/[?!.]+$/, '').toLowerCase(); const sameWording = core.toLowerCase() === origT || core.toLowerCase() === origT.replace(/^(the|a|an)\s+/, ''); /* a leading "the" is not a different wording */
+    if (asked || !sameWording) return Object.assign(res, { name: top.node.name, nodeIds: ids, conf: 'med', renamed: true, note: 'You wrote "' + orig + '". StudyHall read it as "' + top.node.name + '".' });
+    return Object.assign(res, { name: cap(stripFiller(orig, true)), nodeIds: ids, conf: 'high', note: keep ? '' : '' });
   }
   /* 3. unknown wording */
   const words = tokens(core).length;
@@ -257,7 +283,7 @@ function parseGoal(text, ctx) {
   ctx = ctx || {}; const t = clean1(text); const g = { text: t, direction: 'standard', known: [], weak: [], focus: {}, exam: false, conceptual: false, applied: false, reasons: [] };
   if (!t) return g;
   const clauses = t.split(/(?<=[.;!?])\s+|,\s*(?=but\b|and\b|so\b)|\bbut\b|\bhowever\b/i).map(clean1).filter(Boolean);
-  const known = new Set(), weak = new Set(); const kinds = kindsFor(ctx.kind || 'other');
+  const known = new Set(), weak = new Set(); const kinds = kindsFor(ctx.kind || 'other', ctx.hscope);
   clauses.forEach(c => {
     const isKnown = KNOWN_W.test(c), isWeak = WEAK_W.test(c);
     const ids = new Set(aliasHits(c, kinds).map(h => h.node.id)); AREAS.forEach(a => { if (a.re.test(c)) a.nodes(ctx.kind || 'other').forEach(id => ids.add(id)); });
@@ -324,20 +350,23 @@ function cleanHeading(t) { return cap(clean1(t).replace(/^((chapter|unit|section
 /* lines: [{t:text, h:0..3}] ; returns {found:[node hits], heads:[heading topics], modules:[...]} */
 function analyzeLines(lines, srcName, ctx, opts) {
   ctx = ctx || {}; opts = opts || {}; const text = lines.map(l => l.t).join('\n').slice(0, 700000);
-  let kinds = kindsFor(ctx.kind || 'other');
+  let kinds = kindsFor(ctx.kind || 'other', ctx.hscope);
+  /* One cheap pass over the whole text first: only topics whose wording appears somewhere are looked at line by line (the catalog has thousands) */
+  const present = NODES.filter(n => rxOf(n).test(text));
   if (!kinds) { /* unknown class: pick the subject the text itself points to */
-    const tally = {}; NODES.forEach(n => { if (n.w) return; const m = text.match(new RegExp(n.re.source, 'gi')); if (m) tally[n.kind] = (tally[n.kind] || 0) + m.length; });
-    const top = Object.keys(tally).sort((a, b) => tally[b] - tally[a])[0]; if (top) { ctx = Object.assign({}, ctx, { kind: top }); kinds = kindsFor(top); }
+    const tally = {}; present.forEach(n => { if (n.w) return; const m = text.match(rxG(n)); if (m) tally[n.kind] = (tally[n.kind] || 0) + m.length; });
+    const top = Object.keys(tally).sort((a, b) => tally[b] - tally[a])[0]; if (top) { ctx = Object.assign({}, ctx, { kind: top }); kinds = kindsFor(top, ctx.hscope); }
   }
-  const found = [];
-  NODES.forEach(n => {
-    if (kinds && !kinds.has(n.kind)) return; const re = new RegExp(n.re.source, 'gi'); let count = 0, first = null, m; const quotes = [];
+  const found = []; const inKinds = present.filter(n => !kinds || (kinds.has(n.kind) && scopeOk(n, kinds)));
+  const headLines = lines.filter(l => l.h);
+  inKinds.forEach(n => {
+    const re = rxG(n); let count = 0, first = null; const quotes = [];
     for (const l of lines) { if (n.w && ADMIN.test(l.t) && !l.h) continue; re.lastIndex = 0; const c = (l.t.match(re) || []).length; if (c) { count += c; if (quotes.length < 2) quotes.push(l.t.slice(0, 140)); if (!first) first = l; } if (count > 500) break; }
-    const inHeading = lines.some(l => l.h && new RegExp(n.re.source, 'i').test(l.t));
+    const rx = rxOf(n); const inHeading = headLines.some(l => rx.test(l.t));
     const scale = Math.min(4, 1 + Math.floor(lines.length / 120)); if (count >= (inHeading ? 1 : Math.max(scale, n.min || 0, n.w ? 2 : 1))) found.push({ id: n.id, count, quotes, inHeading, src: srcName });
   });
   /* Headings that the graph does not know: keep as topics only when they look like topic names */
-  const nodeMatched = l => NODES.some(n => (!kinds || kinds.has(n.kind)) && new RegExp(n.re.source, 'i').test(l.t));
+  const nodeMatched = l => inKinds.some(n => rxOf(n).test(l.t));
   const counts = {}; lines.forEach(l => { const k = l.t.toLowerCase(); counts[k] = (counts[k] || 0) + 1; });
   const heads = []; let curMod = null;
   const hasH1 = lines.some(l => l.h === 1 && headingScore(l)); const hasSub = lines.some(l => l.h >= 2 && headingScore(l));
@@ -360,7 +389,7 @@ let seq = 0; const nid = () => 'i' + (++seq) + Math.random().toString(36).slice(
 function buildProposal(input) {
   const ctxText = [input.course, input.subject, input.planName].filter(Boolean).join(' '); let ctxKind = kindOf(ctxText);
   const level = courseLevel(input.course || '') || courseLevel(input.planName || '');
-  const baseCtx = { kind: ctxKind, level, course: clean1(input.course) };
+  const baseCtx = { kind: ctxKind, level, course: clean1(input.course), hscope: histScope(ctxText) };
   const ok = (input.sources || []).filter(s => s.lines && s.lines.length);
   const analyses = ok.map(s => analyzeLines(s.lines, s.name, baseCtx, { strictHeads: s.kind === 'link' }));
   if (ctxKind === 'other' && analyses.length) { const ks = analyses.map(a => a.kind).filter(k => k && k !== 'other'); if (ks.length) { ctxKind = ks[0]; baseCtx.kind = ctxKind; } }
@@ -368,9 +397,9 @@ function buildProposal(input) {
   const headTopics = [];
   analyses.forEach(a => { a.found.forEach(f => { const e = matEv.get(f.id) || { count: 0, quotes: [], srcs: [] }; e.count += f.count; f.quotes.forEach(q => { if (e.quotes.length < 3) e.quotes.push({ src: f.src, q }); }); if (!e.srcs.includes(f.src)) e.srcs.push(f.src); matEv.set(f.id, e); }); a.heads.forEach(h => headTopics.push(h)); });
   const goal = parseGoal(input.goal, baseCtx);
-  const goalHits = aliasHits(input.goal || '', kindsFor(ctxKind)).map(h => h.node.id);
+  const goalHits = aliasHits(input.goal || '', kindsFor(ctxKind, baseCtx.hscope)).map(h => h.node.id);
   const typed = parseList((input.typed || []).join('\n'));
-  const typedKnown = new Set(); typed.forEach(t => aliasHits(t, kindsFor(ctxKind)).forEach(h => typedKnown.add(h.node.id)));
+  const typedKnown = new Set(); typed.forEach(t => aliasHits(t, kindsFor(ctxKind, baseCtx.hscope)).forEach(h => typedKnown.add(h.node.id)));
   const evidence = new Map(); typedKnown.forEach(id => evidence.set(id, 'Another topic in your plan is about this.')); goalHits.forEach(id => evidence.set(id, 'Your learning goal mentions this.')); matEv.forEach((e, id) => evidence.set(id, 'Your uploaded material mentions this (' + e.count + ' time' + (e.count === 1 ? '' : 's') + ').'));
   const hasMaterial = analyses.length > 0;
   const ctx = Object.assign({}, baseCtx, { evidenceIds: evidence, hasMaterial });
@@ -456,7 +485,7 @@ function arrange(items, opts) {
   return mods;
 }
 
-const API = { kindOf, courseLevel, NODES, BY, BROAD, parseList, interpretEntry, parseGoal, analyzeLines, buildProposal, applyDirection, arrange, ancestors, topoSort, prereqWarnings, sameTopic, hash, stripFiller, aliasHits, tokens };
+const API = { addCatalog, kindOf, courseLevel, NODES, BY, BROAD, parseList, interpretEntry, parseGoal, analyzeLines, buildProposal, applyDirection, arrange, ancestors, topoSort, prereqWarnings, sameTopic, hash, stripFiller, aliasHits, tokens };
 root.StudyHallIntake = API;
 if (typeof module !== 'undefined' && module.exports) module.exports = API;
 })(typeof window !== 'undefined' ? window : globalThis);

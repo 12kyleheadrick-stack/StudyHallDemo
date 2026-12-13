@@ -21,6 +21,13 @@ Read this before recommending anything. Do not re-propose a rejected or deferred
 | 2026-12-13 | Claude Code hooks (PR #22) | Done | Merged after Kyle said to go ahead with repo changes. Remove `.claude/settings.json` to undo. |
 | 2026-12-12 | Video suggestions live (PRs #17-18) | Done | Cloudflare Worker + YouTube Data API; key is a Worker secret. |
 
+## Topic catalog (2026-12-13)
+- Kyle chose to stay with a rule-based catalog of a few thousand topics ($0, no AI) and keep room for a possible paid tier later (upload documents, an AI model builds the schedule). Nothing paid is built or approved.
+- Catalog rows live in `catalog/*.js` (one text line per topic, format in intake.js `addCatalog`), one file per subject area so a subject can be loaded on demand later. Built so far: math, physics, chemistry, biology and anatomy, earth and environmental science, US and world history, government, economics, psychology and sociology, computer science (545 topics). Priority is study-heavy classes; English was left for later because it is less study-heavy.
+- Rejected: auto-requiring two mentions for topics with long alias lists (it dropped real syllabus lines such as "GDP, inflation, the Fed"). Instead very common single words were removed from alias lists.
+- History topics use the id prefix `us_` or `wh_`; the class name (World, US, American...) picks which set is used when it says so. Government classes also read history topics but prefer government ones on a tie.
+- Not done: scanned PDFs (OCR) and loading catalog files on demand. A paid AI tier would replace only the "find topics" step and feed the same review screen.
+
 ## Known limitations (kept current)
 Single device, no sync. Library covers 36 topics. About 100 new video searches a day. No offline mode. `app.js` is one large file. See SYSTEM_AUDIT.md.
 
