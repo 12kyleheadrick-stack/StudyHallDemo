@@ -15,4 +15,4 @@ _none_
 ### Done (0)
 _none_
 
-Pending approvals: 0. Open blockers: 2 (1 need Kyle). Open recommendations: 7. Unread notifications: 0.
+Pending approvals: 0. Open blockers: 2 (1 need Kyle). Open recommendations: 10. Unread notifications: 0.
