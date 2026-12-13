@@ -99,6 +99,15 @@ const contrast = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y
     ok('practice on: a chosen answer is tinted', tint[0] !== tint[1], tint.join(' -> '));
     await q.close(); }
 
+  // progress and settings area (PR 6)
+  { const q = await mk(''); await seed(q); await q.evaluate(() => go('progress'));
+    const g = () => q.evaluate(() => { const t = document.querySelector('.tile'), cs = getComputedStyle(t), n = getComputedStyle(t.querySelector('.big')); return { b: cs.borderTopWidth, r: cs.borderRadius, fs: n.fontSize }; });
+    const off = await g(); ok('progress off: tiles are plain with a top rule', off.r === '0px' && off.fs === '22px', JSON.stringify(off));
+    await q.goto(url + '?flag=design:on'); await q.evaluate(() => go('progress')); const on = await g();
+    ok('progress on: tiles are rounded cards with a bigger number', on.r === '16px' && on.fs === '28px', JSON.stringify(on));
+    await q.evaluate(() => go('settings')); ok('settings on: appearance card is rounded and the color picker is still there', await q.evaluate(() => getComputedStyle(document.querySelector('.card')).borderRadius === '16px' && !!document.getElementById('colorPicker')));
+    await q.close(); }
+
   // turning it off again restores today's look
   await p.goto(url + '?flag=design:off'); i = await info(p);
   ok('off again: class removed and 15px text back', !i.cls && i.body === '15px', JSON.stringify(i));
