@@ -11,9 +11,10 @@ _none_
 _none_
 ### Blocked (0)
 _none_
-### Proposed / approved, not started (3)
+### Proposed / approved, not started (4)
 - **T-20261213-albb** [proposed] Research Claude Pro/Code capabilities and multi-AI architecture (owner: researcher)
 - **T-20261213-nul5** [proposed] Impeccable design refresh behind flag design (reversible, per-area PRs) (owner: build)
+- **T-20261213-q3mb** [proposed] Stopwatch keeps time until 3 AM, then resets (owner: build)
 - **T-20261213-z733** [proposed] Mastery lock: PIN-protected setting requiring video + 80% practice before check-off (owner: build)
 ### Done (0)
 _none_
