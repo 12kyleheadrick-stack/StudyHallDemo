@@ -12,7 +12,7 @@ const order = (p, opts) => I.arrange(p.items.filter(i => i.include && i.status =
 t('catalog: at least 500 topics and every subject area is present', () => {
   const c = {}; I.NODES.forEach(n => { c[n.kind] = (c[n.kind] || 0) + 1; });
   assert(I.NODES.length >= 500, 'only ' + I.NODES.length);
-  ['math', 'physics', 'chemistry', 'biology', 'earth', 'history', 'gov', 'econ', 'psych', 'cs'].forEach(k => assert((c[k] || 0) >= 10, k + ' has ' + (c[k] || 0)));
+  ['math', 'physics', 'chemistry', 'biology', 'earth', 'history', 'gov', 'econ', 'psych', 'cs', 'business', 'eng', 'geog', 'phil', 'art'].forEach(k => assert((c[k] || 0) >= 10, k + ' has ' + (c[k] || 0)));
 });
 t('catalog: every prerequisite id exists and there are no loops', () => {
   I.NODES.forEach(n => n.pre.forEach(p => assert(I.BY[p], n.id + ' needs unknown ' + p)));
@@ -20,7 +20,7 @@ t('catalog: every prerequisite id exists and there are no loops', () => {
   I.NODES.forEach(n => dfs(n.id, []));
 });
 t('catalog: a prerequisite is never from another subject area except math for physics/chemistry/economics and history for government', () => {
-  const okx = { physics: ['math'], chemistry: ['math'], econ: ['math'], gov: ['history'], biology: ['chemistry', 'math'], earth: ['biology'] };
+  const okx = { physics: ['math'], chemistry: ['math'], econ: ['math'], gov: ['history'], biology: ['chemistry', 'math', 'psych'], earth: ['biology'], business: ['econ', 'math'], eng: ['math', 'physics'] };
   I.NODES.forEach(n => n.pre.forEach(p => { const k = I.BY[p].kind; assert(k === n.kind || (okx[n.kind] || []).includes(k), n.id + ' (' + n.kind + ') needs ' + p + ' (' + k + ')'); }));
 });
 t('catalog: a prerequisite is not more than one level above the topic that needs it', () => {
@@ -92,6 +92,27 @@ t('typed: in a government class "Bill of Rights" means the civil liberties topic
 t('document: a calculus worksheet does not pick up computer science or other catalog topics', () => {
   const lines = L(['Find the derivative of f(x) = x^3 + 2x using the power rule.', 'Use the chain rule to differentiate sin(3x^2).', 'Evaluate the limit as x approaches 2 and decide if the function is continuous.', 'Find the maximum value of the function on [0, 4] and list all queries or functions you use.']);
   const r = I.analyzeLines(lines, 'ws.pdf', { kind: 'other' }); assert(r.found.every(f => I.BY[f.id].kind === 'math'), r.found.map(f => f.id).join(' '));
+});
+
+t('class names are mapped to the right subject area', () => {
+  const m = { 'AP Calculus BC': 'math', 'Anatomy & Physiology': 'biology', 'Nursing Fundamentals': 'biology', 'Organic Chemistry': 'chemistry', 'Engineering Statics': 'eng', 'Physics 1': 'physics', 'AP Government': 'gov', 'AP US History': 'history', 'AP Art History': 'art', 'Music Theory': 'art',
+    'Macroeconomics': 'econ', 'Financial Accounting': 'business', 'Corporate Finance': 'business', 'Intro to Psychology': 'psych', 'Intro to Philosophy': 'phil', 'AP Human Geography': 'geog', 'Environmental Science': 'earth', 'Computer Science': 'cs', 'Biochemistry': 'biology', 'Microbiology': 'biology', 'Marketing 101': 'business' };
+  Object.keys(m).forEach(k => assert(I.kindOf(k) === m[k], k + ' -> ' + I.kindOf(k) + ' (expected ' + m[k] + ')'));
+});
+t('typed: accounting, finance and marketing terms (and the right order: basics before statements before analysis)', () => {
+  const p = I.buildProposal({ typed: ['balance sheet', 'ratio analysis', 'journal entries', 'net present value', 'the 4 Ps'], course: 'Financial Accounting', subject: 'Accounting', goal: '' });
+  const ids2 = p.items.flatMap(i => i.nodeIds || []); ['ac_stmts', 'ac_ratios', 'ac_journal', 'ma_capital', 'mk_basics'].forEach(x => assert(ids2.includes(x), 'missing ' + x + ' in ' + ids2.join(' ')));
+  const o = order(p).map(id => (p.items.find(i => i.id === id).nodeIds || [])[0]); assert(o.indexOf('ac_journal') < o.indexOf('ac_stmts') && o.indexOf('ac_stmts') < o.indexOf('ac_ratios'), o.join(' '));
+});
+t('typed: medicine and life-science courses (pharmacology, immunology, neuroscience, microbiology, biochemistry)', () => {
+  const k = x => ids('biology', x);
+  assert(k('pharmacokinetics and half-life').includes('pc_basics')); assert(k('T cells and antibodies').includes('im_adaptive')); assert(k('long-term potentiation').includes('nr_synapse'));
+  assert(k('gram stain and aseptic technique').includes('mb_intro')); assert(k('Michaelis-Menten kinetics').some(x => ['bc_enzkin', 'enzymekin'].includes(x))); assert(k('the urea cycle').includes('bc_aametab')); assert(k('vital signs and head-to-toe assessment').includes('ns_assess'));
+});
+t('typed: engineering, philosophy, art history, music and geography terms', () => {
+  assert(ids('eng', 'method of joints for trusses').includes('en_stat_truss')); assert(ids('eng', "Thevenin and Norton equivalents").includes('en_ckt_dc')); assert(ids('eng', "Mohr's circle").includes('en_mom_comb'));
+  assert(ids('phil', 'utilitarianism and deontology').includes('pl_ethics')); assert(ids('phil', "Descartes' cogito").includes('pl_modern')); assert(ids('art', 'Impressionism and Monet').includes('ar_19th'));
+  assert(ids('art', 'circle of fifths and key signatures').includes('mu_scales')); assert(ids('geog', "Von Thunen model and central place theory").length >= 2); assert(ids('geog', 'demographic transition model').includes('gg_pop'));
 });
 
 // ---------- documents ----------
