@@ -7,7 +7,9 @@
 
 /* ---------------- Course and subject context ---------------- */
 const KIND_RE = [['math', /math|algebra|geometry|calculus|calc\b|trig|statistic|precalc|pre-calc|arithmetic/i], ['biology', /bio|anatomy|life science|ecology|genetic/i],
-  ['chemistry', /chem/i], ['physics', /physic|mechanics/i], ['history', /histor|civics|government/i], ['english', /english|literature|writing|language arts|\bela\b/i]];
+  ['chemistry', /chem/i], ['physics', /physic|mechanics/i], ['earth', /earth|geolog|environment|astronom|meteorolog|oceanograph|space science|climate/i],
+  ['history', /histor|civics|government|geograph|social studies|world cultures|ancient|medieval/i], ['english', /english|literature|writing|language arts|\bela\b|reading|grammar/i],
+  ['econ', /econom|finance|business|accounting/i], ['cs', /computer|programming|coding|\bcs\b|python|javascript|\bjava\b|software|robotics|information technology/i]];
 function kindOf(txt) { const t = String(txt || ''); const k = KIND_RE.find(x => x[1].test(t)); return k ? k[0] : 'other'; }
 /* typical course level: 1 pre-algebra, 2 Algebra I, 3 Algebra II / geometry, 4 precalculus, 5 calculus. 0 = unknown */
 function courseLevel(txt) {
@@ -189,7 +191,9 @@ function aliasHits(text, kinds) {
   NODES.forEach(n => { if (kinds && !kinds.has(n.kind)) return; const m = t.match(new RegExp(n.re.source, 'i')); if (m) hits.push({ node: n, len: m[0].length, at: m.index }); });
   return hits;
 }
-function kindsFor(ctxKind) { return ctxKind === 'other' || !ctxKind ? null : new Set(ctxKind === 'physics' || ctxKind === 'chemistry' ? [ctxKind, 'math'] : [ctxKind]); }
+/* a class's own subject, plus the subjects it leans on, plus the general study and science skills that every class can use */
+const LEANS_ON = { physics: ['math'], chemistry: ['math'], earth: ['math', 'biology'], econ: ['math'], cs: ['math'] };
+function kindsFor(ctxKind) { return ctxKind === 'other' || !ctxKind ? null : new Set([ctxKind, 'general'].concat(LEANS_ON[ctxKind] || [])); }
 
 const RES_WORDS = /\b(review packet|packet|worksheet|study guide|homework|home work|hw\s*#?\d*|problem set|pset|midterm|final exam|finals?|practice (test|exam|problems?|set)|quiz(zes)?\s*#?\d*|assignment|lab report|lab\s*\d+|syllabus|handout|slides?|exam|test|notes|project|essay|chapter\s*\d+|ch\.?\s*\d+|unit\s*\d+|section\s*\d+|module\s*\d+|lesson\s*\d+)\b/gi;
 const FILLER = /^(i (really )?(need|want|have|got|am trying|am struggling|struggle|don'?t (understand|get|know)) ?(to|with|help with|help|on|about)?|help me (with|understand)?|help with|can you (teach|explain)( me)?|teach me|explain|how (do|does|to|can i)|what (is|are|does)|why (is|does|do)|learn(ing)?( about)?|study(ing)?( for| about)?|review(ing)?|understand(ing)?|about|the|my|some|stuff (about|on|with)|things (about|on|with)|topics? (on|about))\s+/i;
@@ -325,7 +329,7 @@ function analyzeLines(lines, srcName, ctx) {
   ctx = ctx || {}; const text = lines.map(l => l.t).join('\n').slice(0, 700000);
   let kinds = kindsFor(ctx.kind || 'other');
   if (!kinds) { /* unknown class: pick the subject the text itself points to */
-    const tally = {}; NODES.forEach(n => { if (n.w) return; const m = text.match(new RegExp(n.re.source, 'gi')); if (m) tally[n.kind] = (tally[n.kind] || 0) + m.length; });
+    const tally = {}; NODES.forEach(n => { if (n.w || n.kind === 'general') return; const m = text.match(new RegExp(n.re.source, 'gi')); if (m) tally[n.kind] = (tally[n.kind] || 0) + m.length; });
     const top = Object.keys(tally).sort((a, b) => tally[b] - tally[a])[0]; if (top) { ctx = Object.assign({}, ctx, { kind: top }); kinds = kindsFor(top); }
   }
   const found = [];
@@ -452,7 +456,24 @@ function arrange(items, opts) {
   return mods;
 }
 
-const API = { kindOf, courseLevel, NODES, BY, BROAD, parseList, interpretEntry, parseGoal, analyzeLines, buildProposal, applyDirection, arrange, ancestors, topoSort, prereqWarnings, sameTopic, hash, stripFiller, aliasHits, tokens };
+/* Catalog files (catalog/*.js) add many topics from compact text rows:
+   id | Topic name | level 1-5 | Module | prerequisite ids (space separated) | wording that means this topic (comma separated) | optional w (generic wording)
+   The wording for a row is built from the name plus the listed phrases, so a row stays one short line. Loaded before app.js. */
+function addCatalog(kind, text) {
+  String(text).split('\n').forEach(line => {
+    line = line.trim(); if (!line || line[0] === '#') return;
+    const c = line.split('|').map(x => x.trim()); if (c.length < 6) throw new Error('catalog row needs 6 fields: ' + line.slice(0, 60));
+    if (BY[c[0]]) throw new Error('duplicate catalog id ' + c[0]);
+    const phr = [c[1]].concat(c[5].split(',').map(x => x.trim()).filter(Boolean));
+    const parts = phr.map(p => { const esc = p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/'/g, "['\u2019]?").replace(/\s+/g, '[\\s-]+'); return (/^\w/.test(p) ? '\\b' : '') + esc + (/[a-z]$/i.test(p) && !/s$/i.test(p) ? 's?' : '') + (/\w$/.test(p) ? '\\b' : ''); });
+    N(c[0], c[1], kind, +c[2] || 1, c[3], c[4], new RegExp(parts.join('|'), 'i'), c[6] === 'w' ? { w: 1, cat: true } : { cat: true });
+  });
+}
+const API = { addCatalog, kindOf, courseLevel, NODES, BY, BROAD, parseList, interpretEntry, parseGoal, analyzeLines, buildProposal, applyDirection, arrange, ancestors, topoSort, prereqWarnings, sameTopic, hash, stripFiller, aliasHits, tokens };
 root.StudyHallIntake = API;
-if (typeof module !== 'undefined' && module.exports) module.exports = API;
+if (typeof module !== 'undefined' && module.exports) {
+  module.exports = API;
+  /* in Node (the tests) load every catalog file; in the browser index.html lists them */
+  try { const fs = require('fs'), path = require('path'); const d = path.join(__dirname, 'catalog'); fs.readdirSync(d).filter(f => /\.js$/.test(f)).sort().forEach(f => require(path.join(d, f))); } catch (e) { if (e.code !== 'ENOENT') throw e; }
+}
 })(typeof window !== 'undefined' ? window : globalThis);

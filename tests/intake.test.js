@@ -19,7 +19,7 @@ t('A: clear topics are kept exactly as the student wrote them', () => {
   const ctx = { kind: 'math', level: 5, course: 'Calculus I', evidenceIds: new Set() };
   ['Limits', 'Derivatives', 'Chain rule', 'Integration by parts', 'Related rates'].forEach(x => { const r = I.interpretEntry(x, ctx); assert.ok(r.status === 'ok' && r.name === x, x + ' -> ' + r.name + ' ' + r.status); });
 });
-t('A: a topic the graph does not know is still accepted as written (no invented meaning)', () => { const r = I.interpretEntry('Integration by parts', { kind: 'math', level: 5 }); assert.strictEqual(r.status, 'ok'); assert.deepStrictEqual(r.nodeIds, []); assert.strictEqual(r.conf, 'unknown'); });
+t('A: a topic the graph does not know is still accepted as written (no invented meaning)', () => { const r = I.interpretEntry('Fourier transforms', { kind: 'math', level: 5 }); assert.strictEqual(r.status, 'ok'); assert.deepStrictEqual(r.nodeIds, []); assert.strictEqual(r.conf, 'unknown'); });
 
 // ---------- B. vague wording ----------
 t('B: "Equations" in Algebra II offers linear, quadratic, systems and exponential, to be confirmed', () => {
@@ -58,8 +58,8 @@ t('C: a calculus worksheet yields only topics whose wording is in the worksheet,
 t('C: topics from a non-math document are never mixed with math ones, and a history essay yields no science or math topics', () => {
   const hist = L([{ t: 'The Cold War', h: 1 }, 'The Cold War began after World War II as the United States and the Soviet Union competed for influence.', { t: 'Containment', h: 2 }, 'The policy of containment aimed to stop the spread of communism.', { t: 'The Cuban Missile Crisis', h: 2 }, 'In 1962 the world came close to nuclear war.']);
   const p = I.buildProposal({ typed: [], sources: [{ name: 'cold-war.docx', lines: hist }], goal: '', course: 'US History', subject: 'History' });
-  assert.ok(p.items.every(i => !i.nodeIds.length), 'history text matched ' + names(p.items)); assert.ok(names(p.items).includes('Containment') && names(p.items).includes('The Cuban Missile Crisis'), names(p.items));
-  assert.ok(p.items.every(i => i.from.length && i.from[0].quote), 'every heading topic keeps its source quote');
+  assert.ok(p.items.every(i => i.nodeIds.every(id => ['history', 'general'].includes(I.BY[id].kind))), 'history text matched ' + names(p.items)); assert.ok(names(p.items).includes('The Cold War'), String(names(p.items)));
+  assert.ok(p.items.filter(i => i.origin !== 'prereq').every(i => i.from.length && i.from[0].quote), 'every heading topic keeps its source quote');
 });
 t('D: repeated and overlapping headings collapse into single topics', () => {
   const lines = []; for (let i = 0; i < 6; i++) { lines.push({ t: 'Practice Problems', h: 2 }); lines.push({ t: 'Page ' + i, h: 0 }); lines.push({ t: 'Chain Rule', h: 2 }); lines.push({ t: 'Use the chain rule to differentiate.', h: 0 }); }
@@ -144,5 +144,30 @@ t('library names line up with the hand-written vocabulary where it exists (so vo
   const fs = require('fs'); const app = fs.readFileSync(require('path').join(__dirname, '..', 'app.js'), 'utf8'); const res = [...app.matchAll(/^\{k:'(\w+)',re:\/(.+?)\/i,mod:/gm)].map(m => [m[1], new RegExp(m[2], 'i')]);
   const want = { 'Mitosis and the cell cycle': 'biology', 'Cellular respiration': 'biology', 'Photosynthesis': 'biology', 'DNA structure and replication': 'biology', 'Limits': 'math', 'Understanding derivatives': 'math', 'Factoring': 'math', 'Logarithms': 'math', 'Quadratic equations': 'math', 'Domain and range': 'math' };
   Object.keys(want).forEach(n => assert.ok(res.some(r => r[0] === want[n] && r[1].test(n)), n + ' has no matching library entry'));
+});
+
+// ---------- catalog files (catalog/*.js) ----------
+t('catalog: every subject has a real set of topics, and every topic is matched by its own name', () => {
+  const by = {}; I.NODES.forEach(n => { by[n.kind] = (by[n.kind] || 0) + 1; });
+  ['math', 'biology', 'chemistry', 'physics', 'earth', 'history', 'english', 'econ', 'cs', 'general'].forEach(k => assert.ok(by[k] >= 10, k + ' has only ' + (by[k] || 0)));
+  assert.ok(I.NODES.length >= 350, 'catalog size ' + I.NODES.length);
+  I.NODES.filter(n => n.cat).forEach(n => assert.ok(n.re.test(n.name), n.id + ': its own name does not match its wording'));
+});
+t('catalog: wording is specific (no topic matches a short everyday sentence)', () => {
+  const plain = ['The quick brown fox jumps over the lazy dog.', 'Please turn to page 12 and read the next section carefully.', 'Name: ______ Date: ______ Period: __'];
+  I.NODES.filter(n => !n.w).forEach(n => plain.forEach(s => assert.ok(!n.re.test(s), n.id + ' matched: ' + s)));
+});
+t('catalog: unknown phrases are rejected cleanly (a bad row is an error, not a silent skip)', () => {
+  assert.throws(() => I.addCatalog('math', 'x|Only two|1'), /6 fields/);
+  assert.throws(() => I.addCatalog('math', 'ints|Duplicate id|1|M||x'), /duplicate/);
+});
+const course = (course, text) => { const lines = text.split(/\n/).map(s => ({ t: s, h: 0 })); const p = I.buildProposal({ typed: [], sources: [{ name: 'doc', lines }], goal: '', course, subject: '' }); return p.items.filter(i => i.include && i.status === 'ok' && i.origin === 'material').map(i => i.name); };
+t('catalog: a biology document gives biology topics', () => { const r = course('AP Biology', 'Cellular respiration and ATP.\nGlycolysis happens in the cytoplasm.\nThe immune system uses antibodies and T cells.'); assert.ok(r.includes('Glycolysis') && r.includes('Immune system'), r.join('|')); });
+t('catalog: an English document gives writing topics, not math', () => { const r = course('English 9', 'Write a thesis statement for your essay.\nUse a simile or a metaphor in the poem.'); assert.ok(r.includes('The essay: thesis, structure and evidence') && r.every(n => !/equation|function/i.test(n)), r.join('|')); });
+t('catalog: an economics document gives economics topics', () => { const r = course('Economics', 'When demand rises the equilibrium price rises.\nInflation and GDP are measured every quarter.'); assert.ok(r.includes('Demand and supply') && r.includes('Inflation and unemployment') && r.includes('GDP and economic growth'), r.join('|')); });
+t('catalog: an environmental science document does not pull in chemistry topics from the word "acid rain"', () => { const r = course('Environmental Science', 'The greenhouse effect drives climate change.\nAcid rain harms forests.'); assert.ok(r.includes('Climate and climate change') && !r.includes('Acids and bases'), r.join('|')); });
+t('catalog: a computer science document gives programming topics', () => { const r = course('Intro to Python', 'Variables and data types.\nA for loop and a while loop repeat code.\nDebugging finds errors.'); assert.ok(r.includes('Loops and iteration') && r.includes('Debugging and testing'), r.join('|')); });
+t('catalog: prerequisites come first in every subject (a dependent topic is never ordered before its prerequisite)', () => {
+  ['history', 'biology', 'cs', 'english', 'econ', 'earth'].forEach(k => { const ids = I.NODES.filter(n => n.kind === k).map(n => n.id); const arr = I.arrange(ids.map(id => ({ id, name: I.BY[id].name, nodeIds: [id], include: true, status: 'ok', origin: 'material' })), { keepOrder: false }).flatMap(m => m.items.map(i => i.id)); const pos = {}; arr.forEach((id, i) => { pos[id] = i; }); ids.forEach(id => I.BY[id].pre.forEach(p => { if (pos[p] !== undefined) assert.ok(pos[p] < pos[id], k + ': ' + p + ' should come before ' + id); })); });
 });
 console.log(pass + ' passed, ' + fail + ' failed'); process.exit(fail ? 1 : 0);
