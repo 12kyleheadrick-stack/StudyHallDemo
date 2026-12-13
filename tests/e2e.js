@@ -570,6 +570,26 @@ ok('app has no available-time code left', !/availab/i.test(fs.readFileSync(path.
     ok('R2: no page errors', rp2.errs.length === 0, rp2.errs.join('|')); await rp2.ctx.close();
   }
 
+  // =================== S. simulated-student fixes ===================
+  {
+    const sp = await mk({ viewport: { width: 390, height: 800 }, hasTouch: true, isMobile: true }, url);
+    await addPlan(sp, 'Start test', ['Factoring', 'Exponent rules']);
+    await sp.evaluate(() => go('dashboard')); await sp.waitForTimeout(200);
+    const btn = sp.locator('.trow2 button[aria-label^="Start timer"]').first();
+    ok('S1: each Today task has a Start button', await btn.count() === 1);
+    const h = await btn.evaluate(e => e.getBoundingClientRect().height);
+    ok('S1: the Start button is at least 44px tall on a phone', h >= 43.5, h);
+    await btn.click(); await sp.waitForTimeout(200);
+    const st = await sp.evaluate(() => ({ view: state.view, running: state.stopwatch.running, task: !!state.stopwatch.task }));
+    ok('S1: Start opens the topic and starts the existing timer tied to it', st.view === 'topic' && st.running && st.task, JSON.stringify(st));
+    ok('S1: the timer is visible after Start', await sp.locator('#timer').isVisible());
+    ok('S1: no second timer exists', await sp.locator('[role=timer]').count() === 1);
+    await sp.evaluate(() => go('dashboard')); await sp.waitForTimeout(200);
+    await sp.locator('.trow2 button[aria-label^="Start timer"]').first().click(); await sp.waitForTimeout(200);
+    ok('S1: Start while a timer runs does not pause it', await sp.evaluate(() => state.stopwatch.running));
+    ok('S1: no page errors', sp.errs.length === 0, sp.errs.join('|')); await sp.ctx.close();
+  }
+
   await b.close();
   fs.rmSync(tmp, { recursive: true, force: true });
   const fails = R.filter(r => r.startsWith('FAIL'));

@@ -42,6 +42,8 @@ Plan page: the Schedule tab is ONE continuous page listing every day from the pl
 Dashboard layout: wide left column = Your plans, Coming up, Quick tasks, Up next, week strip; narrow right column = the selected day's topics (heading, progress, catch-up, topic list). On phones the day's topics come first, then the wide column.
 
 ## 6. Timer
+
+Today screen: every unfinished topic row has a **Start** button (`startTopicTimer`). It opens the topic page and starts the one existing timer tied to that topic; if the timer is already running it is left running. There is no second timer and no new saved data.
 In the sticky top bar between the brand and nav. Start / Pause / Resume, Break (5 min), Reset (clears the display, the time stays in today's total), More: Pomodoro (25 min), 10-minute quick start. On phones the brand shortens to "Study Planner". Starting from a topic page logs time to that topic.
 
 ## 7. Vocabulary, practice, flashcards
