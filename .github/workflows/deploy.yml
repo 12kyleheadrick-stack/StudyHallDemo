@@ -19,7 +19,8 @@ jobs:
       - name: Stage site files only
         run: |
           mkdir _site
-          cp index.html app.js sync.js accounts.js privacy.html style.css _site/
+          cp index.html app.js sync.js accounts.js intake.js intake-ui.js privacy.html style.css _site/
+          cp -r vendor _site/vendor
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site

@@ -71,12 +71,15 @@ export async function allowNewSearch(edge, env, ip, now = new Date()) {
   return { ok: true };
 }
 
+import { handleLink } from './link-reader.js';
+
 export default {
   async fetch(req, env) {
     const cors = { 'Access-Control-Allow-Origin': env.ALLOWED_ORIGIN || 'null', 'Vary': 'Origin' };
     if (req.method === 'OPTIONS') return new Response(null, { headers: { ...cors, 'Access-Control-Allow-Methods': 'GET' } });
-    if (!env.YT_API_KEY) return new Response(JSON.stringify({ error: 'not configured' }), { status: 503, headers: cors });
     const u = new URL(req.url);
+    if (u.pathname === '/link') return handleLink(req, env, cors, { bump, edge: typeof caches !== 'undefined' ? caches.default : null });
+    if (!env.YT_API_KEY) return new Response(JSON.stringify({ error: 'not configured' }), { status: 503, headers: cors });
     const p = normalizeParams(Object.fromEntries(['subject', 'topic', 'level', 'desc'].map(k => [k, u.searchParams.get(k) || ''])));
     if (!p.topic) return new Response(JSON.stringify({ error: 'topic required' }), { status: 400, headers: cors });
     if (!validTopic(p.topic) || p.subject.length > 80) return new Response(JSON.stringify({ error: 'invalid topic' }), { status: 400, headers: cors });

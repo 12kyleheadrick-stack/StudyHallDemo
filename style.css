@@ -252,3 +252,41 @@ fieldset.opts{border:0;padding:0;margin:0}
 .week-label{font-size:.8rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);margin-bottom:var(--s2)}
 .sr-only{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 @media(max-width:520px){.daynav input[type=date]{flex:1 1 120px;min-width:0;padding:6px 8px}.daynav{gap:6px}}
+
+/* ---- Topic intake: class, materials, goal, and the review screen ---- */
+.ik-box{margin-top:var(--s4);padding:var(--s3);border:1px solid var(--border);border-radius:var(--r);background:var(--panel)}
+.ik-box .label:first-child{margin-top:0}
+.ik-h{font-size:15px;margin:0 0 var(--s2)}
+.ik-file{display:inline-block;position:relative;cursor:pointer}
+.ik-file:focus-within{outline:2px solid var(--accent-light);outline-offset:2px}
+.ik-ex{display:flex;flex-direction:column;gap:6px;margin-top:6px}
+.ik-chip{display:block;min-width:0;width:100%;text-align:left;font-weight:400;background:var(--card);color:var(--text);border:1px solid var(--border);border-radius:var(--r);padding:7px 10px;font-size:13px;line-height:1.4}
+.ik-chip:hover{background:var(--bg)}
+.ik-dirs{display:flex;flex-wrap:wrap;gap:6px;margin-top:var(--s2)}
+.ik-dir{background:var(--card);color:var(--text);border:1px solid var(--border);border-radius:999px;padding:6px 12px;font-size:13px}
+.ik-dir.on{background:var(--accent-strong);border-color:var(--accent-strong);color:#fff}
+.ik-goalbox{margin-bottom:var(--s3)}
+.ik-mod{margin-top:var(--s3)}
+.ik-modh{display:flex;gap:6px;align-items:center;margin-bottom:var(--s2)}
+.ik-modname{font-weight:650;flex:1;min-width:0}
+.ik-item{padding:10px 0;border-top:1px solid var(--border)}
+.ik-modh+.ik-item{border-top:0}
+.ik-off .ik-name{opacity:.55;text-decoration:line-through}
+.ik-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.ik-name{flex:1;min-width:150px}
+.ik-info{margin-top:4px}
+.ik-ctl{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:6px}
+.ik-mv{width:auto;max-width:190px;padding:5px 8px;font-size:13px}
+.ik-badge{font-size:12px;padding:2px 8px;border-radius:999px;border:1px solid var(--border);white-space:nowrap}
+.b-mat{background:#16324a;color:#bcd9f0;border-color:#244f73}
+.b-typed{background:var(--card);color:var(--muted)}
+.b-interp{background:#3a2f12;color:#f2d98a;border-color:#6a5720}
+.b-pre{background:#1f3a2a;color:#a9e0bd;border-color:#2f5a41}
+.b-goal{background:#33264a;color:#d4c2f2;border-color:#52407a}
+.b-res{background:#40242a;color:#f2b6c0;border-color:#6a3a45}
+.ik-opt{display:flex;gap:8px;align-items:flex-start;margin-top:8px;font-size:14px}
+.ik-attn{border-color:#6a5720}
+.ik-cb{width:18px;height:18px}
+.ik-foot{margin-top:var(--s4);position:sticky;bottom:8px}
+.ik-resume{margin-bottom:var(--s3)}
+@media (max-width:520px){.ik-mv{max-width:100%;flex:1}.ik-row{align-items:stretch}.ik-badge{align-self:flex-start}}

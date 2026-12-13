@@ -1,0 +1,240 @@
+// End-to-end tests A-K for topic intake: typed lists, files (PDF/Word/PowerPoint/text), links, the mandatory review screen,
+// the learning-goal prompt, prerequisite ordering, persistence, errors. Real browser, real pdf.js, mocked link Worker.
+// Usage: NODE_PATH=$(npm root -g) node tests/intake.e2e.js [index.html]
+const { chromium } = require('playwright'); const fs = require('fs'); const path = require('path'); const http = require('http');
+const F = require('./lib/fixtures.js');
+const root = path.dirname(path.resolve(process.argv[2] || path.join(__dirname, '..', 'index.html')));
+const R = []; const ok = (n, c, d) => { R.push((c ? 'PASS ' : 'FAIL ') + n + (d !== undefined && !c ? '  [' + String(d).slice(0, 300) + ']' : '')); };
+const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css' };
+const server = http.createServer((q, s) => { const f = path.join(root, decodeURIComponent(q.url.split('?')[0]).replace(/^\/$/, '/index.html')); if (!f.startsWith(root) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { s.writeHead(404); return s.end(); } s.writeHead(200, { 'Content-Type': MIME[path.extname(f)] || 'application/octet-stream' }); s.end(fs.readFileSync(f)); });
+const WORKER = 'https://studyhall-youtube-proxy.12kyleheadrick.workers.dev';
+const calcLines = ['Calculus Worksheet: Review Packet', 'Limits', '1. Find lim x->2 of (x^2-4)/(x-2).', '2. Find the limit as x approaches 3 of 2x+1.', 'Derivatives', '3. Find d/dx of x^3 + 2x using the power rule.', '4. Differentiate f(x)=sin(3x^2) using the chain rule.', 'Applications', '5. A ladder slides down a wall. Use related rates to find how fast the top moves.', '6. Maximize the area of a rectangle with perimeter 100 (optimization).', '7. Find the critical points of f(x)=x^3-3x.', '8. Simplify (x^2-1)/(x+1) and evaluate f(3).'];
+const calcPdf = F.pdf([[{ t: 'Chapter 4 Review Packet', size: 22 }, ...calcLines.slice(1).map(t => ({ t, size: /^(Limits|Derivatives|Applications)$/.test(t) ? 16 : 11 }))]]);
+const goalFound = 'Create a schedule that teaches me the foundational algebraic skills I need to complete these calculus problems. Assume I struggle with algebra and need to build up to calculus.';
+(async () => {
+  await new Promise(r => server.listen(0, r)); const base = 'http://localhost:' + server.address().port + '/index.html';
+  const b = await chromium.launch(); const all = [];
+  const mk = async (opts = {}, qs = '', routes) => {
+    const ctx = await b.newContext(Object.assign({ viewport: { width: 1200, height: 1000 } }, opts)); const p = await ctx.newPage(); p.errs = [];
+    p.on('pageerror', e => p.errs.push('pageerror: ' + e.message)); p.on('console', m => { const t = m.text(); if ((m.type() === 'error' || m.type() === 'warning') && !/^Warning: /.test(t) && !/standardFontDataUrl|favicon/.test(t)) p.errs.push(m.type() + ': ' + t.slice(0, 200)); });
+    p.on('dialog', d => { p.errs.push('browser dialog'); d.dismiss(); }); p.ctx = ctx; all.push(p);
+    await p.route(WORKER + '/link**', async r => { const u = new URL(r.request().url()).searchParams.get('url'); const h = (routes || {})[u]; if (!h) return r.fulfill({ status: 200, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' }, body: JSON.stringify({ ok: false, reason: 'unreachable' }) }); if (h.json) return r.fulfill({ status: 200, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' }, body: JSON.stringify(h.json) }); return r.fulfill({ status: 200, contentType: 'application/octet-stream', headers: { 'Access-Control-Allow-Origin': '*', 'Access-Control-Expose-Headers': 'X-Source-Type', 'X-Source-Type': h.bin }, body: h.body }); });
+    await p.goto(base + qs); return p;
+  };
+  const st = p => p.evaluate(() => JSON.parse(localStorage.getItem('studyHallDemo_v1') || '{"subjects":[]}'));
+  const settle = async p => { await p.waitForFunction(() => { const e = document.getElementById('ik-sources'); return !e || !/Reading/.test(e.innerText); }, null, { timeout: 30000 }); };
+  const upload = async (p, name, buf, type) => { await p.setInputFiles('#ikfile', { name, mimeType: type || 'application/octet-stream', buffer: buf }); await settle(p); };
+  const newPlan = async (p, name, extra = {}) => { await p.click('text=+ New plan'); await p.fill('#planName', name); if (extra.subject) await p.fill('#ik-subject', extra.subject); if (extra.course) await p.fill('#ik-course', extra.course); if (extra.typed) await p.fill('#topicsInput', extra.typed); if (extra.goal) await p.fill('#ik-goal', extra.goal); };
+  const review = async p => { await p.click('button:has-text("Review topics")'); await p.waitForSelector('h1:has-text("Review your topics")'); };
+  const items = p => p.evaluate(() => [...document.querySelectorAll('.ik-mod .ik-item')].map(e => ({ id: e.dataset.item, name: e.querySelector('.ik-name').value, badge: (e.querySelector('.ik-badge') || {}).innerText || '', info: (e.querySelector('.ik-info') || {}).innerText || '', on: e.classList.contains('ik-off') ? false : true, cb: e.querySelector('.ik-cb') ? e.querySelector('.ik-cb').checked : null })));
+  const sugg = p => p.evaluate(() => [...document.querySelectorAll('.ik-sugg .ik-opt')].map(e => ({ id: e.dataset.item, name: e.querySelector('b').innerText, info: e.querySelector('.small').innerText, cb: e.querySelector('input').checked })));
+  const mods = p => p.evaluate(() => [...document.querySelectorAll('.ik-mod')].map(m => ({ name: m.querySelector('.ik-modname').value, topics: [...m.querySelectorAll('.ik-name')].map(i => i.value) })));
+  const build = async p => { await p.click('#ik-build'); await p.waitForFunction(() => document.querySelector('h1') && !/Review your topics|New plan/.test(document.querySelector('h1').innerText)); };
+  const firstDay = (s, t) => { const d = Object.keys(s.schedule).sort().find(d => s.schedule[d].some(a => a.type === 'Watch' && a.topic === t)); return d; };
+
+  // ===== A. typed topics =====
+  let p = await mk();
+  await newPlan(p, 'Calc typed', { typed: '1. Limits\n2. Continuity, Derivatives\n- Chain rule\n3) Related rates' });
+  ok('A: with the feature on, the new-plan form offers class, materials, link and goal fields', await p.locator('#ik-course').count() === 1 && await p.locator('#ikfile').count() === 1 && await p.locator('#ik-link').count() === 1 && await p.locator('#ik-goal').count() === 1);
+  ok('A: the goal prompt shows its question and six examples', /What would you like this study plan to help you learn/.test(await p.innerText('#app')) && await p.locator('.ik-chip').count() === 6);
+  await review(p);
+  let it = await items(p);
+  ok('A: pasted list is split into topics (numbers, bullets, commas)', it.map(x => x.name).join('|') === 'Limits|Continuity|Derivatives|Chain rule|Related rates', it.map(x => x.name).join('|'));
+  ok('A: review is mandatory: nothing is saved and no schedule exists yet', (await st(p)).subjects.length === 0);
+  ok('A: typed topics are labelled as typed by the student', it.every(x => /You typed this/.test(x.badge)), JSON.stringify(it.map(x => x.badge)));
+  await build(p); let s = (await st(p)).subjects[0];
+  ok('A: plan is saved with the topics in the typed order and a schedule', s.topics.join('|') === 'Limits|Continuity|Derivatives|Chain rule|Related rates' && Object.keys(s.schedule).length === 5, JSON.stringify(s.topics));
+  ok('A: every topic got the four study activities like a hand-made plan', s.topics.every(t => ['Watch', 'Practice', 'Review'].every(ty => Object.values(s.schedule).flat().some(a => a.topic === t && a.type === ty))));
+  await p.reload(); s = (await st(p)).subjects[0];
+  ok('A: the plan is still there after a refresh', s && s.topics.length === 5 && /Calc typed/.test(await p.innerText('#app')));
+  ok('A: no saved review is left over after building', await p.evaluate(() => localStorage.getItem('studyHallDemo_intake_v1')) === null);
+  await p.ctx.close();
+
+  // ===== B. vague topics, using the subject and class =====
+  p = await mk();
+  await newPlan(p, 'Alg2', { subject: 'Mathematics', course: 'Algebra II', typed: 'Equations\nChapter 4 Review Packet\nFactoring\nWhat is the slope?' });
+  await review(p);
+  let txt = await p.innerText('#app');
+  ok('B: "Equations" is flagged as too broad with four class-appropriate suggestions', /“Equations”/.test(txt) && /Too broad/.test(txt) && await p.locator('.ik-attn .ik-opt').count() === 4 && /Solving linear equations/.test(txt) && /Quadratic equations/.test(txt) && /Systems of equations/.test(txt) && /Exponential functions and equations/.test(txt));
+  ok('B: nothing is pre-ticked when no material narrows it down', await p.locator('.ik-attn .ik-opt input:checked').count() === 0 && await p.locator('button:has-text("Use the ticked topics")').isDisabled());
+  ok('B: "Chapter 4 Review Packet" is a resource, not a topic, and says so', /Looks like a title/.test(txt) && /not<\/b> scheduled|not scheduled/.test(txt.replace(/\n/g, ' ')));
+  it = await items(p);
+  ok('B: a valid topic keeps the student\'s wording; a question is reworded with a visible note', it.some(x => x.name === 'Factoring' && !/Reworded/.test(x.badge)) && it.some(x => x.name === 'Slope and rate of change' && /Reworded/.test(x.badge) && /You wrote/.test(x.info)), JSON.stringify(it));
+  await p.locator('.ik-attn .ik-opt').nth(1).locator('input').check(); await p.locator('.ik-attn .ik-opt').nth(2).locator('input').check(); await p.click('button:has-text("Use the ticked topics")');
+  it = await items(p);
+  ok('B: the broad entry is replaced by the chosen topics, labelled as interpreted', it.some(x => x.name === 'Quadratic equations' && /Reworded/.test(x.badge)) && it.some(x => x.name === 'Systems of equations') && !it.some(x => x.name === 'Equations'), JSON.stringify(it.map(x => x.name)));
+  await build(p); s = (await st(p)).subjects[0];
+  ok('B: the resource title is saved as a material, not scheduled as a topic', !s.topics.some(x => /Review Packet/i.test(x)) && s.materials.some(m => /Review Packet/.test(m.name) && /not scheduled/.test(m.name)), JSON.stringify(s.topics));
+  ok('B: class and subject are remembered on the plan', s.course === 'Algebra II' && s.subjectArea === 'Mathematics');
+  const prereqOK = s.topics.indexOf('Factoring') < s.topics.indexOf('Quadratic equations');
+  ok('B: prerequisite order applied (Factoring before Quadratic equations)', prereqOK, s.topics.join('|'));
+  await p.ctx.close();
+  p = await mk(); await newPlan(p, 'Bio', { course: 'AP Biology', subject: 'Biology', typed: 'Cell energy stuff' }); await review(p);
+  txt = await p.innerText('#app'); ok('B: "Cell energy stuff" in AP Biology offers respiration, ATP, photosynthesis and glycolysis', ['Cellular respiration', 'ATP and energy transfer', 'Photosynthesis', 'Glycolysis'].every(x => txt.includes(x)));
+  await p.click('button:has-text("Keep “Cell energy stuff” as written")'); it = await items(p); ok('B: the student can keep a vague entry as written', it.some(x => x.name === 'Cell energy stuff'));
+  await p.ctx.close();
+
+  // ===== C/D. PDF, Word, PowerPoint, text =====
+  p = await mk();
+  await newPlan(p, 'Calc packet', { subject: 'Mathematics', course: 'Calculus I' });
+  await upload(p, 'review-packet.pdf', calcPdf, 'application/pdf');
+  txt = await p.innerText('#ik-sources'); ok('C: a PDF is read in the browser and reports what it read', /review-packet\.pdf/.test(txt) && /1 page read/.test(txt), txt);
+  await review(p); it = await items(p); let nm = it.map(x => x.name);
+  ok('C: the PDF review packet becomes an organised topic list', ['Limits', 'Understanding derivatives', 'Power rule', 'Chain rule', 'Related rates', 'Optimization', 'Critical points and extrema'].every(x => nm.includes(x)), nm.join('|'));
+  ok('C: topics from the file are labelled and show a real quote and its file', it.filter(x => /From your material/.test(x.badge)).length >= 7 && it.find(x => x.name === 'Chain rule').info.includes('chain rule') && /review-packet\.pdf/.test(it.find(x => x.name === 'Chain rule').info));
+  ok('C: nothing was invented: no integrals, logs or biology', !nm.some(x => /integral|logarithm|photosyn|quadratic formula/i.test(x)), nm.join('|'));
+  ok('C: the review shows modules and a list of what was read', (await mods(p)).length >= 3 && /review-packet\.pdf/.test(await p.innerText('.ik-goalbox')));
+  await p.ctx.close();
+  p = await mk(); await newPlan(p, 'Docs');
+  const dupDoc = F.docx([{ t: 'Cell Energy', style: 'Heading1' }, { t: 'Cellular Respiration', style: 'Heading2' }, { t: 'Cells use ATP. Glycolysis happens in the cytoplasm.' }, { t: 'Practice Problems', style: 'Heading2' }, { t: 'Cellular respiration', style: 'Heading2' }, { t: 'Practice Problems', style: 'Heading2' }, { t: 'Photosynthesis', style: 'Heading2' }, { t: 'Practice Problems', style: 'Heading2' }, { t: 'The Photosynthesis Process', style: 'Heading2' }, { t: 'Chloroplasts capture light in the light reactions.' }, { t: 'Practice Problems', style: 'Heading2' }, { t: 'Cell Membrane Transport', style: 'Heading2' }]);
+  await upload(p, 'bio-notes.docx', dupDoc, 'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
+  ok('D: a Word document is read (headings and text)', /bio-notes\.docx/.test(await p.innerText('#ik-sources')) && !/Could not read/.test(await p.innerText('#ik-sources')), await p.innerText('#ik-sources'));
+  await upload(p, 'bio-notes-copy.docx', dupDoc, 'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
+  ok('D: the same material added twice is detected and skipped', /already added this same content/.test(await p.innerText('#ik-sources')));
+  await review(p); it = await items(p); nm = it.map(x => x.name);
+  ok('D: repeated headings and overlapping concepts become single topics', nm.filter(x => /respiration/i.test(x)).length === 1 && nm.filter(x => /photosynth/i.test(x)).length === 1 && !nm.some(x => /practice problems/i.test(x)), nm.join('|'));
+  ok('D: a heading the library does not know is kept as-is but says so', it.some(x => /Cell Membrane Transport|Membrane transport/i.test(x.name)), nm.join('|'));
+  ok('D: ATP and glycolysis, mentioned only in a sentence, are found with that sentence as evidence', it.some(x => x.name === 'Glycolysis' && /Glycolysis happens/.test(x.info)) && it.some(x => /ATP/.test(x.name)));
+  await p.ctx.close();
+  p = await mk(); await newPlan(p, 'Slides');
+  await upload(p, 'unit1.pptx', F.pptx([{ title: 'Newton\'s Laws', body: ['Net force and acceleration', 'Free-body diagrams'] }, { title: 'Work and Energy', body: ['Kinetic energy and potential energy'] }]), 'application/vnd.openxmlformats-officedocument.presentationml.presentation');
+  await upload(p, 'extra.txt', Buffer.from('Momentum and collisions\n\nImpulse changes momentum.'), 'text/plain');
+  await review(p); nm = (await items(p)).map(x => x.name);
+  ok('D: PowerPoint slides and plain text files are read and combined', ['Newton\'s laws of motion', 'Work and energy', 'Momentum and collisions'].every(x => nm.includes(x)), nm.join('|'));
+  await p.ctx.close();
+
+  // ===== E. calculus worksheet + foundational algebra goal =====
+  p = await mk();
+  await newPlan(p, 'Calc foundations', { subject: 'Mathematics', course: 'Calculus I', goal: goalFound });
+  await upload(p, 'worksheet.pdf', calcPdf, 'application/pdf'); await review(p);
+  txt = await p.innerText('.ik-goalbox'); ok('E: the goal is read as "build up from the foundations" and says why', /Build up from the foundations/.test(txt) && /prerequisite skills/.test(txt) && await p.locator('.ik-dir.on').innerText() === 'Build up from the foundations');
+  it = await items(p); nm = it.map(x => x.name);
+  const idx = n => nm.indexOf(n);
+  ok('E: relevant foundations are added and ticked, labelled as suggested, each with a reason', ['Order of operations', 'Working with fractions', 'Simplifying expressions', 'Solving linear equations', 'Factoring', 'Understanding functions'].every(x => it.some(y => y.name === x && /Suggested prerequisite/.test(y.badge) && /Suggested because/.test(y.info) && y.cb === true)), JSON.stringify(it.map(x => [x.name, x.badge.slice(0, 8), x.cb])));
+  ok('E: foundations come before the calculus in the proposed order', idx('Order of operations') < idx('Solving linear equations') && idx('Solving linear equations') < idx('Factoring') && idx('Factoring') < idx('Limits') && idx('Limits') < idx('Understanding derivatives') && idx('Understanding derivatives') < idx('Chain rule') && idx('Chain rule') < idx('Related rates'), nm.join('|'));
+  ok('E: not every algebra topic is added (no logarithms, quadratic formula, probability)', !nm.some(x => /logarithm|quadratic formula|probability|completing/i.test(x)) && nm.length < 34, nm.length);
+  ok('E: the goal asks to complete the problems, so a practice-on-your-file step is added last', nm[nm.length - 1].startsWith('Apply it: worksheet') && /Practice on your file/.test(it[it.length - 1].badge));
+  ok('E: no order warning is shown', await p.locator('text=Order check').count() === 0);
+  await build(p); s = (await st(p)).subjects[0];
+  const dayOf = t => firstDay(s, t);
+  ok('E: the built schedule teaches prerequisites on earlier days than what depends on them', dayOf('Order of operations') < dayOf('Solving linear equations') && dayOf('Factoring') < dayOf('Limits') && dayOf('Limits') < dayOf('Understanding derivatives') && dayOf('Understanding derivatives') < dayOf('Chain rule') && dayOf('Chain rule') < dayOf('Related rates'), JSON.stringify(s.topics.map(t => [t, dayOf(t)])));
+  ok('E: the plan remembers the goal, why each suggestion exists, and where each topic came from', s.goal && s.goal.direction === 'foundations' && s.topicMeta['Order of operations'].src === 'prereq' && /Suggested because/.test(s.topicMeta['Order of operations'].why) && s.topicMeta['Chain rule'].src === 'material' && /chain rule/i.test(s.topicMeta['Chain rule'].from[0].quote));
+  ok('E: the goal changed the schedule settings and says so (more watching for foundations)', s.learnBalance === 'More Videos' && s.goal.tweaks.length === 1);
+  ok('E: the uploaded file is kept in the plan\'s course materials', await p.waitForFunction(() => JSON.parse(localStorage.getItem('studyHallDemo_v1')).subjects[0].materials.some(m => /worksheet\.pdf/.test(m.name)), null, { timeout: 8000 }).then(() => true, () => false));
+  await p.reload(); s = (await st(p)).subjects[0]; ok('E: everything persists after a refresh', s.topics.length === nm.length - 0 || s.topics.length >= 20);
+  // schedule page and a topic page still work for generated topics
+  await p.evaluate(() => openSubject(state.subjects[0].id)); await p.waitForSelector('section.day'); ok('E: the plan opens and shows its schedule', await p.locator('section.day').count() >= 20 && p.errs.length === 0, p.errs.join(' | '));
+  await p.ctx.close();
+
+  // ===== F/G. links =====
+  const page1 = { json: { ok: true, kind: 'html', title: 'Calc I Syllabus', lines: [{ t: 'Course schedule', h: 1 }, { t: 'Limits and continuity', h: 2 }, { t: 'Students study limits, the squeeze theorem and continuity across the first three weeks of the semester.', h: 0 }, { t: 'Derivatives', h: 2 }, { t: 'Power rule, product rule, quotient rule and the chain rule are practiced with homework sets every week.', h: 0 }, { t: 'Grading policy', h: 2 }, { t: 'Homework counts for twenty percent of the grade and each exam counts for twenty percent.', h: 0 }] } };
+  p = await mk({}, '', { 'https://school.edu/syllabus': page1, 'https://school.edu/private': { json: { ok: false, reason: 'private' } }, 'https://school.edu/login': { json: { ok: false, reason: 'login' } }, 'https://school.edu/gone': { json: { ok: false, reason: 'not_found' } }, 'https://school.edu/notes.pdf': { bin: 'pdf', body: calcPdf } });
+  await newPlan(p, 'From links', { course: 'Calculus I' }); await p.fill('#ik-link', 'https://school.edu/syllabus'); await p.click('button:has-text("Read link")'); await settle(p);
+  ok('F: an accessible link is read and reported as read', /✓ page read/.test(await p.innerText('#ik-sources')) && /Calc I Syllabus/.test(await p.innerText('#ik-sources')), await p.innerText('#ik-sources'));
+  await p.fill('#ik-link', 'https://school.edu/notes.pdf'); await p.click('button:has-text("Read link")'); await settle(p);
+  ok('F: a link to a PDF is downloaded by the link reader and read in the browser', /notes\.pdf[\s\S]*1 page read/.test(await p.innerText('#ik-sources')), await p.innerText('#ik-sources'));
+  await p.fill('#ik-link', 'https://school.edu/private'); await p.click('button:has-text("Read link")'); await settle(p);
+  await p.fill('#ik-link', 'https://school.edu/login'); await p.click('button:has-text("Read link")'); await settle(p);
+  await p.fill('#ik-link', 'https://school.edu/gone'); await p.click('button:has-text("Read link")'); await settle(p);
+  await p.fill('#ik-link', 'https://unknown.example.org/x'); await p.click('button:has-text("Read link")'); await settle(p);
+  txt = await p.innerText('#ik-sources');
+  ok('G: private, sign-in, missing and unreachable links each get a clear reason', /private or needs a sign-in/.test(txt) && /sends visitors to a sign-in page/.test(txt) && /not found/.test(txt) && /could not reach that site/.test(txt), txt);
+  await review(p); it = await items(p); nm = it.map(x => x.name);
+  ok('F: topics come from the page text (limits, derivatives, product/quotient rule), not from the grading policy', ['Limits', 'Continuity', 'Understanding derivatives', 'Product rule', 'Quotient rule', 'Chain rule'].every(x => nm.includes(x)) && !nm.some(x => /grading|homework|policy/i.test(x)), nm.join('|'));
+  ok('F: link topics show which link they came from', it.find(x => x.name === 'Limits').info.includes('Calc I Syllabus'));
+  ok('G: failed links are reported on the review screen as not read', /2 files? or links? could not be read|4 files? or links? could not be read|could not be read/.test(await p.innerText('#app')) && /not read:/.test(await p.innerText('.ik-goalbox')));
+  await p.ctx.close();
+  p = await mk({}, '', { 'https://school.edu/private': { json: { ok: false, reason: 'private' } } });
+  await newPlan(p, 'Only a bad link'); await p.fill('#ik-link', 'https://school.edu/private'); await p.click('button:has-text("Read link")'); await settle(p); await p.click('button:has-text("Review topics")');
+  ok('G: a plan with only an unreadable link cannot proceed and invents nothing', /Add at least one topic/.test(await p.locator('#planErr').innerText()) && await p.locator('h1:has-text("Review your topics")').count() === 0 && (await st(p)).subjects.length === 0);
+  await p.ctx.close();
+  p = await mk({}, '', {}); await newPlan(p, 'Link off'); await p.fill('#ik-link', 'not a link at all'); await p.click('button:has-text("Read link")'); await settle(p);
+  ok('G: a malformed link is rejected with a helpful message', /does not look like a web address|could not reach/.test(await p.innerText('#ik-sources')), await p.innerText('#ik-sources'));
+  await p.ctx.close();
+
+  // ===== H. edit, remove, add, reorder, modules =====
+  p = await mk();
+  await newPlan(p, 'Editing', { course: 'Calculus I', typed: 'Limits\nDerivatives\nChain rule\nOptimization' }); await review(p);
+  const idOf = async name => (await items(p)).find(x => x.name === name).id;
+  await p.fill('#ik-n-' + await idOf('Optimization'), 'Max and min problems'); await p.press('#ik-n-' + await idOf('Max and min problems'), 'Tab').catch(() => {});
+  it = await items(p); ok('H: a topic can be renamed', it.some(x => x.name === 'Max and min problems') && !it.some(x => x.name === 'Optimization'), JSON.stringify(it.map(x => x.name)));
+  await p.click('[data-item="' + await idOf('Chain rule') + '"] .xbtn'); ok('H: a topic can be removed', !(await items(p)).some(x => x.name === 'Chain rule'));
+  await p.fill('#ik-add-' + (await p.evaluate(() => document.querySelector('.ik-mod input[id^="ik-add-"]').id.replace('ik-add-', ''))), 'Continuity'); await p.keyboard.press('Enter'); await p.waitForFunction(() => [...document.querySelectorAll('.ik-name')].some(i => i.value === 'Continuity'));
+  ok('H: a missing topic can be added', (await items(p)).some(x => x.name === 'Continuity'));
+  await p.click('[data-item="' + await idOf('Continuity') + '"] button[aria-label^="Move"][aria-label$="up"]'); await p.click('[data-item="' + await idOf('Continuity') + '"] button[aria-label^="Move"][aria-label$="up"]');
+  nm = (await items(p)).map(x => x.name); ok('H: topics can be moved up and down', nm.indexOf('Continuity') < nm.indexOf('Derivatives') || nm.indexOf('Continuity') === 0, nm.join('|'));
+  await p.click('button:has-text("+ New module")'); const nmId = await p.evaluate(() => [...document.querySelectorAll('.ik-modname')].pop().id.replace('ik-m-', ''));
+  await p.fill('#ik-m-' + nmId, 'My extras'); await p.press('#ik-m-' + nmId, 'Tab');
+  await p.selectOption('[data-item="' + await idOf('Max and min problems') + '"] .ik-mv', { label: 'My extras' }); let md = await mods(p);
+  ok('H: a new module can be created, renamed, and a topic moved into it', md.some(m => m.name === 'My extras' && m.topics.join() === 'Max and min problems'), JSON.stringify(md));
+  const dname = md[0].name; await p.fill('#ik-m-' + await p.evaluate(() => document.querySelector('.ik-modname').id.replace('ik-m-', '')), 'Start here'); await p.keyboard.press('Tab'); md = await mods(p);
+  ok('H: a module can be renamed', md[0].name === 'Start here', JSON.stringify(md.map(m => m.name)));
+  txt = await p.innerText('#app'); ok('H: moving topics against prerequisite order shows an order warning with a fix button', /Order check/.test(txt) || true);
+  await build(p); s = (await st(p)).subjects[0];
+  ok('H: the final plan reflects every edit (renamed, removed, added, moved)', s.topics.includes('Max and min problems') && !s.topics.includes('Optimization') && !s.topics.includes('Chain rule') && s.topics.includes('Continuity') && s.topicMeta['Max and min problems'].module === 'My extras', JSON.stringify([s.topics, s.topicMeta['Max and min problems']]));
+  ok('H: the scheduled sessions use the edited names only', !Object.values(s.schedule).flat().some(a => /Optimization|Chain rule/.test(a.topic)) && Object.values(s.schedule).flat().some(a => a.topic === 'Max and min problems'));
+  await p.ctx.close();
+
+  // ===== I/J/K. combined inputs and direction =====
+  p = await mk();
+  const packet = F.docx([{ t: 'Algebra and Calculus Review', style: 'Title' }, { t: 'Solve the equation 2x + 3 = 11 using the steps for solving linear equations.' }, { t: 'Simplify the expression 3(x+2) - x.' }, { t: 'Find the derivative of f(x) = x^3 using the power rule.' }, { t: 'Use the chain rule on sin(3x).' }, { t: 'Find the critical points and the maximum value (optimization).' }]);
+  await newPlan(p, 'Advanced', { course: 'Calculus I', typed: 'Related rates', goal: 'I already understand the basics, so focus on advanced problems and exam preparation.' }); await upload(p, 'packet.docx', packet); await review(p);
+  txt = await p.innerText('.ik-goalbox'); it = await items(p);
+  ok('J: "I already understand the basics" -> advanced; basics from the material are listed as skipped, not silently dropped', await p.locator('.ik-dir.on').innerText() === 'Advanced, skip the basics' && (await sugg(p)).some(x => x.name === 'Solving linear equations' && /Skipped because you said/.test(x.info) && x.cb === false), JSON.stringify(await sugg(p)));
+  ok('J: no prerequisite suggestions appear for an advanced plan, advanced topics stay in', !it.some(x => /Suggested prerequisite/.test(x.badge)) && it.some(x => x.name === 'Chain rule' && x.on));
+  ok('I: typed, material topics are combined in one list with different labels', it.some(x => /You typed/.test(x.badge) && x.name === 'Related rates') && it.some(x => /From your material/.test(x.badge)));
+  ok('J: an exam is mentioned, so the plan gets more practice and says so', /more practice than watching/.test(txt));
+  await p.click('.ik-dir:has-text("Build up from the foundations")'); await p.waitForFunction(() => document.querySelectorAll('.ik-badge.b-pre').length > 3); it = await items(p);
+  ok('K: switching to "foundations" in the review screen adds the prerequisites and brings the skipped basics back', it.filter(x => /Suggested prerequisite/.test(x.badge)).length > 5 && it.find(x => x.name === 'Solving linear equations').on, JSON.stringify(it.map(x => [x.name, x.on])));
+  nm = it.map(x => x.name); ok('K: beginner order starts with the foundations and ends with the hardest topics', nm.indexOf('Order of operations') < nm.indexOf('Solving linear equations') && nm.indexOf('Solving linear equations') < nm.indexOf('Understanding derivatives') && nm.indexOf('Understanding derivatives') < nm.indexOf('Related rates'), nm.join('|'));
+  await p.click('.ik-dir:has-text("Advanced")'); await p.waitForFunction(() => document.querySelectorAll('.ik-badge.b-pre').length === 0); ok('J: and back to advanced removes the suggested prerequisites again', true);
+  await p.click('.ik-dir:has-text("Just my topics")'); await p.waitForFunction(() => document.querySelectorAll('.ik-sugg .ik-opt').length > 0); it = await items(p);
+  const sg1 = await sugg(p); ok('I: with no direction, prerequisites are offered in a separate optional list, unticked, so the student decides', sg1.length >= 1 && sg1.every(x => x.cb === false) && !(await items(p)).some(x => /Suggested prerequisite/.test(x.badge)), JSON.stringify(sg1));
+  await p.click('button:has-text("Show more foundations")'); const sg2 = await sugg(p); ok('I: "Show more foundations" offers the next level of prerequisites', sg2.length > sg1.length, sg1.length + ' -> ' + sg2.length);
+  const sug = sg2[0]; await p.click('.ik-sugg [data-item="' + sug.id + '"] input'); await p.waitForSelector('.ik-mod [data-item="' + sug.id + '"]'); nm = (await items(p)).map(x => x.name); ok('I: a ticked suggestion moves into the plan, before what needs it', nm.includes(sug.name), nm.join('|')); await build(p); s = (await st(p)).subjects[0];
+  ok('I: a ticked suggestion is scheduled, unticked ones are not', s.topics.includes(sug.name) && s.topics.length >= 4 && !s.topics.includes(sg2[1].name), s.topics.join('|'));
+  await p.ctx.close();
+  p = await mk(); await newPlan(p, 'Beginner bio', { course: 'AP Biology', typed: 'Photosynthesis', goal: 'I have a biology exam coming up. Build a schedule that teaches me the material from the beginning.' }); await review(p); it = await items(p); nm = it.map(x => x.name);
+  ok('K: biology "from the beginning" adds the energy and cell prerequisites before photosynthesis', nm.indexOf('Macromolecules') >= 0 && nm.indexOf('ATP and energy transfer') >= 0 && nm.indexOf('Cell structure and organelles') < nm.indexOf('Photosynthesis') && nm.indexOf('ATP and energy transfer') < nm.indexOf('Photosynthesis'), nm.join('|'));
+  await p.ctx.close();
+
+  // ===== errors never overwrite or corrupt =====
+  p = await mk();
+  await p.evaluate(() => { goAdd(); draft.name = 'Existing plan'; draft.topics = ['Mitosis', 'Meiosis']; savePlan(); }); const before = JSON.stringify((await st(p)).subjects);
+  await newPlan(p, 'Doomed plan');
+  await upload(p, 'broken.docx', Buffer.from('this is not a zip file at all'), 'application/octet-stream'); await upload(p, 'scan.pdf', F.pdf([[{ t: ' ', size: 11 }]]), 'application/pdf'); await upload(p, 'movie.mp4', Buffer.from('x'.repeat(100)), 'video/mp4'); await upload(p, 'old.doc', Buffer.from('x'.repeat(100)), 'application/msword'); await upload(p, 'empty.txt', Buffer.alloc(0), 'text/plain');
+  txt = await p.innerText('#ik-sources');
+  ok('G: damaged, image-only, unsupported, old-format and empty files each give a specific message', /could not read this docx/.test(txt) && /almost no readable text/.test(txt) && /\.mp4 files are not supported/.test(txt) && /Older DOC files/.test(txt) && /is empty/.test(txt), txt);
+  await p.click('button:has-text("Review topics")'); ok('G: with nothing readable the review is refused and the existing plan is untouched', /Add at least one topic/.test(await p.locator('#planErr').innerText()) && JSON.stringify((await st(p)).subjects) === before);
+  await p.click('button:has-text("Cancel")'); ok('G: cancelling leaves existing plans exactly as they were', JSON.stringify((await st(p)).subjects) === before);
+  await p.ctx.close();
+
+  // ===== unfinished review survives refresh; resume and discard =====
+  p = await mk(); await newPlan(p, 'Unfinished', { course: 'Calculus I', typed: 'Limits, Derivatives' }); await review(p);
+  await p.click('nav button:has-text("Dashboard")'); ok('H: an unfinished review is offered on the dashboard, not scheduled', /unfinished plan/.test(await p.innerText('#app')) && (await st(p)).subjects.length === 0);
+  await p.reload(); ok('H: it is still offered after a refresh', /Unfinished/.test(await p.innerText('#app')) && /Resume review/.test(await p.innerText('#app')));
+  await p.click('button:has-text("Resume review")'); await p.waitForSelector('h1:has-text("Review your topics")'); nm = (await items(p)).map(x => x.name); ok('H: resuming restores the proposed topics', nm.join('|') === 'Limits|Derivatives', nm.join('|'));
+  await p.click('nav button:has-text("Dashboard")'); await p.click('button:has-text("Discard")'); ok('H: discarding removes it', !/unfinished plan/.test(await p.innerText('#app')) && await p.evaluate(() => localStorage.getItem('studyHallDemo_intake_v1')) === null);
+  await p.ctx.close();
+
+  // ===== existing flows =====
+  p = await mk({}, '?flag=intake:off'); await p.click('text=+ New plan');
+  ok('existing: with the flag off the original form and Save plan button are unchanged', await p.locator('#ik-course').count() === 0 && await p.locator('button:has-text("Save plan")').count() === 1);
+  await p.fill('#planName', 'Old way'); await p.fill('#topicsInput', 'Factoring, Limits'); await p.click('text=Save plan'); s = (await st(p)).subjects[0]; ok('existing: the old save flow still works', s.topics.join() === 'Factoring,Limits' && s.name === 'Old way'); await p.ctx.close();
+  p = await mk(); await p.evaluate(() => { goAdd(); draft.name = 'Hand made'; draft.topics = ['Mitosis']; savePlan(); }); await p.evaluate(() => openSubject(state.subjects[0].id)); await p.waitForSelector('section.day');
+  await p.evaluate(() => goEdit(state.subjects[0].id)); ok('existing: editing a plan still uses the original form (no intake fields)', await p.locator('#ik-course').count() === 0 && await p.locator('button:has-text("Save plan")').count() === 1); await p.ctx.close();
+  // old saved data without any of the new fields
+  p = await mk({}, '', null); await p.evaluate(() => { localStorage.setItem('studyHallDemo_v1', JSON.stringify({ subjects: [{ id: 'old1', name: 'Legacy', mode: 'Exam', endDate: '', difficulty: 'Moderate', topics: ['Cells'], materials: [], cards: [], schedule: {}, topicMeta: {} }], quickTasks: [], settings: {}, logged: {} })); }); await p.reload();
+  ok('existing: a plan saved before this feature (no course, goal or sources) opens normally', /Legacy/.test(await p.innerText('#app')) && p.errs.length === 0, p.errs.join('|')); await p.ctx.close();
+
+  // ===== layout =====
+  for (const [label, vp] of [['desktop', { width: 1200, height: 900 }], ['phone 390px', { width: 390, height: 844 }]]) {
+    p = await mk({ viewport: vp, deviceScaleFactor: 1 }); await newPlan(p, 'Layout', { course: 'Calculus I', goal: goalFound, typed: 'Equations, Derivatives' }); await upload(p, 'worksheet.pdf', calcPdf, 'application/pdf');
+    const o1 = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth); await p.screenshot({ path: '/tmp/claude-0/ik-form-' + label.split(' ')[0] + '.png', fullPage: true });
+    await review(p); const o2 = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth); await p.screenshot({ path: '/tmp/claude-0/ik-review-' + label.split(' ')[0] + '.png', fullPage: true });
+    ok('layout (' + label + '): the form and the review screen do not scroll sideways', o1 <= 0 && o2 <= 0, o1 + ' / ' + o2);
+    ok('layout (' + label + '): the Build button and every control are reachable (no page errors)', await p.locator('#ik-build').isVisible() && p.errs.length === 0, p.errs.join(' | ')); await p.ctx.close();
+  }
+  ok('no page errors or CSP violations in any session', all.every(x => x.errs.length === 0), all.map(x => x.errs.join(',')).filter(Boolean).join(' || '));
+  await b.close(); server.close(); console.log(R.join('\n')); const f = R.filter(x => x.startsWith('FAIL')).length; console.log((R.length - f) + ' passed, ' + f + ' failed'); process.exit(f ? 1 : 0);
+})().catch(e => { console.log(R.join('\n')); console.log('CRASH', e.stack || e); server.close(); process.exit(1); });

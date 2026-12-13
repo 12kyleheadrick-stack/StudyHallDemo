@@ -1,0 +1,458 @@
+/* StudyHall topic intake engine: turns typed topics, file text and link text into a reviewable topic list.
+   Everything here is deterministic and runs in the browser ($0, no AI service). It never invents a topic: a topic is "from your material"
+   only when its wording (or a known alias of it) really appears in the text, and the quote is kept as evidence.
+   Pure functions only (no DOM), so tests/intake.test.js can load this file in Node. The screens live in intake-ui.js. */
+(function (root) {
+'use strict';
+
+/* ---------------- Course and subject context ---------------- */
+const KIND_RE = [['math', /math|algebra|geometry|calculus|calc\b|trig|statistic|precalc|pre-calc|arithmetic/i], ['biology', /bio|anatomy|life science|ecology|genetic/i],
+  ['chemistry', /chem/i], ['physics', /physic|mechanics/i], ['history', /histor|civics|government/i], ['english', /english|literature|writing|language arts|\bela\b/i]];
+function kindOf(txt) { const t = String(txt || ''); const k = KIND_RE.find(x => x[1].test(t)); return k ? k[0] : 'other'; }
+/* typical course level: 1 pre-algebra, 2 Algebra I, 3 Algebra II / geometry, 4 precalculus, 5 calculus. 0 = unknown */
+function courseLevel(txt) {
+  const t = String(txt || '').toLowerCase();
+  if (/calc(ulus)?\b|\bap calc|\bbc\b|\bab\b/.test(t)) return 5;
+  if (/pre-?calc|trigonometry|college algebra|analysis/.test(t)) return 4;
+  if (/algebra\s*(ii|2|two)\b|geometry|algebra\s*ii/.test(t)) return 3;
+  if (/algebra\s*(i|1|one)\b|algebra$/.test(t) || /\balgebra\b/.test(t)) return 2;
+  if (/pre-?algebra|middle school|grade [5-8]\b|general math/.test(t)) return 1;
+  return 0;
+}
+
+/* ---------------- Knowledge graph (hand-written; prerequisite edges are judgement calls, listed in DECISIONS.md) ---------------- */
+const NODES = []; const BY = {};
+function N(id, name, kind, lv, mod, pre, re, o) { const n = Object.assign({ id, name, kind, lv, mod, pre: pre ? pre.split(' ') : [], re, w: 0 }, o || {}); NODES.push(n); BY[id] = n; }
+/* ===== Math ===== */
+N('ints', 'Integers and negative numbers', 'math', 1, 'Arithmetic foundations', '', /integers?\b|negative numbers?|signed numbers?|adding negatives?|number line/i, { w: 1 });
+N('orderops', 'Order of operations', 'math', 1, 'Arithmetic foundations', 'ints', /order of operations|pemdas|bodmas|gemdas|please excuse/i);
+N('fractions', 'Working with fractions', 'math', 1, 'Arithmetic foundations', 'ints', /\bfractions?\b|common denominators?|mixed numbers?|improper fractions?|reciprocals?/i);
+N('percents', 'Decimals and percents', 'math', 1, 'Arithmetic foundations', 'fractions', /\bdecimals?\b|\bpercent(age)?s?\b|\d\s?%/i, { w: 1 });
+N('ratios', 'Ratios and proportions', 'math', 1, 'Arithmetic foundations', 'fractions', /\bratios?\b|proportion|unit rates?|cross.multipl/i);
+N('sci', 'Scientific notation', 'math', 2, 'Arithmetic foundations', 'ints percents', /scientific notation|standard form|powers? of (10|ten)|\d\s?[x×]\s?10\^/i);
+N('units', 'Unit conversion and dimensional analysis', 'math', 2, 'Arithmetic foundations', 'ratios', /dimensional analysis|unit conversions?|converting units|conversion factors?|significant figures|sig figs/i);
+N('vars', 'Variables and expressions', 'math', 2, 'Algebra foundations', 'orderops', /\bvariables?\b|algebraic expressions?|evaluating expressions?|evaluate the expression/i, { w: 1 });
+N('distrib', 'Distributive property', 'math', 2, 'Algebra foundations', 'vars', /distributive|distribut(e|ing) (the|a|over)/i);
+N('simplify', 'Simplifying expressions', 'math', 2, 'Algebra foundations', 'distrib', /simplif(y|ying|ication) (the |each |an? )?(algebraic )?expressions?|like terms|combin(e|ing) like/i);
+N('lineq', 'Solving linear equations', 'math', 2, 'Equations and inequalities', 'simplify fractions', /linear equations?|solv(e|ing) (for )?(x|equations?|the equation)|one.step equations?|two.step equations?|multi.step equations?|solve for\b/i);
+N('rearr', 'Rearranging formulas', 'math', 2, 'Equations and inequalities', 'lineq', /literal equations?|rearrang(e|ing) (a )?formulas?|solve (the formula )?for (the )?(variable|\w)\b/i, { w: 1 });
+N('ineq', 'Linear inequalities', 'math', 2, 'Equations and inequalities', 'lineq', /inequalit(y|ies)|compound inequalit/i);
+N('abs', 'Absolute value', 'math', 2, 'Equations and inequalities', 'ints', /absolute value|\|x\s*[-+]\s*\d+\|/i);
+N('words', 'Algebra word problems', 'math', 3, 'Equations and inequalities', 'lineq ratios', /word problems?|story problems?|applications? problems?|translat(e|ing) (words|sentences)/i);
+N('coord', 'The coordinate plane', 'math', 2, 'Graphs and functions', 'ints', /coordinate (plane|grid)|ordered pairs?|plot(ting)? points|quadrants?|cartesian/i);
+N('slope', 'Slope and rate of change', 'math', 2, 'Graphs and functions', 'fractions coord', /\bslopes?\b|rise over run|rate of change|average rate/i);
+N('lines', 'Graphing linear equations', 'math', 2, 'Graphs and functions', 'slope lineq', /graphing (lines|linear)|slope.intercept|y\s*=\s*mx|point.slope|linear functions?|equation of (a|the) line/i);
+N('systems', 'Systems of equations', 'math', 2, 'Equations and inequalities', 'lines', /systems? of (linear )?equations?|substitution method|elimination method|simultaneous equations?/i);
+N('exps', 'Exponent rules', 'math', 2, 'Algebra foundations', 'orderops', /exponents?\b|laws of exponents|product of powers|quotient of powers|zero exponent|negative exponents?|power of a power/i, { w: 1 });
+N('radicals', 'Radicals and roots', 'math', 2, 'Algebra foundations', 'exps', /radicals?|square roots?|cube roots?|nth roots?|rationaliz|√/i);
+N('poly', 'Polynomials', 'math', 2, 'Polynomials', 'exps simplify', /polynomials?\b|monomials?|binomials?|trinomials?|degree of (a|the)|leading coefficient|\bFOIL\b|multiply(ing)? polynomials?/i);
+N('factor', 'Factoring', 'math', 2, 'Polynomials', 'poly', /\bfactor(ing|ed|s)?\b|\bGCF\b|greatest common factor|difference of (two )?squares|factor by grouping/i);
+N('quad', 'Quadratic equations', 'math', 2, 'Quadratics', 'factor lineq radicals', /quadratic(s| equations?| functions?)?\b|zero.product|parabola|\bx\^2\s*[+-]\s*\d*x\s*[+-]/i);
+N('qformula', 'Quadratic formula', 'math', 3, 'Quadratics', 'quad', /quadratic formula|discriminant|-b\s*±|b\^2\s*-\s*4ac/i);
+N('csquare', 'Completing the square', 'math', 3, 'Quadratics', 'quad', /completing the square|complete the square/i);
+N('rational', 'Rational expressions', 'math', 3, 'Polynomials', 'factor fractions', /rational expressions?|complex fractions?|algebraic fractions?|simplif(y|ying) rational/i);
+N('rationaleq', 'Rational equations', 'math', 3, 'Equations and inequalities', 'rational lineq', /rational equations?/i);
+N('funcs', 'Understanding functions', 'math', 3, 'Graphs and functions', 'coord vars', /\bfunctions?\b|vertical line test|input.output|\brelations?\b/i, { w: 1 });
+N('fnotation', 'Function notation and evaluation', 'math', 3, 'Graphs and functions', 'funcs', /function notation|evaluat(e|ing) (the )?functions?|\bf\s*\(\s*[-\w]+\s*\)|\bg\s*\(\s*x\s*\)|\bh\s*\(\s*x\s*\)/i);
+N('domain', 'Domain and range', 'math', 3, 'Graphs and functions', 'funcs', /\bdomain\b|\brange of\b|\bdomain and range\b/i, { w: 1 });
+N('graphs', 'Graph interpretation', 'math', 3, 'Graphs and functions', 'coord funcs', /interpret(ing)? (a )?graphs?|reading (a )?graphs?|from the graph|the graph (of|shows)|x.intercepts?|y.intercepts?|intercepts?|sketch (the )?graph|asymptotes?/i);
+N('transform', 'Function transformations', 'math', 3, 'Graphs and functions', 'fnotation graphs', /transformations?\b|horizontal shift|vertical shift|reflections?\b|stretch(es)?\b|compress/i, { w: 1 });
+N('composite', 'Composite functions', 'math', 3, 'Graphs and functions', 'fnotation', /composite functions?|function composition|composition of functions|\bf\s*∘\s*g|\(\s*f\s*o\s*g\s*\)|\bf\s*\(\s*g\s*\(\s*x\s*\)\s*\)/i);
+N('inverse', 'Inverse functions', 'math', 3, 'Graphs and functions', 'fnotation', /inverse functions?|\bf\^?\{?-1\}?\s*\(|find the inverse/i);
+N('expfn', 'Exponential functions and equations', 'math', 3, 'Exponentials and logarithms', 'exps fnotation', /exponential (functions?|equations?|growth|decay)|compound interest|half.life|\be\^[\w(]/i, { w: 1 });
+N('logs', 'Logarithms', 'math', 3, 'Exponentials and logarithms', 'expfn', /logarithms?|\blogs?\b|\bln\s*[(x\d]|\blog\s*[_(]/i, { w: 1 });
+N('polyfn', 'Polynomial functions', 'math', 3, 'Polynomials', 'poly funcs factor', /polynomial functions?|end behavior|zeros of|roots of (a )?polynomial|rational root|synthetic division|remainder theorem/i);
+N('trig', 'Right-triangle trigonometry', 'math', 3, 'Trigonometry', 'ratios', /\bsohcahtoa\b|right.triangle trig|trigonometric ratios?|\bsine\b|\bcosine\b|\btangent\b(?! line)|\btrigonometry\b/i, { w: 1 });
+N('unitcircle', 'The unit circle and radians', 'math', 4, 'Trigonometry', 'trig', /unit circle|\bradians?\b|\bradian measure/i);
+N('trigfn', 'Trigonometric functions and graphs', 'math', 4, 'Trigonometry', 'unitcircle funcs', /trig(onometric)? functions?|graphs? of (sin|cos|tan)|amplitude|\bperiod of\b|\b(sin|cos|tan|sec|csc|cot)\s*\(/i);
+N('trigid', 'Trigonometric identities', 'math', 4, 'Trigonometry', 'trigfn', /trig(onometric)? identit|pythagorean identit|double.angle|sin\^2|sin²|cos²/i);
+N('geo', 'Geometry formulas: area, perimeter, volume', 'math', 2, 'Geometry', 'vars', /\barea\b|perimeter|circumference|\bvolume\b|surface area/i, { w: 1, min: 4 });
+N('pyth', 'Pythagorean theorem', 'math', 2, 'Geometry', 'radicals vars', /pythagorean theorem|a\^2\s*\+\s*b\^2|hypotenuse/i);
+N('stats', 'Mean, median and mode', 'math', 1, 'Statistics', 'fractions', /\bmean\b|\bmedian\b|\bmode\b|\baverages?\b|standard deviation|\bquartiles?\b/i, { w: 1 });
+N('prob', 'Probability basics', 'math', 2, 'Statistics', 'fractions', /probabilit(y|ies)|\bodds\b|permutations?|combinations?|independent events?/i);
+/* Calculus */
+N('limits', 'Limits', 'math', 5, 'Limits and continuity', 'fnotation graphs factor', /\blimits?\b|\blim\b|→|approaches|indeterminate|squeeze theorem|one.sided/i, { w: 1 });
+N('limitinf', 'Limits at infinity and asymptotes', 'math', 5, 'Limits and continuity', 'limits', /limits? at infinity|infinite limits?|horizontal asymptote|vertical asymptote/i);
+N('continuity', 'Continuity', 'math', 5, 'Limits and continuity', 'limits', /continu(ous|ity)|discontinuit|removable|intermediate value theorem/i);
+N('deriv', 'Understanding derivatives', 'math', 5, 'Derivatives', 'limits slope', /derivatives?|differentiat(e|ion|ing)|\bd\s*\/\s*dx\b|\bdy\s*\/\s*dx\b|\bf\s*['′’]\s*\(|instantaneous (rate|velocity)|tangent line|difference quotient/i);
+N('power', 'Power rule', 'math', 5, 'Derivatives', 'deriv exps', /power rule|d\s*\/\s*dx\s*[\[(]?\s*x\s*[\^²³]/i);
+N('product', 'Product rule', 'math', 5, 'Derivatives', 'power', /product rule/i);
+N('quotient', 'Quotient rule', 'math', 5, 'Derivatives', 'product', /quotient rule/i);
+N('chain', 'Chain rule', 'math', 5, 'Derivatives', 'power composite', /chain rule/i);
+N('trigderiv', 'Derivatives of trigonometric functions', 'math', 5, 'Derivatives', 'power trigfn', /derivatives? of (sin|cos|tan|sec|csc|cot|trig)|d\s*\/\s*dx\s*[\[(]?\s*(sin|cos|tan)/i);
+N('explogderiv', 'Derivatives of exponential and logarithmic functions', 'math', 5, 'Derivatives', 'power expfn logs', /derivatives? of (e\^|ln|log|exponential|logarithm)|d\s*\/\s*dx\s*[\[(]?\s*(e\^|ln)/i);
+N('implicit', 'Implicit differentiation', 'math', 5, 'Derivatives', 'chain', /implicit(ly)? (differentiation|derivative|function)/i);
+N('higher', 'Higher-order derivatives', 'math', 5, 'Derivatives', 'deriv', /second derivative|higher.order derivative|\bf\s*(''|″)|concavity|inflection/i);
+N('extrema', 'Critical points and extrema', 'math', 5, 'Applications of derivatives', 'deriv', /critical (points?|numbers?|values?)|extrema|extreme values?|local (max|min)|first derivative test|second derivative test|increasing and decreasing|curve sketching/i);
+N('related', 'Related rates', 'math', 5, 'Applications of derivatives', 'chain implicit', /related rates?/i);
+N('optim', 'Optimization', 'math', 5, 'Applications of derivatives', 'extrema words', /optimi[sz]ation|maximi[sz]e|minimi[sz]e|largest possible|smallest possible|maximum (area|volume|profit)/i);
+N('mvt', 'Mean Value Theorem', 'math', 5, 'Applications of derivatives', 'continuity deriv', /mean value theorem|rolle'?s theorem/i);
+N('lhop', "L'Hôpital's rule", 'math', 5, 'Applications of derivatives', 'deriv limits', /l.?h[oô]pital/i);
+N('antideriv', 'Antiderivatives and indefinite integrals', 'math', 5, 'Integrals', 'deriv', /antiderivatives?|indefinite integrals?|∫|\bintegrals?\b|integrate\b/i, { w: 1 });
+N('defint', 'Definite integrals and area', 'math', 5, 'Integrals', 'antideriv', /definite integrals?|riemann|area under (the )?curve|\bint_/i);
+N('ftc', 'Fundamental Theorem of Calculus', 'math', 5, 'Integrals', 'defint', /fundamental theorem of calculus|\bFTC\b/i);
+N('usub', 'u-substitution', 'math', 5, 'Integrals', 'antideriv chain', /u.?substitution|u.?sub\b|substitution rule/i);
+/* ===== Physics ===== */
+N('kinematics', 'Kinematics', 'physics', 2, 'Motion', 'lineq slope graphs', /kinematic|displacement|\bvelocity\b|acceleration|free.fall|constant acceleration|position.time/i);
+N('vectors', 'Vectors and components', 'physics', 3, 'Motion', 'trig', /\bvectors?\b|components? of|resultant|magnitude and direction/i);
+N('projectile', 'Projectile motion', 'physics', 3, 'Motion', 'kinematics vectors quad', /projectile|launch angle|launched (at|from)|thrown (at|from)/i);
+N('newton', "Newton's laws of motion", 'physics', 3, 'Forces', 'kinematics vectors', /newton|net force|free.body|\binertia\b|\bforces?\b/i, { w: 1 });
+N('friction', 'Friction and inclined planes', 'physics', 3, 'Forces', 'newton', /friction|inclined? planes?|normal force|\bramps?\b/i);
+N('workenergy', 'Work and energy', 'physics', 3, 'Energy', 'newton', /kinetic energy|potential energy|work.energy|conservation of (mechanical )?energy|\bwork\s*=|\bjoules?\b|\bpower\s*=/i);
+N('momentum', 'Momentum and collisions', 'physics', 3, 'Energy', 'newton', /momentum|impulse|collisions?/i);
+N('circular', 'Circular motion', 'physics', 4, 'Forces', 'newton unitcircle', /centripetal|circular motion|angular (velocity|speed)|\bperiod\b.*\brevolution/i);
+N('waves', 'Waves and sound', 'physics', 3, 'Waves', 'ratios', /\bwaves?\b|wavelength|frequency|amplitude|doppler/i, { w: 1 });
+N('circuits', 'Electric circuits', 'physics', 3, 'Electricity', 'lineq', /circuits?|\bohm'?s law\b|\bvoltage\b|\bresistors?\b|\bcurrent\b|coulomb/i, { w: 1 });
+/* ===== Chemistry ===== */
+N('atoms', 'Atomic structure', 'chemistry', 1, 'Atoms and the periodic table', '', /atomic structure|\batoms?\b|isotopes?|subatomic|protons?|neutrons?|electrons?\b|bohr/i);
+N('periodic', 'The periodic table and trends', 'chemistry', 2, 'Atoms and the periodic table', 'atoms', /periodic (table|trends?)|electron configurations?|ionization energy|electronegativity|valence/i);
+N('bonding', 'Chemical bonding', 'chemistry', 2, 'Bonding', 'periodic', /ionic|covalent|\bbonds?\b|lewis (structures?|dot)|vsepr|molecular geometry/i, { w: 1 });
+N('nomen', 'Naming compounds', 'chemistry', 2, 'Bonding', 'bonding', /nomenclature|naming compounds?|formulas? (of|for) compounds?|polyatomic/i);
+N('balancing', 'Balancing chemical equations', 'chemistry', 2, 'Reactions', 'nomen', /balanc(e|ing) (chemical )?equations?|reaction types?|types of reactions?|synthesis reaction|combustion/i);
+N('moles', 'Moles and stoichiometry', 'chemistry', 3, 'Quantities', 'balancing units ratios sci', /stoichiom|\bmoles?\b|molar mass|limiting reagent|avogadro|percent yield/i);
+N('gases', 'Gas laws', 'chemistry', 3, 'Quantities', 'moles lineq', /gas laws?|boyle|charles'? law|ideal gas|\bPV\s*=\s*nRT|partial pressures?/i);
+N('solutions', 'Solutions and molarity', 'chemistry', 3, 'Quantities', 'moles', /molarity|solutions?\b|solubility|concentration|dilution/i, { w: 1 });
+N('acidbase', 'Acids and bases', 'chemistry', 3, 'Reactions', 'solutions logs', /\bacids?\b|\bbases\b|\bph\b|titration|buffers?/i);
+N('thermo', 'Thermochemistry', 'chemistry', 3, 'Energy', 'balancing', /thermochem|enthalpy|calorimetry|specific heat|exothermic|endothermic/i);
+N('equil', 'Chemical equilibrium', 'chemistry', 4, 'Reactions', 'moles', /equilibri|le chatelier|\bKeq\b|equilibrium constant/i);
+/* ===== Biology ===== */
+N('macromol', 'Macromolecules', 'biology', 1, 'Chemistry of life', '', /macromolecules?|carbohydrates?|\blipids?\b|\bproteins?\b|nucleic acids?|monomers?|polymers?|amino acids?/i, { w: 1 });
+N('enzymes', 'Enzymes', 'biology', 2, 'Chemistry of life', 'macromol', /\benzymes?\b|active site|substrate|activation energy|catalyst/i);
+N('cellstruct', 'Cell structure and organelles', 'biology', 1, 'Cell biology', 'macromol', /organelles?|cell structure|\bnucleus\b|mitochondri|ribosomes?|plasma membrane|cell theory|prokaryot|eukaryot/i);
+N('transport', 'Membrane transport', 'biology', 2, 'Cell biology', 'cellstruct', /osmosis|diffusion|cell membrane|active transport|cell transport|tonicity|passive transport/i);
+N('atp', 'ATP and energy transfer', 'biology', 2, 'Cell energy', 'macromol enzymes', /\batp\b|adenosine triphosphate|energy (transfer|currency)/i);
+N('glycolysis', 'Glycolysis', 'biology', 2, 'Cell energy', 'atp', /glycoly|pyruvate/i);
+N('cellresp', 'Cellular respiration', 'biology', 2, 'Cell energy', 'atp glycolysis', /cellular respiration|krebs|citric acid cycle|electron transport|oxidative phosphorylation|fermentation/i);
+N('photo', 'Photosynthesis', 'biology', 2, 'Cell energy', 'atp cellstruct', /photosynth|calvin cycle|chloroplasts?|light reactions?|chlorophyll/i);
+N('mitosis', 'Mitosis and the cell cycle', 'biology', 2, 'Cell biology', 'cellstruct', /mitosis|cell cycle|cell division|interphase|cytokinesis/i);
+N('meiosis', 'Meiosis', 'biology', 3, 'Genetics', 'mitosis', /meiosis|gametes?|sexual reproduction|crossing over/i);
+N('dna', 'DNA structure and replication', 'biology', 2, 'Genetics', 'macromol', /\bdna\b|replication|double helix|nucleotides?/i);
+N('protsyn', 'Transcription and translation', 'biology', 3, 'Genetics', 'dna', /transcription|translation|protein synthesis|gene expression|\bmrna\b|\btrna\b|\brna\b|codons?/i);
+N('mendel', 'Mendelian genetics', 'biology', 3, 'Genetics', 'meiosis prob', /punnett|mendel|alleles?|heredity|inherit|dominant|recessive|genotype|phenotype/i);
+N('evolution', 'Evolution and natural selection', 'biology', 3, 'Evolution', 'mendel', /natural selection|evolution|adaptations?\b|darwin|speciation/i);
+N('ecology', 'Ecology and ecosystems', 'biology', 2, 'Ecology', '', /ecolog|ecosystems?|food (webs?|chains?)|trophic|populations?|biomes?|carrying capacity/i, { w: 1 });
+
+/* Broad entries: wording that names an area, not a topic. cands are node ids offered in order; the course level narrows them. */
+const BROAD = [
+  { re: /^(equations?|solving( equations?)?|solve equations?|equation stuff|equations? and stuff)$/i, kind: 'math', cands: ['lineq', 'quad', 'systems', 'expfn', 'rationaleq'], says: 'Equations' },
+  { re: /^(graphs?|graphing|graph stuff)$/i, kind: 'math', cands: ['lines', 'graphs', 'transform', 'trigfn'], says: 'Graphing' },
+  { re: /^(the )?(basics|basic math|math basics|arithmetic|pre-?algebra( stuff)?)$/i, kind: 'math', cands: ['orderops', 'fractions', 'percents', 'ratios'], says: 'Basics' },
+  { re: /^(algebra( stuff)?|algebra skills)$/i, kind: 'math', cands: ['simplify', 'lineq', 'factor', 'quad', 'systems'], says: 'Algebra' },
+  { re: /^(calc(ulus)?( stuff)?|calc (1|i)|calculus (1|i))$/i, kind: 'math', cands: ['limits', 'continuity', 'deriv', 'extrema', 'antideriv'], says: 'Calculus' },
+  { re: /^(derivative rules?|differentiation rules?|rules for derivatives)$/i, kind: 'math', cands: ['power', 'product', 'quotient', 'chain'], says: 'Derivative rules' },
+  { re: /^(trig( stuff)?|angles and triangles)$/i, kind: 'math', cands: ['trig', 'unitcircle', 'trigfn', 'trigid'], says: 'Trigonometry' },
+  { re: /^(exponents? and logs?|powers and logs?)$/i, kind: 'math', cands: ['exps', 'expfn', 'logs'], says: 'Exponents and logs' },
+  { re: /^(cell energy( stuff)?|energy in cells?|cell power|how cells (get|make) energy|powerhouse( of the cell)?( stuff)?)$/i, kind: 'biology', cands: ['cellresp', 'atp', 'photo', 'glycolysis'], says: 'Cell energy' },
+  { re: /^(cells?( stuff)?|cell biology)$/i, kind: 'biology', cands: ['cellstruct', 'transport', 'mitosis', 'cellresp'], says: 'Cells' },
+  { re: /^(genetics( stuff)?|dna( and)? (stuff|genes)|heredity stuff|genes? stuff)$/i, kind: 'biology', cands: ['dna', 'protsyn', 'mendel', 'meiosis'], says: 'Genetics' },
+  { re: /^(energy( stuff)?)$/i, kind: 'physics', cands: ['workenergy', 'momentum'], says: 'Energy' },
+  { re: /^(motion( stuff)?|moving things)$/i, kind: 'physics', cands: ['kinematics', 'projectile', 'newton', 'circular'], says: 'Motion' },
+  { re: /^(reactions?( stuff)?|chemical reactions?)$/i, kind: 'chemistry', cands: ['balancing', 'moles', 'acidbase', 'equil'], says: 'Reactions' },
+  { re: /^(atoms?( and )?(stuff|molecules)?|chem(istry)? basics)$/i, kind: 'chemistry', cands: ['atoms', 'periodic', 'bonding'], says: 'Atoms and bonding' }
+];
+
+/* ---------------- Text helpers ---------------- */
+const STOP = new Set('a an and are as at be by for from in into is it of on or the to with your my our their this that these those about over under using use learn study review'.split(' '));
+const cap = s => { s = String(s || ''); return s.charAt(0).toUpperCase() + s.slice(1); };
+const clean1 = s => String(s || '').replace(/\s+/g, ' ').trim();
+function stem(w) { w = w.toLowerCase().replace(/[^a-z0-9]/g, ''); if (w.length > 4) w = w.replace(/(ing|ies|es|s|ed)$/, m => m === 'ies' ? 'y' : ''); return w; }
+function tokens(s) { return clean1(s).split(/[^A-Za-z0-9']+/).map(stem).filter(w => w && !STOP.has(w)); }
+function sameTopic(a, b) {
+  const x = tokens(a), y = tokens(b); if (!x.length || !y.length) return clean1(a).toLowerCase() === clean1(b).toLowerCase();
+  const sx = new Set(x), sy = new Set(y); let inter = 0; sx.forEach(t => { if (sy.has(t)) inter++; });
+  const small = Math.min(sx.size, sy.size), union = sx.size + sy.size - inter;
+  return inter / union >= 0.8 || (small >= 2 && inter === small && inter / Math.max(sx.size, sy.size) >= 0.75);
+}
+function hash(str) { let h = 5381; const s = String(str); for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0; return (h >>> 0).toString(36) + '-' + s.length; }
+
+/* ---------------- Typed lists ---------------- */
+/* Handles commas, semicolons, line breaks, "1." / "1)" / "a)" numbering, bullets and "Topics: ..." prefixes. */
+function parseList(text) {
+  let t = String(text || '').replace(/\r/g, '\n').replace(/[•●◦▪‣⁃∙·]/g, '\n');
+  t = t.replace(/^\s*(topics?|list|to study|study)\s*:\s*/i, '');
+  const numbered = (t.match(/(^|\s)\(?\d{1,2}[.)]\s+\S/g) || []).length;
+  if (numbered >= 2) t = t.replace(/(^|\s)\(?\d{1,2}[.)]\s+/g, '\n');
+  const out = []; const seen = new Set();
+  const parts = []; { let cur = '', depth = 0; for (const ch of t) { if (ch === '(') depth++; else if (ch === ')') depth = Math.max(0, depth - 1); if (ch === '\n' || ch === ';' || (ch === ',' && depth === 0)) { parts.push(cur); cur = ''; if (ch === '\n') depth = 0; } else cur += ch; } parts.push(cur); }
+  parts.forEach(raw => {
+    let x = clean1(raw).replace(/^[-*>–—→]+\s*/, '').replace(/^\(?[a-z]\)\s+/i, '').replace(/^\(?\d{1,2}[.)]\s+/, '').replace(/^[-*]+\s*/, '');
+    x = x.replace(/^["'“‘]+|["'”’]+$/g, '').replace(/[.:;]+$/, '').trim();
+    if (!x || x.length < 2 || !/[A-Za-z]/.test(x)) return;
+    x = x.slice(0, 120); const k = x.toLowerCase(); if (seen.has(k)) return; seen.add(k); out.push(cap(x));
+  });
+  return out;
+}
+
+/* ---------------- Matching entries against the graph ---------------- */
+function aliasHits(text, kinds) {
+  const t = String(text || ''); const hits = [];
+  NODES.forEach(n => { if (kinds && !kinds.has(n.kind)) return; const m = t.match(new RegExp(n.re.source, 'i')); if (m) hits.push({ node: n, len: m[0].length, at: m.index }); });
+  return hits;
+}
+function kindsFor(ctxKind) { return ctxKind === 'other' || !ctxKind ? null : new Set(ctxKind === 'physics' || ctxKind === 'chemistry' ? [ctxKind, 'math'] : [ctxKind]); }
+
+const RES_WORDS = /\b(review packet|packet|worksheet|study guide|homework|home work|hw\s*#?\d*|problem set|pset|midterm|final exam|finals?|practice (test|exam|problems?|set)|quiz(zes)?\s*#?\d*|assignment|lab report|lab\s*\d+|syllabus|handout|slides?|exam|test|notes|project|essay|chapter\s*\d+|ch\.?\s*\d+|unit\s*\d+|section\s*\d+|module\s*\d+|lesson\s*\d+)\b/gi;
+const FILLER = /^(i (really )?(need|want|have|got|am trying|am struggling|struggle|don'?t (understand|get|know)) ?(to|with|help with|help|on|about)?|help me (with|understand)?|help with|can you (teach|explain)( me)?|teach me|explain|how (do|does|to|can i)|what (is|are|does)|why (is|does|do)|learn(ing)?( about)?|study(ing)?( for| about)?|review(ing)?|understand(ing)?|about|the|my|some|stuff (about|on|with)|things (about|on|with)|topics? (on|about))\s+/i;
+const TRAIL = /\s+(stuff|things?|and such|and stuff|etc\.?|or whatever|and so on)$/i;
+
+function stripFiller(s, keepArticles) { let x = clean1(s).replace(/[?!.]+$/, ''); for (let i = 0; i < 5; i++) { const y = x.replace(FILLER, ''); if (y === x) break; if (keepArticles && /^(the|my|some|about)\s/i.test(x) && !/^(i |help |can |teach |explain|how |what |why |learn|study|review|understand)/i.test(x)) break; x = y; } return x.replace(TRAIL, '').trim(); }
+
+/* Judge one typed entry. ctx = {kind, level, evidenceIds:Set (nodes seen in material/goal/other topics)}.
+   Returns {status: ok|broad|resource|unclear, name, nodeIds, note, options[], conf}. The student's wording is kept whenever it is already a usable topic. */
+function interpretEntry(entry, ctx) {
+  ctx = ctx || {}; const kinds = kindsFor(ctx.kind || 'other'); const orig = clean1(entry); const ev = ctx.evidenceIds || new Set();
+  const res = { orig, name: cap(orig), status: 'ok', nodeIds: [], note: '', options: [], conf: 'low' };
+  const core = stripFiller(orig); const asked = /\?\s*$/.test(orig) || /^(how|what|why|when|which|can|could|do|does|is|are)\b/i.test(orig);
+  /* 1. broad area names */
+  const lc = core.toLowerCase();
+  const b = BROAD.find(x => x.re.test(lc) && (!kinds || kinds.has(x.kind) || ctx.kind === x.kind || !ctx.kind || ctx.kind === 'other'));
+  if (b) {
+    let cands = b.cands.slice(); const L = ctx.level || 0;
+    const supported = cands.filter(id => ev.has(id));
+    if (supported.length) { res.options = supported.map(id => ({ id, name: BY[id].name, pick: true, why: (ev instanceof Map && ev.get(id)) || 'Your material or goal mentions this.' })); res.note = 'This is broad. The rest of your plan points to these specific topics.'; res.conf = 'high'; }
+    else {
+      if (L) { const win = cands.filter(id => BY[id].lv <= L && BY[id].lv >= L - 1); if (win.length) cands = win; }
+      cands = cands.slice(0, 4);
+      res.options = cands.map(id => ({ id, name: BY[id].name, pick: false, why: 'A common ' + (ctx.course ? ctx.course + ' ' : '') + 'topic under ' + b.says.toLowerCase() + '.' }));
+      res.note = 'This is broad and nothing in your materials narrows it down. Pick what you mean, or keep it as written.'; res.conf = 'low';
+    }
+    res.status = 'broad'; return res;
+  }
+  /* 2. matches a known topic (keep the student's own wording) */
+  let hits = aliasHits(core, kinds); if (!hits.length && kinds) hits = aliasHits(core, null);
+  const hasRes = RES_WORDS.test(core); RES_WORDS.lastIndex = 0;
+  const rest = clean1(core.replace(RES_WORDS, ' ').replace(/\b(for|on|the|of|and|review|a|an)\b/gi, ' ').replace(/[#:\-–\d]+/g, ' '));
+  if (hasRes) {
+    const h2 = rest.length >= 3 ? aliasHits(rest, kinds) : [];
+    if (h2.length) { const best = h2.sort((a, c) => c.len - a.len)[0].node; return Object.assign(res, { status: 'ok', name: best.name, nodeIds: [best.id], conf: 'med', note: 'You wrote "' + orig + '", which sounds like a worksheet or test title. StudyHall used the topic named in it.', renamed: true }); }
+    if (ev.size && ctx.hasMaterial) return Object.assign(res, { status: 'resource', conf: 'high', note: 'This looks like a title, not a topic. Your uploaded material is used for the real topics, so this is kept as a resource only.' });
+    return Object.assign(res, { status: 'resource', conf: 'high', note: 'This looks like the title of a worksheet, packet or test, not a topic. StudyHall cannot see inside it unless you upload it or type what it covers.' });
+  }
+  if (hits.length) {
+    hits.sort((a, c) => c.len - a.len); const top = hits[0];
+    const ids = hits.filter(h => h.len >= top.len * 0.5 || h.node.mod === top.node.mod).map(h => h.node.id).slice(0, 3);
+    const wordy = tokens(core).length > 7;
+    if (wordy) { return Object.assign(res, { status: 'unclear', nodeIds: [top.node.id], conf: 'low', note: 'This reads like a description. StudyHall thinks it is about "' + top.node.name + '". Edit it or accept the suggestion.', options: [{ id: top.node.id, name: top.node.name, pick: true, why: 'Matched the words you used.' }] }); }
+    const keep = !asked && core.length >= 3 && core === orig.replace(/[?!.]+$/, '') ;
+    if (asked || core.toLowerCase() !== orig.toLowerCase().replace(/[?!.]+$/, '')) return Object.assign(res, { name: top.node.name, nodeIds: ids, conf: 'med', renamed: true, note: 'You wrote "' + orig + '". StudyHall read it as "' + top.node.name + '".' });
+    return Object.assign(res, { name: cap(core), nodeIds: ids, conf: 'high', note: keep ? '' : '' });
+  }
+  /* 3. unknown wording */
+  const words = tokens(core).length;
+  if (!core || words === 0) return Object.assign(res, { status: 'unclear', conf: 'low', note: 'StudyHall could not tell what this means.' });
+  if (words > 8 || /\b(my teacher|said|we (did|learned|covered)|i think|something)\b/i.test(orig)) return Object.assign(res, { status: 'unclear', name: cap(core), conf: 'low', note: 'This reads like a description, and StudyHall does not recognise a topic in it. Edit it into a topic name, or keep it as written.' });
+  return Object.assign(res, { name: cap(stripFiller(orig, true)), conf: 'unknown', note: '' });
+}
+
+/* ---------------- Goal prompt ---------------- */
+const KNOWN_W = /\b(already (understand|know|get|have|mastered)|i (understand|know|get|am (good|comfortable|fine|confident))|comfortable with|good at|fine with|mastered|solid (on|with)|confident (in|with))\b/i;
+const WEAK_W = /\b(struggle|struggling|weak|not (good|great) at|bad at|don'?t (understand|get|know|remember)|do not (understand|know)|trouble|hard time|need (help|work|practice)|confus|missing|forgot|rusty|behind|improve)\b/i;
+const AREAS = [
+  { re: /\b(basic|basics|fundamentals?|foundations?|introductory|intro)\b.*\b(algebra|math)\b|\b(basic|basics) (algebra|math)\b|\balgebra basics\b|\bbasic skills\b/i, nodes: () => NODES.filter(n => n.kind === 'math' && n.lv <= 2).map(n => n.id) },
+  { re: /\b(the )?(basics|fundamentals|foundations?|introductory material|intro material)\b/i, nodes: ctxKind => NODES.filter(n => (n.kind === ctxKind || (ctxKind === 'other' && n.kind === 'math')) && n.lv <= (ctxKind === 'math' || ctxKind === 'other' ? 2 : 1)).map(n => n.id) },
+  { re: /\balgebra\b/i, nodes: () => NODES.filter(n => n.kind === 'math' && n.lv <= 3 && /Algebra|Equations|Polynomials|Quadratics|Arithmetic/.test(n.mod)).map(n => n.id) },
+  { re: /\bfractions?\b|\barithmetic\b/i, nodes: () => ['fractions', 'orderops', 'ints', 'percents'] }
+];
+function parseGoal(text, ctx) {
+  ctx = ctx || {}; const t = clean1(text); const g = { text: t, direction: 'standard', known: [], weak: [], focus: {}, exam: false, conceptual: false, applied: false, reasons: [] };
+  if (!t) return g;
+  const clauses = t.split(/(?<=[.;!?])\s+|,\s*(?=but\b|and\b|so\b)|\bbut\b|\bhowever\b/i).map(clean1).filter(Boolean);
+  const known = new Set(), weak = new Set(); const kinds = kindsFor(ctx.kind || 'other');
+  clauses.forEach(c => {
+    const isKnown = KNOWN_W.test(c), isWeak = WEAK_W.test(c);
+    const ids = new Set(aliasHits(c, kinds).map(h => h.node.id)); AREAS.forEach(a => { if (a.re.test(c)) a.nodes(ctx.kind || 'other').forEach(id => ids.add(id)); });
+    if (isKnown && !isWeak) ids.forEach(id => known.add(id)); else if (isWeak) aliasHits(c, kinds).forEach(h => weak.add(h.node.id));
+  });
+  weak.forEach(id => known.delete(id)); g.known = [...known]; g.weak = [...weak];
+  const lc = t.toLowerCase();
+  const adv = /\b(advanced|challenging|hard(er)? problems?|difficult problems?|skip (the )?(intro|basics|beginner|easy)|exam prep|exam preparation|already (understand|know|get) (the )?(basics?|fundamentals?|foundations?|intro))\b/.test(lc);
+  const found = /(from (the )?(beginning|scratch|ground up|start)|foundation|prerequisite|beginner|build(ing)? up|build toward|gradually|fundamentals|catch up|start with the basics|assume i struggle|don'?t (understand|know) (the )?basics|never (learned|seen|taken)|\\bbasics\\b|rusty|(math|algebra|skills|background) (that )?i need|teach me the (math|algebra|skills))/.test(lc) || (/\bstruggle\b|\bweak\b/.test(lc) && /\b(algebra|basics|math)\b/.test(lc) && g.weak.length === 0 && !/\bbut\b/.test(lc)) || /teach(es)? me (everything|the skills)|skills (i|that i) need|what i need to know/.test(lc);
+  if (adv && !/struggl/.test(lc)) { g.direction = 'advanced'; g.reasons.push('You said you already know the basics, so introductory topics StudyHall found are left out and no prerequisites are added.'); }
+  else if (g.known.length && g.weak.length) { g.direction = 'targeted'; g.reasons.push('You said what you already understand and what you struggle with, so StudyHall skips what you know and focuses on what you named.'); }
+  else if (found) { g.direction = 'foundations'; g.reasons.push('You asked to build up from the foundations, so StudyHall adds the prerequisite skills your topics rely on and teaches them first.'); }
+  g.exam = /\b(exam|test|quiz|final|midterm|sat|act|ap)\b/.test(lc); g.conceptual = /\b(concepts?|understand why|not just memori[sz]e|actually understand|deeply|reasoning)\b/.test(lc);
+  g.memorize = /\b(memori[sz]e|vocab(ulary)?|definitions?|flashcards?)\b/.test(lc) && !g.conceptual;
+  g.applied = /\b(complete|solve|finish|do|work through|get through|ace|prepare for) (these|this|the|my) (\w+ )?(problems?|worksheet|assignment|packet|homework|questions?)\b|\bcomplete these\b|\bto (complete|solve|finish) (these|this)\b/.test(lc);
+  if (g.exam) g.reasons.push('Exam mentioned: practice and review stay in every topic.');
+  g.focusNodes = {}; [...g.weak].forEach(id => { g.focusNodes[id] = 1; });
+  return g;
+}
+
+/* ---------------- Prerequisites and ordering ---------------- */
+function ancestors(ids, depth, skip) {
+  const out = new Map(); /* id -> {depth, via} */
+  const walk = (id, d, via) => { if (d > depth) return; (BY[id] ? BY[id].pre : []).forEach(p => { if (!BY[p]) return; if (!out.has(p) || out.get(p).depth > d) out.set(p, { depth: d, via }); walk(p, d + 1, via); }); };
+  ids.forEach(id => walk(id, 1, id)); skip && skip.forEach(x => out.delete(x)); return out;
+}
+/* Sort node ids so every prerequisite comes before what needs it; ties go easier first, then original order. */
+function topoSort(ids, orderKey) {
+  const set = new Set(ids); const deps = {}; ids.forEach(id => { deps[id] = new Set(); const stack = [...BY[id].pre]; const seen = new Set(); while (stack.length) { const p = stack.pop(); if (seen.has(p) || !BY[p]) continue; seen.add(p); if (set.has(p)) deps[id].add(p); else BY[p].pre.forEach(q => stack.push(q)); } });
+  const idx = {}; NODES.forEach((n, i) => { idx[n.id] = i; });
+  const out = []; const done = new Set(); let guard = 0, lastMod = null;
+  while (out.length < ids.length && guard++ < 5000) {
+    const ready = ids.filter(id => !done.has(id) && [...deps[id]].every(p => done.has(p)));
+    let pool = ready.length ? ready : ids.filter(id => !done.has(id));
+    const m = Math.min(...pool.map(id => BY[id].lv)); pool = pool.filter(id => BY[id].lv <= m + 1);
+    pool.sort((a, b) => ((BY[b].mod === lastMod) - (BY[a].mod === lastMod)) || BY[a].lv - BY[b].lv || idx[a] - idx[b] || (orderKey[a] || 0) - (orderKey[b] || 0));
+    const pick = pool[0]; out.push(pick); done.add(pick); lastMod = BY[pick].mod;
+  }
+  return out;
+}
+function prereqWarnings(orderedNames, nameToNodes) {
+  /* orderedNames: study order; nameToNodes: name -> [ids]. Returns pairs where a topic comes before something it builds on. */
+  const pos = {}; orderedNames.forEach((n, i) => (nameToNodes[n] || []).forEach(id => { if (pos[id] == null) pos[id] = i; }));
+  const out = []; const ids = Object.keys(pos);
+  ids.forEach(id => { const anc = ancestors([id], 6); anc.forEach((v, p) => { if (pos[p] != null && pos[p] > pos[id]) out.push({ topic: orderedNames[pos[id]], needs: orderedNames[pos[p]] }); }); });
+  const seen = new Set(); return out.filter(w => { const k = w.topic + '>' + w.needs; if (seen.has(k) || w.topic === w.needs) return false; seen.add(k); return true; });
+}
+
+/* ---------------- Text from material -> topics ---------------- */
+const ADMIN = /\b(grad(e|es|ing)|polic(y|ies)|syllabus|office hours?|attendance|late work|academic integrity|honou?r code|textbook|contact|calendar|schedule|supplies|rubric|points? (possible|each)|counts? for|worth|due date|extra credit|applications?|overview|resources?|assignments?|exams?)\b/i;
+const BAD_HEADING = /^(name|date|period|class|teacher|directions?|instructions?|example|examples|solution|solutions|answer|answers|answer key|problems?|practice|exercises?|review|quiz|test|homework|worksheet|notes|page|table of contents|contents|introduction|summary|conclusion|references|bibliography|appendix|index|figure|table|score|points?|show your work|do now|warm.?up|agenda|objectives?|learning objectives?|key terms?|vocabulary|questions?|section|part [a-z0-9]+|unit \d+|chapter \d+|lesson \d+)$/i;
+function headingScore(line) {
+  const t = line.t; if (!t || t.length < 3 || t.length > 90 || ADMIN.test(t)) return 0;
+  RES_WORDS.lastIndex = 0; if (RES_WORDS.test(t.replace(/^(chapter|unit|section|module|lesson)\s*\d+\s*[:.-]?\s*/i, '')) && !/\b(and|of)\b/i.test(t) ) { RES_WORDS.lastIndex = 0; return 0; } RES_WORDS.lastIndex = 0; if (/[.?!]$/.test(t) || /^\d+[.)]?$/.test(t)) return 0;
+  const words = t.split(/\s+/).length; if (words > 9 || words < 1) return 0;
+  const cleaned = t.replace(/^((chapter|unit|section|module|lesson|topic|part)\s*)?[\dIVX]+([.:)-]\d+)*[.:)\s-]+/i, '').trim();
+  if (!cleaned || BAD_HEADING.test(cleaned) || /^\d/.test(cleaned) || /@|https?:/.test(cleaned)) return 0;
+  if (/\b\d{3,}\b/.test(cleaned) && words > 4) return 0;
+  return cleaned.length >= 3 ? 1 : 0;
+}
+function cleanHeading(t) { return cap(clean1(t).replace(/^((chapter|unit|section|module|lesson|topic|part)\s*)?[\dIVX]+([.:)-]\d+)*[.:)\s-]+/i, '').replace(/[:\-–]+$/, '').trim()); }
+
+/* lines: [{t:text, h:0..3}] ; returns {found:[node hits], heads:[heading topics], modules:[...]} */
+function analyzeLines(lines, srcName, ctx) {
+  ctx = ctx || {}; const text = lines.map(l => l.t).join('\n').slice(0, 700000);
+  let kinds = kindsFor(ctx.kind || 'other');
+  if (!kinds) { /* unknown class: pick the subject the text itself points to */
+    const tally = {}; NODES.forEach(n => { if (n.w) return; const m = text.match(new RegExp(n.re.source, 'gi')); if (m) tally[n.kind] = (tally[n.kind] || 0) + m.length; });
+    const top = Object.keys(tally).sort((a, b) => tally[b] - tally[a])[0]; if (top) { ctx = Object.assign({}, ctx, { kind: top }); kinds = kindsFor(top); }
+  }
+  const found = [];
+  NODES.forEach(n => {
+    if (kinds && !kinds.has(n.kind)) return; const re = new RegExp(n.re.source, 'gi'); let count = 0, first = null, m; const quotes = [];
+    for (const l of lines) { if (n.w && ADMIN.test(l.t) && !l.h) continue; re.lastIndex = 0; const c = (l.t.match(re) || []).length; if (c) { count += c; if (quotes.length < 2) quotes.push(l.t.slice(0, 140)); if (!first) first = l; } if (count > 500) break; }
+    const inHeading = lines.some(l => l.h && new RegExp(n.re.source, 'i').test(l.t));
+    if (count >= (n.min && !inHeading ? n.min : n.w && !inHeading ? 2 : 1)) found.push({ id: n.id, count, quotes, inHeading, src: srcName });
+  });
+  /* Headings that the graph does not know: keep as topics only when they look like topic names */
+  const nodeMatched = l => NODES.some(n => (!kinds || kinds.has(n.kind)) && new RegExp(n.re.source, 'i').test(l.t));
+  const counts = {}; lines.forEach(l => { const k = l.t.toLowerCase(); counts[k] = (counts[k] || 0) + 1; });
+  const heads = []; let curMod = null;
+  const hasH1 = lines.some(l => l.h === 1 && headingScore(l)); const hasSub = lines.some(l => l.h >= 2 && headingScore(l));
+  lines.forEach(l => {
+    if (!l.h || !headingScore(l)) return; const name = cleanHeading(l.t); if (!name || BAD_HEADING.test(name)) return;
+    if (counts[l.t.toLowerCase()] > 3) return; /* a heading that repeats on every page is a running header */
+    if (hasH1 && hasSub && l.h === 1) { curMod = name; return; }
+    if (nodeMatched(l)) return;
+    heads.push({ name, mod: curMod, src: srcName, quote: l.t.slice(0, 140) });
+  });
+  /* merge duplicates and near-duplicates */
+  const merged = []; heads.forEach(h => { const e = merged.find(x => sameTopic(x.name, h.name)); if (e) { e.count++; } else merged.push(Object.assign({ count: 1 }, h)); });
+  return { found, heads: merged, kind: ctx.kind || 'other', lineCount: lines.length };
+}
+
+/* ---------------- Whole proposal ---------------- */
+let seq = 0; const nid = () => 'i' + (++seq) + Math.random().toString(36).slice(2, 5);
+/* input = {typed:[strings], sources:[{name,kind,lines|error}], goal:'', course:'', subject:'', planName:''} -> {items, mods, goal, notes, warnings} */
+function buildProposal(input) {
+  const ctxText = [input.course, input.subject, input.planName].filter(Boolean).join(' '); let ctxKind = kindOf(ctxText);
+  const level = courseLevel(input.course || '') || courseLevel(input.planName || '');
+  const baseCtx = { kind: ctxKind, level, course: clean1(input.course) };
+  const ok = (input.sources || []).filter(s => s.lines && s.lines.length);
+  const analyses = ok.map(s => analyzeLines(s.lines, s.name, baseCtx));
+  if (ctxKind === 'other' && analyses.length) { const ks = analyses.map(a => a.kind).filter(k => k && k !== 'other'); if (ks.length) { ctxKind = ks[0]; baseCtx.kind = ctxKind; } }
+  const matEv = new Map(); /* node id -> {count, quotes[], srcs[]} */
+  const headTopics = [];
+  analyses.forEach(a => { a.found.forEach(f => { const e = matEv.get(f.id) || { count: 0, quotes: [], srcs: [] }; e.count += f.count; f.quotes.forEach(q => { if (e.quotes.length < 3) e.quotes.push({ src: f.src, q }); }); if (!e.srcs.includes(f.src)) e.srcs.push(f.src); matEv.set(f.id, e); }); a.heads.forEach(h => headTopics.push(h)); });
+  const goal = parseGoal(input.goal, baseCtx);
+  const goalHits = aliasHits(input.goal || '', kindsFor(ctxKind)).map(h => h.node.id);
+  const typed = parseList((input.typed || []).join('\n'));
+  const typedKnown = new Set(); typed.forEach(t => aliasHits(t, kindsFor(ctxKind)).forEach(h => typedKnown.add(h.node.id)));
+  const evidence = new Map(); typedKnown.forEach(id => evidence.set(id, 'Another topic in your plan is about this.')); goalHits.forEach(id => evidence.set(id, 'Your learning goal mentions this.')); matEv.forEach((e, id) => evidence.set(id, 'Your uploaded material mentions this (' + e.count + ' time' + (e.count === 1 ? '' : 's') + ').'));
+  const hasMaterial = analyses.length > 0;
+  const ctx = Object.assign({}, baseCtx, { evidenceIds: evidence, hasMaterial });
+  const items = []; const notes = []; const warnings = [];
+  const add = it => { const dup = items.find(x => sameTopic(x.name, it.name) || (it.nodeIds && it.nodeIds[0] && x.nodeIds && x.nodeIds[0] === it.nodeIds[0] && x.status !== 'broad')); if (dup) { if (it.from) dup.from = (dup.from || []).concat(it.from).slice(0, 4); if (it.count) dup.count = (dup.count || 0) + it.count; if (dup.origin !== 'typed' && it.origin === 'typed') { dup.origin = 'typed'; } return dup; } items.push(it); return it; };
+  /* 1. typed entries */
+  typed.forEach(t => {
+    const r = interpretEntry(t, ctx);
+    if (r.status === 'resource') { items.push({ id: nid(), name: r.name, orig: t, origin: 'typed', status: 'resource', include: false, nodeIds: [], note: r.note, conf: 'high' }); return; }
+    if (r.status === 'broad') { items.push({ id: nid(), name: r.name, orig: t, origin: 'typed', status: 'broad', include: true, nodeIds: [], note: r.note, options: r.options, conf: r.conf }); return; }
+    if (r.status === 'unclear') { items.push({ id: nid(), name: r.name, orig: t, origin: 'typed', status: 'unclear', include: false, nodeIds: r.nodeIds || [], note: r.note, options: r.options, conf: 'low' }); return; }
+    const mat = r.nodeIds.map(id => matEv.get(id)).find(Boolean);
+    add({ id: nid(), name: r.name, orig: t, origin: r.renamed ? 'interpreted' : 'typed', status: 'ok', include: true, nodeIds: r.nodeIds, note: r.note, conf: r.conf, count: mat ? mat.count : 0, from: mat ? mat.quotes.map(q => ({ src: q.src, quote: q.q })) : [] });
+  });
+  /* 2. topics found in material, via the graph */
+  const targetsKnown = new Set(goal.known);
+  matEv.forEach((e, id) => {
+    const n = BY[id]; const it = { id: nid(), name: n.name, orig: n.name, origin: 'material', status: 'ok', include: true, nodeIds: [id], note: '', conf: e.count > 1 ? 'high' : 'med', count: e.count, from: e.quotes.map(q => ({ src: q.src, quote: q.q })) };
+    add(it);
+  });
+  /* 3. headings the graph does not know (kept in document order, merged when they repeat) */
+  headTopics.slice(0, 40).forEach(h => { if (items.some(x => x.nodeIds && x.nodeIds.length && sameTopic(x.name, h.name))) return; add({ id: nid(), name: h.name, orig: h.name, origin: 'material', status: 'ok', include: true, nodeIds: [], note: 'A heading in your material. StudyHall has no extra information about this topic.', conf: 'med', count: h.count, from: [{ src: h.src, quote: h.quote }], mod: h.mod }); });
+  if (headTopics.length > 40) warnings.push((headTopics.length - 40) + ' more headings were not turned into topics. Add any you need.');
+  /* 4. topics named in the goal that nothing else covered */
+  goalHits.forEach(id => { if (items.some(x => x.nodeIds && x.nodeIds.includes(id))) return; if (targetsKnown.has(id) && !goal.weak.includes(id)) return; const n = BY[id]; add({ id: nid(), name: n.name, orig: n.name, origin: 'goal', status: 'ok', include: true, nodeIds: [id], note: 'You named this in your learning goal.', conf: 'med', count: 0, from: [] }); });
+  /* 5. direction: skips and prerequisites */
+  applyDirection({ items }, goal, ctx, 'auto');
+  return { items, goal, ctx: { kind: ctxKind, level, course: baseCtx.course }, notes, warnings, matIds: [...matEv.keys()] };
+}
+
+/* Recompute the parts that depend on the learning direction: skipped intro topics and suggested prerequisites. Student-made edits are never touched
+   (only items with auto:true are added/removed/toggled). */
+function applyDirection(rv, goal, ctx, direction, depthExtra) {
+  const dir = direction === 'auto' ? goal.direction : direction; goal.direction = dir;
+  const items = rv.items;
+  for (let i = items.length - 1; i >= 0; i--) if (items[i].auto === 'prereq') items.splice(i, 1);
+  items.forEach(it => { if (it.auto === 'skip') { it.include = true; it.auto = ''; it.note = it.note0 || it.note; it.skippedWhy = ''; } });
+  const live = items.filter(i => i.include && i.nodeIds && i.nodeIds.length && i.status === 'ok');
+  const targetIds = [...new Set(live.flatMap(i => i.nodeIds))];
+  const known = new Set(goal.known); const have = new Set(items.filter(i => i.include || i.status === 'ok').flatMap(i => i.nodeIds || []));
+  /* known skills: not suggested again, and material topics at that level are marked as skipped */
+  if (dir === 'advanced' || dir === 'targeted') {
+    const maxLv = Math.max(0, ...targetIds.map(id => BY[id].lv));
+    items.forEach(it => {
+      if (!(it.origin === 'material' || it.origin === 'goal') || !it.include || !it.nodeIds.length) return; const n = BY[it.nodeIds[0]];
+      const skip = dir === 'advanced' ? (n.lv <= maxLv - 3 && maxLv >= 4) || (n.lv <= 2 && maxLv >= 3) : known.has(n.id);
+      if (skip && !(goal.weak || []).includes(n.id)) { it.include = false; it.auto = 'skip'; it.note0 = it.note; it.skippedWhy = dir === 'advanced' ? 'Skipped because you said you already know the basics. Tick it to add it back.' : 'Skipped because you said you already understand this. Tick it to add it back.'; }
+    });
+  }
+  const keepTargets = items.filter(i => i.include && i.nodeIds && i.nodeIds.length && i.status === 'ok').flatMap(i => i.nodeIds);
+  if (dir === 'advanced') return items;
+  const depth = dir === 'foundations' ? 9 : 1 + (depthExtra || 0);
+  const anc = ancestors([...new Set(keepTargets)], depth, new Set(keepTargets));
+  const maxT = Math.max(0, ...keepTargets.map(id => BY[id].lv));
+  anc.forEach((info, id) => {
+    const n = BY[id]; if (known.has(id) || have.has(id)) return; if (dir === 'standard' && n.lv >= maxT && n.kind === BY[info.via].kind && n.lv > maxT) return;
+    if (ctx && ctx.level && dir !== 'foundations' && n.lv < ctx.level - 2 && info.depth > 1) return;
+    const dependent = BY[info.via].name; const direct = BY[id].pre.length >= 0;
+    items.push({ id: nid(), name: n.name, orig: n.name, origin: 'prereq', status: 'ok', include: dir === 'foundations' || dir === 'targeted', auto: 'prereq', nodeIds: [id], conf: 'med', count: 0, from: [],
+      note: info.depth === 1 ? 'Suggested because ' + dependent + ' builds directly on it.' : 'Suggested because ' + dependent + ' needs it, a few steps down the chain.', depth: info.depth });
+  });
+  return items;
+}
+
+/* Put items in study order and group them into modules. Returns [{name, items:[...]}]. */
+function arrange(items, opts) {
+  opts = opts || {}; const order = {}; items.forEach((it, i) => { order[it.id] = i; });
+  const nodeItems = items.filter(i => i.nodeIds && i.nodeIds.length && i.status !== 'broad' && i.status !== 'resource');
+  const plain = items.filter(i => !nodeItems.includes(i));
+  const keyOf = {}; nodeItems.forEach((it, i) => { keyOf[it.nodeIds[0]] = keyOf[it.nodeIds[0]] != null ? keyOf[it.nodeIds[0]] : i; });
+  const ids = [...new Set(nodeItems.map(i => i.nodeIds[0]))];
+  const sorted = opts.keepOrder ? ids : topoSort(ids, keyOf);
+  const nodeSeq = []; sorted.forEach(id => nodeItems.filter(i => i.nodeIds[0] === id).forEach(i => nodeSeq.push(i)));
+  const seq2 = opts.keepOrder ? items.filter(i => i.status !== 'resource') : nodeSeq.concat(plain.filter(i => i.status !== 'resource'));
+  /* modules: consecutive topics that share a module name form one module, so the module list always matches the study order */
+  const modOf = it => it.modName || (opts.keepOrder ? (it.mod || (it.origin === 'material' ? 'From your material' : 'Your topics')) : null) || (it.nodeIds && it.nodeIds.length && BY[it.nodeIds[0]] ? BY[it.nodeIds[0]].mod : (it.mod || (it.origin === 'applied' ? 'Apply it' : it.origin === 'typed' || it.origin === 'interpreted' ? 'Your topics' : 'From your material')));
+  const seq3 = seq2.filter(i => i.origin !== 'applied').concat(seq2.filter(i => i.origin === 'applied'));
+  const mods = []; const used = {};
+  seq3.forEach(it => { const name = modOf(it); const last = mods[mods.length - 1]; if (last && last.base === name) { last.items.push(it); return; } used[name] = (used[name] || 0) + 1; mods.push({ base: name, name: used[name] > 1 ? name + ' (continued)' : name, items: [it] }); });
+  mods.forEach(m => { delete m.base; });
+  return mods;
+}
+
+const API = { kindOf, courseLevel, NODES, BY, BROAD, parseList, interpretEntry, parseGoal, analyzeLines, buildProposal, applyDirection, arrange, ancestors, topoSort, prereqWarnings, sameTopic, hash, stripFiller, aliasHits, tokens };
+root.StudyHallIntake = API;
+if (typeof module !== 'undefined' && module.exports) module.exports = API;
+})(typeof window !== 'undefined' ? window : globalThis);
