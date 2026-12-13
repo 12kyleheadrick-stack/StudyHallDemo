@@ -484,3 +484,46 @@ html.design #confirmBox .cb{border-radius:var(--d-r-lg);box-shadow:var(--d-shado
 .ml-code{font:600 20px/1.4 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.08em;margin:8px 0;user-select:all}
 .ml-err{color:var(--danger);margin-top:6px}
 .tc-chk:disabled{cursor:not-allowed;opacity:.55}
+
+/* ======================================================================================================
+   DESIGN 2 TOKENS (flag "design2", off by default). Applies only when <html class="design2">, which
+   also keeps class "design" (so the earlier refresh is the base and this layer sits on top).
+   Direction: a calm, structured "course workspace" look. Ideas borrowed from well-regarded learning and
+   planning tools (clear global header, a page background with white content cards, hairline borders,
+   crisp corners, strong headings, one accent color). No brand, logo, icon or wording is copied.
+   System fonts only; CSP unchanged. Rollback: ?flag=design2:off, or remove the flag. Edit the variables here.
+   ====================================================================================================== */
+html.design2{
+  --d2-r:6px;--d2-r-lg:8px;
+  --d2-s6:32px;--d2-s7:48px;
+  --d2-fs-h1:clamp(1.625rem,1.4rem + .9vw,2rem);--d2-fs-h2:1.1875rem;--d2-fs-h3:1rem;--d2-fs-eyebrow:.75rem;
+  --d2-hair:color-mix(in srgb,var(--border) 70%,transparent);
+  --d2-nav:#0E2F4F;--d2-nav-text:#FFFFFF;--d2-nav-muted:#C6D6E6;
+  --d2-accent-on-light:#0A5399;--d2-accent-on-dark:#2B74B8;
+  --d2-page:color-mix(in srgb,var(--bg) 95%,#000);
+  --d2-shadow-pop:0 8px 24px rgba(10,20,35,.18),0 1px 3px rgba(10,20,35,.12);
+  --d-r:var(--d2-r);--d-r-lg:var(--d2-r-lg);--r:var(--d2-r);
+  --d-shadow-1:none;--d-shadow-2:var(--d2-shadow-pop);
+}
+html.design2[data-tone=dark]{--d2-page:var(--bg);--accent-strong:var(--d2-accent-on-dark);--d2-nav:#0A1D31;--d-shadow-1:none;--d-shadow-2:0 10px 28px rgba(0,0,0,.5)}
+html.design2[data-tone=light]{--accent-strong:var(--d2-accent-on-light)}
+html.design2 body{background:var(--d2-page);font-size:16px;line-height:1.55}
+html.design2 h1{font-size:var(--d2-fs-h1);font-weight:700;line-height:1.2;letter-spacing:-.02em;margin-bottom:var(--s3)}
+html.design2 h2{font-size:var(--d2-fs-h2);font-weight:650;letter-spacing:-.01em}
+html.design2 h3{font-size:var(--d2-fs-h3);font-weight:650}
+html.design2 .lead{font-size:1.0625rem}
+html.design2 .small{font-size:14px;line-height:1.5}
+html.design2 .label{font-size:.8125rem;font-weight:600;color:var(--text);margin-top:var(--s4)}
+html.design2 .opt{color:var(--muted);opacity:1}
+html.design2 a{text-underline-offset:3px}
+html.design2 .card,html.design2 .panel,html.design2 .tile,html.design2 .plan{box-shadow:none;border-color:var(--d2-hair);border-radius:var(--d2-r-lg)}
+html.design2 .card{background:var(--card)}
+html.design2 .btn{border-radius:var(--d2-r);font-weight:600;letter-spacing:.005em}
+html.design2 .btn-ghost{border-radius:var(--d2-r);border-color:color-mix(in srgb,var(--text) 28%,var(--border))}
+html.design2 .btn-ghost:hover{background:color-mix(in srgb,var(--accent-light) 10%,var(--card));border-color:var(--accent-light)}
+html.design2 input,html.design2 select,html.design2 textarea{border-radius:var(--d2-r);border-color:color-mix(in srgb,var(--text) 30%,var(--border))}
+html.design2 input:focus-visible,html.design2 select:focus-visible,html.design2 textarea:focus-visible,html.design2 :focus-visible{outline:3px solid color-mix(in srgb,var(--accent-light) 70%,transparent);outline-offset:1px}
+html.design2 .progress{height:8px;border-radius:4px;background:color-mix(in srgb,var(--text) 12%,transparent)}
+html.design2 .progress>div{border-radius:4px}
+html.design2 ::selection{background:color-mix(in srgb,var(--accent-strong) 30%,transparent)}
+html.design2 hr{border:0;border-top:1px solid var(--d2-hair)}

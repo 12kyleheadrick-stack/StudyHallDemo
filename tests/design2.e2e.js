@@ -1,0 +1,64 @@
+// Tests for the "design2" flag (second visual overhaul, layered on top of "design").
+// off = today's look untouched; on = the new look with no data, layout or accessibility regressions.
+// Usage: NODE_PATH=$(npm root -g) node tests/design2.e2e.js [index.html]
+const { chromium } = require('playwright'); const path = require('path');
+const indexPath = path.resolve(process.argv[2] || path.join(__dirname, '..', 'index.html')); const url = 'file://' + indexPath;
+const R = []; const ok = (n, c, d) => R.push((c ? 'PASS ' : 'FAIL ') + n + (d !== undefined && !c ? '  [' + d + ']' : ''));
+const lum = c => { const f = v => { v /= 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); }; return .2126 * f(c[0]) + .7152 * f(c[1]) + .0722 * f(c[2]); };
+const rgb = s => { const n = (s.match(/\d*\.?\d+/g) || []).slice(0, 3).map(Number); return /^color\(srgb/.test(s) ? n.map(v => v * 255) : n; };
+const contrast = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05); };
+(async () => {
+  const b = await chromium.launch(); const errs = [];
+  const mk = async (qs, vp = { width: 1200, height: 900 }, touch) => {
+    const ctx = await b.newContext(Object.assign({ viewport: vp }, touch ? { hasTouch: true, isMobile: true } : {})); const p = await ctx.newPage();
+    p.on('pageerror', e => errs.push(e.message)); p.on('console', m => { if (m.type() === 'error' && !/ERR_FAILED/.test(m.text())) errs.push(m.text().slice(0, 160)); });
+    await p.route(/workers\.dev/, r => r.abort());
+    await p.goto(url + (qs || '')); return p;
+  };
+  const seed = (p, color) => p.evaluate(c => { if (c) { state.settings.themeColor = c; save(); } goAdd(); draft.name = 'Biology'; draft.topics = ['Mitosis', 'Cell cycle', 'Meiosis']; savePlan(); go('dashboard'); applyTheme(); }, color || null);
+  const info = p => p.evaluate(() => { const de = document.documentElement, cs = getComputedStyle(document.body), g = n => getComputedStyle(de).getPropertyValue(n).trim();
+    return { d2: de.classList.contains('design2'), d1: de.classList.contains('design'), bodyBg: cs.backgroundColor, body: cs.fontSize, r: g('--r'), tok: g('--d2-r'), accent: g('--accent-strong'), tone: de.dataset.tone, over: de.scrollWidth > innerWidth + 1 }; });
+
+  // ---- flag off: nothing changes ----
+  let p = await mk('?flag=design2:off'); await seed(p); let off = await info(p);
+  ok('off: no design2 class and no design2 tokens', off.d2 === false && off.tok === '', JSON.stringify(off));
+  ok('off: the earlier refresh still applies (design class on by default)', off.d1 === true);
+  const fp = async pg => { await pg.waitForTimeout(500); return pg.evaluate(() => [...document.querySelectorAll('h1,h2,.btn,.card,.plan,.topbar,.pill,input')].slice(0, 40).map(e => { const c = getComputedStyle(e); return [c.fontSize, c.fontWeight, c.borderRadius, c.backgroundColor, c.color, c.boxShadow, c.padding].join('|'); }).join('\n')); };
+  const offFp = await fp(p);
+  const pd = await mk(''); await seed(pd); ok('default (no flag set) looks the same as forced off', await fp(pd) === offFp);
+  const p0 = await mk('?flag=design:off'); await seed(p0); const d0 = await info(p0); ok('design off + design2 default: no design classes at all', !d0.d1 && !d0.d2);
+  const dataOf = pg => pg.evaluate(() => JSON.stringify(state.subjects.map(s => [s.name, (s.topics||[]).map(t => t.name||t), Object.keys(s.schedule||{}).length])));
+  const stateOff = await dataOf(p);
+
+  // ---- flag on ----
+  p = await mk('?flag=design2:on'); await seed(p); let on = await info(p);
+  ok('on: design2 and design classes are both set', on.d2 && on.d1, JSON.stringify(on));
+  ok('on: design2 tokens exist and radius is the crisp 6px', on.tok === '6px' && on.r === '6px', on.r + '/' + on.tok);
+  ok('on: body text is 16px', on.body === '16px', on.body);
+  ok('on: saved data is identical with the flag on', await dataOf(p) === stateOff);
+  for (const [tone, color] of [['light', '#FFFFFF'], ['dark', '#121214']]) {
+    const q = await mk('?flag=design2:on'); await seed(q, color);
+    const m = await q.evaluate(() => { const a = getComputedStyle(document.documentElement).getPropertyValue('--accent-strong').trim(); const bt = document.querySelector('.btn'); const sm = document.querySelector('.small'); const bg = getComputedStyle(document.body).backgroundColor;
+      return { accent: a, btnBg: getComputedStyle(bt).backgroundColor, btnColor: getComputedStyle(bt).color, small: getComputedStyle(sm).color, page: bg, card: getComputedStyle(document.querySelector('.plan,.card')).backgroundColor, h: getComputedStyle(document.querySelector('h1,h2')).color }; });
+    ok(`on/${tone}: primary button text has at least 4.5:1 contrast`, contrast(rgb(m.btnBg), rgb(m.btnColor)) >= 4.5, m.btnBg + ' ' + m.btnColor);
+    ok(`on/${tone}: small text has at least 4.5:1 contrast on the page`, contrast(rgb(m.small), rgb(m.page)) >= 4.5, m.small + ' on ' + m.page);
+    ok(`on/${tone}: small text has at least 4.5:1 contrast on a card`, contrast(rgb(m.small), rgb(m.card)) >= 4.5, m.small + ' on ' + m.card);
+    ok(`on/${tone}: headings have at least 7:1 contrast on the page`, contrast(rgb(m.h), rgb(m.page)) >= 7, m.h + ' on ' + m.page);
+    ok(`on/${tone}: the chosen theme color is kept`, await q.evaluate(c => state.settings.themeColor === c, color));
+    await q.close();
+  }
+  // layout: no sideways scroll
+  for (const [w, h] of [[390, 800], [768, 1000], [1200, 900]]) {
+    const q = await mk('?flag=design2:on', { width: w, height: h }); await seed(q);
+    for (const v of ['dashboard', 'settings', 'progress']) { await q.evaluate(v => go(v), v); ok(`on: no sideways scroll on ${v} at ${w}px`, !(await info(q)).over); }
+    await q.close();
+  }
+  // 44px tap targets on a phone
+  { const q = await mk('?flag=design2:on', { width: 390, height: 800 }, true); await seed(q);
+    const small = await q.evaluate(() => [...document.querySelectorAll('.nav .pill,.btn-small,.xbtn,.tmenu summary,.btn,.btn-ghost')].filter(e => e.offsetParent && e.getBoundingClientRect().height < 43.5).map(e => e.className));
+    ok('on: phone tap targets stay 44px', small.length === 0, small.join(',')); }
+  //@@MORE@@
+  ok('no page errors', errs.length === 0, errs.slice(0, 3).join(' | '));
+  await b.close();
+  R.forEach(l => console.log(l)); const f = R.filter(l => l.startsWith('FAIL')).length; console.log(`\n${R.length - f} passed, ${f} failed`); process.exit(f ? 1 : 0);
+})().catch(e => { console.error(e); process.exit(1); });
