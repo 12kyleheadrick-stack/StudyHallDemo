@@ -79,6 +79,24 @@ const contrast = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y
     await q.evaluate(() => go('settings')); await q.waitForTimeout(100);
     ok(`shell/${tone}: the current page is marked in the tab bar`, await q.evaluate(() => { const a = document.querySelector('.nav .pill.active'); return !!a && /Settings/.test(a.textContent); }));
     await q.close(); }
+  // ---- dashboard (PR 3) ----
+  { const q0 = await mk('?flag=design2:off'); await seed(q0);
+    const o = await q0.evaluate(() => ({ grid: !!document.querySelector('.plan-grid'), d2: !!document.querySelector('.d2-dash'), cu: !!document.querySelector('.layout>.main')?.textContent.includes('Coming up') }));
+    ok('dashboard/off: old layout (no plan grid, Coming up stays in the wide column)', !o.grid && !o.d2 && o.cu, JSON.stringify(o));
+    const q = await mk('?flag=design2:on'); await seed(q);
+    const m = await q.evaluate(() => ({ grid: !!document.querySelector('.main .plan-grid .plan'), sideHas: ['Today', 'Coming up', 'Quick tasks'].map(t => !!document.querySelector('.d2-dash>.side')?.textContent.includes(t)), mainHas: !!document.querySelector('.d2-dash>.main')?.textContent.includes('Your plans'), cards: document.querySelectorAll('.d2-dash>.side>.card').length }));
+    ok('dashboard/on: plans in a card grid, Today, Coming up and Quick tasks in the side column', m.grid && m.sideHas.every(Boolean) && m.mainHas && m.cards === 3, JSON.stringify(m));
+    await q.fill('#quickInput', 'Read ch 3'); await q.click('button[data-click="addQuick"], button[onclick*="addQuick"]'); await q.waitForTimeout(150);
+    ok('dashboard/on: quick tasks still work', await q.evaluate(() => (state.quickTasks || []).some(t => t.text === 'Read ch 3')));
+    await q.click('.plan-grid .plan .btn:has-text("Open plan")'); await q.waitForTimeout(150);
+    ok('dashboard/on: Open plan still opens the plan', await q.evaluate(() => state.view === 'subject'));
+    await q.close(); await q0.close(); }
+  for (const [w, h] of [[390, 800], [820, 1000], [1280, 900]]) {
+    const q = await mk('?flag=design2:on', { width: w, height: h }, w < 500); await seed(q);
+    const m = await q.evaluate(() => { const g = document.querySelector('.plan-grid'), cs = [...document.querySelectorAll('.plan-grid .plan')].map(e => Math.round(e.getBoundingClientRect().width)); const pills = [...document.querySelectorAll('.d2-dash>.side .day-pill')].map(e => Math.round(e.getBoundingClientRect().height)); return { cols: cs, pills, over: document.documentElement.scrollWidth > innerWidth + 1, side: Math.round(document.querySelector('.d2-dash>.side').getBoundingClientRect().width) }; });
+    ok(`dashboard/on: no sideways scroll and the side column fits at ${w}px`, !m.over && m.side <= w, JSON.stringify(m));
+    if (w < 500) ok('dashboard/on: day buttons are at least 44px tall on a phone', m.pills.length === 7 && m.pills.every(x => x >= 43.5), JSON.stringify(m.pills));
+    await q.close(); }
   //@@MORE@@
   ok('no page errors', errs.length === 0, errs.slice(0, 3).join(' | '));
   await b.close();
