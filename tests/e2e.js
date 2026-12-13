@@ -641,6 +641,22 @@ ok('app has no available-time code left', !/availab/i.test(fs.readFileSync(path.
     ok('S4: no page errors', np.errs.length === 0, np.errs.join('|')); await np.ctx.close();
   }
 
+  // =================== S5. accessible names for summary controls ===================
+  {
+    const an = await mk({}, url);
+    await addPlan(an, 'A11y test', ['Factoring']);
+    const names = async () => an.evaluate(() => [...document.querySelectorAll('summary')].map(e => (e.getAttribute('aria-label') || '').trim()));
+    await an.evaluate(() => { const s = state.subjects[0]; openTopic(s.id, 'Factoring', 'Practice'); }); await an.waitForTimeout(250);
+    let n = await names();
+    ok('S5: every summary control on the topic page has an aria-label', n.length >= 6 && n.every(x => x), JSON.stringify(n));
+    ok('S5: a practice section summary names the section and its time', n.some(x => /^Practice, about \d+ min$/.test(x)), JSON.stringify(n));
+    await an.evaluate(() => goAdd()); await an.waitForTimeout(200);
+    n = await names(); ok('S5: the plan editor summaries have an aria-label', n.length >= 1 && n.every(x => x), JSON.stringify(n));
+    await an.evaluate(() => go('dashboard')); await an.waitForTimeout(200);
+    n = await names(); ok('S5: dashboard summaries have an aria-label', n.length >= 1 && n.every(x => x), JSON.stringify(n));
+    ok('S5: no page errors', an.errs.length === 0, an.errs.join('|')); await an.ctx.close();
+  }
+
   await b.close();
   fs.rmSync(tmp, { recursive: true, force: true });
   const fails = R.filter(r => r.startsWith('FAIL'));
