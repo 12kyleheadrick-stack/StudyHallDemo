@@ -527,3 +527,35 @@ html.design2 .progress{height:8px;border-radius:4px;background:color-mix(in srgb
 html.design2 .progress>div{border-radius:4px}
 html.design2 ::selection{background:color-mix(in srgb,var(--accent-strong) 30%,transparent)}
 html.design2 hr{border:0;border-top:1px solid var(--d2-hair)}
+
+/* ---- design2 2/7: header and navigation shell (all under html.design2) ---- */
+html.design2 .topbar{background:var(--d2-nav);border-bottom:0;box-shadow:none}
+html.design2 .topbar-inner,html.design2 .wrap{max-width:1120px}
+html.design2 .topbar-inner{padding:8px var(--s4);min-height:56px}
+html.design2 .brand{color:var(--d2-nav-text);font-size:1.0625rem;font-weight:700;letter-spacing:-.01em}
+html.design2 .nav{gap:2px;align-self:stretch}
+html.design2 .nav .pill{color:var(--d2-nav-muted);border-radius:var(--d2-r);font-size:14.5px;font-weight:550;position:relative;padding:8px 14px}
+html.design2 .nav .pill:hover{background:rgba(255,255,255,.12);color:var(--d2-nav-text)}
+html.design2 .nav .pill.active{background:transparent;color:var(--d2-nav-text);font-weight:650}
+html.design2 .nav .pill.active::after{content:'';position:absolute;left:14px;right:14px;bottom:2px;height:3px;border-radius:2px;background:#8FC1EE}
+html.design2 .topbar :focus-visible{outline-color:#fff}
+html.design2 .timer .sw-time{color:var(--d2-nav-text);font-size:1.25rem}
+html.design2 .timer-state{color:var(--d2-nav-muted)}
+html.design2 .timer .btn{background:#fff;color:var(--d2-nav);border-color:transparent}
+html.design2 .timer .btn:hover{filter:none;background:#E4EEF8}
+html.design2 .timer .btn-ghost{color:var(--d2-nav-text);border-color:rgba(255,255,255,.45)}
+html.design2 .timer .btn-ghost:hover{background:rgba(255,255,255,.14);border-color:#fff}
+html.design2 .wrap{padding-top:var(--d2-s6)}
+/* phone: the four main places become a bottom tab bar (within thumb reach), the header keeps brand and stopwatch */
+@media(max-width:520px){
+  html.design2 .nav{position:fixed;left:0;right:0;bottom:0;z-index:40;display:flex;gap:0;margin:0;background:var(--d2-nav);border-top:1px solid rgba(255,255,255,.14);padding:0 0 env(safe-area-inset-bottom)}
+  html.design2 .nav .pill{flex:1 1 0;min-width:0;min-height:56px;display:flex;align-items:center;justify-content:center;border-radius:0;font-size:12.5px;font-weight:600;padding:6px 2px}
+  html.design2 .nav .pill.active::after{left:22%;right:22%;bottom:auto;top:0;height:3px;border-radius:0 0 3px 3px}
+  html.design2 .nav .pill[hidden]{display:none}
+  html.design2 .wrap{padding-bottom:104px}
+  html.design2 .brand{font-size:1rem}
+  html.design2 .bl{display:inline}
+  html.design2 .toast{bottom:76px}
+}
+html.design2 .daynav{background:var(--d2-page)}
+html.design2 .timer .btn-ghost:disabled{color:var(--d2-nav-muted);opacity:.7}
