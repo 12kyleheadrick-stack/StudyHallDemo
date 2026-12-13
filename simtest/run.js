@@ -113,8 +113,9 @@ async function simulate(browser, P) {
     if (['practice', 'plan'].includes(P.focus) || P.examSoon) await step('practice questions', async () => {
       await home();
       if (!await page.locator('button:has-text("Start practice")').count()) { if (!await click('Open plan', [text(/^open$/i), btn(/open/i)])) return; }
+      if (!await page.locator('button:has-text("Start practice")').filter({ visible: true }).count()) { const row = page.getByRole('button', { name: /^Practice\b/ }).filter({ visible: true }).first(); if (await row.count()) { await row.click(); T.clicks++; await page.waitForTimeout(300); } } // current app: task rows expand on click
       const start = await look('Start practice', [btn(/start practice|practice/i)], { timeout: 1200 }); if (!start) return; await start.click(); T.clicks++;
-      const inp = page.locator('input[id^="qa-"]').first(); if (!await inp.count()) { find('friction', 'no-questions', 'Pressing Start practice showed no question to answer.'); return; }
+      const inp = page.locator('input[id^="qa-"]').first(); if (!await inp.count()) { if (!/self-check|self check|check yourself|no generated/i.test(await page.locator('body').innerText())) find('friction', 'no-questions', 'Pressing Start practice showed no question to answer.'); return; } // non-math topics legitimately show a self-check instead of typed questions
       await doProbe('practice');
       const tries = P.abandons ? 1 : 3; let right = 0;
       for (let i = 0; i < tries; i++) {
