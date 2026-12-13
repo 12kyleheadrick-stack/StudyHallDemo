@@ -110,7 +110,7 @@ const guestState = (name, id = 'g1') => ({ subjects: [subj(id, name)], quickTask
   ok('shared computer: sign out wipes the account copy', await E.evaluate(() => Object.keys(sessionStorage).filter(k => /acct|session/.test(k)).length) === 0);
   ok('shared computer: owner guest plan is still there afterwards', (await stateOf(E)).subjects.some(s => s.name === 'Owner private'));
   // 8. reload keeps the session; legacy key untouched
-  await A.evaluate(() => localStorage.setItem('studyPlannerV2', '{"keep":"me"}')); await A.waitForTimeout(3000); /* headless file:// storage flushes to disk lazily; a reload sooner can read the older copy */ await A.reload(); await A.waitForSelector('#navSet'); await settings(A);
+  await A.evaluate(() => localStorage.setItem('studyPlannerV2', '{"keep":"me"}')); await A.waitForTimeout(6500); /* headless file:// storage flushes to disk lazily; a reload sooner can read the older copy */ await A.reload(); await A.waitForSelector('#navSet'); await settings(A);
   ok('reload: still signed in', (await text(A)).includes('ann@example.com'));
   ok('studyPlannerV2 is untouched by accounts', await A.evaluate(() => localStorage.getItem('studyPlannerV2')) === '{"keep":"me"}');
   // 9. sign out on own device keeps cache; guest data back; delete account
