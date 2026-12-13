@@ -7,3 +7,9 @@ compatibility_date = "2025-01-01"
 [vars]
 # Origin of the GitHub Pages site (scheme + host, no path, no trailing slash).
 ALLOWED_ORIGIN = "https://12kyleheadrick-stack.github.io"
+
+# Keep the Worker reachable only at its main workers.dev address (no extra preview URLs).
+preview_urls = false
+# Workers Logs stay off: Cloudflare's docs do not say what the Free plan includes since the 2026-12-01 pricing change. Turn on only after checking cost.
+[observability]
+enabled = false
