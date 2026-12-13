@@ -145,4 +145,13 @@ t('library names line up with the hand-written vocabulary where it exists (so vo
   const want = { 'Mitosis and the cell cycle': 'biology', 'Cellular respiration': 'biology', 'Photosynthesis': 'biology', 'DNA structure and replication': 'biology', 'Limits': 'math', 'Understanding derivatives': 'math', 'Factoring': 'math', 'Logarithms': 'math', 'Quadratic equations': 'math', 'Domain and range': 'math' };
   Object.keys(want).forEach(n => assert.ok(res.some(r => r[0] === want[n] && r[1].test(n)), n + ' has no matching library entry'));
 });
+
+t('real web pages: section headings like See also / History / Proofs are not topics, and passing mentions in a long page are ignored', () => {
+  const lines = []; for (let i = 0; i < 500; i++) lines.push({ t: 'This section explains many things in ordinary words about the idea and how it is used in practice ' + i, h: 0 });
+  ['See also', 'External links', 'First proof', 'Intuitive explanation', 'History', 'Statement', 'Special cases', 'Example: arithmetic operations'].forEach(h => lines.push({ t: h, h: 2 }));
+  lines.push({ t: 'We use the quadratic formula once.', h: 0 }); for (let i = 0; i < 6; i++) lines.push({ t: 'the chain rule is used with the derivative of a composite function', h: 0 });
+  const p = I.buildProposal({ typed: [], sources: [{ name: 'page', kind: 'link', lines }], goal: '', course: 'Calculus I' });
+  assert.ok(p.items.every(i => !/see also|external|proof|history|statement|special|example|intuitive/i.test(i.name)), names(p.items).join('|')); assert.ok(names(p.items).includes('Chain rule') && !names(p.items).includes('Quadratic formula'));
+});
+t('goal: "starting from the basics" means foundations', () => { assert.strictEqual(I.parseGoal('Teach me what I need to understand this page, starting from the basics', { kind: 'math' }).direction, 'foundations'); assert.strictEqual(I.parseGoal('I already know the basics', { kind: 'math' }).direction, 'advanced'); });
 console.log(pass + ' passed, ' + fail + ' failed'); process.exit(fail ? 1 : 0);

@@ -18,7 +18,7 @@ const EXAMPLES = [
 const E = s => root.esc ? root.esc(s) : String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const uid = () => 'k' + (++IK.seq) + Math.random().toString(36).slice(2, 5);
 const toast = (m, ms) => root.toast && root.toast(m, ms);
-const ikDraft = () => { const d = typeof draft !== 'undefined' ? draft : null; if (d && !d.ik) d.ik = { subject: '', course: '', goal: '', sources: [], links: '' }; return d && d.ik; };
+const ikDraft = () => { const d = typeof draft !== 'undefined' ? draft : null; if (d && !d.ik) { const sb = d.isEdit && d.id ? state.subjects.find(x => x.id === d.id) : null; d.ik = { subject: (sb && sb.subjectArea) || '', course: (sb && sb.course) || '', goal: (sb && sb.goal && sb.goal.text) || '', sources: [], links: '' }; } return d && d.ik; };
 const repaint = () => root.render && root.render();
 
 /* ---------------- Reading files ---------------- */
@@ -217,43 +217,45 @@ function goalTweaks(rv) {
 }
 const TWEAK_NAME = { learnBalance: { 'More Practice': 'more practice than watching', 'More Videos': 'more watching than practice' }, vocabBalance: { 'More Concepts / Word Problems': 'more concepts and word problems', 'More Vocab / Practice Problems': 'more definitions and drills' } };
 function startReview() {
-  const d = draft; if (!d || d.isEdit) return; const k = ikDraft();
+  const d = draft; if (!d) return; const k = ikDraft(); const edit = !!d.isEdit;
   const name = (d.name || '').trim(); if (!name) { d.err = 'Give your plan a name.'; repaint(); const f = document.getElementById('planName'); if (f) f.focus(); return; }
-  const el = document.getElementById('topicsInput'); const typedText = [(d.topics || []).join('\n'), el ? el.value : ''].join('\n');
+  const el = document.getElementById('topicsInput'); const typedText = edit ? (el ? el.value : '') : [(d.topics || []).join('\n'), el ? el.value : ''].join('\n');
   if (k.sources.some(s => s.status === 'reading')) { d.err = 'StudyHall is still reading your files. Wait a moment, then try again.'; repaint(); return; }
   const good = k.sources.filter(s => s.status === 'ok'); const bad = k.sources.filter(s => s.status === 'error');
   const typed = I.parseList(typedText);
-  if (!typed.length && !good.length && !(k.goal || '').trim()) { d.err = 'Add at least one topic, a file or a link so StudyHall has something to work from.'; repaint(); const f = document.getElementById('topicsInput'); if (f) f.focus(); return; }
+  if (!typed.length && !good.length && !(edit && (k.goal || '').trim() && (k.goal || '') !== ((state.subjects.find(x => x.id === d.id) || {}).goal || {}).text)) { d.err = edit ? 'Add a topic, a file or a link to bring in new topics. Your existing topics are not changed.' : 'Add at least one topic, a file or a link so StudyHall has something to work from.'; repaint(); const f = document.getElementById('topicsInput'); if (f) f.focus(); return; }
   d.err = '';
-  const p = I.buildProposal({ typed, sources: good.map(s => ({ name: s.name, kind: s.kind, lines: s.lines })), goal: k.goal, course: k.course, subject: k.subject, planName: name });
+  const sbj = edit ? state.subjects.find(x => x.id === d.id) : null;
+  const existing = sbj ? (sbj.topics || []).map(t => ({ name: t, module: (sbj.topicMeta && sbj.topicMeta[t] && sbj.topicMeta[t].module) || '' })) : [];
+  const p = I.buildProposal({ existing, typed, sources: good.map(s => ({ name: s.name, kind: s.kind, lines: s.lines })), goal: k.goal, course: k.course, subject: k.subject, planName: name });
   const pm = ((document.getElementById('planModule') || {}).value || '').trim(); const typedSet = new Set(I.parseList(el ? el.value : ''));
   p.items.forEach(it => { if (it.origin === 'typed' || it.origin === 'interpreted') { const m = (d.mods || {})[it.orig] || (typedSet.has(it.orig) ? pm : ''); if (m) it.modName = m; } });
   /* "Apply it": practice on the real file, when the goal is about completing those problems */
   if (p.goal.applied) good.filter(s => s.kind === 'file').slice(0, 3).forEach(s => p.items.push({ id: 'ap' + uid(), name: ('Apply it: ' + s.name.replace(/\.[a-z0-9]+$/i, '')).slice(0, 70), orig: '', origin: 'applied', status: 'ok', include: true, nodeIds: [], note: 'Practice on the real problems in your file, once the skills above are in place.', conf: 'med', count: 0, from: [{ src: s.name, quote: '' }] }));
-  const rv = { items: p.items, all: p.items, goal: p.goal, ctx: p.ctx, warnings: p.warnings, notes: [], touched: false, depthExtra: 0, srcs: k.sources.map(s => ({ name: s.name, kind: s.kind, status: s.status, msg: s.msg })), failed: bad.length, hasMaterial: good.length > 0, mods: [], map: {}, name };
+  const rv = { items: p.items, all: p.items, goal: p.goal, ctx: p.ctx, warnings: p.warnings, notes: [], touched: false, depthExtra: 0, edit, srcs: k.sources.map(s => ({ name: s.name, kind: s.kind, status: s.status, msg: s.msg })), failed: bad.length, hasMaterial: good.length > 0, mods: [], map: {}, name };
   /* keep what the student typed in order unless something else (material, goal) calls for reordering */
-  const reorder = good.length > 0 || !!p.goal.text || p.items.some(i => i.auto === 'prereq' && i.include);
+  const reorder = !edit && (good.length > 0 || !!p.goal.text || p.items.some(i => i.auto === 'prereq' && i.include));
   rv.keepTyped = !reorder; rebuildMods(rv, !reorder);
   IK.rv = rv; state.view = 'review'; persist(); repaint(); window.scrollTo(0, 0);
 }
-function persist() { try { const rv = IK.rv, d = draft; if (!rv || !d) return; const st = typeof STORE !== 'undefined' ? STORE : localStorage; st.setItem(KEY, JSON.stringify({ rv: Object.assign({}, rv, { map: undefined, items: undefined, all: rv.all }), draft: { name: d.name, endDate: d.endDate, mode: d.mode, difficulty: d.difficulty, topicsPerDay: d.topicsPerDay, learnBalance: d.learnBalance, vocabBalance: d.vocabBalance, reviewAmount: d.reviewAmount, ik: { subject: d.ik.subject, course: d.ik.course, goal: d.ik.goal } } })); } catch (e) { /* storage full: the review still works, it just cannot be resumed */ } }
+function persist() { try { const rv = IK.rv, d = draft; if (!rv || !d || d.isEdit) return; const st = typeof STORE !== 'undefined' ? STORE : localStorage; st.setItem(KEY, JSON.stringify({ rv: Object.assign({}, rv, { map: undefined, items: undefined, all: rv.all }), draft: { name: d.name, endDate: d.endDate, mode: d.mode, difficulty: d.difficulty, topicsPerDay: d.topicsPerDay, learnBalance: d.learnBalance, vocabBalance: d.vocabBalance, reviewAmount: d.reviewAmount, ik: { subject: d.ik.subject, course: d.ik.course, goal: d.ik.goal } } })); } catch (e) { /* storage full: the review still works, it just cannot be resumed */ } }
 function savedDraft() { try { const st = typeof STORE !== 'undefined' ? STORE : localStorage; const r = st.getItem(KEY); return r ? JSON.parse(r) : null; } catch (e) { return null; } }
 function clearSaved() { try { (typeof STORE !== 'undefined' ? STORE : localStorage).removeItem(KEY); } catch (e) { /* ignore */ } }
 function resumeCardHTML() { const s = savedDraft(); if (!s || !s.rv) return ''; return '<div class="card ik-resume" role="status"><b>You have an unfinished plan: “' + E(s.rv.name || 'New plan') + '”</b><div class="small">Its topic review was not finished, so nothing was scheduled.</div><div class="flex mt"><button class="btn btn-small" onclick="ikResume()">Resume review</button><button class="btn-ghost btn-small" onclick="ikDiscard()">Discard</button></div></div>'; }
 function ikResume() { if (IK.rv && typeof draft !== 'undefined' && draft) { state.view = 'review'; repaint(); return; } const s = savedDraft(); if (!s) return; root.goAdd(); const d = draft; Object.assign(d, s.draft); d.ik = Object.assign({ sources: [], links: '' }, s.draft.ik); const rv = s.rv; rv.map = {}; rv.items = rv.all; rv.all.forEach(i => { rv.map[i.id] = i; }); IK.rv = rv; state.view = 'review'; repaint(); }
 function ikDiscard() { clearSaved(); IK.rv = null; repaint(); }
 
-const BADGE = { material: ['From your material', 'b-mat'], typed: ['You typed this', 'b-typed'], interpreted: ['Reworded by StudyHall', 'b-interp'], prereq: ['Suggested prerequisite', 'b-pre'], goal: ['From your goal', 'b-goal'], applied: ['Practice on your file', 'b-goal'] };
+const BADGE = { existing: ['Already in your plan', 'b-typed'], material: ['From your material', 'b-mat'], typed: ['You typed this', 'b-typed'], interpreted: ['Reworded by StudyHall', 'b-interp'], prereq: ['Suggested prerequisite', 'b-pre'], goal: ['From your goal', 'b-goal'], applied: ['Practice on your file', 'b-goal'] };
 function itemHTML(rv, it, mi, ii, mod) {
   const b = BADGE[it.origin] || BADGE.typed; const auto = it.auto === 'prereq' || it.auto === 'skip' || it.origin === 'prereq' || it.skippedWhy;
   const cb = auto ? '<input type="checkbox" class="ik-cb" ' + (it.include ? 'checked' : '') + ' onclick="ikToggle(\'' + it.id + '\')" aria-label="Include ' + E(it.name) + '">' : '';
   const evid = (it.from || []).filter(f => f.quote).slice(0, 2).map(f => '“' + E(f.quote.slice(0, 100)) + '” in ' + E(String(f.src).slice(0, 40))).join('; ');
   const info = [it.skippedWhy, it.note, it.orig && it.origin === 'interpreted' ? '' : '', (it.count > 1 && it.origin === 'material') ? 'Appears ' + it.count + ' times.' : '', evid ? 'Found: ' + evid : ''].filter(Boolean).join(' ');
   const mods = rv.mods.map(m => '<option value="' + m.id + '"' + (m.id === mod.id ? ' selected' : '') + '>' + E(m.name) + '</option>').join('') + '<option value="__new">New module…</option>';
-  return '<div class="ik-item' + (it.include ? '' : ' ik-off') + '" data-item="' + it.id + '"><div class="ik-row">' + cb + '<input class="ik-name" id="ik-n-' + it.id + '" value="' + E(it.name) + '" onchange="ikName(\'' + it.id + '\',this.value)" aria-label="Topic name" maxlength="120">'
+  return '<div class="ik-item' + (it.include ? '' : ' ik-off') + '" data-item="' + it.id + '"><div class="ik-row">' + cb + '' + (it.locked ? '<span class="ik-name ik-locked">' + E(it.name) + '</span>' : '<input class="ik-name" id="ik-n-' + it.id + '" value="' + E(it.name) + '" onchange="ikName(\'' + it.id + '\',this.value)" aria-label="Topic name" maxlength="120">') 
     + '<span class="ik-badge ' + b[1] + '">' + b[0] + '</span></div>' + (info ? '<div class="small ik-info">' + info + '</div>' : '')
     + '<div class="ik-ctl"><button class="btn-ghost btn-small" onclick="ikUp(\'' + it.id + '\')" aria-label="Move ' + E(it.name) + ' up"' + (mi === 0 && ii === 0 ? ' disabled' : '') + '>▲</button><button class="btn-ghost btn-small" onclick="ikDown(\'' + it.id + '\')" aria-label="Move ' + E(it.name) + ' down">▼</button>'
-    + '<select class="ik-mv" onchange="ikMoveTo(\'' + it.id + '\',this.value)" aria-label="Module for ' + E(it.name) + '">' + mods + '</select><button class="xbtn" onclick="ikRemove(\'' + it.id + '\')" aria-label="Remove ' + E(it.name) + '">×</button></div></div>';
+    + '<select class="ik-mv" onchange="ikMoveTo(\'' + it.id + '\',this.value)" aria-label="Module for ' + E(it.name) + '">' + mods + '</select>' + (it.locked ? '' : '<button class="xbtn" onclick="ikRemove(\'' + it.id + '\')" aria-label="Remove ' + E(it.name) + '">×</button>') + '</div></div>';
 }
 const isOptional = i => !i.include && (i.origin === 'prereq' || !!i.skippedWhy);
 function optionalHTML(rv) {
@@ -283,7 +285,7 @@ function reviewHTML() {
     + m.items.map(id => rv.map[id]).filter(i => i && i.status === 'ok' && !isOptional(i)).map((it, ii) => itemHTML(rv, it, mi, ii, m)).join('')
     + '<div class="flex mt" style="gap:8px"><input id="ik-add-' + m.id + '" placeholder="Add a topic to this module" aria-label="Add a topic to ' + E(m.name) + '" style="flex:1"><button class="btn-ghost btn-small" onclick="ikAddTopic(\'' + m.id + '\')">Add</button></div></div>').join('');
   const nIn = inc.length, nMod = new Set(inc.map(i => (rv.mods.find(m => m.items.includes(i.id)) || {}).id)).size;
-  return '<h1>Review your topics</h1><div class="small" style="margin:-4px 0 12px">Step 2 of 2. Nothing is scheduled yet. Edit, remove, add or reorder anything, then build your schedule.</div>'
+  return '<h1>Review your topics</h1><div class="small" style="margin:-4px 0 12px">' + (rv.edit ? 'Nothing is changed yet. Your existing topics and progress stay as they are; review the new topics below, then update your plan.' : 'Step 2 of 2. Nothing is scheduled yet. Edit, remove, add or reorder anything, then build your schedule.') + '</div>'
     + (rv.failed ? '<div class="notice" role="alert">' + rv.failed + ' file or link could not be read, so its topics are not here. Everything else is.</div>' : '') + (rv.warnings || []).map(w => '<div class="notice">' + E(w) + '</div>').join('')
     + '<div class="card ik-goalbox"><b>Learning direction</b>' + (g.text ? '<div class="small">Your goal: “' + E(g.text.slice(0, 220)) + '”</div>' : '<div class="small">You did not write a goal, so StudyHall keeps your topics and only offers prerequisites.</div>')
     + '<div class="ik-dirs" role="group" aria-label="Learning direction">' + dirBtn('foundations', 'Build up from the foundations') + dirBtn('standard', 'Just my topics') + dirBtn('targeted', 'Skip what I know') + dirBtn('advanced', 'Advanced, skip the basics') + '</div>'
@@ -294,7 +296,7 @@ function reviewHTML() {
     + (warns.length ? '<div class="notice" role="alert"><b>Order check:</b> ' + warns.slice(0, 4).map(w => '“' + E(w.topic) + '” comes before “' + E(w.needs) + '”, which it builds on').join('; ') + '. <button class="btn-ghost btn-small" onclick="ikFixOrder()">Fix the order</button></div>' : '')
     + modHTML + '<div class="flex mt" style="gap:8px"><button class="btn-ghost btn-small" onclick="ikNewModule()">+ New module</button></div>'
     + '<div id="planErr" class="err" role="alert">' + E((typeof draft !== 'undefined' && draft && draft.err) || '') + '</div>'
-    + '<div class="card ik-foot"><div><b>' + nIn + ' topic' + (nIn === 1 ? '' : 's') + '</b> in ' + nMod + ' module' + (nMod === 1 ? '' : 's') + ' will be scheduled.</div><div class="flex mt" style="gap:8px;flex-wrap:wrap"><button class="btn" id="ik-build" onclick="ikBuild()"' + (nIn ? '' : ' disabled') + '>Build my schedule</button><button class="btn-ghost" onclick="ikBack()">‹ Back to plan details</button><button class="btn-ghost" onclick="ikCancel()">Cancel</button></div></div>';
+    + '<div class="card ik-foot"><div><b>' + nIn + ' topic' + (nIn === 1 ? '' : 's') + '</b> in ' + nMod + ' module' + (nMod === 1 ? '' : 's') + ' will be scheduled.</div><div class="flex mt" style="gap:8px;flex-wrap:wrap"><button class="btn" id="ik-build" onclick="ikBuild()"' + (nIn ? '' : ' disabled') + '>' + (rv.edit ? 'Update my plan' : 'Build my schedule') + '</button><button class="btn-ghost" onclick="ikBack()">‹ Back to plan details</button><button class="btn-ghost" onclick="ikCancel()">Cancel</button></div></div>';
 }
 
 /* ---- review handlers ---- */
@@ -302,7 +304,7 @@ const R = () => IK.rv;
 const find = id => R() && R().map[id];
 const modOfItem = id => R().mods.find(m => m.items.includes(id));
 const touch = () => { R().touched = true; persist(); repaint(); };
-function ikName(id, v) { const it = find(id); if (!it) return; const nv = String(v || '').replace(/\s+/g, ' ').trim().slice(0, 120); if (!nv) { repaint(); return; } if (nv === it.name) return;
+function ikName(id, v) { const it = find(id); if (!it || it.locked) return; const nv = String(v || '').replace(/\s+/g, ' ').trim().slice(0, 120); if (!nv) { repaint(); return; } if (nv === it.name) return;
   const r = I.interpretEntry(nv, { kind: R().ctx.kind, level: R().ctx.level, course: R().ctx.course, evidenceIds: new Map(R().all.flatMap(i => (i.nodeIds || []).map(n => [n, 'Another topic in your plan is about this.']))), hasMaterial: R().hasMaterial });
   it.name = nv; it.orig = nv; if (it.origin === 'prereq' || it.origin === 'material' || it.origin === 'interpreted') { it.origin = 'typed'; it.auto = ''; } it.nodeIds = (r.status === 'ok' && r.nodeIds.length) ? r.nodeIds : (it.nodeIds || []); it.note = ''; it.skippedWhy = ''; touch(); }
 function ikToggle(id) {
@@ -316,7 +318,7 @@ function placeBeforeDependents(rv, it) {
   if (nid) for (const m of rv.mods) { const k = m.items.findIndex(x => { const o = rv.map[x]; return o && o.include && o.nodeIds && o.nodeIds.some(n => I.ancestors([n], 9).has(nid)); }); if (k >= 0) { m.items.splice(k, 0, it.id); done = true; break; } }
   if (!done) { const m = rv.mods[rv.mods.length - 1] || (rv.mods[0] = { id: 'm' + (++IK.seq), name: 'Your topics', items: [] }); m.items.push(it.id); }
 }
-function ikRemove(id) { const rv = R(); rv.all = rv.all.filter(i => i.id !== id); rv.mods.forEach(m => { m.items = m.items.filter(x => x !== id); }); delete rv.map[id]; rv.items = rv.all; touch(); }
+function ikRemove(id) { const rv = R(); if (find(id) && find(id).locked) return; rv.all = rv.all.filter(i => i.id !== id); rv.mods.forEach(m => { m.items = m.items.filter(x => x !== id); }); delete rv.map[id]; rv.items = rv.all; touch(); }
 function swap(id, dir) { const m = modOfItem(id); if (!m) return; const vis = m.items.filter(x => rv_ok(x)); const i = vis.indexOf(id); const j = i + dir; if (j < 0 || j >= vis.length) { if (dir < 0) { const mi = R().mods.indexOf(m); if (mi > 0) { m.items = m.items.filter(x => x !== id); R().mods[mi - 1].items.push(id); } } else { const mi = R().mods.indexOf(m); if (mi < R().mods.length - 1) { m.items = m.items.filter(x => x !== id); R().mods[mi + 1].items.unshift(id); } } touch(); return; }
   const a = m.items.indexOf(vis[i]), b = m.items.indexOf(vis[j]); const t = m.items[a]; m.items[a] = m.items[b]; m.items[b] = t; touch(); }
 const rv_ok = id => { const it = R().map[id]; return it && it.status === 'ok' && !isOptional(it); };
@@ -356,18 +358,19 @@ function ikCancel() { IK.rv = null; clearSaved(); draft = null; root.go('dashboa
 function ikBuild() {
   const rv = R(), d = draft; if (!rv || !d) return; const inc = included(rv);
   if (!inc.length) { d.err = 'Keep at least one topic before building the schedule.'; repaint(); return; }
-  const names = []; const modFor = {}; const meta = {};
-  rv.mods.forEach(m => m.items.forEach(id => { const it = rv.map[id]; if (!it || !it.include || it.status !== 'ok') return; const key = it.name.toLowerCase(); if (names.some(n => n.toLowerCase() === key)) return; names.push(it.name); if (m.name !== 'Your topics') modFor[it.name] = m.name; meta[it.name] = { src: it.origin, why: (it.note || '').slice(0, 240), from: (it.from || []).filter(f => f.src).slice(0, 3).map(f => ({ src: String(f.src).slice(0, 60), quote: String(f.quote || '').slice(0, 140) })), nodes: it.nodeIds || [] }; }));
-  const tw = goalTweaks(rv); tw.forEach(t => { d[t.k] = t.v; });
+  const names = []; const modFor = {}; const meta = {}; const sb0 = rv.edit ? state.subjects.find(x => x.id === d.id) : null;
+  rv.mods.forEach(m => m.items.forEach(id => { const it = rv.map[id]; if (!it || !it.include || it.status !== 'ok') return; const key = it.name.toLowerCase(); if (names.some(n => n.toLowerCase() === key)) return; names.push(it.name); if (m.name !== 'Your topics' && !it.locked) modFor[it.name] = m.name; if (!it.locked) meta[it.name] = { src: it.origin, why: (it.note || '').slice(0, 240), from: (it.from || []).filter(f => f.src).slice(0, 3).map(f => ({ src: String(f.src).slice(0, 60), quote: String(f.quote || '').slice(0, 140) })), nodes: it.nodeIds || [] }; }));
+  if (sb0 && !(sb0.topics || []).every(t => names.some(n => n.toLowerCase() === t.toLowerCase()))) { d.err = 'Something would remove an existing topic, so nothing was changed.'; repaint(); return; }
+  const tw = rv.edit ? [] : goalTweaks(rv); tw.forEach(t => { d[t.k] = t.v; });
   const k = d.ik; d.topics = names; d.mods = modFor; const files = k.sources.filter(s => s.kind === 'file' && s.file).map(s => s.file);
   const resources = rv.all.filter(i => i.status === 'resource' && !i.include).map(i => i.orig || i.name);
   k.sources.filter(s => s.kind === 'link' && s.status === 'ok').forEach(s => { const u = (/^[a-z]+:\/\//i.test(s.url) ? s.url : 'https://' + s.url); if (root.safeUrl && root.safeUrl(u)) d.materials.push({ id: 'l' + uid(), name: s.name.slice(0, 80), url: u, isFile: false }); });
   resources.forEach(r => d.materials.push({ id: 'r' + uid(), name: r.slice(0, 80) + ' (not scheduled)', size: 0, isFile: false }));
   const typedEl = document.getElementById('topicsInput'); if (typedEl) typedEl.value = '';
-  const before = state.subjects.length; const saved = root.savePlan(); if (!saved || state.subjects.length === before) { repaint(); return; }
+  const before = state.subjects.length; const saved = root.savePlan(); if (!saved || (!rv.edit && state.subjects.length === before)) { repaint(); return; }
   saved.course = (k.course || '').trim().slice(0, 60); saved.subjectArea = (k.subject || '').trim().slice(0, 60);
   saved.goal = { text: rv.goal.text.slice(0, 600), direction: rv.goal.direction, reasons: rv.goal.reasons.slice(0, 4), tweaks: tw.map(t => ({ k: t.k, v: t.v })), at: root.todayISO ? root.todayISO() : '' };
-  names.forEach(n => { const m = root.metaOf(saved, n); const x = meta[n]; m.src = x.src; if (x.why) m.why = x.why; if (x.from.length) m.from = x.from; if (x.nodes.length) m.nodes = x.nodes; });
+  names.forEach(n => { const x = meta[n]; if (!x) return; const m = root.metaOf(saved, n); m.src = x.src; if (x.why) m.why = x.why; if (x.from.length) m.from = x.from; if (x.nodes.length) m.nodes = x.nodes; });
   if (files.length && root.handleFiles) root.handleFiles(files, saved.materials);
   root.save(); IK.rv = null; clearSaved();
 }

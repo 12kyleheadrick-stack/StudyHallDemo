@@ -26,10 +26,11 @@ const goalFound = 'Create a schedule that teaches me the foundational algebraic 
   const upload = async (p, name, buf, type) => { await p.setInputFiles('#ikfile', { name, mimeType: type || 'application/octet-stream', buffer: buf }); await settle(p); };
   const newPlan = async (p, name, extra = {}) => { await p.click('text=+ New plan'); await p.fill('#planName', name); if (extra.subject) await p.fill('#ik-subject', extra.subject); if (extra.course) await p.fill('#ik-course', extra.course); if (extra.typed) await p.fill('#topicsInput', extra.typed); if (extra.goal) await p.fill('#ik-goal', extra.goal); };
   const review = async p => { await p.click('button:has-text("Review topics")'); await p.waitForSelector('h1:has-text("Review your topics")'); };
-  const items = p => p.evaluate(() => [...document.querySelectorAll('.ik-mod .ik-item')].map(e => ({ id: e.dataset.item, name: e.querySelector('.ik-name').value, badge: (e.querySelector('.ik-badge') || {}).innerText || '', info: (e.querySelector('.ik-info') || {}).innerText || '', on: e.classList.contains('ik-off') ? false : true, cb: e.querySelector('.ik-cb') ? e.querySelector('.ik-cb').checked : null })));
+  const items = p => p.evaluate(() => [...document.querySelectorAll('.ik-mod .ik-item')].map(e => ({ id: e.dataset.item, name: (e.querySelector('.ik-name').value !== undefined ? e.querySelector('.ik-name').value : e.querySelector('.ik-name').textContent), badge: (e.querySelector('.ik-badge') || {}).innerText || '', info: (e.querySelector('.ik-info') || {}).innerText || '', on: e.classList.contains('ik-off') ? false : true, cb: e.querySelector('.ik-cb') ? e.querySelector('.ik-cb').checked : null })));
   const sugg = p => p.evaluate(() => [...document.querySelectorAll('.ik-sugg .ik-opt')].map(e => ({ id: e.dataset.item, name: e.querySelector('b').innerText, info: e.querySelector('.small').innerText, cb: e.querySelector('input').checked })));
   const mods = p => p.evaluate(() => [...document.querySelectorAll('.ik-mod')].map(m => ({ name: m.querySelector('.ik-modname').value, topics: [...m.querySelectorAll('.ik-name')].map(i => i.value) })));
   const build = async p => { await p.click('#ik-build'); await p.waitForFunction(() => document.querySelector('h1') && !/Review your topics|New plan/.test(document.querySelector('h1').innerText)); };
+  const state_len = s => Object.keys(s.schedule).length >= s.topics.length * 0.5;
   const firstDay = (s, t) => { const d = Object.keys(s.schedule).sort().find(d => s.schedule[d].some(a => a.type === 'Watch' && a.topic === t)); return d; };
 
   // ===== A. typed topics =====
@@ -222,11 +223,30 @@ const goalFound = 'Create a schedule that teaches me the foundational algebraic 
   ok('existing: with the flag off the original form and Save plan button are unchanged', await p.locator('#ik-course').count() === 0 && await p.locator('button:has-text("Save plan")').count() === 1);
   await p.fill('#planName', 'Old way'); await p.fill('#topicsInput', 'Factoring, Limits'); await p.click('text=Save plan'); s = (await st(p)).subjects[0]; ok('existing: the old save flow still works', s.topics.join() === 'Factoring,Limits' && s.name === 'Old way'); await p.ctx.close();
   p = await mk(); await p.evaluate(() => { goAdd(); draft.name = 'Hand made'; draft.topics = ['Mitosis']; savePlan(); }); await p.evaluate(() => openSubject(state.subjects[0].id)); await p.waitForSelector('section.day');
-  await p.evaluate(() => goEdit(state.subjects[0].id)); ok('existing: editing a plan still uses the original form (no intake fields)', await p.locator('#ik-course').count() === 0 && await p.locator('button:has-text("Save plan")').count() === 1); await p.ctx.close();
+  await p.evaluate(() => goEdit(state.subjects[0].id)); ok('edit: the plan form offers the intake fields and still has Save plan', await p.locator('#ik-course').count() === 1 && await p.locator('#ikfile').count() === 1 && await p.locator('button:has-text("Save plan")').count() === 1); await p.ctx.close();
   // old saved data without any of the new fields
   p = await mk({}, '', null); await p.evaluate(() => { localStorage.setItem('studyHallDemo_v1', JSON.stringify({ subjects: [{ id: 'old1', name: 'Legacy', mode: 'Exam', endDate: '', difficulty: 'Moderate', topics: ['Cells'], materials: [], cards: [], schedule: {}, topicMeta: {} }], quickTasks: [], settings: {}, logged: {} })); }); await p.reload();
   ok('existing: a plan saved before this feature (no course, goal or sources) opens normally', /Legacy/.test(await p.innerText('#app')) && p.errs.length === 0, p.errs.join('|')); await p.ctx.close();
 
+
+  // ===== editing an existing plan: add materials without touching what is there =====
+  p = await mk();
+  await p.evaluate(() => { goAdd(); draft.name = 'Calc existing'; draft.topics = ['Limits', 'Derivatives']; draft.endDate = ''; savePlan(); });
+  await p.evaluate(() => { const s = state.subjects[0]; metaOf(s, 'Limits').complete = true; save(); });
+  const beforeEdit = await st(p); await p.evaluate(() => goEdit(state.subjects[0].id));
+  await p.fill('#ik-course', 'Calculus I'); await p.click('button:has-text("Review new topics")');
+  ok('edit: with nothing new to add the review is refused and the plan is untouched', /Add a topic, a file or a link/.test(await p.locator('#planErr').innerText()) && JSON.stringify((await st(p)).subjects) === JSON.stringify(beforeEdit.subjects));
+  await upload(p, 'bad.mp4', Buffer.from('x'.repeat(50)), 'video/mp4'); await p.click('button:has-text("Review new topics")');
+  ok('edit: an unreadable file cannot change the plan', JSON.stringify((await st(p)).subjects) === JSON.stringify(beforeEdit.subjects) && await p.locator('h1:has-text("Review your topics")').count() === 0);
+  await p.evaluate(() => { draft.ik.sources = []; }); await upload(p, 'worksheet.pdf', calcPdf, 'application/pdf'); await p.click('button:has-text("Review new topics")'); await p.waitForSelector('h1:has-text("Review your topics")');
+  txt = await p.innerText('#app'); it = await items(p); nm = it.map(x => x.name);
+  ok('edit: existing topics are shown as already in the plan and cannot be removed or renamed here', it.filter(x => /Already in your plan/.test(x.badge)).length === 2 && await p.locator('.ik-locked').count() === 2 && await p.locator('.ik-item:has(.ik-locked) .xbtn').count() === 0);
+  ok('edit: new topics from the file are proposed next to them without duplicating Limits or Derivatives', nm.filter(x => x === 'Limits').length === 1 && nm.includes('Chain rule') && nm.includes('Related rates') && nm.filter(x => /deriv/i.test(x)).length === 1, nm.join('|'));
+  ok('edit: the button says Update my plan', await p.locator('#ik-build:has-text("Update my plan")').count() === 1);
+  await p.click('#ik-build'); await p.waitForFunction(() => !document.querySelector('h1') || !/Review your topics/.test(document.querySelector('h1').innerText)); s = (await st(p)).subjects[0];
+  ok('edit: existing topics, their progress and schedule are kept; new topics are added', s.topics[0] === 'Limits' && s.topics[1] === 'Derivatives' && s.topics.includes('Chain rule') && s.topicMeta.Limits.complete === true && state_len(s) && s.course === 'Calculus I', JSON.stringify(s.topics));
+  ok('edit: still a single plan, with the file kept in its materials', (await st(p)).subjects.length === 1 && await p.waitForFunction(() => JSON.parse(localStorage.getItem('studyHallDemo_v1')).subjects[0].materials.some(m => /worksheet\.pdf/.test(m.name)), null, { timeout: 8000 }).then(() => true, () => false));
+  await p.ctx.close();
   // ===== layout =====
   for (const [label, vp] of [['desktop', { width: 1200, height: 900 }], ['phone 390px', { width: 390, height: 844 }]]) {
     p = await mk({ viewport: vp, deviceScaleFactor: 1 }); await newPlan(p, 'Layout', { course: 'Calculus I', goal: goalFound, typed: 'Equations, Derivatives' }); await upload(p, 'worksheet.pdf', calcPdf, 'application/pdf');
