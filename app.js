@@ -892,9 +892,12 @@ if(movingId===key)h+='<div class="flex mt"><input type="date" id="mvDate" value=
 return h+'</article>'}
 function topicsOnDay(s,d){const g=new Map();((s.schedule&&s.schedule[d])||[]).forEach(a=>{const t=baseTopic(a);if(!g.has(t))g.set(t,[]);g.get(t).push(a)});return[...g.entries()].map(([t,blocks])=>({t,blocks}))}
 /* ===== spaced recall: topics from earlier days come back (computed, nothing extra is scheduled or stored except ticks) ===== */
-const RECALL_GAPS=[1,3,7,14,30],RECALL_MAX=3,RECALL_MIN=5;
+const RECALL_GAPS=[1,3,7,14,30],RECALL_WEAK_GAPS=[1,2,4,8,16,30],RECALL_MAX=3,RECALL_MIN=5;
+/* Which days after a topic's first day it comes back. Topics with missed questions come back sooner and more often. With an end date,
+   a review only happens if its gap is at most 40% of the time left until then (so a 10-day plan reviews at 1 and 3 days, not 14 or 30). */
+function recallGaps(s,t,f){const weak=!!(peekMeta(s,t).missed&&Object.keys(peekMeta(s,t).missed).length);let g=weak?RECALL_WEAK_GAPS:RECALL_GAPS;const e=s.endDate;if(/^\d{4}-\d{2}-\d{2}$/.test(e||'')&&e>f){const lim=Math.max(1,Math.floor(daysBetween(f,e)*0.4));g=g.filter(x=>x<=lim)}return g}
 function daysBetween(a,b){return Math.round((Date.parse(b+'T12:00:00Z')-Date.parse(a+'T12:00:00Z'))/86400000)}
-function recallFor(s,d){const t0=todayISO();const on=new Set(topicsOnDay(s,d).map(x=>x.t));const out=[];(s.topics||[]).forEach(t=>{if(on.has(t))return;const f=firstDay(s,t);if(f>='9999'||f>=d)return;const gap=daysBetween(f,d);if(RECALL_GAPS.indexOf(gap)<0)return;
+function recallFor(s,d){const t0=todayISO();const on=new Set(topicsOnDay(s,d).map(x=>x.t));const out=[];(s.topics||[]).forEach(t=>{if(on.has(t))return;const f=firstDay(s,t);if(f>='9999'||f>=d)return;const gap=daysBetween(f,d);if(recallGaps(s,t,f).indexOf(gap)<0)return;
 if(f<t0){const o=topicBlocks(s,t);if(![].concat(o.Watch,o.Practice,o.Vocab,o.Review).some(x=>x.a.done))return}
 const m=peekMeta(s,t);out.push({t,from:f,gap,missed:m.missed?Object.keys(m.missed).length:0,done:!!(s.recall&&s.recall[t+'|'+d])})});
 return out.sort((p,q)=>(q.missed>0)-(p.missed>0)||p.gap-q.gap).slice(0,RECALL_MAX)}
