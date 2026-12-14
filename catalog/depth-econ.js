@@ -17,7 +17,7 @@ ecd_factormkt|Factor markets: labor demand, wages and marginal revenue product|3
 ecd_publicgood|Public goods, externalities and government intervention|2|Market failure|ec_externality|public goods;free rider;negative externality;positive externality;pigouvian tax;subsidy;tragedy of the commons;coase theorem;common resources
 ecd_inequality|Income distribution, inequality and taxes|2|Market failure|ec_factor|lorenz curve;gini coefficient;progressive tax;regressive tax;proportional tax;income inequality;poverty line;transfer payments
 # ---- Macroeconomics units ----
-ecd_gdpcalc|Calculating GDP: nominal, real and the deflator|2|Measuring the economy|ec_gdp|nominal gdp;real gdp;gdp deflator;gdp per capita;expenditure approach;c + i + g + nx;net exports;gnp;base year
+ecd_gdpcalc|Calculating GDP: nominal, real and the deflator|2|Measuring the economy|ec_gdp|nominal gdp;real gdp;gdp deflator;gdp per capita;expenditure approach;net exports;gnp;base year
 ecd_unemp|Unemployment and its types|2|Measuring the economy|ec_cycle|unemployment rate;frictional unemployment;structural unemployment;cyclical unemployment;natural rate of unemployment;labor force participation;discouraged workers
 ecd_infl|Inflation, CPI and price indexes|2|Measuring the economy|ec_cycle|consumer price index;cpi;inflation rate;deflation;disinflation;hyperinflation;cost-push inflation;demand-pull inflation;real vs nominal values;cost of living adjustment
 ecd_circular|Circular flow, saving and investment|1|Measuring the economy|ec_systems|circular flow;saving and investment;loanable funds;crowding out;capital formation;leakages and injections
