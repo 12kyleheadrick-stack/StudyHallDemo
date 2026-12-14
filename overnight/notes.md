@@ -155,3 +155,6 @@ Kyle's final prompt replaced the earlier backlog. Tasks 1 and 2 were already don
 
 ## Fresh sample h6 (tests/coverage/h6-fresh.txt, 173 lines, 14 college/AP courses)
 - First score about 91% (16 misses), after 10 alias rows 97%+ on this sample, whole corpus 99.1%. Left unmapped on purpose (no matching catalog topic): contemporary world fiction, bankruptcy, food and water microbiology, the Sun. Revert: revert the PR (wording only).
+
+## Practice batch 8 (catalog/kb-practice-gaps4.js, 17 entries)
+- Medieval art, postwar art, architecture, jazz/modes, functional harmony, IUPAC naming, amines, Age of Revolutions, colonial Latin America, People's Republic of China, modern Middle East, first party system, landmark cases, population growth, 19th/20th century philosophy, entrepreneurship, literary theory. Independent fact check: one ambiguity fixed (added "In the 1790s"). Revert: revert the PR.
