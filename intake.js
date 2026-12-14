@@ -53,7 +53,9 @@ function addAliases(text) {
   String(text).split('\n').forEach(line => {
     line = line.trim(); if (!line || line[0] === '#') return; const p = line.split('|').map(x => x.trim()); const node = BY[p[0]];
     if (!node) throw new Error('addAliases: unknown topic id ' + p[0]);
-    const al = (p[1] || '').split(';').map(x => x.trim()).filter(Boolean);
+    let al = (p[1] || '').split(';').map(x => x.trim()).filter(Boolean);
+    /* A pasted line such as "The family" has its leading "the" stripped before matching, so an alias written "the open economy" would never match it. Also accept the alias without "the" when at least two words remain (so "the staff" does not become the bare word "staff"). */
+    al = al.concat(al.filter(a => /^the\s+\S+\s+\S/i.test(a)).map(a => a.replace(/^the\s+/i, ''))).filter((a, i, A) => A.indexOf(a) === i);
     al.forEach(a => { if (!/^[a-z0-9].*[a-z0-9]$|^[a-z0-9]$/i.test(a)) throw new Error('alias must start and end with a letter or digit: "' + a + '" in ' + p[0]); });
     if (!al.length) return;
     node.re = new RegExp(node.re.source + '|\\b(?:' + al.map(aliasRe).join('|') + ')\\b', 'i'); node.rxi = node.rxg = null;
