@@ -102,6 +102,12 @@ Design in AI_EVALUATION_STRATEGY.md. Today's pieces: `tests/run-all.js` + `tests
 ## F1. Feature flags (done, see DECISIONS.md)
 `flag(name)` in `app.js`. Use it for any unfinished or experimental feature: add `FLAG_DEFAULTS.name = false`, wrap the entry point with `if(flag('name'))`, test with `?flag=name:on`. Roll out gradually with `{percent: 10}`; roll back by changing the default or sending `?flag=name:off`. Limits: it is client-side, so a flag cannot hide code from a determined user, and a rollback needs a deploy for everyone (the URL override only helps one browser). Do not use flags for anything touching saved-data shape.
 
+## G1. Fewer, bigger catalog requests (proposed, not started)
+A cold load makes about 82 requests (74 of them `catalog/*.js`, 1.5 MB) and the service worker precaches all of it. A generated bundle in `deploy.yml`, or lazy-loading the `kb-practice-*` files, could cut requests. It touches the CSP, the deploy copy step, script order (`z-aliases.js` last) and `tests/proxy.test.mjs`, so measure on a real network first (autonomous run 2026-12-14, measured on localhost only).
+
+## G2. Rewrite hand-written answers that are the longest option (proposed)
+About half of the hand-written questions have the right answer as the unique longest option. Shuffling fixed the position bias (#202) but not this; it needs content edits (shorten the right answer or lengthen distractors), best done per subject with the library test extended to cap the share.
+
 ## Not recommended
 - **Adding an LLM** for vocabulary: would add cost, safety and accuracy work with no verified free API fit; the current library plus "add your own terms" is honest. Revisit only if students ask.
 - **Frameworks or a build step:** no problem they would solve here yet.

@@ -153,3 +153,10 @@ Single device, no sync. Library covers 63 topics (2026-12-13). About 100 new vid
 
 ## 2026-12-14: Domain-move backup notice
 Browser storage is per address, so plans saved on the github.io address will not appear on studymeadow.app. Added a dismissible dashboard notice (only on *.github.io, guests with plans, snooze 1 day) that offers the existing backup download. It reads/writes no study data, only a snooze key in the existing backup bookkeeping entry. Remove after the move period.
+
+## 2026-12-14: Autonomous mode run 1 (afternoon, Balanced)
+Shipped (all via PR, independent QA before merge): save-failure notice stays on screen with a backup button, first corrupt-state backup is kept (#199); test countdown on plan cards behind flag `countdown`, default OFF until Kyle approves screenshots (#200); print layout for plans and schedule (#201); hand-written practice options shuffled once so the right answer is no longer A 43% of the time (#202); library check that duplicate question stems may not increase beyond 21 (#203).
+Rejected / deferred (do not re-find): flashcard keyboard shortcuts (low value vs. input-focus clash risk); moving the Firebase refresh token out of localStorage (CSP + `esc()` mitigate, no fix needed); bundling the 74 catalog scripts (touches CSP, deploy copy and script order; needs a real-network measurement first, see roadmap); nursing/pharmacology vocabulary (earlier decision: needs expert-reviewed content, ask Kyle).
+Needs Kyle's yes: `save()` drops uploaded file data (keeps the name) when browser storage is full; a real fix means moving files to IndexedDB, which touches saved user data.
+Known and not fixed: the right answer is the longest option in about half of the hand-written questions (needs rewriting, not shuffling).
+Lessons: QA caught a units bug, an NaN date and weak tests on #200 and dark backgrounds printing on #201 that the author's own tests missed, so keep the independent review. The autonomy script cannot change the stop time once started.
