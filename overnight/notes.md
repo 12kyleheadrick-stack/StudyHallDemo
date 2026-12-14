@@ -43,3 +43,8 @@ Kyle's final prompt replaced the earlier backlog. Tasks 1 and 2 were already don
 ### Reviewer pass on qlib-math.js (agent, then verified by test)
 - Reviewed all generators; formulas are right, but 4 question ranges could give impossible questions: third angle of a triangle (about 1 in 240), "how many take neither" in two set questions (answer could be -1), and Var(X+Y) with a covariance larger than allowed. Fixed in PR (overnight/qlib-validity); test in tests/qlib.test.js now fails on negative counts, non-positive third angle and impossible covariance (confirmed it failed before the fix).
 - Left alone (optional wording): chord wording line ~505, "from rest position 0" line ~359.
+
+### Fix: plans named "Computer Science" / "Political Science" lost their practice and vocabulary
+- Found by checking 76 common student topic names against the library. The plan-name classifier (`KINDS` in app.js) treated any name with "science" as a lab science, so CS entries (kind `cs`) and government entries were rejected for those plans: "Recursion", "Sorting algorithms" and "The Constitution" showed "No built-in practice" in a plan named "Computer Science" / "Political Science".
+- Fix: two new `KINDS` rows before the generic `science` row (political/social science -> history; computer/data/information science, programming, coding, software -> mixed `other`). Test in tests/kb-integrity.js (confirmed failing before).
+- Still open from that check (real gaps, content not bugs): Cells, Proteins, Homeostasis, Equilibrium, Electrons, Gravity, Light, Ancient Rome/Egypt, Opportunity cost, Monopoly, Stress, Variables, Loops, Functions, Arrays, Big O notation, Integrals have no practice/vocab for a plan with the standard subject name. Queued for the content batches.

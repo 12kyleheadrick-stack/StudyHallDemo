@@ -7,8 +7,11 @@ const { chromium } = require('playwright'); const path = require('path');
   const b = await chromium.launch(); const p = await b.newPage();
   await p.goto('file://' + path.resolve(process.argv[2] || 'index.html'));
   const kb = await p.evaluate(() => KB.map(e => ({ k: e.k, mod: e.mod, desc: e.desc, re: String(e.re), t: e.t, q: e.q || [], sample: (e.re.source.split('|')[0] || '') })));
+  // a plan named after its field must still find the library entries for its topics ("Computer Science" once counted as a lab science and lost every CS entry)
+  const lost = await p.evaluate(() => [['Computer Science', 'Recursion'], ['AP Computer Science A', 'Recursion'], ['Computer Science', 'Sorting algorithms'], ['Data Science', 'Recursion'], ['Political Science', 'The Constitution'], ['Biology', 'Mitosis']].filter(([n, t]) => !kbFor({ name: n, topics: [], difficulty: 'Moderate' }, t)).map(x => x.join(' / ')));
   await b.close();
-  const fails = []; const bad = (m) => fails.push(m);
+  const fails = [];
+  if (lost.length) fails.push('plan name hides library entries for: ' + lost.join('; ')); const bad = (m) => fails.push(m);
   if (kb.length < 30) bad('library shrank: ' + kb.length + ' entries');
   kb.forEach((e, i) => {
     const id = `entry ${i} (${e.k}/${e.re})`;
