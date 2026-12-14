@@ -98,3 +98,7 @@ Kyle's final prompt replaced the earlier backlog. Tasks 1 and 2 were already don
 
 ## Core gaps batch (kb-practice-core-gaps.js)
 - 17 entries, 68 questions: economics (scarcity/opportunity cost, market failures, international trade, economic growth, personal finance), history (Scientific Revolution/Enlightenment, Mexican Revolution, Neolithic), biology (endocrine, urinary, skin, endomembrane, amino acids/proteins), earth (solar system, Earth's layers), art basics, reading music. Independent fact check: no wrong keys; one date wording widened (10,000-12,000 years). Revert: revert the PR.
+
+## Bug found by the independent QA of ledger task m03y (fixed)
+- Pressing Start on a different Today task while the timer was already running kept the timer on the OLD task, so study time was credited to the wrong topic. Now the timer moves to the new task (the old one is credited up to that moment). Test added (e2ePassed 255) and verified to fail without the fix. Revert: revert the PR.
+- The same QA confirmed the other five m03y items. Note for Kyle: item 4 shipped as a topics-per-day control, not hours per day (no hours setting exists).
