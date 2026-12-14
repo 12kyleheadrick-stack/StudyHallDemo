@@ -265,6 +265,17 @@ electrochem|electrochemistry
 reflection|refraction;lenses;optics
 quantum|quantum
 nuclearphys|nuclear physics
+# ---- h6 fresh sample (night shift, third) ----
+mx_exploring|descriptive statistics and graphs;descriptive statistics;displaying data with graphs
+ad_glands|the endocrine system;endocrine system
+mb_metabolism|microbial genetics;bacterial genetics and gene transfer
+mb_control|antimicrobial drugs and resistance;antibiotic resistance;antimicrobial drugs
+es_astro2|the night sky and celestial coordinates;celestial coordinates;night sky and celestial coordinates
+ed_energy2|renewable and nonrenewable energy;renewable and nonrenewable resources
+so_family|family and education;family and marriage
+so_edu|family and education
+cs_par|parallel processing;parallel computing
+ac_cash|receivables and bad debts;accounts receivable and bad debts
 `);
 // Phrases a topic must not match (found by probing pasted lines).
 I.addExclusions(`

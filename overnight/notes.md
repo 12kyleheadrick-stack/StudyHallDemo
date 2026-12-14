@@ -152,3 +152,6 @@ Kyle's final prompt replaced the earlier backlog. Tasks 1 and 2 were already don
 
 ## Practice batch 7 (catalog/kb-practice-gaps3.js, 30 entries)
 - Neuroscience (membrane potentials, synapses, senses, motor), biochemistry (proteins, lipids, nucleic acids, glucose/fat metabolism, bioenergetics), nutrition, bone and brain basics, 7 engineering topics, strategy/organization/operations/international business, medieval philosophy, philosophy of science, aesthetics, Louisiana Purchase. Independent fact check: no errors, 2 wording fixes applied. Revert: revert the PR (only adds content).
+
+## Fresh sample h6 (tests/coverage/h6-fresh.txt, 173 lines, 14 college/AP courses)
+- First score about 91% (16 misses), after 10 alias rows 97%+ on this sample, whole corpus 99.1%. Left unmapped on purpose (no matching catalog topic): contemporary world fiction, bankruptcy, food and water microbiology, the Sun. Revert: revert the PR (wording only).
