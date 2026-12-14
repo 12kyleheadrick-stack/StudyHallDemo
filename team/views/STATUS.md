@@ -1,4 +1,4 @@
-# Project status (generated 2026-12-13, do not edit by hand)
+# Project status (generated 2026-12-14, do not edit by hand)
 
 ### In progress (2)
 - **T-20261213-2pzd** [in_progress] Design and build AI team system (owner: developer)
@@ -11,13 +11,14 @@ _none_
 _none_
 ### Blocked (0)
 _none_
-### Proposed / approved, not started (6)
+### Proposed / approved, not started (7)
 - **T-20261213-albb** [proposed] Research Claude Pro/Code capabilities and multi-AI architecture (owner: researcher)
 - **T-20261213-nul5** [proposed] Impeccable design refresh behind flag design (reversible, per-area PRs) (owner: build)
 - **T-20261213-q3mb** [proposed] Stopwatch keeps time until 3 AM, then resets (owner: build)
 - **T-20261213-vql7** [proposed] Keep topic order when moving a topic to another day (works with mastery lock) (owner: build)
 - **T-20261213-xrcs** [proposed] Full visual overhaul behind flag design (phase 2 of design refresh, no new features) (owner: build)
 - **T-20261213-z733** [proposed] Mastery lock: PIN-protected setting requiring video + 80% practice before check-off (owner: build)
+- **T-20261214-4bhy** [proposed] Replace custom color picker with ~20 fixed themes (light/dark/auto), flag themes (owner: build)
 ### Done (0)
 _none_
 
