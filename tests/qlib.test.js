@@ -30,6 +30,12 @@ const SKIP = ['geoproof', 'construct', 'prooftech', 'm_complex', 'm_topology', '
             if (isNaN(numVal(q.ans))) out.bad.push(id + ' answer is not a number or fraction: ' + q.ans);
             if (!sameAnswer(q.ans, q)) out.bad.push(id + ' answer check rejects its own answer: ' + q.ans);
             if (q.q.length > 400) out.bad.push(id + ' question too long');
+            // validity: counts can't be negative, a triangle's third angle must be positive, a covariance can't exceed sqrt(Var x Var)
+            const av = numVal(q.ans);
+            if (/^how many\b|\bhow many\b[^.?]*\?$/i.test(q.q) && av < 0) out.bad.push(id + ' negative count: ' + q.q + ' => ' + q.ans);
+            if (/third angle/.test(q.q) && !(av > 0)) out.bad.push(id + ' impossible triangle: ' + q.q + ' => ' + q.ans);
+            const cv = /Var\(X\) = (\d+), Var\(Y\) = (\d+) and Cov\(X, Y\) = (-?\d+)/.exec(q.q);
+            if (cv && cv[3] * cv[3] > cv[1] * cv[2]) out.bad.push(id + ' impossible covariance: ' + q.q);
           } catch (err) { out.bad.push(id + ' threw ' + err.message); }
         }
       }));

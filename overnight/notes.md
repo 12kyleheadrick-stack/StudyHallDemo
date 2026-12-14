@@ -40,3 +40,6 @@ Kyle's final prompt replaced the earlier backlog. Tasks 1 and 2 were already don
 
 ### Fix: phone dashboard cards had different widths (found by looking at the sweep images)
 - Cause: `.layout{align-items:flex-start}` stayed on when the layout turned into a column on phones, so each card shrank to its own content width (Today card 369 px, plans 344, Coming up 249 px). Fix: `align-items:stretch` in the phone rule (style.css). Shared fix, also affects subject pages slightly (they now fill the column). Test: 3 checks in tests/personas.e2e.js (320/390/430 px), confirmed failing before.
+### Reviewer pass on qlib-math.js (agent, then verified by test)
+- Reviewed all generators; formulas are right, but 4 question ranges could give impossible questions: third angle of a triangle (about 1 in 240), "how many take neither" in two set questions (answer could be -1), and Var(X+Y) with a covariance larger than allowed. Fixed in PR (overnight/qlib-validity); test in tests/qlib.test.js now fails on negative counts, non-positive third angle and impossible covariance (confirmed it failed before the fix).
+- Left alone (optional wording): chord wording line ~505, "from rest position 0" line ~359.
