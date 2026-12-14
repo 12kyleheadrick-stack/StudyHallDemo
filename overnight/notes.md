@@ -76,3 +76,9 @@ Kyle's final prompt replaced the earlier backlog. Tasks 1 and 2 were already don
 
 ## Fresh coverage sample h4 (economics, study skills, Spanish/French, APES)
 - Honest score before aliases: 89% (91/102). After 13 alias rows: 100% (tuned against, so optimistic). Overall 99.0%. Only aliases added, no saved-data or layout changes. Revert: PR for this batch.
+
+## Triage of open recommendations (team/views)
+- DONE: R-84a4 privacy policy link for guests: added to Settings > Data (tiny link, no flag needed, easy revert). Intake screens already had it.
+- SKIP (needs Kyle or not worth it now): R-aued per-topic check (touches saved data shape, needs Kyle's approval); R-1pl7 local model trial (PC setup, Kyle); R-3751 no standing Thread 4 (a process choice for Kyle); B-htfr phone push alerts (Kyle's account step).
+- LATER, low value: R-4ld5 archive DECISIONS.md (13 KB, still under the 20 KB trigger).
+- UX roadmap leftovers: U3 first-run sample plan (medium, changes onboarding: left for Kyle's call), U4/U5 partly covered by the QA audit.
