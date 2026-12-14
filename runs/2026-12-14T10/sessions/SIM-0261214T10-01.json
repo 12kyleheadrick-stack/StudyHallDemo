@@ -1,0 +1,172 @@
+{
+ "persona": {
+  "key": "deep-understanding",
+  "label": "Wants to understand hard topics, not memorize",
+  "age": 17,
+  "tech": 4,
+  "patience": 5,
+  "focus": "video",
+  "device": "desktop",
+  "hours": 2.5,
+  "messy": 0.2,
+  "subjects": [
+   "Thermodynamics",
+   "Real Analysis",
+   "Newton's Laws"
+  ],
+  "id": "SIM-0261214T10-01",
+  "name": "Caleb",
+  "planName": "Thermodynamics",
+  "topicsText": "circuits, momentum, energy conservation, circuits",
+  "daysToDeadline": 18,
+  "seed": 189664921
+ },
+ "device": "desktop",
+ "steps": [
+  {
+   "name": "first impression",
+   "ok": true,
+   "ms": 8317,
+   "clicks": 0,
+   "newFindings": 0
+  },
+  {
+   "name": "get a plan",
+   "ok": true,
+   "ms": 1412,
+   "clicks": 5,
+   "newFindings": 0
+  },
+  {
+   "name": "look at today",
+   "ok": true,
+   "ms": 5,
+   "clicks": 0,
+   "newFindings": 0
+  },
+  {
+   "name": "flashcards",
+   "ok": true,
+   "ms": 3773,
+   "clicks": 6,
+   "newFindings": 1
+  },
+  {
+   "name": "stopwatch",
+   "ok": true,
+   "ms": 2082,
+   "clicks": 0,
+   "newFindings": 1
+  },
+  {
+   "name": "come back later",
+   "ok": true,
+   "ms": 446,
+   "clicks": 0,
+   "newFindings": 0
+  }
+ ],
+ "findings": [
+  {
+   "sev": "friction",
+   "kind": "cannot-find",
+   "area": "flashcards",
+   "text": "Looked for \"Open plan\" and could not find it on this screen."
+  },
+  {
+   "sev": "friction",
+   "kind": "cannot-find",
+   "area": "stopwatch",
+   "text": "Looked for \"Start timer\" and could not find it on this screen."
+  }
+ ],
+ "pageErrors": [],
+ "clicks": 11,
+ "gaveUp": false,
+ "probes": {
+  "first-screen": {
+   "horizontalOverflow": false,
+   "controls": 6,
+   "smallTargets": [],
+   "unnamedControls": [],
+   "inputsWithoutLabel": 0,
+   "imagesNoAlt": 0,
+   "lowContrast": [],
+   "minFontPx": 14,
+   "visibleTextChars": 802
+  },
+  "plan-form": {
+   "horizontalOverflow": false,
+   "controls": 29,
+   "smallTargets": [],
+   "unnamedControls": [],
+   "inputsWithoutLabel": 0,
+   "imagesNoAlt": 0,
+   "lowContrast": [],
+   "minFontPx": 13,
+   "visibleTextChars": 1578
+  },
+  "today": {
+   "horizontalOverflow": false,
+   "controls": 28,
+   "smallTargets": [],
+   "unnamedControls": [],
+   "inputsWithoutLabel": 0,
+   "imagesNoAlt": 0,
+   "lowContrast": [],
+   "minFontPx": 12,
+   "visibleTextChars": 684
+  },
+  "flashcards": {
+   "horizontalOverflow": false,
+   "controls": 17,
+   "smallTargets": [],
+   "unnamedControls": [],
+   "inputsWithoutLabel": 0,
+   "imagesNoAlt": 0,
+   "lowContrast": [],
+   "minFontPx": 13,
+   "visibleTextChars": 496
+  }
+ },
+ "loadMs": 8246,
+ "firstScreenButtons": 5,
+ "tasksOnToday": 1,
+ "misses": 2,
+ "totalMs": 16035,
+ "review": {
+  "label": "AI-GENERATED SIMULATED FEEDBACK — not a real student review",
+  "draft": false,
+  "rating": 4,
+  "short": "★★★★☆ I used it as wants to understand hard topics, not memorize. Creating a plan was the strongest part. My main issue: looked for \"Open plan\" and could not find it on this screen. Suggestion: use the plain word students expect and keep it near the related content. I would keep it in my rotation.",
+  "favoriteFeature": "creating a plan",
+  "biggestFrustration": "Looked for \"Open plan\" and could not find it on this screen.",
+  "mostImportantSuggestion": "Use the plain word students expect and keep it near the related content.",
+  "wouldContinue": "yes",
+  "answers": {
+   "1 liked most": "Creating a plan worked smoothly for me.",
+   "2 disliked": "Looked for \"Open plan\" and could not find it on this screen.",
+   "3 confused": "Looked for \"Open plan\" and could not find it on this screen. Looked for \"Start timer\" and could not find it on this screen.",
+   "4 unnecessary": "Nothing felt unnecessary in what I used.",
+   "5 hard to find": "I looked for \"Open plan\", \"Start timer\" and could not find it.",
+   "6 worked well": "creating a plan, the Today list, my plan still being there when I came back.",
+   "7 slow/frustrating": "first impression took 8s",
+   "8 expected but missing": "Nothing I expected was missing in the parts I tried.",
+   "9 use again if": "If this got fixed: Use the plain word students expect and keep it near the related content.",
+   "10 stop using if": "The friction above keeps happening.",
+   "11 would change": "Use the plain word students expect and keep it near the related content.",
+   "12 recommend": "Yes, to friends who want something simple."
+  },
+  "completedSteps": "6/6",
+  "liked": [
+   "Creating a plan worked smoothly."
+  ],
+  "disliked": [
+   "Looked for \"Open plan\" and could not find it on this screen.",
+   "Looked for \"Start timer\" and could not find it on this screen."
+  ],
+  "suggestions": [
+   "Use the plain word students expect and keep it near the related content."
+  ]
+ }
+}

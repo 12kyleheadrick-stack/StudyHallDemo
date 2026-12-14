@@ -1,0 +1,183 @@
+{
+ "persona": {
+  "key": "newbie",
+  "label": "Unfamiliar with study-planning apps",
+  "age": 16,
+  "tech": 1,
+  "patience": 2,
+  "focus": "plan",
+  "device": "phone",
+  "hours": 1,
+  "messy": 0.7,
+  "subjects": [
+   "Math"
+  ],
+  "id": "SIM-0261214T10-05",
+  "name": "Zara",
+  "planName": "Math",
+  "topicsText": "Systems of equations\nExponents\nDomain and range\nQuadratic formula\nLinear equations \nSystems of equations",
+  "daysToDeadline": 72,
+  "seed": 538347291
+ },
+ "device": "phone",
+ "steps": [
+  {
+   "name": "first impression",
+   "ok": true,
+   "ms": 13539,
+   "clicks": 0,
+   "newFindings": 0
+  },
+  {
+   "name": "get a plan",
+   "ok": true,
+   "ms": 242,
+   "clicks": 1,
+   "newFindings": 0
+  },
+  {
+   "name": "look at today",
+   "ok": true,
+   "ms": 262,
+   "clicks": 2,
+   "newFindings": 1
+  },
+  {
+   "name": "practice questions",
+   "ok": true,
+   "ms": 2369,
+   "clicks": 6,
+   "newFindings": 1
+  },
+  {
+   "name": "stopwatch",
+   "ok": true,
+   "ms": 2080,
+   "clicks": 0,
+   "newFindings": 1
+  },
+  {
+   "name": "come back later",
+   "ok": true,
+   "ms": 435,
+   "clicks": 0,
+   "newFindings": 0
+  }
+ ],
+ "findings": [
+  {
+   "sev": "friction",
+   "kind": "tap-target",
+   "area": "look at today",
+   "text": "Tiny tap targets on today (phone): Topic completed: Factoring, Topic completed: Exponent Rule, Recalled: Factoring, Topic completed: Logs, Ln, & E, Recalled: Exponent Rules."
+  },
+  {
+   "sev": "friction",
+   "kind": "tap-target",
+   "area": "practice questions",
+   "text": "Tiny tap targets on practice (phone): Topic completed: Factoring, INPUT, INPUT, INPUT, INPUT."
+  },
+  {
+   "sev": "friction",
+   "kind": "cannot-find",
+   "area": "stopwatch",
+   "text": "Looked for \"Start timer\" and could not find it on this screen."
+  }
+ ],
+ "pageErrors": [],
+ "clicks": 9,
+ "gaveUp": false,
+ "probes": {
+  "first-screen": {
+   "horizontalOverflow": false,
+   "controls": 6,
+   "smallTargets": [],
+   "unnamedControls": [],
+   "inputsWithoutLabel": 0,
+   "imagesNoAlt": 0,
+   "lowContrast": [],
+   "minFontPx": 12.5,
+   "visibleTextChars": 802
+  },
+  "today": {
+   "horizontalOverflow": false,
+   "controls": 60,
+   "smallTargets": [
+    "Topic completed: Factoring",
+    "Topic completed: Exponent Rule",
+    "Recalled: Factoring",
+    "Topic completed: Logs, Ln, & E",
+    "Recalled: Exponent Rules",
+    "Topic completed: Quadratic For",
+    "Recalled: Logs, Ln, & Exponent",
+    "Recalled: Factoring"
+   ],
+   "unnamedControls": [],
+   "inputsWithoutLabel": 0,
+   "imagesNoAlt": 0,
+   "lowContrast": [],
+   "minFontPx": 12,
+   "visibleTextChars": 2055
+  },
+  "practice": {
+   "horizontalOverflow": false,
+   "controls": 32,
+   "smallTargets": [
+    "Topic completed: Factoring",
+    "INPUT",
+    "INPUT",
+    "INPUT",
+    "INPUT"
+   ],
+   "unnamedControls": [],
+   "inputsWithoutLabel": 0,
+   "imagesNoAlt": 0,
+   "lowContrast": [],
+   "minFontPx": 12,
+   "visibleTextChars": 1071
+  }
+ },
+ "loadMs": 13472,
+ "firstScreenButtons": 5,
+ "tasksOnToday": 4,
+ "practiceAnswered": 3,
+ "misses": 1,
+ "totalMs": 18927,
+ "review": {
+  "label": "AI-GENERATED SIMULATED FEEDBACK — not a real student review",
+  "draft": false,
+  "rating": 4,
+  "short": "★★★★☆ I liked creating a plan; it was simple. I got stuck: tiny tap targets on today (phone): Topic completed: Factoring, Topic completed: Exponent Rule, Recalled: Factoring, Topic completed: Logs, Ln, & E, Recalled: Exponent Rules. I would keep using it.",
+  "favoriteFeature": "creating a plan",
+  "biggestFrustration": "Tiny tap targets on today (phone): Topic completed: Factoring, Topic completed: Exponent Rule, Recalled: Factoring, Topic completed: Logs, Ln, & E, Recalled: Exponent Rules.",
+  "mostImportantSuggestion": "Raise touch targets to about 44px.",
+  "wouldContinue": "yes",
+  "answers": {
+   "1 liked most": "Creating a plan worked smoothly for me.",
+   "2 disliked": "Tiny tap targets on today (phone): Topic completed: Factoring, Topic completed: Exponent Rule, Recalled: Factoring, Topic completed: Logs, Ln, & E, Recalled: Exponent Rules.",
+   "3 confused": "Looked for \"Start timer\" and could not find it on this screen.",
+   "4 unnecessary": "Nothing felt unnecessary in what I used.",
+   "5 hard to find": "I looked for \"Start timer\" and could not find it.",
+   "6 worked well": "creating a plan, my plan still being there when I came back.",
+   "7 slow/frustrating": "first impression took 14s; tiny tap targets on today (phone): Topic completed: Factoring, Topic completed: Exponent Rule, Recalled: Factoring, Topic completed: Logs, Ln, & E, Recalled: Exponent Rules; tiny tap targets on practice (phone): Topic completed: Factoring, INPUT, INPUT, INPUT, INPUT",
+   "8 expected but missing": "Nothing I expected was missing in the parts I tried.",
+   "9 use again if": "If this got fixed: Raise touch targets to about 44px.",
+   "10 stop using if": "The friction above keeps happening.",
+   "11 would change": "Raise touch targets to about 44px.",
+   "12 recommend": "Yes, to friends who want something simple."
+  },
+  "completedSteps": "6/6",
+  "liked": [
+   "Creating a plan worked smoothly."
+  ],
+  "disliked": [
+   "Tiny tap targets on today (phone): Topic completed: Factoring, Topic completed: Exponent Rule, Recalled: Factoring, Topic completed: Logs, Ln, & E, Recalled: Exponent Rules.",
+   "Tiny tap targets on practice (phone): Topic completed: Factoring, INPUT, INPUT, INPUT, INPUT.",
+   "Looked for \"Start timer\" and could not find it on this screen."
+  ],
+  "suggestions": [
+   "Raise touch targets to about 44px.",
+   "Use the plain word students expect and keep it near the related content."
+  ]
+ }
+}
