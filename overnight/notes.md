@@ -88,3 +88,6 @@ Kyle's final prompt replaced the earlier backlog. Tasks 1 and 2 were already don
 
 ## Tap targets (touch screens only)
 - Probe at 390 px with touch: checkboxes were 14-22 px (settings confirmations, recalled, topic-done); buttons were fine. Added `@media (pointer:coarse){#app input[type=checkbox]{min-width:24px;min-height:24px}}` (WCAG 2.2 minimum), plus a personas test that fails without it. Mouse/desktop unchanged. Plain inline links (17 px tall) left alone: WCAG exempts inline links. Revert: revert the PR.
+
+## Edge-case round 2 (tests only)
+- Probed: markup in plan/topic names, 120/160-letter unbroken names at 320 px, storage-full on save, 300-topic plan (55 ms to schedule). All already handled correctly, so no app change; locked in 3 new edge tests (edgePassed 24). Nothing to revert but the tests.
