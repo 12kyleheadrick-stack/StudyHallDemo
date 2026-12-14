@@ -33,7 +33,7 @@ StudyHall is a static study planner served from GitHub Pages. There is no build 
 - `legacy/` is the old multi-file version (key `studyPlannerV2`). It is not loaded and must never be touched (a hook blocks edits).
 
 ## Feature flags
-`flag('name')` in `app.js`; defaults in `FLAG_DEFAULTS` (currently on: `design`, `design2`, `accounts`, `intake`, `backupReminder`, `masterylock`). Override with `?flag=name:on|off|default` (the choice is remembered in `localStorage.studyHallDemo_flags`; `default` clears it). New visual work goes behind a flag that stays off until Kyle approves screenshots; rollback is setting its default to false. Design tokens live in the marked `DESIGN TOKENS` / `DESIGN 2 TOKENS` blocks in `style.css` (system fonts only).
+`flag('name')` in `app.js`; defaults in `FLAG_DEFAULTS` (currently on: `design`, `design2`, `accounts`, `intake`, `backupReminder`, `masterylock`, `themes`, `pwa`). Override with `?flag=name:on|off|default` (the choice is remembered in `localStorage.studyHallDemo_flags`; `default` clears it). New visual work goes behind a flag that stays off until Kyle approves screenshots; rollback is setting its default to false. Design tokens live in the marked `DESIGN TOKENS` / `DESIGN 2 TOKENS` blocks in `style.css` (system fonts only).
 
 ## Cloudflare Worker (video search, link reading, topic gaps)
 `server/youtube-proxy.js` (+ `server/link-reader.js`, `server/gaps.js`) is one Worker configured in `wrangler.toml`: YouTube search, `/link` (reads pasted links for intake) and `/gaps` (opt-in unmatched-topic counts in KV `GAPS`). The YouTube key is the Worker secret `YT_API_KEY`. The Worker URL and matching `connect-src` live in the marked "VIDEO PROXY SETTINGS" block in `index.html`. The cloud sandbox cannot reach Cloudflare, so `npx wrangler deploy` runs from Kyle's Windows PC (`C:\Coding`); rollback is `npx wrangler rollback`.
@@ -42,7 +42,7 @@ StudyHall is a static study planner served from GitHub Pages. There is no build 
 Accounts are live for adults (18+); guest mode stays the default. Firebase project `studyhall-app` on the free Spark plan; rules in `server/firestore.rules`; the browser API key is a public identifier restricted to the GitHub Pages origin. Never enable a paid plan (Blaze) without Kyle's yes. Plan and limits: `ACCOUNTS_AND_SYNC_PLAN.md`; policy text: `PRIVACY_POLICY_DRAFT.md` / `privacy.html` (not lawyer-reviewed).
 
 ## Deploy and CI
-- Pushing to `main` runs `.github/workflows/deploy.yml`, which publishes only `index.html`, the JS modules listed above, `privacy.html`, `style.css`, `vendor/` and `catalog/`. A new runtime file must be added to that copy step and to the script tags in `index.html`.
+- Pushing to `main` runs `.github/workflows/deploy.yml`, which publishes only `index.html`, the JS modules listed above, `sw.js`, `manifest.webmanifest`, `icons/`, `privacy.html`, `style.css`, `vendor/` and `catalog/`. A new runtime file must be added to that copy step and to the script tags in `index.html`.
 - `.github/workflows/tests.yml` runs `tests/run-all.js` on every PR.
 - `simtest/` plus the two `simtest-*` workflows run scripted "student" browsers hourly and write results to the `simtest-data` branch (never `main`) and a daily GitHub issue. It only reads the app; its output is simulated feedback, not real users. Its selectors can lag behind redesigns. Pause with repo variable `SIMTEST_ENABLED=false`. See `SIMULATED_USER_TESTING.md`.
 

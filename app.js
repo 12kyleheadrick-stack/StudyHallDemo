@@ -5,7 +5,7 @@ window.STUDYHALL_CONFIG=Object.assign({videoApi:((document.querySelector('meta[n
 /* Feature flags (no service, no cost). FLAG_DEFAULTS: name -> true | false | {percent:0-100}. A percent flag is on for that share of browsers,
    by a stable random bucket kept in studyHallDemo_bucket. Overrides for testing and rollback: ?flag=name:on|off in the URL (kept in localStorage
    key studyHallDemo_flags; ?flag=name:default clears it). Not part of saved study data. Unknown flags are off. */
-const FLAG_DEFAULTS={design2:true,accounts:true,intake:true,backupReminder:true,design:true,masterylock:true,themes:true};
+const FLAG_DEFAULTS={pwa:true,design2:true,accounts:true,intake:true,backupReminder:true,design:true,masterylock:true,themes:true};
 let STORE=localStorage,STORE_KEY='studyHallDemo_v1';const ACC=(flag('accounts')&&window.StudyHallAccounts)?window.StudyHallAccounts:null;const MAS=(flag('masterylock')&&window.StudyHallMastery)?window.StudyHallMastery:null;if(ACC){const _s=ACC.storage();if(_s){STORE=_s.store;STORE_KEY=_s.key}}
 function flag(name){try{const qs=new URLSearchParams(location.search).getAll('flag');let o={};try{o=JSON.parse(localStorage.getItem('studyHallDemo_flags')||'{}')||{}}catch(e){o={}}
 if(qs.length){qs.forEach(q=>{const m=/^([\w-]+):(on|off|default)$/.exec(q);if(m){if(m[2]==='default')delete o[m[1]];else o[m[1]]=m[2]==='on'}});localStorage.setItem('studyHallDemo_flags',JSON.stringify(o))}
@@ -1059,4 +1059,7 @@ document.addEventListener('toggle',e=>{const el=e.target;if(!el||!el.getAttribut
 document.addEventListener('click',e=>{const m=document.querySelector('details.tmenu[open]');if(m&&!m.contains(e.target))m.open=false});
 window.addEventListener('scroll',updateToTop,{passive:true});window.addEventListener('scroll',onSchedScroll,{passive:true});window.addEventListener('scrollend',()=>{spyLock=0;spyUpdate()});
 renderTimer();updateToTop();
+/* installable, works offline after one online visit (sw.js, flag `pwa`); turning the flag off removes the worker and its caches */
+function pwaInit(){if(!('serviceWorker' in navigator)||!/^https?:$/.test(location.protocol))return;if(flag('pwa')){navigator.serviceWorker.register('sw.js').catch(()=>{})}else{navigator.serviceWorker.getRegistrations().then(rs=>Promise.all(rs.map(r=>r.unregister()))).then(()=>window.caches?caches.keys().then(ks=>Promise.all(ks.filter(k=>k.indexOf('studyhall-')===0).map(k=>caches.delete(k)))):0).catch(()=>{})}}
+pwaInit();
 

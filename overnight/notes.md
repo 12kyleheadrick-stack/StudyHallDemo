@@ -58,3 +58,8 @@ Kyle's final prompt replaced the earlier backlog. Tasks 1 and 2 were already don
 - Second probe: 169 of 282 names had no practice/vocab; after 128 more alias rows and 5 loosened math patterns: 36 left (mostly topics with no entry yet: Vietnam-era topics aside, e.g. Great Migration, Korean War, Lincoln, Apartheid, Russian Revolution, Entropy, VSEPR, Polymers, Chemical naming, Marginal analysis, Game theory, Productivity, Labor markets, Pendulums, Rotational motion, Vision, Nature vs nurture, Python, APIs, Circles, Parabolas). These are real content gaps for the next batches.
 - Math: "Percentages", "Ratios", "Decimals", "Permutations/Combinations" now match the generated practice (patterns widened, anchored; the theft test still passes). New qlib check (baseline qlibPassed 8).
 - Revert: revert the PR; no data or layout changes.
+
+### New feature: installable offline app (flag `pwa`) - HOW TO REVERT
+- What: students can "Add to home screen" and open the app with no connection after one online visit (manifest, icons, network-first service worker `sw.js`). Roadmap item R4 / UX U2, previously approved as an idea.
+- Revert quickly: set `pwa:false` in `FLAG_DEFAULTS` (app.js) - on next load every browser unregisters the worker and deletes its caches. Or revert the PR. Test: tests/pwa.e2e.js (9 checks, real offline reload).
+- Not tested here: real phones, Safari, install prompt UI.
