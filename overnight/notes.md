@@ -9,6 +9,8 @@ None yet. Nothing is blocked.
 - Practice content for new topics was written by me and fact-checked by an independent AI reviewer, not by a human teacher; skim a few entries if you want a human check.
 - Ledger task m03y item 4 shipped as topics per day, not hours per day (no hours setting exists).
 - Not done on purpose: nursing, pharmacology and first-aid practice (health risk, needs expert content); SAT/ACT/GRE exam prep (needs current official facts); languages: grammar basics only for 19 language topics (Spanish, French, German, Mandarin, Japanese, linguistics) were added, about 20 language topics still have none, and no native speaker checked them; math practice for 8 topics (proofs, constructions, topology, complex analysis, math history, test prep).
+- Phone tap padding on text links (#188) and the flag-off smoke test were checked in headless Chromium only; the layout change on a real phone is unseen.
+- Last full run-all on main at 9:15 AM: all checks pass, no regressions. Practice batches 16 and 17 add health and neuroscience topics as descriptive textbook facts only (AI fact-checked, no human check).
 - QA sweeps this morning covered all 20 themes, light and dark, but only some sizes per theme (phone-large, laptop, desktop, tablet, phone-small in parts: about 1,700 screenshots, 0 layout problems or console errors). Not every theme was checked at every size, and no human looked at most images (an AI reviewer viewed about 10, and I viewed 5). The weekly Sunday run covers the full matrix.
 
 ## HOW TO REVERT anything from tonight
