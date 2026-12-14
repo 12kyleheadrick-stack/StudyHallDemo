@@ -1,0 +1,34 @@
+#!/usr/bin/env node
+// Installable app and offline use (flag `pwa`): manifest, icons, service worker, offline reload, flag off removes the worker.
+// Run: NODE_PATH=$(npm root -g) node tests/pwa.e2e.js [index.html]
+const Q = require('./lib/qa'); const fs = require('fs'); const path = require('path'); const t = Q.counter();
+(async () => {
+  const qa = await Q.start(process.argv[2]); const root = path.dirname(path.resolve(process.argv[2] || path.join(__dirname, '..', 'index.html')));
+  // files: manifest and icons are real and consistent
+  const mf = JSON.parse(fs.readFileSync(path.join(root, 'manifest.webmanifest'), 'utf8'));
+  t.ok('manifest names the app, starts at index.html and stays standalone', mf.name && mf.short_name && mf.display === 'standalone' && /index\.html$/.test(mf.start_url));
+  const pngSize = f => { const b = fs.readFileSync(path.join(root, f)); return b.slice(0, 8).toString('hex') === '89504e470d0a1a0a' ? [b.readUInt32BE(16), b.readUInt32BE(20)] : null; };
+  t.ok('every manifest icon exists as a PNG of the stated size', mf.icons.length >= 3 && mf.icons.every(i => { const s = pngSize(i.src); return s && i.sizes === s[0] + 'x' + s[1]; }));
+  t.ok('a maskable icon and an apple touch icon exist', mf.icons.some(i => i.purpose === 'maskable') && !!pngSize('icons/apple-touch-icon.png'));
+  const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8'); const dep = fs.readFileSync(path.join(root, '.github/workflows/deploy.yml'), 'utf8');
+  t.ok('index.html links the manifest and the deploy step copies sw.js, the manifest and icons', /rel="manifest" href="manifest\.webmanifest"/.test(html) && ['sw.js', 'manifest.webmanifest', 'icons'].every(f => dep.includes(f)));
+  // online first visit registers the worker; reload while offline still shows the app and the saved plan
+  const ctx = await qa.browser.newContext({ viewport: { width: 800, height: 900 } }); const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
+  await p.route(/workers\.dev|youtube|googleapis|firebase|gstatic/, r => r.abort());
+  await p.addInitScript(s => { if (!localStorage.getItem('studyHallDemo_v1')) localStorage.setItem('studyHallDemo_v1', JSON.stringify(s)); }, Q.fullState());
+  await p.goto(qa.url); await p.waitForFunction(() => typeof state !== 'undefined' && document.querySelector('#app').children.length > 0);
+  await p.evaluate(() => navigator.serviceWorker.ready); await p.reload(); await p.waitForFunction(() => navigator.serviceWorker.controller);
+  t.ok('the service worker is registered and controls the page', await p.evaluate(() => !!navigator.serviceWorker.controller));
+  await p.reload(); await p.waitForTimeout(500); // second online load fills the cache with every file the page needs
+  const names = await p.evaluate(async () => (await caches.keys())); t.ok('one versioned cache is created', names.length === 1 && /^studyhall-/.test(names[0]), names.join(','));
+  await ctx.setOffline(true); await p.reload(); await p.waitForFunction(() => typeof state !== 'undefined' && document.querySelector('#app').children.length > 0, null, { timeout: 8000 });
+  t.ok('offline: the app reloads and the saved plans are still there', await p.evaluate(() => state.subjects.length) === 2 && (await p.evaluate(() => document.body.innerText)).includes('Biology'));
+  await ctx.setOffline(false);
+  // flag off: the worker and its caches are removed
+  await p.goto(qa.url + '?flag=pwa:off'); await p.waitForFunction(() => typeof state !== 'undefined'); await p.waitForTimeout(800);
+  const left = await p.evaluate(async () => ({ regs: (await navigator.serviceWorker.getRegistrations()).length, caches: (await caches.keys()).filter(k => k.indexOf('studyhall-') === 0).length }));
+  t.ok('flag off: the worker is unregistered and its caches deleted', left.regs === 0 && left.caches === 0, JSON.stringify(left));
+  await p.evaluate(() => localStorage.removeItem('studyHallDemo_flags'));
+  t.ok('no page errors', errs.length === 0, errs.join(' | '));
+  await ctx.close(); await qa.stop(); process.exit(t.done());
+})();

@@ -1,7 +1,7 @@
 // Shared helpers for the QA system (qa/sweep.js, tests/a11y.e2e.js, tests/personas.e2e.js, tests/edge.e2e.js).
 // Serves the app over http, launches Chromium, builds throwaway test data. No real accounts, no network calls (workers.dev, YouTube and Firebase are blocked).
 const { chromium } = require('playwright'); const path = require('path'); const fs = require('fs'); const http = require('http');
-const mime = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.wasm': 'application/wasm', '.svg': 'image/svg+xml' };
+const mime = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.wasm': 'application/wasm', '.svg': 'image/svg+xml', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
 const THEMES = ['studyhall', 'nord', 'ocean', 'periwinkle', 'dracula', 'grape', 'blush', 'crimson', 'coral', 'ember', 'gruvbox', 'sunflower', 'solarized', 'lagoon', 'midnight-green', 'parrot', 'code-slate', 'paper', 'espresso', 'graphite'];
 const SIZES = { 'phone-small': [320, 568], 'phone-large': [430, 932], tablet: [820, 1180], laptop: [1366, 768], desktop: [1920, 1080] };
 // Each screen: how to reach it from a loaded page. 'full' data is needed for subject/topic/flash/plan screens to have content.
