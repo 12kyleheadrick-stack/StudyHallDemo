@@ -1,0 +1,56 @@
+#!/usr/bin/env node
+// Edge-case and failure tests: rapid clicks, refresh mid-action, broken backup imports, corrupt storage, offline, Worker and Firebase failures.
+// Throwaway data only. What cannot be tested here (a real Worker outage, live Firebase sign-in, real network loss on a device) is NOT claimed:
+// the last check lists those limits so every audit report repeats them.
+// Run: NODE_PATH=$(npm root -g) node tests/edge.e2e.js [index.html]
+const Q = require('./lib/qa'); const t = Q.counter();
+const KNOWN = new Set([]); const check = (n, c, d) => { if (!c && KNOWN.has(n)) { console.log('KNOWN ' + n + (d !== undefined ? '  [' + d + ']' : '')); return; } t.ok(n, c, d); };
+(async () => {
+  const qa = await Q.start(process.argv[2]); const alive = async p => (await p.evaluate(() => document.body.innerText.trim().length)) > 50;
+  // ---- broken backup imports: every bad file is refused or ignored, and the existing data is untouched
+  const importWith = async (p, text) => { await p.evaluate('go("settings")'); await p.fill('#importJson', text); await p.evaluate('document.getElementById("importChk").checked=true'); await p.evaluate('importData()'); await p.waitForTimeout(250); };
+  const bad = { 'empty text': '', 'not JSON': 'this is not json {{{', 'JSON but not a backup': '{"hello":"world"}', 'subjects is a string': '{"subjects":"nope"}', 'subjects holds numbers': '{"subjects":[1,2,null,"x"]}', 'truncated backup': JSON.stringify(Q.fullState()).slice(0, 200), 'cut-off array': '[[[[[[[[[[' , 'script in names': JSON.stringify({ subjects: [{ id: 'z', name: '<img src=x onerror=window.__xss=1>', topics: ['a'] }] }) };
+  for (const [name, text] of Object.entries(bad)) {
+    const p = await qa.newPage('', Q.fullState()); await qa.prime(p); const before = await p.evaluate(() => JSON.stringify(state.subjects.map(s => s.id)));
+    await importWith(p, text);
+    const after = await p.evaluate(() => state.subjects.map(s => s.id)); const ok = name === 'script in names' ? await p.evaluate(() => window.__xss === undefined) : JSON.stringify(after) === before;
+    check(`import "${name}": the app stays usable and existing plans are untouched`, ok && await alive(p), JSON.stringify(after));
+    await p.context().close();
+  }
+  { const p = await qa.newPage('', Q.fullState()); await qa.prime(p); const bk = await p.evaluate(() => JSON.stringify({ subjects: state.subjects, quickTasks: state.quickTasks })); const n0 = await p.evaluate(() => state.subjects.length);
+    await importWith(p, bk); check('import of a good backup works and adds plans without removing any', await p.evaluate(() => state.subjects.length) >= n0 && await alive(p)); await p.context().close(); }
+  // ---- clear data needs the tick box, and cancelling the confirmation keeps data
+  { const p = await qa.newPage('', Q.fullState()); await p.evaluate('go("settings")'); await p.evaluate('clearAll()');
+    check('clear all data does nothing until the confirm box is ticked', await p.evaluate(() => state.subjects.length) === 2); await p.context().close(); }
+  // ---- corrupt saved data
+  { const ctx = await qa.browser.newContext({ serviceWorkers: 'block' }); const p = await ctx.newPage(); p.on('pageerror', e => qa.errors.push(e.message)); await p.route(/workers\.dev|youtube|googleapis|firebase|gstatic/, r => r.abort());
+    await p.addInitScript(() => { if (!localStorage.getItem('studyHallDemo_v1')) localStorage.setItem('studyHallDemo_v1', '{"subjects":[{"id":"a","name":"Biology","topics":["Cells"]},'); });
+    await p.goto(qa.url); await p.waitForFunction(() => typeof state !== 'undefined');
+    check('corrupt saved data: the app starts, keeps a backup copy of the bad data and does not crash', await alive(p) && await p.evaluate(() => !!localStorage.getItem('studyHallDemo_v1_corrupt_backup'))); await ctx.close(); }
+  { const p = await qa.newPage('', { subjects: [{ id: 'a', topics: 'not an array', schedule: 7, cards: null }, null, 5], quickTasks: 'x', settings: null, logged: [], stopwatch: 3 });
+    check('wrong-shaped saved data is repaired on load instead of blanking the app', await alive(p)); await p.context().close(); }
+  // ---- rapid / repeated actions
+  { const p = await qa.newPage('', Q.fullState()); await qa.prime(p); await p.evaluate('openSubject(state.subjects[0].id)');
+    await p.evaluate(() => { for (let i = 0; i < 20; i++) { document.getElementById('tab-flashcards')?.click(); document.getElementById('tab-schedule')?.click(); document.getElementById('tab-quizzes')?.click(); } });
+    check('20 rapid rounds of tab switching leave one selected tab', await p.locator('[role=tab][aria-selected=true]').count() === 1);
+    await p.evaluate('go("dashboard")'); await p.evaluate(() => { for (let i = 0; i < 10; i++) document.getElementById('swStart')?.click(); });
+    check('ten fast clicks on the timer Start button do not break the timer display', /\d\d:\d\d:\d\d/.test(await p.evaluate(() => document.getElementById('swTime')?.textContent || '')));
+    await p.fill('#quickInput', 'dup'); await p.evaluate(() => { addQuick(); addQuick(); });
+    check('submitting a quick task twice in a row adds it once', await p.evaluate(() => state.quickTasks.filter(x => x.text === 'dup').length) === 1); await p.context().close(); }
+  // ---- refresh in the middle of the New plan form
+  { const p = await qa.newPage('', Q.fullState()); await p.evaluate('goAdd()'); await p.fill('#planName', 'Half typed'); await p.reload(); await p.waitForFunction(() => typeof state !== 'undefined');
+    check('refreshing in the middle of the New plan form returns to a working screen with the old plans intact', await alive(p) && await p.evaluate(() => state.subjects.length) === 2); await p.context().close(); }
+  // ---- offline and service failures: the planner keeps working, no error screens
+  for (const [label, mode] of [['the browser is offline', 'offline'], ['the video Worker returns errors (500)', '500'], ['the video Worker never answers (aborted)', 'abort'], ['Firebase returns errors (500)', 'firebase500']]) {
+    const ctx = await qa.browser.newContext({ serviceWorkers: 'block' }); const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
+    await p.route(/workers\.dev|youtube/, r => mode === '500' ? r.fulfill({ status: 500, body: 'boom' }) : r.abort()); await p.route(/googleapis|firebase|gstatic/, r => mode === 'firebase500' ? r.fulfill({ status: 500, contentType: 'application/json', body: '{"error":{"message":"INTERNAL"}}' }) : r.abort());
+    await p.addInitScript(s => { if (!localStorage.getItem('studyHallDemo_v1')) localStorage.setItem('studyHallDemo_v1', JSON.stringify(s)); }, Q.fullState()); await p.goto(qa.url); await p.waitForFunction(() => typeof state !== 'undefined'); if (mode === 'offline') await ctx.setOffline(true);
+    await p.evaluate(() => { state.subjects.forEach(s => { if (!Object.keys(s.schedule).length) generateSchedule(s); }); }); await p.evaluate('openSubject(state.subjects[0].id)'); await p.evaluate('openTopic(state.subjects[0].id,state.subjects[0].topics[0])'); await p.waitForTimeout(600);
+    const txt = await p.evaluate(() => document.body.innerText); await p.evaluate('go("settings")');
+    check(`when ${label}: the topic page and Settings still open with no script errors`, txt.includes('Cells') && await alive(p) && errs.length === 0, errs[0]); await ctx.close();
+  }
+  // ---- what this suite cannot prove
+  console.log('LIMITS (not tested here, never reported as passed): live Firebase sign-in, email verification and password reset; real Cloudflare Worker outages and rate limits; real devices, touch hardware and screen readers; real network drops on a phone.');
+  check('no unexpected console errors', qa.errors.length === 0, qa.errors.slice(0, 2).join(' | '));
+  await qa.stop(); process.exit(t.done());
+})();
