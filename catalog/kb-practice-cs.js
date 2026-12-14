@@ -204,7 +204,7 @@
  ["Syntax error","A mistake in the form of code that stops it from running.","A missing colon in Python is an example."]],
  q:[["Which kind of program translates the whole source code at once?",["Debugger","Editor","Compiler","Interpreter"],2,"A compiler produces an executable."],
  ["What is a logic error?",["Code that runs but gives the wrong result","A typing mistake that stops the program from running","A slow network","A missing file"],0,"The syntax is fine, but the logic is wrong."],
- ["What does a debugger help you do?",["Compile the program faster on each run","Compile faster","Write documentation","Encrypt files"],0,"You can pause and inspect variables."]]},
+ ["What does a debugger help you do?",["Step through code and find bugs","Compile the program faster on each run","Write documentation","Encrypt files"],0,"You can pause and inspect variables."]]},
 {k:"cs",re:/exceptions, errors and debugging/i,mod:"Programming concepts",desc:"Handling errors and finding bugs.",
  t:[["Exception","An error that happens while a program runs.","Dividing by zero raises one."],
  ["try/except","A structure that catches exceptions so the program can respond.","It prevents a crash."],

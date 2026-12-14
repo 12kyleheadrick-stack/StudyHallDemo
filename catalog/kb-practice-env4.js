@@ -41,6 +41,6 @@
  ["Sustainability","Meeting present needs without compromising future generations’ ability to meet theirs.","Environmental, social and economic."]],
  q:[["The Endangered Species Act protects:",["Threatened and endangered species","Only plants growing in national parks","Only fish","Only forests"],0,"Passed in 1973."],
  ["The 3 Rs are:",["Reduce, reuse, recycle","Rain, river, reef","Rent, remove, rebuild","Read, write, repeat"],0,"In order of priority."],
- ["Superfund pays to clean up:",["Oil wells drilled on public land","Oil wells","Parks","Schools"],0,"A cleanup program."]]}
+ ["Superfund pays to clean up:",["Hazardous waste sites","Oil wells drilled on public land","Parks","Schools"],0,"A cleanup program."]]}
 );
 })(typeof window !== 'undefined' ? window : globalThis);
