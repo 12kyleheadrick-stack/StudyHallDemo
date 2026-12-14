@@ -67,3 +67,9 @@ Kyle's final prompt replaced the earlier backlog. Tasks 1 and 2 were already don
 ### New feature: flashcards-due nudge on Today (flag `dueNudge`) - HOW TO REVERT
 - What: the dashboard Today card shows "N cards due for review" with a "Study cards" button, only when studied cards have reached their review date (UX roadmap U6). New cards are not counted.
 - Revert: set `dueNudge:false` in `FLAG_DEFAULTS` (app.js) or revert the PR. Tests: tests/dashboard.e2e.js (6 checks).
+
+### Content: 23 new hand-written entries for common topics that had none (catalog/kb-practice-gaps.js)
+- Sound, Pendulums/SHM, Rotational motion, Entropy and Gibbs free energy, VSEPR, Naming compounds, Intermolecular forces, Great Migration, Korean War, Abraham Lincoln, Apartheid, Russian Revolution, Game theory, Labor markets, Productivity, Marginal analysis, Taxes, Economic systems, Nature vs nurture, Mutations, Cell communication, Digestive system, APIs (92 questions, 23 entries; library now 614 entries / 2,548 terms / 1,835 questions).
+- Independent fact check by a reviewer agent: two issues (a true distractor in the water/methane boiling point question; "rises in a recession" wording), both fixed. All other entries passed. Still worth a human skim before exams season.
+- Of 521 probed everyday topic names: 272 had nothing at the start of the night, 16 now (Multiplier effect, Capitalism, Native Americans, Polymers, Binary, Python, Complexity, Citizenship, Berlin Wall, Alexander the Great, Chinese Revolution, Integrals, Vectors, Statistics, Circles, Parabolas).
+- Revert: revert the PR (adds a file and one script tag only).
