@@ -19,8 +19,11 @@ const { chromium } = require('playwright'); const path = require('path');
       .forEach(([n, t]) => { if (kbFor({ name: n, topics: [] }, t)) out.leaked.push(n + ' / ' + t); });
     return out;
   });
+  // the same question stem in several entries is shown twice to a student; the count may only go down (21 on 2026-12-14, all with correct answers, so this is a ratchet, not a failure of content)
+  const dupStems = await p.evaluate(() => { const m = {}; KB.forEach(e => (e.q || []).forEach(q => { const s = q[0].trim().toLowerCase(); m[s] = (m[s] || 0) + 1; })); return Object.values(m).filter(n => n > 1).length; });
   await b.close();
   const fails = [];
+  if (dupStems > 21) fails.push('duplicate question stems across entries went up to ' + dupStems + ' (limit 21): reword or remove the new repeat');
   if (al.unresolved.length) fails.push('alias rows point at no library entry: ' + al.unresolved.join('; '));
   if (al.missing.length) fails.push('everyday topic names find nothing: ' + al.missing.join('; '));
   if (al.leaked.length) fails.push('alias leaked into the wrong kind of plan: ' + al.leaked.join('; '));
