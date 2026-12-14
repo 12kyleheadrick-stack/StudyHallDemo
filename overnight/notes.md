@@ -91,3 +91,7 @@ Kyle's final prompt replaced the earlier backlog. Tasks 1 and 2 were already don
 
 ## Edge-case round 2 (tests only)
 - Probed: markup in plan/topic names, 120/160-letter unbroken names at 320 px, storage-full on save, 300-topic plan (55 ms to schedule). All already handled correctly, so no app change; locked in 3 new edge tests (edgePassed 24). Nothing to revert but the tests.
+
+## Study skills + English practice (kb-practice-english-study.js)
+- 25 hand-written entries, 100 questions: 10 study-skills topics (techniques, notes/SQ3R, time management, test taking, mindset, research skills, procrastination, study plans, timed essays, scientific method/lab report) and 15 English (parts of speech, subjects/predicates, sentence types, agreement, punctuation, word roots, tone/diction/syntax, literary elements, poetry, drama/Shakespeare, writing process, essay structure, citation, rhetoric, media literacy). Study plans: 12 of 34 catalog topics now covered, English 24 of 30. Left out on purpose: SAT/ACT/GRE/MCAT/etc. exam prep (formats change, needs current official facts) and literature surveys (list-heavy, easy to get wrong). Revert: revert the PR.
+- Independent fact check found 2 ambiguous questions (CRAAP, semicolon); both fixed before merge.
