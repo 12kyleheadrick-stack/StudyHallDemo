@@ -6,7 +6,6 @@
 // Run: NODE_PATH=$(npm root -g) node tests/personas.e2e.js [index.html]
 const Q = require('./lib/qa'); const t = Q.counter();
 const KNOWN = new Set([
-  'D edge: very long names and many items cause no sideways scrolling on a phone', // dashboard: a 400-character quick task with no spaces is not wrapped (.trow label/span lack overflow-wrap); first audit fixes it
 ]); // names of checks below that fail today for a known, reported reason
 const check = (n, c, d) => { if (!c && KNOWN.has(n)) { console.log('KNOWN ' + n + (d !== undefined ? '  [' + d + ']' : '')); return; } t.ok(n, c, d); };
 const noScroll = p => p.evaluate(() => document.documentElement.scrollWidth - window.innerWidth <= 1);

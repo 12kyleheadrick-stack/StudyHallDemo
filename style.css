@@ -291,7 +291,7 @@ fieldset.opts{border:0;padding:0;margin:0}
 .ik-resume{margin-bottom:var(--s3)}
 @media (max-width:520px){.ik-mv{max-width:100%;flex:1}.ik-row{align-items:stretch}.ik-badge{align-self:flex-start}}
 /* very long names (a 200-character plan name, an unbroken pasted string) must wrap instead of widening the page */
-.trow2 .grow,.upnext li,.ik-resume,.tc-h,.tlist li{min-width:0;overflow-wrap:anywhere}
+.trow2 .grow,.trow,.trow>*,.upnext li,.ik-resume,.tc-h,.tlist li{min-width:0;overflow-wrap:anywhere}
 .tlink,.subj{overflow-wrap:anywhere;white-space:normal;max-width:100%}
 .btn,.btn-ghost{max-width:100%;overflow-wrap:anywhere}
 .tmenu .menu{max-width:min(320px,calc(100vw - 24px));overflow-wrap:anywhere}
@@ -545,6 +545,8 @@ html.design2 .timer .btn{background:#fff;color:var(--d2-nav);border-color:transp
 html.design2 .timer .btn:hover{filter:none;background:#E4EEF8}
 html.design2 .timer .btn-ghost{color:var(--d2-nav-text);border-color:rgba(255,255,255,.45)}
 html.design2 .timer .btn-ghost:hover{background:rgba(255,255,255,.14);border-color:#fff}
+html.design2 .timer .tmenu summary{color:var(--d2-nav-text);border-color:rgba(255,255,255,.45)}
+html.design2 .timer .tmenu summary:hover{background:rgba(255,255,255,.14);border-color:#fff}
 html.design2 .wrap{padding-top:var(--d2-s6)}
 /* phone: the four main places become a bottom tab bar (within thumb reach), the header keeps brand and stopwatch */
 @media(max-width:520px){

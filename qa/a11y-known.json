@@ -1,14 +1,3 @@
 {
-  "known": [
-    "color-contrast|plan",
-    "color-contrast|progress",
-    "color-contrast|settings",
-    "color-contrast|subject-flashcards",
-    "color-contrast|subject-materials",
-    "color-contrast|subject-quizzes",
-    "color-contrast|subject-schedule",
-    "color-contrast|topic",
-    "label-content-name-mismatch|dashboard",
-    "label-content-name-mismatch|topic"
-  ]
+  "known": []
 }
