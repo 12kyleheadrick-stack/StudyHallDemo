@@ -12,3 +12,7 @@ Screenshots are not committed (too big); they live in `/tmp` for the run and the
 
 ## Known findings
 Real problems the tests already found are not hidden: `tests/personas.e2e.js` lists them in `KNOWN` (printed as KNOWN, not failing) and `qa/a11y-known.json` lists accessibility ones. The next full audit fixes them and removes the entries. Currently: long unbroken quick-task text overflows the dashboard on phones; low contrast on the timer "More" button in light mode; 10 accessibility rule/screen pairs in total.
+
+## Weekly slot (free, automatic)
+`.github/workflows/qa-weekly.yml` runs every **Sunday at 9:00 AM New York time** on `main`: the full screenshot sweep, accessibility checks on all 20 themes, the five personas and the edge-case tests. It posts one GitHub issue with the numbers (Kyle is notified). It is the mechanical half of the audit: it finds problems but fixes nothing and makes no AI calls, so it costs nothing and uses none of Kyle's Claude usage. Fixing is the `full-qa-audit` skill, started by Kyle.
+Pause: repo variable `QA_WEEKLY_ENABLED=false`. Run now: Actions > "QA weekly sweep" > Run workflow (tick "quick" for a 2-minute dry run). Screenshots are not kept (too large); the issue and the 30-day workflow artifact hold the numbers.
