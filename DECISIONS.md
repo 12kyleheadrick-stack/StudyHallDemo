@@ -142,3 +142,10 @@ Single device, no sync. Library covers 63 topics (2026-12-13). About 100 new vid
 - Rejected: reusing the 5-question concept text for these topics (already added by `questionsFor`); an `info` panel per topic (would be invented vocabulary, parked); text answers like `(x+2)(x+3)` (matching is brittle).
 - Known limit: the test checks that answers are clean numbers and that the check accepts them, not that each formula is mathematically right. About 100 sample questions were read by hand and every answer recomputed or checked; a wrong formula in the rest is still possible. Report any wrong answer and fix that generator.
 - Rollback: delete the `<script src="catalog/qlib-math.js">` tag in `index.html` (the `app.js` hook does nothing without it). Nothing saved changes.
+
+## Rename to StudyMeadow (2026-12-14, Kyle chose the name)
+- Goal: the app is called StudyMeadow everywhere a student sees a name. studymeadow.com is taken; studymeadow.app is free but NOT bought yet (needs Kyle's yes, about $8.20 first year). Details and the switch plan: STUDYMEADOW_RENAME.md.
+- Chosen: rename visible text only. Kept storage keys, theme id, calendar ids, cache name, repo, Worker and Firebase ids as they are so no saved data or URL breaks.
+- Header now says "StudyMeadow" in one piece (the old "Smart" part was hidden on phones, which would have left "Meadow").
+- Known risk for later: moving to a custom domain starts students on an empty browser store; a backup notice must ship before the domain is connected.
+- Rollback: revert the PR; nothing saved changed.

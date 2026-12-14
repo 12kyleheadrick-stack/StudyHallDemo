@@ -1,4 +1,4 @@
-/* StudyHall topic intake engine: turns typed topics, file text and link text into a reviewable topic list.
+/* StudyMeadow topic intake engine: turns typed topics, file text and link text into a reviewable topic list.
    Everything here is deterministic and runs in the browser ($0, no AI service). It never invents a topic: a topic is "from your material"
    only when its wording (or a known alias of it) really appears in the text, and the quote is kept as evidence.
    Pure functions only (no DOM), so tests/intake.test.js can load this file in Node. The screens live in intake-ui.js. */
@@ -289,24 +289,24 @@ function interpretEntry(entry, ctx) {
   const rest = clean1(core.replace(RES_WORDS, ' ').replace(/\b(for|on|the|of|and|review|a|an)\b/gi, ' ').replace(/[#:\-–\d]+/g, ' '));
   if (hasRes) {
     const h2 = rest.length >= 3 ? aliasHits(rest, kinds) : [];
-    if (h2.length) { const best = h2.sort((a, c) => c.len - a.len)[0].node; return Object.assign(res, { status: 'ok', name: best.name, nodeIds: [best.id], conf: 'med', note: 'You wrote "' + orig + '", which sounds like a worksheet or test title. StudyHall used the topic named in it.', renamed: true }); }
+    if (h2.length) { const best = h2.sort((a, c) => c.len - a.len)[0].node; return Object.assign(res, { status: 'ok', name: best.name, nodeIds: [best.id], conf: 'med', note: 'You wrote "' + orig + '", which sounds like a worksheet or test title. StudyMeadow used the topic named in it.', renamed: true }); }
     if (ev.size && ctx.hasMaterial) return Object.assign(res, { status: 'resource', conf: 'high', note: 'This looks like a title, not a topic. Your uploaded material is used for the real topics, so this is kept as a resource only.' });
-    return Object.assign(res, { status: 'resource', conf: 'high', note: 'This looks like the title of a worksheet, packet or test, not a topic. StudyHall cannot see inside it unless you upload it or type what it covers.' });
+    return Object.assign(res, { status: 'resource', conf: 'high', note: 'This looks like the title of a worksheet, packet or test, not a topic. StudyMeadow cannot see inside it unless you upload it or type what it covers.' });
   }
   if (hits.length) {
     hits.sort((a, c) => (c.len - a.len) || ((c.node.kind === ctx.kind) - (a.node.kind === ctx.kind))); const top = hits[0];
     const ids = hits.filter(h => h.len >= top.len * 0.5 || h.node.mod === top.node.mod).map(h => h.node.id).slice(0, 3);
     const wordy = tokens(core).length > 7;
-    if (wordy) { return Object.assign(res, { status: 'unclear', nodeIds: [top.node.id], conf: 'low', note: 'This reads like a description. StudyHall thinks it is about "' + top.node.name + '". Edit it or accept the suggestion.', options: [{ id: top.node.id, name: top.node.name, pick: true, why: 'Matched the words you used.' }] }); }
+    if (wordy) { return Object.assign(res, { status: 'unclear', nodeIds: [top.node.id], conf: 'low', note: 'This reads like a description. StudyMeadow thinks it is about "' + top.node.name + '". Edit it or accept the suggestion.', options: [{ id: top.node.id, name: top.node.name, pick: true, why: 'Matched the words you used.' }] }); }
     const keep = !asked && core.length >= 3 && core === orig.replace(/[?!.]+$/, '') ;
     const origT = orig.replace(/[?!.]+$/, '').toLowerCase(); const sameWording = core.toLowerCase() === origT || core.toLowerCase() === origT.replace(/^(the|a|an)\s+/, ''); /* a leading "the" is not a different wording */
-    if (asked || !sameWording) return Object.assign(res, { name: top.node.name, nodeIds: ids, conf: 'med', renamed: true, note: 'You wrote "' + orig + '". StudyHall read it as "' + top.node.name + '".' });
+    if (asked || !sameWording) return Object.assign(res, { name: top.node.name, nodeIds: ids, conf: 'med', renamed: true, note: 'You wrote "' + orig + '". StudyMeadow read it as "' + top.node.name + '".' });
     return Object.assign(res, { name: cap(stripFiller(orig, true)), nodeIds: ids, conf: 'high', note: keep ? '' : '' });
   }
   /* 3. unknown wording */
   const words = tokens(core).length;
-  if (!core || words === 0) return Object.assign(res, { status: 'unclear', conf: 'low', note: 'StudyHall could not tell what this means.' });
-  if (words > 8 || /\b(my teacher|said|we (did|learned|covered)|i think|something)\b/i.test(orig)) return Object.assign(res, { status: 'unclear', name: cap(core), conf: 'low', note: 'This reads like a description, and StudyHall does not recognise a topic in it. Edit it into a topic name, or keep it as written.' });
+  if (!core || words === 0) return Object.assign(res, { status: 'unclear', conf: 'low', note: 'StudyMeadow could not tell what this means.' });
+  if (words > 8 || /\b(my teacher|said|we (did|learned|covered)|i think|something)\b/i.test(orig)) return Object.assign(res, { status: 'unclear', name: cap(core), conf: 'low', note: 'This reads like a description, and StudyMeadow does not recognise a topic in it. Edit it into a topic name, or keep it as written.' });
   return Object.assign(res, { name: cap(stripFiller(orig, true)), conf: 'unknown', note: '' });
 }
 
@@ -333,9 +333,9 @@ function parseGoal(text, ctx) {
   const lc = t.toLowerCase();
   const adv = /\b(advanced|challenging|hard(er)? problems?|difficult problems?|skip (the )?(intro|basics|beginner|easy)|exam prep|exam preparation|already (understand|know|get) (the )?(basics?|fundamentals?|foundations?|intro))\b/.test(lc);
   const found = /(from (the )?(beginning|scratch|ground up|start)|foundation|prerequisite|beginner|build(ing)? up|build toward|gradually|fundamentals|catch up|start with the basics|assume i struggle|don'?t (understand|know) (the )?basics|never (learned|seen|taken)|\bbasics\b|rusty|(math|algebra|skills|background) (that )?i need|teach me the (math|algebra|skills))/.test(lc) || (/\bstruggle\b|\bweak\b/.test(lc) && /\b(algebra|basics|math)\b/.test(lc) && g.weak.length === 0 && !/\bbut\b/.test(lc)) || /teach(es)? me (everything|the skills)|skills (i|that i) need|what i need to know/.test(lc);
-  if (adv && !/struggl/.test(lc)) { g.direction = 'advanced'; g.reasons.push('You said you already know the basics, so introductory topics StudyHall found are left out and no prerequisites are added.'); }
-  else if (g.known.length && g.weak.length) { g.direction = 'targeted'; g.reasons.push('You said what you already understand and what you struggle with, so StudyHall skips what you know and focuses on what you named.'); }
-  else if (found) { g.direction = 'foundations'; g.reasons.push('You asked to build up from the foundations, so StudyHall adds the prerequisite skills your topics rely on and teaches them first.'); }
+  if (adv && !/struggl/.test(lc)) { g.direction = 'advanced'; g.reasons.push('You said you already know the basics, so introductory topics StudyMeadow found are left out and no prerequisites are added.'); }
+  else if (g.known.length && g.weak.length) { g.direction = 'targeted'; g.reasons.push('You said what you already understand and what you struggle with, so StudyMeadow skips what you know and focuses on what you named.'); }
+  else if (found) { g.direction = 'foundations'; g.reasons.push('You asked to build up from the foundations, so StudyMeadow adds the prerequisite skills your topics rely on and teaches them first.'); }
   g.exam = /\b(exam|test|quiz|final|midterm|sat|act|ap)\b/.test(lc); g.conceptual = /\b(concepts?|understand why|not just memori[sz]e|actually understand|deeply|reasoning)\b/.test(lc);
   g.memorize = /\b(memori[sz]e|vocab(ulary)?|definitions?|flashcards?)\b/.test(lc) && !g.conceptual;
   g.applied = /\b(complete|solve|finish|do|work through|get through|ace|prepare for) (these|this|the|my) (\w+ )?(problems?|worksheet|assignment|packet|homework|questions?)\b|\bcomplete these\b|\bto (complete|solve|finish) (these|this)\b/.test(lc);
@@ -464,7 +464,7 @@ function buildProposal(input) {
     add(it);
   });
   /* 3. headings the graph does not know (kept in document order, merged when they repeat) */
-  headTopics.slice(0, 40).forEach(h => { if (items.some(x => x.nodeIds && x.nodeIds.length && sameTopic(x.name, h.name))) return; add({ id: nid(), name: h.name, orig: h.name, origin: 'material', status: 'ok', include: true, nodeIds: [], note: 'A heading in your material. StudyHall has no extra information about this topic.', conf: 'med', count: h.count, from: [{ src: h.src, quote: h.quote }], mod: h.mod }); });
+  headTopics.slice(0, 40).forEach(h => { if (items.some(x => x.nodeIds && x.nodeIds.length && sameTopic(x.name, h.name))) return; add({ id: nid(), name: h.name, orig: h.name, origin: 'material', status: 'ok', include: true, nodeIds: [], note: 'A heading in your material. StudyMeadow has no extra information about this topic.', conf: 'med', count: h.count, from: [{ src: h.src, quote: h.quote }], mod: h.mod }); });
   if (headTopics.length > 40) warnings.push((headTopics.length - 40) + ' more headings were not turned into topics. Add any you need.');
   /* 4. topics named in the goal that nothing else covered */
   goalHits.forEach(id => { if (items.some(x => x.nodeIds && x.nodeIds.includes(id))) return; if (targetsKnown.has(id) && !goal.weak.includes(id)) return; const n = BY[id]; add({ id: nid(), name: n.name, orig: n.name, origin: 'goal', status: 'ok', include: true, nodeIds: [id], note: 'You named this in your learning goal.', conf: 'med', count: 0, from: [] }); });

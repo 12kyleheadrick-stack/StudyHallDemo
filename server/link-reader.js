@@ -1,4 +1,4 @@
-// Link reader for StudyHall (part of the same Cloudflare Worker as the video proxy).
+// Link reader for StudyMeadow (part of the same Cloudflare Worker as the video proxy).
 //   GET /link?url=https://example.com/page
 //   -> JSON { ok:true, title, kind:'html'|'text', lines:[{t,h}] }   for web pages and text
 //   -> raw bytes with header X-Source-Type: pdf|docx|pptx          for documents (the browser reads them locally)

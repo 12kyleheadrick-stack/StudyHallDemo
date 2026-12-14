@@ -1,4 +1,4 @@
-/* StudyHall accounts, PHASE 2 (see ACCOUNTS_AND_SYNC_PLAN.md). Loaded always, but app.js only starts it when flag('accounts') is on, so with the flag
+/* StudyMeadow accounts, PHASE 2 (see ACCOUNTS_AND_SYNC_PLAN.md). Loaded always, but app.js only starts it when flag('accounts') is on, so with the flag
    off nothing here runs and no request is made. Talks to Firebase Authentication and Cloud Firestore over plain fetch (REST, no SDK).
    The web API key in the page is a public identifier; it is restricted to the site's origin in the Google Cloud console. Passwords go only to Google. */
 (function (root) {
@@ -154,7 +154,7 @@
   };
   function account(kind, sharedArg, isNew) {
     var em = ((document.getElementById('acctEmail') || {}).value || '').trim(), pw = (document.getElementById('acctPw') || {}).value || '', shared = (document.getElementById('acctShared') || {}).checked;
-    if (isNew && !(document.getElementById('acctAge') || {}).checked) { ui.err = 'Accounts are for people 18 or older. Tick the box to confirm, or keep using StudyHall without an account (no sign-in needed).'; host.render(); return; }
+    if (isNew && !(document.getElementById('acctAge') || {}).checked) { ui.err = 'Accounts are for people 18 or older. Tick the box to confirm, or keep using StudyMeadow without an account (no sign-in needed).'; host.render(); return; }
     if (!em || !pw) { ui.err = 'Enter your email and password.'; host.render(); return; }
     ui.busy = true; ui.err = ''; ui.msg = 'Working...'; host.render();
     return post(IT + 'accounts:' + kind + '?key=' + encodeURIComponent(cfg.apiKey), { email: em, password: pw, returnSecureToken: true }).then(function (j) {
@@ -202,7 +202,7 @@
       else h += '<div class="flex mt"><button class="btn" onclick="acct(\'sync\')"' + (ui.busy ? ' disabled' : '') + '>Sync now</button></div>';
       h += '<div class="flex mt"><button class="btn btn-small" onclick="acct(\'signOut\')">Sign out</button><button class="btn btn-small" onclick="acct(\'del\')">' + (ui.confirmDelete ? 'Really delete my account and cloud data?' : 'Delete my account') + '</button></div>';
     } else {
-      h += '<div class="small">Optional. Sign in to keep your plans on every device (accounts are for ages 18 and up). Without an account, StudyHall works fully and stays on this browser only.</div>';
+      h += '<div class="small">Optional. Sign in to keep your plans on every device (accounts are for ages 18 and up). Without an account, StudyMeadow works fully and stays on this browser only.</div>';
       h += '<div class="mt"><label class="label" for="acctEmail">Email</label><input id="acctEmail" type="email" autocomplete="username" ' + inp + '></div><div class="mt"><label class="label" for="acctPw">Password</label><input id="acctPw" type="password" autocomplete="current-password" ' + inp + '></div>';
       h += '<label class="flex mt" style="flex-wrap:nowrap;align-items:flex-start"><input type="checkbox" id="acctShared" style="width:14px;height:14px;flex:none;margin-top:4px"> This is a shared computer (keep nothing here after I sign out)</label>';
       h += '<label class="flex mt" style="flex-wrap:nowrap;align-items:flex-start"><input type="checkbox" id="acctAge" style="width:14px;height:14px;flex:none;margin-top:4px"> I am 18 or older (needed to create an account)</label>';

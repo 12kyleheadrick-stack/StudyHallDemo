@@ -1,4 +1,4 @@
-// Anonymous "topics StudyHall did not recognise" counter (part of the same Cloudflare Worker).
+// Anonymous "topics StudyMeadow did not recognise" counter (part of the same Cloudflare Worker).
 //   POST /gaps   body {"names":["topic name", ...]}   -> 204 always (the visitor never needs to know)
 // Only short topic names are accepted. Anything that looks like an email, link, phone/ID number or long sentence is dropped.
 // Counts are kept per normalised name in the optional KV namespace GAPS. Without that binding this does nothing at all.

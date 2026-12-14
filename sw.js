@@ -1,4 +1,4 @@
-/* StudyHall service worker (flag `pwa`): lets the app open without a connection after one online visit.
+/* StudyMeadow service worker (flag `pwa`): lets the app open without a connection after one online visit.
    Network first: while online every file is fetched fresh (so a new deploy shows up at once) and a copy is kept; offline, the last copy is used.
    It never touches study data (that lives in localStorage) and never caches other sites, the video proxy, Firebase or the large scan-reader files.
    Turning the flag off makes the app unregister this worker and delete its caches. */

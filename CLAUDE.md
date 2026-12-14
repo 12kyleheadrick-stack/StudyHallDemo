@@ -2,7 +2,7 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-StudyHall is a static study planner served from GitHub Pages. There is no build step, no `package.json`, no framework and no runtime dependency beyond the files in this repo. Guest mode (all data in the visitor's browser) is the main product; optional accounts sync through Firebase. `PROJECT_CONTEXT.md` is the detailed architecture/data-model document: read it before changing scheduling, time tracking, flags or the data model, and keep it up to date when behavior changes.
+StudyMeadow is a static study planner served from GitHub Pages. There is no build step, no `package.json`, no framework and no runtime dependency beyond the files in this repo. Guest mode (all data in the visitor's browser) is the main product; optional accounts sync through Firebase. `PROJECT_CONTEXT.md` is the detailed architecture/data-model document: read it before changing scheduling, time tracking, flags or the data model, and keep it up to date when behavior changes.
 
 ## Kyle's standing rules
 - Every change goes through a PR, never straight to `main`. When tests and checks pass, merge it yourself and tell Kyle in one line what went live. Ask first if tests fail, or the change is large or risky (data migrations, deleting features, anything touching saved user data).
