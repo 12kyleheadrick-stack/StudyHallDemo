@@ -27,3 +27,13 @@ Nothing so far.
 
 ### Unfinished at 12:30 AM
 (updated at the end of the window)
+
+
+## Night shift, continuous run (started 03:17 UTC Dec 14)
+Kyle's final prompt replaced the earlier backlog. Tasks 1 and 2 were already done (PRs #136, #137).
+
+### Task 3: first full QA audit (report only)
+- All suites green, sweep 2,600 images, 0 layout problems, 0 console errors. Report: qa/reports/2026-12-14.md.
+- One Low finding (QA-1): joint distributions drill can show an impossible covariance. Fix is next.
+- Calls made: no specialist agents (usage at 61% when Kyle checked); visual review was a sample.
+- Note: local `main` in this sandbox was stale/diverged, so work happens on branches cut from origin/main.
