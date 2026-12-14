@@ -229,4 +229,11 @@ us_ww1|ww1;wwi;world war one;first world war
 wh_ww1|ww1;wwi;world war one;first world war
 us_civilrights|mlk;martin luther king;civil rights era
 `);
+// Phrases a topic must not match (found by probing pasted lines).
+I.addExclusions(`
+hd_wh_ref2|martin luther king
+wh_renaissance|martin luther king
+he_scirev|newton's laws;newton's law;newton's first law;newton's second law;newton's third law;newton's laws of motion
+`);
+
 })(typeof window !== 'undefined' ? window : globalThis);

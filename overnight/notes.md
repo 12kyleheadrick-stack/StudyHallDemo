@@ -136,3 +136,6 @@ Kyle's final prompt replaced the earlier backlog. Tasks 1 and 2 were already don
 ## Intake probe of messy pasted lines (aliases for abbreviations)
 - Probed 45 typical student lines ("Ch. 7 - Cellular respiration", "WW2", "MLK", "Unit 4 test: ..."). Most map well. Added abbreviations ww1/ww2/wwi/wwii/mlk as aliases (6 lines in z-aliases.js).
 - Known small false positives left (not fixed, low risk): "Martin Luther King Jr." also suggests the Reformation topic ("Martin Luther" alias); "Spanish verbs" in a language plan suggests English Parts of speech; "Newton's laws" also suggests the Scientific Revolution. The review screen lets the student untick them. Idea for later: per-alias exclusions in intake.js.
+
+## Per-topic exclusions (intake.js `addExclusions`)
+- New small feature of the matcher: `I.addExclusions` (used at the end of catalog/z-aliases.js) lists phrases a topic must NOT match. Fixes "Martin Luther King Jr." also suggesting the Reformation and "Newton's laws" also suggesting the Scientific Revolution. Still open: "Spanish verbs" suggests English Parts of speech (kind leakage between language and English plans). Revert: revert the PR.
