@@ -28,7 +28,7 @@ const { chromium } = require('playwright'); const path = require('path');
   const fails = [];
   if (dupStems > 21) fails.push('duplicate question stems across entries went up to ' + dupStems + ' (limit 21): reword or remove the new repeat');
   if (shuf.changed) fails.push('option shuffle changed the right answer text for ' + shuf.changed + ' questions');
-  if (longPct > 51) fails.push('the right answer is the unique longest option in ' + longPct + '% of questions (limit 51, was 50 on 2026-12-14): make new right answers shorter or distractors longer');
+  if (longPct > 25) fails.push('the right answer is the unique longest option in ' + longPct + '% of questions (limit 25, was 51 before the 2026-12-14 length rewrite (now 18)): make new right answers shorter or distractors longer');
   if (shuf.pos[0] / shuf.total > 0.35) fails.push('answer is option A in ' + Math.round(100 * shuf.pos[0] / shuf.total) + '% of questions after shuffle');
   if (al.unresolved.length) fails.push('alias rows point at no library entry: ' + al.unresolved.join('; '));
   if (al.missing.length) fails.push('everyday topic names find nothing: ' + al.missing.join('; '));

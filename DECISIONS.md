@@ -171,3 +171,5 @@ A measured 390 px audit listed controls under 44 px (`.xbtn`, `.tlink`, `.btn-sm
 
 ## 2026-12-14: Worker accepts several origins
 `ALLOWED_ORIGIN` is now a comma-separated list. The request's Origin is echoed only if listed, otherwise the first entry is returned (browser blocks it). wrangler.toml lists studymeadow.app and the github.io origin. Takes effect only after a Worker deploy (npx wrangler deploy from the PC; rollback npx wrangler rollback). Drop the github.io entry after the move period.
+
+- 2026-12-14 (autonomous mode): Right-answer-is-longest rewrite done in 7 PRs (#210-#216): wrong options lengthened per subject, right answers and questions unchanged (checked by a structural compare and reviewer reads, which caught a swapped answer and ~20 arguably-correct distractors). Unique-longest share 53% to 18%; ratchet in tests/kb-integrity.js lowered to 25%. New entries must keep wrong options similar in length to the right one.
