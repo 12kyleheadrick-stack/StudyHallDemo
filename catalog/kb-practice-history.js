@@ -111,7 +111,7 @@
  t:[["Spanish-American War","The 1898 war in which the US defeated Spain and gained overseas territory.","The US gained Puerto Rico, Guam and the Philippines."],
  ["Yellow journalism","Sensational newspaper reporting that helped build support for war.","Hearst and Pulitzer papers played up Spanish abuses in Cuba."],
  ["Open Door policy","The US policy that all nations should have equal trade access to China.","John Hay announced it in 1899."]],
- q:[["What event pushed the US toward war with Spain in 1898?",["The attack on Pearl Harbor","The sinking of the USS Maine","The Zimmermann telegram to Mexico","The sinking of the Lusitania"],0,"The battleship exploded in Havana harbor, and the press blamed Spain."],
+ q:[["What event pushed the US toward war with Spain in 1898?",["The sinking of the USS Maine","The attack on Pearl Harbor","The Zimmermann telegram to Mexico","The sinking of the Lusitania"],0,"The battleship exploded in Havana harbor, and the press blamed Spain."],
  ["Which territory did the US annex in 1898?",["Louisiana","Alaska","Texas","Hawaii"],3,"Hawaii was annexed in 1898, and the Philippines came from Spain."],
  ["What was the Roosevelt Corollary?",["The US would leave the Philippines","The US could act as a police power in Latin America","The US would end tariffs","The US would stay out of world affairs"],1,"It extended the Monroe Doctrine to justify US intervention."]]},
 {k:"history",re:/the 1920s/i,mod:"Interwar America",desc:"Prosperity, cultural change and tension in the Roaring Twenties.",
