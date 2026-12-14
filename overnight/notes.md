@@ -179,3 +179,6 @@ Kyle's final prompt replaced the earlier backlog. Tasks 1 and 2 were already don
 
 ## Practice batch 12 (catalog/kb-practice-gaps6.js, 11 entries)
 - 19th/20th-century Latin America, trade networks, comparative empires, historical thinking, American Revolution ideas, early modern Europe, world religions overview, applied ethics, professional writing, geography of health and food. All history topics now have built-in practice. Independent fact check: no errors; one neutral-wording tweak (Hinduism). Revert: revert the PR.
+
+## Practice batch 13 (catalog/kb-practice-gaps7.js, 13 entries)
+- Marketing promotion, distribution, business statistics, business communication, insurance, real estate, intro to law, geometric optics, numerical methods, combined loading, biochemistry for chemistry students, global art, 20th-century music. Independent fact check: one question reworded (fixed-rate mortgage). Left uncovered: investments/consolidated statements, acoustics, religion theory/sacred texts, most nursing/health topics, exam prep, remaining language grammar (French verbs/tenses/subjunctive, Spanish subjunctive, German past, Mandarin grammar, Japanese verbs). Revert: revert the PR.
