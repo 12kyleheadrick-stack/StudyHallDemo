@@ -1,0 +1,133 @@
+# Fresh sample, 2026-12-14 (night shift, fifth): written before looking at the catalog. College course syllabi, mixed wording and some "week" style lines.
+@ Genetics | Biology
+Mendel's laws and inheritance patterns
+Linkage and genetic mapping
+Chromosome structure and variation
+DNA replication and repair
+Transcription and RNA processing
+Translation and the genetic code
+Regulation of gene expression
+Recombinant DNA and cloning
+Genomics and bioinformatics
+Population and evolutionary genetics
+Cancer genetics
+@ Thermodynamics | Physics
+Temperature and the zeroth law
+Heat, work and the first law
+Ideal gases and kinetic theory
+Entropy and the second law
+Heat engines and the Carnot cycle
+Refrigerators and heat pumps
+Phase transitions
+Free energy
+@ Organic Chemistry I | Chemistry
+Structure and bonding
+Acids and bases in organic chemistry
+Alkanes and conformations
+Stereochemistry and chirality
+Alkyl halides: substitution and elimination
+Alkenes and addition reactions
+Alkynes
+Alcohols and ethers
+Radical reactions
+Nuclear magnetic resonance spectroscopy
+@ Microeconomics | Economics
+Scarcity and choice
+Elasticity
+Consumer theory and utility
+Costs of production
+Perfect competition
+Monopoly and market power
+Oligopoly and game theory
+Labor markets and wages
+Externalities and public goods
+Market failure and government intervention
+@ Cognitive Psychology | Psychology
+Attention and perception
+Working memory and long-term memory
+Encoding and retrieval
+Language and thought
+Problem solving and decision making
+Reasoning and heuristics
+Categories and concepts
+Consciousness
+@ Introduction to Philosophy | Philosophy
+What is philosophy?
+Logic and argument
+Theories of knowledge
+The mind-body problem
+Free will and determinism
+Ethical theories
+Political philosophy and justice
+Existentialism
+Philosophy of religion
+@ Operating Systems | Computer Science
+Processes and threads
+CPU scheduling
+Synchronization and deadlocks
+Memory management and virtual memory
+File systems
+I/O and storage
+Security and protection
+Virtualization
+@ Algorithms | Computer Science
+Algorithm analysis and Big-O
+Divide and conquer
+Sorting algorithms
+Graph algorithms: BFS and DFS
+Shortest paths
+Minimum spanning trees
+Dynamic programming
+Greedy algorithms
+NP-completeness
+@ Art History Survey | Art
+Prehistoric and ancient Near Eastern art
+Greek and Roman art
+Medieval art
+The Renaissance
+Baroque and Rococo
+Neoclassicism and Romanticism
+Impressionism and Post-Impressionism
+Modern art
+Contemporary art
+@ Music Theory | Music
+Pitch, notation and the staff
+Scales and key signatures
+Intervals
+Triads and seventh chords
+Cadences and phrases
+Rhythm and meter
+Form and analysis
+Counterpoint
+@ Public Speaking | Study Skills
+Overcoming speech anxiety
+Audience analysis
+Organizing a speech
+Delivery: voice and body language
+Persuasive speaking
+Visual aids
+@ Statistics for Social Science | Math
+Levels of measurement
+Frequency distributions
+Measures of central tendency
+Measures of variability
+The normal curve
+Sampling and probability
+Hypothesis testing
+Chi-square
+Regression and correlation
+@ Environmental Geography | Geography
+Earth's systems
+Climate zones and biomes
+Natural hazards
+Water and land resources
+Urbanization and land use
+Sustainability and environmental policy
+@ AP Human Geography | Geography
+Thinking geographically
+Population and migration
+Cultural patterns and processes
+Political organization of space
+Agricultural and rural land use
+Industrialization and economic development
+Cities and urban land use

@@ -7,10 +7,9 @@ None yet. Nothing is blocked.
 - Live site not checked: the cloud sandbox cannot reach github.io, so deploys were confirmed only by green Actions runs. Open the site once and confirm it loads.
 - PWA (flag `pwa`) and the due-cards nudge (flag `dueNudge`) are new and only tested in headless Chromium, not on a real phone or with "Add to home screen". The offline fix (#168) now saves the app files at install, passed an independent review, and was mutation-tested, but real-phone offline use is still untested.
 - Practice content for new topics was written by me and fact-checked by an independent AI reviewer, not by a human teacher; skim a few entries if you want a human check.
-- Out of the 6 AM-onward work: the full 20-theme sweep ran only on 6 more themes (312 screenshots, clean). Still no run of all 20 themes.
 - Ledger task m03y item 4 shipped as topics per day, not hours per day (no hours setting exists).
-- Not done on purpose: nursing, pharmacology and first-aid practice (health risk, needs expert content); SAT/ACT/GRE exam prep (needs current official facts); languages: only grammar basics for 11 Spanish/French/German/Mandarin/Japanese topics were added, the other ~38 language topics have none; math practice for 8 topics (proofs, constructions, topology, complex analysis, math history, test prep).
-- The full 20-theme QA sweep was not rerun after the first audit (a 468-screenshot partial sweep was); the weekly Sunday run covers it.
+- Not done on purpose: nursing, pharmacology and first-aid practice (health risk, needs expert content); SAT/ACT/GRE exam prep (needs current official facts); languages: grammar basics only for 19 language topics (Spanish, French, German, Mandarin, Japanese, linguistics) were added, about 20 language topics still have none, and no native speaker checked them; math practice for 8 topics (proofs, constructions, topology, complex analysis, math history, test prep).
+- QA sweeps this morning covered all 20 themes, light and dark, but only some sizes per theme (phone-large, laptop, desktop, tablet, phone-small in parts: about 1,700 screenshots, 0 layout problems or console errors). Not every theme was checked at every size, and no human looked at most images (an AI reviewer viewed about 10, and I viewed 5). The weekly Sunday run covers the full matrix.
 
 ## HOW TO REVERT anything from tonight
 - Features have flags in `FLAG_DEFAULTS` (app.js): `pwa`, `dueNudge`. Set the default to false in a PR to turn them off.
@@ -195,3 +194,6 @@ Kyle's final prompt replaced the earlier backlog. Tasks 1 and 2 were already don
 
 ## Practice batch 15 (catalog/kb-practice-gaps9.js, 8 entries)
 - French y/en and relative pronouns, French pronunciation, Spanish family/food/travel vocabulary, acoustics, investments and consolidation, cognitive neuroscience, hormonal control of metabolism, controlling microbes. Independent fact check: no problems. (The first run failed the library check because a term was named "y": too short; renamed.) Revert: revert the PR.
+
+## Fresh sample h8 (tests/coverage/h8-fresh.txt, 128 lines, 15 college courses) plus alias rows
+- First score about 80% on the new lines (25 misses): thermodynamics, organic chemistry, philosophy intro, music theory, art history, statistics, geography. 21 alias rows added; whole corpus 99.0%. Still unmatched on purpose or by design: "What is philosophy?" (the matcher strips "what is" and a one-word alias would be too broad), "Structure and bonding" (organic), public speaking topics (no catalog topic), philosophy of religion, and the older leftovers. Revert: revert the PR (wording only).
