@@ -9,8 +9,21 @@ const { chromium } = require('playwright'); const path = require('path');
   const kb = await p.evaluate(() => KB.map(e => ({ k: e.k, mod: e.mod, desc: e.desc, re: String(e.re), t: e.t, q: e.q || [], sample: (e.re.source.split('|')[0] || '') })));
   // a plan named after its field must still find the library entries for its topics ("Computer Science" once counted as a lab science and lost every CS entry)
   const lost = await p.evaluate(() => [['Computer Science', 'Recursion'], ['AP Computer Science A', 'Recursion'], ['Computer Science', 'Sorting algorithms'], ['Data Science', 'Recursion'], ['Political Science', 'The Constitution'], ['Biology', 'Mitosis']].filter(([n, t]) => !kbFor({ name: n, topics: [], difficulty: 'Moderate' }, t)).map(x => x.join(' / ')));
+  // everyday names (catalog/kb-aliases.js): they find the entry in the right kind of plan and never leak into the wrong one
+  const al = await p.evaluate(() => {
+    const out = { unresolved: [], missing: [], leaked: [] };
+    (window.KB_ALIASES || []).forEach(r => { if (!KB.some(e => e.re.test(r[1]) && e.k !== 'math') && !KB.some(e => e.re.test(r[1]))) out.unresolved.push(r[1]); });
+    [['Computer Science', 'Loops'], ['Computer Science', 'Variables'], ['Biology', 'Cells'], ['Biology', 'Proteins'], ['Chemistry', 'Equilibrium'], ['Physics', 'Optics'], ['World History', 'Ancient Rome'], ['Economics', 'Monopoly'], ['Psychology', 'Stress'], ['AP Government', 'The Supreme Court']]
+      .forEach(([n, t]) => { if (!kbFor({ name: n, topics: [] }, t)) out.missing.push(n + ' / ' + t); });
+    [['Algebra', 'Functions'], ['Algebra', 'Variables'], ['Biology', 'Loops'], ['Chemistry', 'Stress'], ['My study plan', 'Loops'], ['Physics', 'Monopoly']]
+      .forEach(([n, t]) => { if (kbFor({ name: n, topics: [] }, t)) out.leaked.push(n + ' / ' + t); });
+    return out;
+  });
   await b.close();
   const fails = [];
+  if (al.unresolved.length) fails.push('alias rows point at no library entry: ' + al.unresolved.join('; '));
+  if (al.missing.length) fails.push('everyday topic names find nothing: ' + al.missing.join('; '));
+  if (al.leaked.length) fails.push('alias leaked into the wrong kind of plan: ' + al.leaked.join('; '));
   if (lost.length) fails.push('plan name hides library entries for: ' + lost.join('; ')); const bad = (m) => fails.push(m);
   if (kb.length < 30) bad('library shrank: ' + kb.length + ' entries');
   kb.forEach((e, i) => {
