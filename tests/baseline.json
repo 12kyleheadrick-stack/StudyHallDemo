@@ -27,5 +27,6 @@
   "qlibPassed": 8,
   "pwaPassed": 10,
   "dashboardPassed": 7,
-  "autonomyPassed": 90
+  "autonomyPassed": 90,
+  "welcomePassed": 19
 }

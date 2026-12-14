@@ -172,4 +172,15 @@ A measured 390 px audit listed controls under 44 px (`.xbtn`, `.tlink`, `.btn-sm
 ## 2026-12-14: Worker accepts several origins
 `ALLOWED_ORIGIN` is now a comma-separated list. The request's Origin is echoed only if listed, otherwise the first entry is returned (browser blocks it). wrangler.toml lists studymeadow.app and the github.io origin. Takes effect only after a Worker deploy (npx wrangler deploy from the PC; rollback npx wrangler rollback). Drop the github.io entry after the move period.
 
+## New welcome page, flag `welcome2` (2026-12-14, Kyle approved the spec and the headline)
+- Goal: the first screen a new student sees should say the app is for anyone who wants a learning schedule, not only exam students. Copy is Kyle's: "StudyMeadow" and "A day-by-day study plan made by us for you". Off by default; on only after Kyle approves before/after screenshots (`/mnt/project-files/welcome2/`). Rollback: leave `FLAG_DEFAULTS.welcome2` false (or `?flag=welcome2:off`).
+- Patterns borrowed (ideas only; no logos, images or copy). Source: general knowledge of these products' public first-run screens, NOT live-checked pages, so treat as design inspiration, not citations:
+  - Duolingo, Khan Academy: one clear promise in a line, one big main action, a gentle second option ("try a sample") for people who are not ready to commit.
+  - Notion, Todoist: show a small picture of the real product (a task list) instead of describing it, so the value is clear in 3 seconds. Here: a static "Today" example card, marked "Example".
+  - Quizlet: three short benefit steps rather than a long manual; detail lives one click away. Here: 3 cards, the full 7-step guide kept behind "How it works".
+  - Canvas, Notion: reassurance about data and cost near the main button. Here: "Free. No account needed. Your data stays in your browser."
+  - Layout: two columns on wide screens (promise left, preview right), a single column on phones with the buttons above the preview.
+- Chosen: only existing theme variables, system fonts, inline SVG icons, no new dependency, no stored data. Buttons call the same `goAdd()` / `addSamplePlan()` as before.
+- Kyle's rule on new features: only if clearly useful. Added none; the preview is static and the cards reuse existing text. Rejected as bloat: animated hero, testimonials or user counts (would be invented), a sign-up prompt, a "choose your goal" quiz, any image or illustration download.
+- Tests: `tests/welcome.e2e.js` (copy, buttons, three screen sizes, axe in all 20 themes in light and dark, flag-off screen unchanged).
 - 2026-12-14 (autonomous mode): Right-answer-is-longest rewrite done in 7 PRs (#210-#216): wrong options lengthened per subject, right answers and questions unchanged (checked by a structural compare and reviewer reads, which caught a swapped answer and ~20 arguably-correct distractors). Unique-longest share 53% to 18%; ratchet in tests/kb-integrity.js lowered to 25%. New entries must keep wrong options similar in length to the right one.
