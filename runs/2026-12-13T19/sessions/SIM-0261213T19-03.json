@@ -1,0 +1,208 @@
+{
+ "persona": {
+  "key": "procrastinator",
+  "label": "Procrastinator who needs motivation",
+  "age": 16,
+  "tech": 3,
+  "patience": 2,
+  "focus": "plan",
+  "device": "phone",
+  "hours": 1,
+  "messy": 0.4,
+  "lateStart": true,
+  "subjects": [
+   "Chemistry",
+   "English Lit"
+  ],
+  "id": "SIM-0261213T19-03",
+  "name": "Liam",
+  "planName": "Chemistry",
+  "topicsText": "Periodic trends\nstoichiometry\nelectron configuration\nreaction rates\nacids and bases",
+  "daysToDeadline": 72,
+  "seed": 223697946
+ },
+ "device": "phone",
+ "steps": [
+  {
+   "name": "first impression",
+   "ok": true,
+   "ms": 723,
+   "clicks": 0,
+   "newFindings": 0
+  },
+  {
+   "name": "get a plan",
+   "ok": true,
+   "ms": 1396,
+   "clicks": 5,
+   "newFindings": 1
+  },
+  {
+   "name": "look at today",
+   "ok": true,
+   "ms": 7,
+   "clicks": 0,
+   "newFindings": 0
+  },
+  {
+   "name": "practice questions",
+   "ok": true,
+   "ms": 2324,
+   "clicks": 3,
+   "newFindings": 2
+  },
+  {
+   "name": "stopwatch",
+   "ok": true,
+   "ms": 2092,
+   "clicks": 0,
+   "newFindings": 1
+  },
+  {
+   "name": "come back later",
+   "ok": true,
+   "ms": 297,
+   "clicks": 0,
+   "newFindings": 0
+  }
+ ],
+ "findings": [
+  {
+   "sev": "a11y",
+   "kind": "contrast",
+   "area": "get a plan",
+   "text": "Low-contrast text on plan-form: More (1.5:1)."
+  },
+  {
+   "sev": "friction",
+   "kind": "tap-target",
+   "area": "practice questions",
+   "text": "Tiny tap targets on practice (phone): Topic completed: Periodic tren, INPUT, INPUT, INPUT, INPUT."
+  },
+  {
+   "sev": "a11y",
+   "kind": "contrast",
+   "area": "practice questions",
+   "text": "Low-contrast text on practice: More (1.5:1)."
+  },
+  {
+   "sev": "friction",
+   "kind": "cannot-find",
+   "area": "stopwatch",
+   "text": "Looked for \"Start timer\" and could not find it on this screen."
+  }
+ ],
+ "pageErrors": [],
+ "clicks": 8,
+ "gaveUp": false,
+ "probes": {
+  "first-screen": {
+   "horizontalOverflow": false,
+   "controls": 6,
+   "smallTargets": [],
+   "unnamedControls": [],
+   "inputsWithoutLabel": 0,
+   "imagesNoAlt": 0,
+   "lowContrast": [],
+   "minFontPx": 12.5,
+   "visibleTextChars": 802
+  },
+  "plan-form": {
+   "horizontalOverflow": false,
+   "controls": 29,
+   "smallTargets": [
+    "Privacy policy",
+    "Upload files"
+   ],
+   "unnamedControls": [],
+   "inputsWithoutLabel": 0,
+   "imagesNoAlt": 0,
+   "lowContrast": [
+    "More (1.5:1)"
+   ],
+   "minFontPx": 12.5,
+   "visibleTextChars": 1578
+  },
+  "today": {
+   "horizontalOverflow": false,
+   "controls": 13,
+   "smallTargets": [],
+   "unnamedControls": [],
+   "inputsWithoutLabel": 0,
+   "imagesNoAlt": 0,
+   "lowContrast": [],
+   "minFontPx": 12.5,
+   "visibleTextChars": 684
+  },
+  "practice": {
+   "horizontalOverflow": false,
+   "controls": 44,
+   "smallTargets": [
+    "Topic completed: Periodic tren",
+    "INPUT",
+    "INPUT",
+    "INPUT",
+    "INPUT",
+    "INPUT",
+    "INPUT",
+    "INPUT",
+    "INPUT",
+    "INPUT",
+    "INPUT",
+    "INPUT"
+   ],
+   "unnamedControls": [],
+   "inputsWithoutLabel": 0,
+   "imagesNoAlt": 0,
+   "lowContrast": [
+    "More (1.5:1)"
+   ],
+   "minFontPx": 12,
+   "visibleTextChars": 1386
+  }
+ },
+ "loadMs": 640,
+ "firstScreenButtons": 5,
+ "tasksOnToday": 1,
+ "misses": 1,
+ "totalMs": 6839,
+ "review": {
+  "label": "AI-GENERATED SIMULATED FEEDBACK — not a real student review",
+  "draft": false,
+  "rating": 3,
+  "short": "★★★☆☆ Low-contrast text on plan-form: More (1.5:1). That's the problem. The Today list was fine. I do not have time to fight an app.",
+  "favoriteFeature": "the Today list",
+  "biggestFrustration": "Low-contrast text on plan-form: More (1.5:1).",
+  "mostImportantSuggestion": "Reach 4.5:1 for body text in every theme.",
+  "wouldContinue": "maybe",
+  "answers": {
+   "1 liked most": "The Today list worked smoothly for me.",
+   "2 disliked": "Low-contrast text on plan-form: More (1.5:1).",
+   "3 confused": "Looked for \"Start timer\" and could not find it on this screen.",
+   "4 unnecessary": "Nothing felt unnecessary in what I used.",
+   "5 hard to find": "I looked for \"Start timer\" and could not find it.",
+   "6 worked well": "the Today list, my plan still being there when I came back.",
+   "7 slow/frustrating": "tiny tap targets on practice (phone): Topic completed: Periodic tren, INPUT, INPUT, INPUT, INPUT",
+   "8 expected but missing": "Nothing I expected was missing in the parts I tried.",
+   "9 use again if": "If this got fixed: Reach 4.5:1 for body text in every theme.",
+   "10 stop using if": "The friction above keeps happening.",
+   "11 would change": "Reach 4.5:1 for body text in every theme.",
+   "12 recommend": "Maybe, once the rough spots are smoothed out."
+  },
+  "completedSteps": "6/6",
+  "liked": [
+   "The Today list worked smoothly."
+  ],
+  "disliked": [
+   "Low-contrast text on plan-form: More (1.5:1).",
+   "Tiny tap targets on practice (phone): Topic completed: Periodic tren, INPUT, INPUT, INPUT, INPUT.",
+   "Low-contrast text on practice: More (1.5:1).",
+   "Looked for \"Start timer\" and could not find it on this screen."
+  ],
+  "suggestions": [
+   "Reach 4.5:1 for body text in every theme.",
+   "Raise touch targets to about 44px.",
+   "Use the plain word students expect and keep it near the related content."
+  ]
+ }
+}
