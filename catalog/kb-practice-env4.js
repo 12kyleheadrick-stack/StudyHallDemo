@@ -8,8 +8,8 @@
  ["Monoculture","Growing a single crop over a large area.","Increases pest vulnerability."],
  ["Crop rotation","Changing the crops grown in a field each season.","Restores soil nutrients."]],
  q:[["Topsoil is in the:",["A horizon","C horizon","B horizon","Bedrock"],0,"The most fertile layer."],
- ["Crop rotation helps by:",["Restoring soil nutrients","Increasing erosion","Spreading pests","Using more water"],0,"Varied crops fix and use different nutrients."],
- ["Desertification is the:",["Degradation of dry land into desert","Creation of rainforest","Flooding","Mining"],0,"Often from overgrazing."]]},
+ ["Crop rotation helps by:",["Restoring soil nutrients","Increasing erosion and runoff","Spreading pests","Using more water"],0,"Varied crops fix and use different nutrients."],
+ ["Desertification is the:",["Degradation of dry land into desert","Creation of new rainforest in dry regions","Flooding","Mining"],0,"Often from overgrazing."]]},
 {k:"earth",re:/water resources, pollution and wastewater/i,mod:"Environmental science",desc:"Water supply and water pollution.",
  t:[["Eutrophication","Nutrient enrichment of water that causes algal blooms and oxygen depletion.","Fertilizer runoff."],
  ["Dissolved oxygen","The amount of oxygen in water available to aquatic life.","Falls with pollution."],
@@ -17,7 +17,7 @@
  ["Dead zone","An area of water with too little oxygen to support most life.","Gulf of Mexico."]],
  q:[["Dead zones are caused mainly by:",["Nutrient pollution","Salt","Oil only","Cold water"],0,"Algae decompose and use up oxygen."],
  ["Low dissolved oxygen harms:",["Fish","Algae","Sunlight","Salt"],0,"Aquatic life needs it."],
- ["Thermal pollution is:",["Heated water released into waterways","Cold water","Oil spills","Plastic"],0,"It lowers dissolved oxygen."]]},
+ ["Thermal pollution is:",["Heated water released into waterways","Cold water","Oil spills from ships into the sea and coast","Plastic"],0,"It lowers dissolved oxygen."]]},
 {k:"earth",re:/atmosphere pollution, ozone and climate policy/i,mod:"Environmental science",desc:"Air pollution, ozone and international agreements.",
  t:[["Photochemical smog","Air pollution formed when sunlight reacts with nitrogen oxides and hydrocarbons.","Ground-level ozone."],
  ["Temperature inversion","A layer of warm air trapping cooler air and pollution near the ground.","Worsens smog."],
@@ -39,8 +39,8 @@
  ["Superfund","A US program to clean up hazardous waste sites.","Created by CERCLA in 1980."],
  ["Ecological footprint","The land and water area needed to support a population’s consumption.","Measures sustainability."],
  ["Sustainability","Meeting present needs without compromising future generations’ ability to meet theirs.","Environmental, social and economic."]],
- q:[["The Endangered Species Act protects:",["Threatened and endangered species","Only plants","Only fish","Only forests"],0,"Passed in 1973."],
+ q:[["The Endangered Species Act protects:",["Threatened and endangered species","Only plants growing in national parks","Only fish","Only forests"],0,"Passed in 1973."],
  ["The 3 Rs are:",["Reduce, reuse, recycle","Rain, river, reef","Rent, remove, rebuild","Read, write, repeat"],0,"In order of priority."],
- ["Superfund pays to clean up:",["Hazardous waste sites","Oil wells","Parks","Schools"],0,"A cleanup program."]]}
+ ["Superfund pays to clean up:",["Oil wells drilled on public land","Oil wells","Parks","Schools"],0,"A cleanup program."]]}
 );
 })(typeof window !== 'undefined' ? window : globalThis);
