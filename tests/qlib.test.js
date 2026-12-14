@@ -51,6 +51,7 @@ const SKIP = ['geoproof', 'construct', 'prooftech', 'm_complex', 'm_topology', '
     const sample = math.filter(n => SKIP.indexOf(n.id) < 0).slice(0, 400); let short = 0;
     sample.forEach(n => { const qs = questionsFor({ topic: n.name, id: 'x', level: 'Moderate', practiceSet: 0 }, s); if (qs.length !== 5) short++; });
     out.short = short; out.checked = sample.length;
+    out.everyday = ['Percentages', 'Ratios', 'Decimals', 'Permutations', 'Combinations'].filter(t => !hasPractice(s, t));
     return out;
   }, SKIP);
   ok('there are generated practice entries', r.entries >= 60, r.entries);
@@ -59,6 +60,7 @@ const SKIP = ['geoproof', 'construct', 'prooftech', 'm_complex', 'm_topology', '
   ok('new entries never take over a non-math topic', r.stolen.length === 0, r.stolen.slice(0, 6).join('; '));
   ok('new entries never replace hand-written questions on a topic that already had them', r.shadowed.length === 0, r.shadowed.slice(0, 6).join('; '));
   ok('each covered topic gives a full set of 5 questions', r.short === 0, r.short);
+  ok('everyday math names (Percentages, Ratios, Decimals, Permutations) have practice', r.everyday.length === 0, r.everyday.join(', '));
   ok('no page errors while loading', errs.length === 0, errs.join(' | '));
   console.log(`${r.entries} entries, ${r.qs} questions generated`);
   console.log(`${pass} passed, ${fail} failed`);
