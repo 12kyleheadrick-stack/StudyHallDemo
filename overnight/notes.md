@@ -3,6 +3,18 @@
 ## Questions for Kyle (top)
 None yet. Nothing is blocked.
 
+## WARNINGS (unfinished, half-done or not verified) - kept current through the night
+- Live site not checked: the cloud sandbox cannot reach github.io, so deploys were confirmed only by green Actions runs. Open the site once and confirm it loads.
+- PWA (flag `pwa`) and the due-cards nudge (flag `dueNudge`) are new and only tested in headless Chromium, not on a real phone or with "Add to home screen".
+- Ledger task m03y item 4 shipped as topics per day, not hours per day (no hours setting exists).
+- Not done on purpose: nursing, pharmacology and first-aid practice (health risk, needs expert content); SAT/ACT/GRE exam prep (needs current official facts); languages (content differs per language); math practice for 8 topics (proofs, constructions, topology, complex analysis, math history, test prep).
+- The full 20-theme QA sweep was not rerun after the first audit (a 468-screenshot partial sweep was); the weekly Sunday run covers it.
+
+## HOW TO REVERT anything from tonight
+- Features have flags in `FLAG_DEFAULTS` (app.js): `pwa`, `dueNudge`. Set the default to false in a PR to turn them off.
+- Everything else is one PR each: revert that PR on GitHub (Revert button). PR numbers and what they did are in the sections below and in qa/reports/2026-12-14.md.
+- Knowledge check comment bot: repo variable KNOWLEDGE_CHECK_ENABLED=false.
+
 ## Window 1 (starts 9:42 PM ET, stops 12:30 AM ET)
 Thread: "Night shift window 1 tasks" (light load).
 
