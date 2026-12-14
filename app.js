@@ -1062,6 +1062,6 @@ document.addEventListener('click',e=>{const m=document.querySelector('details.tm
 window.addEventListener('scroll',updateToTop,{passive:true});window.addEventListener('scroll',onSchedScroll,{passive:true});window.addEventListener('scrollend',()=>{spyLock=0;spyUpdate()});
 renderTimer();updateToTop();
 /* installable, works offline after one online visit (sw.js, flag `pwa`); turning the flag off removes the worker and its caches */
-function pwaInit(){if(!('serviceWorker' in navigator)||!/^https?:$/.test(location.protocol))return;if(flag('pwa')){navigator.serviceWorker.register('sw.js').catch(()=>{})}else{navigator.serviceWorker.getRegistrations().then(rs=>Promise.all(rs.map(r=>r.unregister()))).then(()=>window.caches?caches.keys().then(ks=>Promise.all(ks.filter(k=>k.indexOf('studyhall-')===0).map(k=>caches.delete(k)))):0).catch(()=>{})}}
+function pwaInit(){if(!('serviceWorker' in navigator)||!/^https?:$/.test(location.protocol))return;if(flag('pwa')){navigator.serviceWorker.register('sw.js').catch(()=>{})}else{navigator.serviceWorker.getRegistrations().then(rs=>Promise.all(rs.filter(r=>r.scope===new URL('./',location.href).href).map(r=>r.unregister()))).then(()=>window.caches?caches.keys().then(ks=>Promise.all(ks.filter(k=>k.indexOf('studyhall-')===0).map(k=>caches.delete(k)))):0).catch(()=>{})}}
 pwaInit();
 

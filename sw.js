@@ -3,7 +3,14 @@
    It never touches study data (that lives in localStorage) and never caches other sites, the video proxy, Firebase or the large scan-reader files.
    Turning the flag off makes the app unregister this worker and delete its caches. */
 const CACHE = 'studyhall-v1';
-self.addEventListener('install', () => self.skipWaiting());
+/* On install, fetch the page and every local script, style and icon it names, so the very first online visit is enough to work offline (an earlier version only cached files on later loads). A failed file never blocks the install. */
+async function precache() {
+  const c = await caches.open(CACHE); const r = await fetch('index.html', { cache: 'reload' }); if (!r.ok) return;
+  await c.put('index.html', r.clone()); const html = await r.text();
+  const urls = [...html.matchAll(/(?:src|href)="([^":#?]+\.(?:js|css|webmanifest|png|html))"/g)].map(m => m[1]).filter(u => !/^(https?:)?\/\//.test(u) && !/vendor\/tesseract\//.test(u));
+  await Promise.all(urls.map(u => c.add(new Request(u, { cache: 'reload' })).catch(() => {})));
+}
+self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(precache().catch(() => {})); });
 self.addEventListener('activate', e => e.waitUntil((async () => {
   const keys = await caches.keys();
   await Promise.all(keys.filter(k => k.indexOf('studyhall-') === 0 && k !== CACHE).map(k => caches.delete(k)));
@@ -15,7 +22,7 @@ self.addEventListener('fetch', e => {
   e.respondWith((async () => {
     try {
       const res = await fetch(req);
-      if (res && res.ok && res.type === 'basic') { const copy = res.clone(); caches.open(CACHE).then(c => c.put(req, copy)).catch(() => {}); }
+      if (res && res.ok && res.type === 'basic') { const copy = res.clone(); e.waitUntil(caches.open(CACHE).then(c => c.put(req, copy)).catch(() => {})); }
       return res;
     } catch (err) {
       const hit = await caches.match(req) || (req.mode === 'navigate' ? (await caches.match('index.html')) || (await caches.match('./')) : undefined);
