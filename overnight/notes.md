@@ -191,4 +191,4 @@ Kyle's final prompt replaced the earlier backlog. Tasks 1 and 2 were already don
 
 ## Phone checkboxes and quick-task placeholder (found by an independent visual review of the other 12 themes, 624 screenshots, 0 layout problems)
 - On phones the Settings checkboxes ("shared computer", "I am 18 or older", "Auto accent", "import adds plans", "clearing deletes all data") put the box on one line and the label text on the next, so it was unclear which box a label belonged to (the 18+ box gates account creation). Fixed (label no longer wraps). The Quick tasks placeholder was cut off as "...press En" in the narrow dashboard column; it now reads "Add a quick task" (Enter still works). Two tests in tests/personas.e2e.js (fail before). Revert: revert the PR.
-- NOT fixed (low): Progress "Last 7 days" with no data shows an empty chart area with no "no sessions yet" hint.
+- Progress "Last 7 days" with no data now says "Nothing yet: finish a study session and the bars fill in." (test in personas A; revert the PR to undo).
