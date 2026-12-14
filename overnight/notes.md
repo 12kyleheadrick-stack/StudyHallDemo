@@ -185,3 +185,6 @@ Kyle's final prompt replaced the earlier backlog. Tasks 1 and 2 were already don
 
 ## Practice batch 14 (catalog/kb-practice-gaps8.js, 11 entries)
 - French verbs/future-conditional/subjunctive/negation, Spanish subjunctive and commands, German past and Konjunktiv, Mandarin grammar, Japanese verb forms, brain and cranial nerves, nitrogen metabolism, exercise physiology. Independent fact check: no problems found. No native-speaker check. Revert: revert the PR.
+
+## Collapsed boxes: marker and spacing (found in the 8-theme desktop sweep, 624 screenshots, 0 layout problems)
+- Dashboard "How it works" and "Add homework or an exam" boxes looked empty and the title sat 12px low (extra top padding, no disclosure marker). Under design2 they now show the same + / minus marker as topic sections and the title is centered. Borderless "Topic settings" link unchanged. Two tests in tests/design2.e2e.js (fail before, pass after). Revert: revert the PR, or `design2` flag off.
