@@ -32,14 +32,14 @@
   (r, L) => { const a = ri(r, 2, L), b = ri(r, 2, L), c = ri(r, 1, L); return { q: 'Evaluate ' + a + ' x (' + b + ' + ' + c + ') - ' + b + ' x ' + a + '.', ans: String(a * (b + c) - b * a) }; }],
   word: [(r, L) => { const a = ri(r, 2, L), b = ri(r, 2, L), c = ri(r, 2, 20); return { q: 'You buy ' + a + ' notebooks at $' + b + ' each and one pen for $' + c + '. What is the total cost in dollars?', ans: String(a * b + c) }; },
     (r, L) => { const a = ri(r, 2, L), b = ri(r, 2, L), c = ri(r, 2, 6); return { q: 'Each of ' + c + ' friends buys ' + a + ' tickets at $' + b + ' each. How many dollars do they spend on tickets in all?', ans: String(c * a * b) }; }] },
-{ re: /percents|percent change|percent applications/, drill: [
+{ re: /percent(s|ages?)\b|percent change|percent applications/, drill: [
   (r, L) => { const p = pick(r, [10, 20, 25, 50, 5, 15, 30, 40]), n = ri(r, 1, L + 3) * 20; return { q: 'What is ' + p + '% of ' + n + '?', ans: D(p * n / 100) }; },
   (r, L) => { const p = pick(r, [10, 20, 25, 40, 50, 60, 75]), m = ri(r, 1, L) * 20; return { q: m * p / 100 + ' is what percent of ' + m + '? (Give the number only.)', ans: String(p) }; },
   (r, L) => { const p = pick(r, [10, 20, 25, 50]), a = ri(r, 1, L) * 20; return { q: 'A price goes from $' + a + ' to $' + D(a * (1 + p / 100)) + '. What is the percent increase? (Give the number only.)', ans: String(p) }; },
   (r, L) => { const d = pick(r, [10, 20, 25, 50]), P = ri(r, 1, L + 3) * 20; return { q: 'A $' + P + ' jacket is ' + d + '% off. What is the sale price in dollars?', ans: D(P * (100 - d) / 100) }; }],
   word: [(r, L) => { const M = ri(r, 1, L + 3) * 10; return { q: 'A meal costs $' + M + ' before 10% tax. What is the total with tax in dollars?', ans: D(M * 1.1) }; },
     (r, L) => { const B = ri(r, 2, L + 6) * 5; return { q: 'You leave a 20% tip on a $' + B + ' bill. How many dollars is the tip?', ans: D(B * 0.2) }; }] },
-{ re: /ratios and proportions|proportional relationships|solving proportions|rates and unit price/, drill: [
+{ re: /ratios and proportions|^ratios?$|proportional relationships|solving proportions|rates and unit price/, drill: [
   (r, L) => { const b = ri(r, 2, L), t = ri(r, 2, 6), a = ri(r, 1, L); return { q: 'Solve for x: ' + a + '/' + b + ' = x/' + (b * t) + '.', ans: String(a * t) }; },
   (r, L) => { const a = ri(r, 2, 7), b = ri(r, 2, 7), k = ri(r, 2, L); return { q: 'The ratio of boys to girls is ' + a + ':' + b + '. If there are ' + (a * k) + ' boys, how many girls are there?', ans: String(b * k) }; },
   (r, L) => { const n = ri(r, 2, 8), p = ri(r, 2, L + 6); return { q: n + ' items cost $' + (n * p) + '. What is the price of one item in dollars?', ans: String(p) }; },
@@ -95,7 +95,7 @@
   (r, L) => { const m = ri(r, 3, 12), N = ri(r, 50, 300); return { q: 'What is the remainder when ' + N + ' is divided by ' + m + '?', ans: String(N % m) }; }],
   word: [(r, L) => { const m = ri(r, 3, 9), q = ri(r, 5, 30); return { q: 'A teacher puts ' + (m * q) + ' students into groups of ' + m + '. How many groups are there?', ans: String(q) }; },
     (r, L) => { const a = ri(r, 120, 480), b = ri(r, 120, 480); return { q: 'A store sells ' + a + ' items on Saturday and ' + b + ' on Sunday. How many in total?', ans: String(a + b) }; }] },
-{ re: /place value|decimal operations/, drill: [
+{ re: /place value|decimal operations|^decimals?$/, drill: [
   (r, L) => { const d = list(r, 4, 1, 9); return { q: 'In the number ' + d[0] + d[1] + '.' + d[2] + d[3] + ', which digit is in the tenths place?', ans: String(d[2]) }; },
   (r, L) => { const a = ri(r, 11, 99), b = ri(r, 11, 99); return { q: 'Compute ' + dec(a, 1) + ' + ' + dec(b, 1) + '.', ans: dec(a + b, 1) }; },
   (r, L) => { const a = ri(r, 11, 99), b = ri(r, 2, 9); return { q: 'Compute ' + dec(a, 1) + ' x ' + b + '.', ans: dec(a * b, 1) }; },
@@ -201,7 +201,7 @@
   (r, L) => { const v = list(r, 6, 1, 40); return { q: 'Find the range of ' + J(v) + '.', ans: String(Math.max(...v) - Math.min(...v)) }; }],
   word: [(r, L) => { const v = list(r, 4, 60, 100), s = sum(v), f = 60 + ((5 - (s + 60) % 5) % 5) + 5 * ri(r, 0, 6); v.push(f); return { q: 'Quiz scores were ' + J(v) + '. What is the mean score?', ans: D(sum(v) / 5) }; },
     (r, L) => { const v = srt(list(r, 8, 1, 40)); return { q: 'A sorted list of 8 values is ' + J(v) + '. What is the interquartile range (Q3 minus Q1, using the medians of the lower and upper halves)?', ans: D(med(v.slice(4)) - med(v.slice(0, 4))) }; }] },
-{ re: /combinatorics|counting techniques/, drill: [
+{ re: /combinatorics|counting techniques|^permutations?( and combinations)?$|^combinations?$/, drill: [
   (r, L) => { const n = ri(r, 4, 9), k = ri(r, 2, 3); return { q: 'How many ways can you choose ' + k + ' people from ' + n + ' (order does not matter)?', ans: String(Cn(n, k)) }; },
   (r, L) => { const n = ri(r, 4, 9), k = ri(r, 2, 3); return { q: 'How many ways can ' + k + ' of ' + n + ' runners finish first, second' + (k === 3 ? ' and third' : '') + '?', ans: String(fact(n) / fact(n - k)) }; },
   (r, L) => { const a = ri(r, 2, 6), b = ri(r, 2, 6), c = ri(r, 2, 5); return { q: 'An outfit uses 1 of ' + a + ' shirts, 1 of ' + b + ' pants and 1 of ' + c + ' hats. How many outfits are possible?', ans: String(a * b * c) }; },

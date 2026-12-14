@@ -53,3 +53,8 @@ Kyle's final prompt replaced the earlier backlog. Tasks 1 and 2 were already don
 - Probed 239 typical topic names (Cells, Loops, Monopoly, Stress, The Supreme Court ...) per plan name: 103 had no vocabulary/practice although the entry existed. Added `catalog/kb-aliases.js` (65 alias rows) + a small resolver in app.js and `kbFor`. Now 14 of 239 uncovered (Sound, Gravity, Therapy, Taxes, Economic systems, Roaring Twenties, Electrons, Solutions, Intermolecular forces, Binary, Digestive system, Integrals, Vectors/Statistics in math). Those need real new entries.
 - Safety: an alias only works when the plan name/course/subject area matches (e.g. /psych/ for Stress). Test in tests/kb-integrity.js: aliases resolve, 10 everyday names are found, 6 look-alike cases do NOT leak (Algebra / Functions, Biology / Loops ...).
 - How to revert: revert the PR (no flag; the change only adds matches where there were none).
+
+### Aliases round 2 (second probe, 282 more everyday topic names)
+- Second probe: 169 of 282 names had no practice/vocab; after 128 more alias rows and 5 loosened math patterns: 36 left (mostly topics with no entry yet: Vietnam-era topics aside, e.g. Great Migration, Korean War, Lincoln, Apartheid, Russian Revolution, Entropy, VSEPR, Polymers, Chemical naming, Marginal analysis, Game theory, Productivity, Labor markets, Pendulums, Rotational motion, Vision, Nature vs nurture, Python, APIs, Circles, Parabolas). These are real content gaps for the next batches.
+- Math: "Percentages", "Ratios", "Decimals", "Permutations/Combinations" now match the generated practice (patterns widened, anchored; the theft test still passes). New qlib check (baseline qlibPassed 8).
+- Revert: revert the PR; no data or layout changes.
