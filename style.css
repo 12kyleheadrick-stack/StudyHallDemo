@@ -770,3 +770,5 @@ html.design2 .stepnav{border-top:1px solid var(--d2-hair)}
 
 /* Touch targets: on touch screens every checkbox is at least 24 x 24 px (WCAG 2.2 target size minimum); some were 14-22 px. */
 @media (pointer:coarse){#app input[type=checkbox]{min-width:24px;min-height:24px}}
+/* Touch targets: plain text links (privacy policy, video search links) get extra tappable padding on touch screens. Inline padding does not change line height, so nothing shifts. */
+@media (pointer:coarse){#app p a,#app .small a,#app .muted a{padding:7px 3px}}

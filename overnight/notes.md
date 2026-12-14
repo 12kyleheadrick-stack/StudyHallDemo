@@ -197,3 +197,8 @@ Kyle's final prompt replaced the earlier backlog. Tasks 1 and 2 were already don
 
 ## Fresh sample h8 (tests/coverage/h8-fresh.txt, 128 lines, 15 college courses) plus alias rows
 - First score about 80% on the new lines (25 misses): thermodynamics, organic chemistry, philosophy intro, music theory, art history, statistics, geography. 21 alias rows added; whole corpus 99.0%. Still unmatched on purpose or by design: "What is philosophy?" (the matcher strips "what is" and a one-word alias would be too broad), "Structure and bonding" (organic), public speaking topics (no catalog topic), philosophy of religion, and the older leftovers. Revert: revert the PR (wording only).
+
+
+### Flag-off smoke test and link tap targets (09:00 AM)
+- Each of the 9 flags turned off one at a time (`?flag=<name>:off`), 390 px, full and empty data, every screen: no blank screens, no sideways scroll, no console errors. So every flag revert path works.
+- Plain text links (Privacy policy, "Search YouTube for this topic", Khan Academy, CrashCourse) were 17 px tall on phones. `style.css` now adds tap padding on touch screens only (no layout shift). Revert: delete the last rule in `style.css`. Test in `tests/personas.e2e.js` (fails without the rule).
