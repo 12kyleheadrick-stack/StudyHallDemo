@@ -11,13 +11,12 @@
     "updated": "2026-12-14T19:55:06.057Z",
     "used_pct": 37
   },
-  "objective": "Convene the team: discover, debate, build the backlog",
-  "active_task": "",
+  "objective": "Test countdown and on-track status per plan (no new stored data)",
+  "active_task": "T-20261214-tpi3",
   "plan": "",
   "next_steps": [
-    "Convene: every role writes findings (node team/autonomy.mjs finding add ...)",
-    "One challenge round, then accept or reject each finding",
-    "Pick the top task with: node team/autonomy.mjs tick"
+    "merge #200",
+    "print stylesheet T-20261214-01rl"
   ],
   "known_issues": [],
   "agents_active": [],
@@ -29,11 +28,29 @@
       "type": "start",
       "role": "lead",
       "text": "activated: stop 2026-12-15 04:00 UTC, autonomy balanced, 37% used, next reset 2026-12-14 20:30 UTC"
+    },
+    {
+      "at": "2026-12-14T20:15:12.502Z",
+      "type": "research",
+      "role": "lead",
+      "text": "research skipped for T-20261214-tpi3: derived from existing data"
+    },
+    {
+      "at": "2026-12-14T20:15:12.502Z",
+      "type": "start",
+      "role": "developer",
+      "text": "started T-20261214-tpi3: Test countdown and on-track status per plan (no new stored data)"
+    },
+    {
+      "at": "2026-12-14T20:21:42.055Z",
+      "type": "note",
+      "role": "lead",
+      "text": "PR #199 merged; PR #200 countdown open"
     }
   ],
   "triggers": [],
-  "checkpoints": 0,
-  "last_checkpoint": "",
-  "last_dashboard": "",
+  "checkpoints": 1,
+  "last_checkpoint": "2026-12-14T20:21:42.055Z",
+  "last_dashboard": "2026-12-14T20:21:42.088Z",
   "last_report": ""
 }

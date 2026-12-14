@@ -1,0 +1,23 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Autonomous mode dashboard</title><style>
+:root{color-scheme:light dark;--bg:#f6f7f4;--card:#fff;--ink:#1d2420;--mut:#5d6a62;--line:#dfe4dc;--ok:#1f7a4d;--warn:#a15c00;--bad:#b3261e;--acc:#2f6f5e}
+@media(prefers-color-scheme:dark){:root{--bg:#141815;--card:#1c221e;--ink:#e8ede9;--mut:#9aa89f;--line:#2c352f;--ok:#5fcf98;--warn:#e0a44a;--bad:#ff8a80;--acc:#6fc4ad}}
+*{box-sizing:border-box}body{margin:0;font:15px/1.5 system-ui,-apple-system,Segoe UI,sans-serif;background:var(--bg);color:var(--ink)}
+header{padding:20px 24px 8px}h1{margin:0;font-size:22px}.m{color:var(--mut);margin:4px 0}.pill{display:inline-block;padding:2px 10px;border-radius:99px;border:1px solid var(--line);font-size:13px;font-weight:600}
+.on{color:var(--ok)}.off{color:var(--mut)}main{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px;padding:14px 24px 32px}
+.c{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px}.w{grid-column:1/-1}h2{margin:0 0 8px;font-size:14px;text-transform:uppercase;letter-spacing:.04em;color:var(--mut)}
+ul{margin:0;padding-left:18px}li{margin:3px 0}.big{font-size:26px;font-weight:700}.bar{height:8px;background:var(--line);border-radius:6px;overflow:hidden;margin:6px 0}.bar i{display:block;height:100%;background:var(--acc)}
+.bad{color:var(--bad)}.ok{color:var(--ok)}code{font-size:12px;background:var(--bg);padding:1px 5px;border-radius:4px}
+</style></head><body><header><h1>Autonomous mode <span class="pill on">running</span></h1><p class="m">Snapshot 2026-12-14T20:21:42.085Z (updated at each checkpoint, about every 15 to 30 minutes; it is not second-by-second). Session AM-202612141955. Autonomy: balanced. Usage figures are what Kyle typed, not a meter reading.</p></header><main>
+<section class="c"><h2>Time and allowance</h2><div class="big">7h 38m left</div><p class="m">Stops 2026-12-15T04:00:00.000Z</p><div class="bar"><i style="width:37%"></i></div><p class="m">37% used, about 48% usable after reserve. Next reset in 8 min (2026-12-14T20:30:00.000Z)</p></section>
+<section class="c"><h2>Current objective</h2><p>Test countdown and on-track status per plan (no new stored data)</p><p class="m">Active task: T-20261214-tpi3</p><p class="m">Agents working: none right now</p></section>
+<section class="c"><h2>Next steps</h2><ul><li>merge #200</li><li>print stylesheet T-20261214-01rl</li></ul></section>
+<section class="c"><h2>Backlog (highest value first)</h2><ul><li><b>T-20261214-qmkk</b> Persistent save-failure notice with backup button; longer, screen-reader-friendly toast <span class="m">[in_progress, tier M, score 29]</span></li><li><b>T-20261214-05jb</b> Keep first corrupt-state backup instead of overwriting; warn if backup write fails <span class="m">[proposed, tier M, score 15]</span></li><li><b>T-20261214-tpi3</b> Test countdown and on-track status per plan (no new stored data) <span class="m">[in_progress, tier M, score 11]</span></li><li><b>T-20261214-01rl</b> Print stylesheet for plan and schedule (CSS only) <span class="m">[proposed, tier M, score 2]</span></li></ul></section>
+<section class="c"><h2>Done this session</h2><p class="m">none yet</p></section>
+<section class="c"><h2>Blocked</h2><p class="m">none yet</p></section>
+<section class="c"><h2>Bugs and risks found</h2><ul><li>F-007 save() nulls uploaded file data when storage is full <span class="m">(data_integrity, challenged)</span></li></ul></section>
+<section class="c"><h2>Newly proposed (not yet decided)</h2><ul><li>F-007 save() nulls uploaded file data when storage is full <span class="m">(data_integrity by security-reliability-engineer, 1 challenge(s))</span></li></ul></section>
+<section class="c"><h2>Decisions</h2><p class="m">none yet</p></section>
+<section class="c"><h2>Research</h2><p class="m">none yet</p></section>
+<section class="c"><h2>Tests</h2><p class="m">none yet</p></section>
+<section class="c w"><h2>Activity feed</h2><ul><li><span class="m">20:21</span> [lead] PR #199 merged; PR #200 countdown open</li><li><span class="m">20:15</span> [developer] started T-20261214-tpi3: Test countdown and on-track status per plan (no new stored data)</li><li><span class="m">20:15</span> [lead] research skipped for T-20261214-tpi3: derived from existing data</li><li><span class="m">19:55</span> [lead] activated: stop 2026-12-15 04:00 UTC, autonomy balanced, 37% used, next reset 2026-12-14 20:30 UTC</li></ul></section>
+</main></body></html>
