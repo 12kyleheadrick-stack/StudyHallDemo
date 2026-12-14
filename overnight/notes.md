@@ -176,3 +176,6 @@ Kyle's final prompt replaced the earlier backlog. Tasks 1 and 2 were already don
 ## Practice batch 11 (catalog/kb-practice-linguistics.js, 9 entries) and a formatting probe
 - Linguistics (phonetics, morphology, syntax, semantics/pragmatics, acquisition, sociolinguistics, historical), Spanish object pronouns and gustar, German word order. Independent fact check: four wording precision fixes applied. No native-speaker check. Revert: revert the PR.
 - Probe: 8 topics x 19 pasted-line formats ("Chapter 3:", "3.2", "Unit 4 -", bullets, caps, page ranges, "HW due Fri", "Test on", "Review"): 152/152 mapped to the right topic (146 by strict comparison, the 6 others returned the same topic in a different order). No change needed.
+
+## Practice batch 12 (catalog/kb-practice-gaps6.js, 11 entries)
+- 19th/20th-century Latin America, trade networks, comparative empires, historical thinking, American Revolution ideas, early modern Europe, world religions overview, applied ethics, professional writing, geography of health and food. All history topics now have built-in practice. Independent fact check: no errors; one neutral-wording tweak (Hinduism). Revert: revert the PR.
