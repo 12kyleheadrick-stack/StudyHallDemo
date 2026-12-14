@@ -5,7 +5,9 @@ None yet. Nothing is blocked.
 
 ## WARNINGS (unfinished, half-done or not verified) - kept current through the night
 - Live site not checked: the cloud sandbox cannot reach github.io, so deploys were confirmed only by green Actions runs. Open the site once and confirm it loads.
-- PWA (flag `pwa`) and the due-cards nudge (flag `dueNudge`) are new and only tested in headless Chromium, not on a real phone or with "Add to home screen".
+- PWA (flag `pwa`) and the due-cards nudge (flag `dueNudge`) are new and only tested in headless Chromium, not on a real phone or with "Add to home screen". The offline fix (#168) now saves the app files at install, passed an independent review, and was mutation-tested, but real-phone offline use is still untested.
+- Practice content for new topics was written by me and fact-checked by an independent AI reviewer, not by a human teacher; skim a few entries if you want a human check.
+- Out of the 6 AM-onward work: the full 20-theme sweep ran only on 6 more themes (312 screenshots, clean). Still no run of all 20 themes.
 - Ledger task m03y item 4 shipped as topics per day, not hours per day (no hours setting exists).
 - Not done on purpose: nursing, pharmacology and first-aid practice (health risk, needs expert content); SAT/ACT/GRE exam prep (needs current official facts); languages (content differs per language); math practice for 8 topics (proofs, constructions, topology, complex analysis, math history, test prep).
 - The full 20-theme QA sweep was not rerun after the first audit (a 468-screenshot partial sweep was); the weekly Sunday run covers it.
