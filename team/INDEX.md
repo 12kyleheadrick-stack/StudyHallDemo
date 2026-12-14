@@ -27,6 +27,7 @@ One page. Start here when you do not know which doc holds the answer. Every Mark
 - `team/QA_CHECKLIST.md`: what an independent reviewer checks before work counts as done.
 
 ## The AI team
+- `team/AUTONOMY.md`: Autonomous Development Mode (start it, usage windows, permissions, stop and report). Before running or changing it.
 - `team/README.md`: how to use the five conversations and the ledger commands.
 - `team/AGENTS.md`: who each specialist is and when to use one.
 - `team/ARCHITECTURE.md`: why the team is built this way, and its limits.

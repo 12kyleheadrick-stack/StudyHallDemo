@@ -26,5 +26,6 @@
   "edgePassed": 24,
   "qlibPassed": 8,
   "pwaPassed": 10,
-  "dashboardPassed": 7
+  "dashboardPassed": 7,
+  "autonomyPassed": 90
 }

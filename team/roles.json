@@ -7,5 +7,6 @@
   "qa-reviewer":    { "budget": 40000,  "max": 100000, "model": "opus", "load": ["team/QA_CHECKLIST.md"], "never": ["the author's reasoning or self-report: review the diff and run the checks yourself"] },
   "knowledge-keeper":{ "budget": 15000, "max": 40000,  "model": "sonnet", "load": ["team/KNOWLEDGE.md", "DECISIONS.md", "team/LESSONS.md"], "never": ["source code"] },
   "team-optimizer": { "budget": 30000,  "max": 80000,  "model": "sonnet", "load": ["team/AGENTS.md", "team/TOKEN_BUDGETS.md", "team/LESSONS.md", "team/views/STATUS.md"], "never": ["source code"] },
+  "product-strategist":{ "budget": 15000,  "max": 40000,  "model": "sonnet", "load": ["DECISIONS.md", "team/KNOWLEDGE.md"], "never": ["source code unless the idea is about it"] },
   "overseer":       { "budget": 10000,  "max": 25000,  "model": "sonnet", "load": ["team/views/STATUS.md", "team/views/BLOCKERS.md"], "never": ["everything else: use `node team/ledger.mjs stale` and `status`"] }
 }
