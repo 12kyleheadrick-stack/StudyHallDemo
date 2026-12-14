@@ -14,3 +14,4 @@ _none_
 - **A-20261213-w0zf** [approved] Approve spec: top 6 simtest UX fixes
 - **A-20261214-pyvf** [approved] Approve spec: fixed theme set
 - **A-20261214-r1ak** [approved] Approve spec: full QA audit system
+- **A-20261214-yg2j** [approved] Approve spec: Autonomous Development Mode
