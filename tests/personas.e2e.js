@@ -18,6 +18,8 @@ const noScroll = p => p.evaluate(() => document.documentElement.scrollWidth - wi
   await p.click('text=Try a sample plan'); await p.waitForTimeout(300);
   check('A first-time: the sample plan creates a subject with a schedule', await p.evaluate(() => state.subjects.length === 1 && Object.keys(state.subjects[0].schedule).length > 0));
   check('A first-time: every main screen opens from the sample plan without errors', await (async () => { for (const v of ['dashboard', 'plan', 'progress', 'settings']) { await p.evaluate(`go("${v}")`); if (!(await body()).trim()) return false; } return true; })());
+  await p.evaluate('go("progress")'); await p.waitForTimeout(200);
+  check('A first-time: the empty Progress chart says nothing has been studied yet', /Nothing yet: finish a study session/.test(await body()));
   await p.context().close();
 
   // ---- B: everyday user. Quick moves, settings, persistence across reloads.
