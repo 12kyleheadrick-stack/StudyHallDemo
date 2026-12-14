@@ -1,8 +1,7 @@
 # Project status (generated 2026-12-14, do not edit by hand)
 
-### In progress (2)
+### In progress (1)
 - **T-20261213-2pzd** [in_progress] Design and build AI team system (owner: developer)
-- **T-20261213-m03y** [in_progress] Fix top 6 simulated-student UX issues (tap targets, Today timer, nav, hours/day, empty practice, a11y name) (owner: build)
 ### In QA (0)
 _none_
 ### Needs rework (0)
@@ -20,7 +19,7 @@ _none_
 - **T-20261213-z733** [proposed] Mastery lock: PIN-protected setting requiring video + 80% practice before check-off (owner: build)
 - **T-20261214-0vms** [proposed] Repeatable full QA audit system (skill, screenshot sweep, axe, 5 personas, edge cases, weekly run) (owner: build)
 - **T-20261214-4bhy** [proposed] Replace custom color picker with ~20 fixed themes (light/dark/auto), flag themes (owner: build)
-### Done (0)
-_none_
+### Done (1)
+- **T-20261213-m03y** [done] Fix top 6 simulated-student UX issues (tap targets, Today timer, nav, hours/day, empty practice, a11y name) (owner: build)
 
 Pending approvals: 0. Open blockers: 2 (1 need Kyle). Open recommendations: 11. Unread notifications: 1.

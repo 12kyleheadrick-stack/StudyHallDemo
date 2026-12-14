@@ -52,7 +52,7 @@ Dashboard layout: wide left column = Your plans, Coming up, Quick tasks, Up next
 
 ## 6. Timer
 
-Today screen: every unfinished topic row has a **Start** button (`startTopicTimer`). It opens the topic page and starts the one existing timer tied to that topic; if the timer is already running it is left running. There is no second timer and no new saved data.
+Today screen: every unfinished topic row has a **Start** button (`startTopicTimer`). It opens the topic page and starts the one existing timer tied to that topic; if the timer is already running for the same topic it is left running; if it is running for a different topic it moves to the new topic and the old topic keeps the time it earned up to that moment. There is no second timer and no new saved data.
 In the sticky top bar between the brand and nav. Start / Pause / Resume, Break (5 min), Reset (clears the display, the time stays in today's total), More: Pomodoro (25 min), 10-minute quick start. On phones the brand shortens to "Study Planner". Starting from a topic page logs time to that topic.
 
 **3 AM reset (stopwatch only).** `swRollover()` (called on load, on every timer click and every second) clears the stopwatch display, any break and any Pomodoro/quick-start countdown when the most recent local 3 AM is newer than `stopwatch.resetAt` (new field, set by the function). A timer running across 3 AM has its time up to 3 AM credited to the previous day's `activity`, then keeps running from zero. Recorded time, progress and streaks still roll over at midnight as before. Tests: e2e section S6.
