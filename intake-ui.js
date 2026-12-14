@@ -209,12 +209,16 @@ function classHTML() {
     + '<div><div class="label">Class or course <span class="opt">optional</span></div><input id="ik-course" value="' + E(k.course) + '" oninput="draftIk(this)" data-k="course" placeholder="e.g. Algebra II"></div></div>'
     + '<div class="small mt">StudyHall uses this to work out what a vague topic like \u201CEquations\u201D means in your class.</div></div>';
 }
+function readyHTML(k) {
+  const n = k.sources.filter(s => s.status === 'ok').length; if (!n || k.sources.some(s => s.status === 'reading')) return '';
+  return '<div class="mt ik-ready" role="status"><b>Done reading ' + n + (n === 1 ? ' file' : ' files') + '.</b> You do not need to type any topics. <button class="btn mt" onclick="ikStartReview()">Turn ' + (n === 1 ? 'it' : 'them') + ' into topics</button><div class="small">You will see the proposed topics and can change them before a schedule is made.</div></div>';
+}
 function materialsHTML() {
   const k = ikDraft(); if (!k) return '';
   return '<div class="ik-box"><h2 class="ik-h">Add your materials <span class="opt">optional</span></h2><div class="small">Upload ' + KINDS_NOTE + ', or paste a link. StudyHall reads them and proposes topics. You review everything before a schedule is made.</div><div class="small">Files are read on your device and are not uploaded. A link you paste is sent to StudyHall\u2019s reader service, which fetches the page for you. <a href="privacy.html" target="_blank" rel="noopener">Privacy policy</a></div>'
     + '<div class="flex mt" style="gap:8px;flex-wrap:wrap"><label class="btn btn-small ik-file">Upload files<input type="file" id="ikfile" aria-label="Upload files" multiple accept=".pdf,.docx,.pptx,.txt,.md,.csv,.png,.jpg,.jpeg,.webp" class="sr-only"></label></div>'
     + '<div class="label">Or paste a link to a document, syllabus or course page</div><div class="flex" style="gap:8px"><input id="ik-link" placeholder="https://..." style="flex:1" inputmode="url" aria-label="Link to a document, syllabus or course page"><button class="btn-ghost btn-small" onclick="ikAddLink()">Read link</button></div>'
-    + '<div id="ik-sources" aria-live="polite">' + (k.sources.length ? '<div class="mt">' + k.sources.map(s => '<div class="topic-row"><span>' + (s.kind === 'link' ? '\u{1F517} ' : '\u{1F4C4} ') + E(s.name) + '<br>' + srcStatus(s) + '</span><button class="xbtn" onclick="ikRemoveSource(\'' + s.id + '\')" aria-label="Remove ' + E(s.name) + '">\u00D7</button></div>').join('') + '</div>' : '') + '</div></div>'
+    + '<div id="ik-sources" aria-live="polite">' + (k.sources.length ? '<div class="mt">' + k.sources.map(s => '<div class="topic-row"><span>' + (s.kind === 'link' ? '\u{1F517} ' : '\u{1F4C4} ') + E(s.name) + '<br>' + srcStatus(s) + '</span><button class="xbtn" onclick="ikRemoveSource(\'' + s.id + '\')" aria-label="Remove ' + E(s.name) + '">\u00D7</button></div>').join('') + '</div>' : '') + '</div>' + readyHTML(k) + '</div>'
     + '<div class="ik-box"><h2 class="ik-h">What would you like this study plan to help you learn? <span class="opt">optional</span></h2><textarea id="ik-goal" oninput="draftIk(this)" data-k="goal" placeholder="Tell StudyHall your goal in your own words" maxlength="600">' + E(k.goal) + '</textarea>'
     + '<div class="small mt">Examples (tap one to use it):</div><div class="ik-ex">' + EXAMPLES.map((e, i) => '<button type="button" class="chip ik-chip" onclick="ikExample(\'' + i + '\')">' + E(e) + '</button>').join('') + '</div></div>';
 }
@@ -265,6 +269,8 @@ function goalTweaks(rv) {
 const TWEAK_NAME = { learnBalance: { 'More Practice': 'more practice than watching', 'More Videos': 'more watching than practice' }, vocabBalance: { 'More Concepts / Word Problems': 'more concepts and word problems', 'More Vocab / Practice Problems': 'more definitions and drills' } };
 function startReview() {
   const d = draft; if (!d) return; const k = ikDraft(); const edit = !!d.isEdit;
+  const goodNow = k.sources.filter(s => s.status === 'ok');
+  if (!(d.name || '').trim() && goodNow.length && !edit) { const f0 = goodNow.find(s => s.kind === 'file') || goodNow[0]; d.name = String(f0.name || 'My study plan').replace(/\.[a-z0-9]+$/i, '').replace(/[_-]+/g, ' ').trim().slice(0, 60) || 'My study plan'; const pn = document.getElementById('planName'); if (pn) pn.value = d.name; }
   const name = (d.name || '').trim(); if (!name) { d.err = 'Give your plan a name.'; repaint(); const f = document.getElementById('planName'); if (f) f.focus(); return; }
   const el = document.getElementById('topicsInput'); const typedText = edit ? (el ? el.value : '') : [(d.topics || []).join('\n'), el ? el.value : ''].join('\n');
   if (k.sources.some(s => s.status === 'reading')) { d.err = 'StudyHall is still reading your files. Wait a moment, then try again.'; repaint(); return; }

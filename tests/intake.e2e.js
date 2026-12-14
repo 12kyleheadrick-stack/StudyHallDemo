@@ -104,6 +104,13 @@ const goalFound = 'Create a schedule that teaches me the foundational algebraic 
   ok('D: PowerPoint slides and plain text files are read and combined', ['Newton\'s laws of motion', 'Work and energy', 'Momentum and collisions'].every(x => nm.includes(x)), nm.join('|'));
   await p.ctx.close();
 
+  // ===== U. upload only: no plan name, no typed topics =====
+  p = await mk(); await p.click('text=+ New plan'); await upload(p, 'worksheet.pdf', calcPdf, 'application/pdf');
+  ok('U: once a file is read, a clear "Turn it into topics" button appears and says no typing is needed', await p.locator('.ik-ready button:has-text("into topics")').isVisible() && /do not need to type/.test(await p.innerText('.ik-ready')));
+  await p.click('.ik-ready button'); await p.waitForSelector('h1:has-text("Review your topics")');
+  it = await items(p); ok('U: upload-only goes to the review screen with proposed topics and no typing', it.length >= 3 && !/Type a topic|Add at least one/.test(await p.innerText('#app')) && p.errs.length === 0, p.errs.join('|'));
+  await p.ctx.close();
+
   // ===== E. calculus worksheet + foundational algebra goal =====
   p = await mk();
   await newPlan(p, 'Calc foundations', { subject: 'Mathematics', course: 'Calculus I', goal: goalFound });
