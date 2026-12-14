@@ -178,6 +178,9 @@
     [GOV, 'the presidency and executive branch', 'executive orders', 'presidential powers'],
     [GOV, 'congress', 'the legislative process', 'legislative process', 'how a bill becomes a law', 'the legislative branch', 'legislative branch'],
     [GOV, 'federal courts and the supreme court', 'judicial review', 'marbury v madison'],
-    [GOV, 'elections and voting', 'voting rights', 'suffrage']
+    [GOV, 'elections and voting', 'voting rights', 'suffrage'],
+    /* added with the gap entries */
+    [BIO, 'food web', 'energy flow', 'energy in ecosystems', 'food chains', 'trophic levels'],
+    [PSY, 'sensation', 'vision', 'hearing', 'the senses', 'sensation and perception', 'visual perception']
   ];
 })(typeof window !== 'undefined' ? window : globalThis);
