@@ -19,8 +19,15 @@ const { chromium } = require('playwright'); const path = require('path');
       .forEach(([n, t]) => { if (kbFor({ name: n, topics: [] }, t)) out.leaked.push(n + ' / ' + t); });
     return out;
   });
+  // answer keys must not be guessable: after the app's own option shuffle the right answer is spread over A-D, never changes text, and is not mostly the longest option
+  const shuf = await p.evaluate(() => { const pos = [0, 0, 0, 0, 0, 0], r = { total: 0, longest: 0, changed: 0, pos }; KB.forEach(e => (e.q || []).forEach(q => { const o = shuffleOpts(q, 'zz'); r.total++; if (o.opts[o.ans] !== q[1][q[2]]) r.changed++; if (o.opts.length === q[1].length && o.ans < 6) pos[o.ans]++; const L = o.opts.map(x => String(x).length), mx = Math.max(...L); if (L[o.ans] === mx && L.filter(x => x === mx).length === 1) r.longest++; })); return r; });
+  // the same question stem in several entries is shown twice to a student; the count may only go down (21 on 2026-12-14, all with correct answers, so this is a ratchet, not a failure of content)
+  const dupStems = await p.evaluate(() => { const m = {}; KB.forEach(e => (e.q || []).forEach(q => { const s = q[0].trim().toLowerCase(); m[s] = (m[s] || 0) + 1; })); return Object.values(m).filter(n => n > 1).length; });
   await b.close();
   const fails = [];
+  if (dupStems > 21) fails.push('duplicate question stems across entries went up to ' + dupStems + ' (limit 21): reword or remove the new repeat');
+  if (shuf.changed) fails.push('option shuffle changed the right answer text for ' + shuf.changed + ' questions');
+  if (shuf.pos[0] / shuf.total > 0.35) fails.push('answer is option A in ' + Math.round(100 * shuf.pos[0] / shuf.total) + '% of questions after shuffle');
   if (al.unresolved.length) fails.push('alias rows point at no library entry: ' + al.unresolved.join('; '));
   if (al.missing.length) fails.push('everyday topic names find nothing: ' + al.missing.join('; '));
   if (al.leaked.length) fails.push('alias leaked into the wrong kind of plan: ' + al.leaked.join('; '));

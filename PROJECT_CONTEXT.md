@@ -75,7 +75,9 @@ The client validates every item (`cleanVideo`: 11-character id, thumbnails only 
 Open `index.html` (or `python3 -m http.server`). Tests: `npm i -g playwright`, then `NODE_PATH=$(npm root -g) node tests/e2e.js` and `node tests/proxy.test.mjs`, `node tests/kb-integrity.js index.html` (library checks). The video tests use a mocked service and a temporary copy of `index.html` with an extended CSP.
 
 ## 9b. Feature flags and regression baseline
+
 `flag(name)` (see SYSTEM_ARCHITECTURE.md) gates experimental features. `node tests/run-all.js index.html` runs every test script and fails if a count drops below `tests/baseline.json`; raise the baseline when you add tests. Decisions are logged in `DECISIONS.md`.
+- `countdown` (default OFF): plan cards on the dashboard show days to the test date, the daily time still needed and topics behind. Derived only (`countdownHTML`), nothing stored. Turn on after Kyle approves screenshots; try with `?flag=countdown:on`.
 
 ## 9c. Accounts and sync (behind flag `accounts`, off by default)
 `sync.js` = pure merge/encode/engine; `accounts.js` = Firebase REST client, Settings card, shared-computer mode; `app.js` has `STORE`/`STORE_KEY` (which storage and key hold the state) and the `ACC` hooks. With the flag off nothing runs and no request is made. Details, rollback and what is not built: ACCOUNTS_AND_SYNC_PLAN.md sections 13-14. Tests: `node tests/sync.test.js`, `node tests/accounts.e2e.js` (fake Firebase). Deploy copies both files.

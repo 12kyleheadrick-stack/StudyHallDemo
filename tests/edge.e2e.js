@@ -19,6 +19,18 @@ const KNOWN = new Set([]); const check = (n, c, d) => { if (!c && KNOWN.has(n)) 
   }
   { const p = await qa.newPage('', Q.fullState()); await qa.prime(p); const bk = await p.evaluate(() => JSON.stringify({ subjects: state.subjects, quickTasks: state.quickTasks })); const n0 = await p.evaluate(() => state.subjects.length);
     await importWith(p, bk); check('import of a good backup works and adds plans without removing any', await p.evaluate(() => state.subjects.length) >= n0 && await alive(p)); await p.context().close(); }
+  // ---- test countdown (flag `countdown`): off by default, and when on it shows days left from the end date
+  { const p = await qa.newPage('', Q.fullState());
+    check('countdown is hidden while its flag is off', await p.evaluate(() => { go('dashboard'); return !/days left|Test is today/.test(document.body.innerText); }));
+    check('countdown (flag on) shows days left and a daily amount', await p.evaluate(() => { FLAG_DEFAULTS.countdown = true; state.subjects[0].endDate = addDays(todayISO(), 12); go('dashboard'); render(); return /12 days left/.test(document.body.innerText) && !/ h a day/.test(document.body.innerText.replace(/about \d+ min a day/g,'')) ; }));
+    check('countdown daily amount is in minutes (600 min left over 12 days = 50 min a day)', await p.evaluate(() => { const s = state.subjects[0]; s.schedule = {}; s.schedule[addDays(todayISO(), 3)] = [{ type: 'learn', topic: s.topics[0], durationMin: 600, done: false }]; render(); return /about 50 min a day/.test(document.body.innerText); }));
+    check('countdown ignores an impossible date instead of showing NaN', await p.evaluate(() => { state.subjects[0].endDate = '2027-13-45'; render(); return !/NaN/.test(document.body.innerText); }));
+    await p.context().close(); }
+  // ---- print view: app chrome hidden, topic names still readable
+  { const p = await qa.newPage('', Q.fullState()); await p.evaluate("go('dashboard')"); await p.emulateMedia({ media: 'print' });
+    check('print view hides the top bar and buttons but keeps plan and topic names', await p.evaluate(() => { const hid = e => !e || getComputedStyle(e).display === 'none'; return hid(document.querySelector('.topbar')) && hid(document.querySelector('.nav')) && [...document.querySelectorAll('.btn')].every(hid) && document.body.innerText.length > 100; }));
+    check('print view: every visible text is black on a white or clear background (nothing prints dark)', await p.evaluate(() => { state.subjects.forEach(s => { if (!Object.keys(s.schedule || {}).length) generateSchedule(s); }); openSubject(state.subjects[0].id); if (!document.querySelector('#app .tlink, #app [data-click*="openTopic"]') && !/Cells|Mitosis|Photosynthesis/.test(document.body.innerText)) return false; const dark = c => { const m = c.match(/[\d.]+/g).map(Number); return m[3] === 0 ? false : (m[0] + m[1] + m[2]) < 600; }; return [...document.querySelectorAll('#app *')].every(e => { const cs = getComputedStyle(e); if (cs.display === 'none') return true; const own = [...e.childNodes].some(n => n.nodeType === 3 && n.textContent.trim()); return (!own || cs.color === 'rgb(0, 0, 0)' || cs.color === 'rgb(51, 51, 51)') && !dark(cs.backgroundColor); }); }));
+    await p.context().close(); }
   // ---- clear data needs the tick box, and cancelling the confirmation keeps data
   { const p = await qa.newPage('', Q.fullState()); await p.evaluate('go("settings")'); await p.evaluate('clearAll()');
     check('clear all data does nothing until the confirm box is ticked', await p.evaluate(() => state.subjects.length) === 2); await p.context().close(); }
@@ -67,6 +79,9 @@ const KNOWN = new Set([]); const check = (n, c, d) => { if (!c && KNOWN.has(n)) 
     await p.evaluate(() => { Storage.prototype.setItem = function () { throw new DOMException('full', 'QuotaExceededError'); }; state.quickTasks.push({ id: 'zz', text: 'x', done: false }); save(); });
     await p.waitForTimeout(200);
     check('storage full: no crash, and the student is told nothing was saved', pe.length === 0 && /Storage full/.test(await p.evaluate(() => document.body.innerText)), pe.join(' | '));
+    await p.waitForTimeout(3200);
+    check('storage full: the notice stays on screen and offers a backup download', await p.evaluate(() => { const t = document.getElementById('toast'); return t.style.display !== 'none' && /Download backup/.test(t.innerText); }));
+    check('storage full: a later message does not replace the notice', await p.evaluate(() => { toast('Completed: x'); const t = document.getElementById('toast'); return /could not be saved/.test(t.innerText) && t.getAttribute('role') === 'alert'; }));
     await p.context().close(); }
   check('no unexpected console errors', qa.errors.length === 0, qa.errors.slice(0, 2).join(' | '));
   await qa.stop(); process.exit(t.done());
