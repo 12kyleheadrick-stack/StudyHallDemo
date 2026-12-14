@@ -73,3 +73,6 @@ Kyle's final prompt replaced the earlier backlog. Tasks 1 and 2 were already don
 - Independent fact check by a reviewer agent: two issues (a true distractor in the water/methane boiling point question; "rises in a recession" wording), both fixed. All other entries passed. Still worth a human skim before exams season.
 - Of 521 probed everyday topic names: 272 had nothing at the start of the night, 16 now (Multiplier effect, Capitalism, Native Americans, Polymers, Binary, Python, Complexity, Citizenship, Berlin Wall, Alexander the Great, Chinese Revolution, Integrals, Vectors, Statistics, Circles, Parabolas).
 - Revert: revert the PR (adds a file and one script tag only).
+
+## Fresh coverage sample h4 (economics, study skills, Spanish/French, APES)
+- Honest score before aliases: 89% (91/102). After 13 alias rows: 100% (tuned against, so optimistic). Overall 99.0%. Only aliases added, no saved-data or layout changes. Revert: PR for this batch.
