@@ -2,6 +2,18 @@
 
 Independent, read-only check of the other AI threads and the work they merged. The supervisor changes no app code. Newest pass first.
 
+## Pass 2: 2026-12-14, about 9:30 AM New York (light pass)
+
+**Overall: still no rule violations.** PRs #166 to #192 checked.
+
+- Tests: full run on current `main` passes, no failed checks, no regressions.
+- `tests/baseline.json`: every change in this window only raised a number.
+- Flags: unchanged, all nine still on. No change to `server/`, `wrangler.toml`, workflows or Firebase rules. The only `index.html` change is new script tags for catalog files. No keys or secrets in any diff.
+- Findings 1 and 4 from pass 1 did not recur: the night shift thread kept merging small PRs steadily (last activity minutes ago), and no duplicate session showed up.
+- Live site: the Pages deploy matched `main` at the last check (about 4:55 AM) and the PWA worker file was being served.
+- Still open from pass 1: finding 2 (Kyle opens the site on a phone once) and finding 3 (hint when `axe-core` is missing).
+- New, low: the night shift keeps adding practice batches at a pace of one every ~15 minutes. Only a sample was fact-checked in pass 1, so a second sample of the newer files (neuroscience, biochemistry, nutrition, language grammar) would be worthwhile when Kyle has time. Not urgent.
+
 ## Pass 1: 2026-12-14, about 3:40 AM New York
 
 **Overall: no rule violations found.** Everything checked was within Kyle's rules. Nothing needs Kyle urgently.
