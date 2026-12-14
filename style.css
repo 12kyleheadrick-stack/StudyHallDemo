@@ -777,12 +777,14 @@ html.design2 .stepnav{border-top:1px solid var(--d2-hair)}
 
 /* ===== Print (plan, schedule, flashcards): plain black on white, no app chrome ===== */
 @media print{
-  html,body{background:#fff!important;color:#000!important}
-  .topbar,.toast,.skip,#confirmBox,.btn,.btn-ghost,.btn-small,.xbtn,select,textarea,input,video,iframe,.notice,.progress{display:none!important}
-  *{box-shadow:none!important;text-shadow:none!important;position:static!important;animation:none!important;transition:none!important}
-  .card,.plan,.trow,.trow2,section{background:#fff!important;color:#000!important;border:1px solid #999!important;break-inside:avoid;page-break-inside:avoid}
+  html,body{background:#fff!important}
+  *,*::before,*::after{background:transparent!important;background-image:none!important;color:#000!important;box-shadow:none!important;text-shadow:none!important;animation:none!important;transition:none!important}
+  .topbar,.nav,.toast,.skip,#confirmBox,.btn,.btn-ghost,.btn-small,.xbtn,select,textarea,input,video,iframe,.progress{display:none!important}
+  .topbar,.nav{position:static!important}
+  .card,.plan,.trow,.trow2,section,.notice{border:1px solid #999!important;break-inside:avoid;page-break-inside:avoid}
   .small,.plan-meta,.muted{color:#333!important}
-  a,.tlink{color:#000!important;text-decoration:none;background:none!important;border:0!important}
+  a{text-decoration:underline}
+  .tlink{border:0!important}
   .layout{display:block!important}
   .layout .side,.layout .main{width:auto!important;max-width:none!important}
   h1,h2,h3{break-after:avoid}
