@@ -182,3 +182,6 @@ Kyle's final prompt replaced the earlier backlog. Tasks 1 and 2 were already don
 
 ## Practice batch 13 (catalog/kb-practice-gaps7.js, 13 entries)
 - Marketing promotion, distribution, business statistics, business communication, insurance, real estate, intro to law, geometric optics, numerical methods, combined loading, biochemistry for chemistry students, global art, 20th-century music. Independent fact check: one question reworded (fixed-rate mortgage). Left uncovered: investments/consolidated statements, acoustics, religion theory/sacred texts, most nursing/health topics, exam prep, remaining language grammar (French verbs/tenses/subjunctive, Spanish subjunctive, German past, Mandarin grammar, Japanese verbs). Revert: revert the PR.
+
+## Practice batch 14 (catalog/kb-practice-gaps8.js, 11 entries)
+- French verbs/future-conditional/subjunctive/negation, Spanish subjunctive and commands, German past and Konjunktiv, Mandarin grammar, Japanese verb forms, brain and cranial nerves, nitrogen metabolism, exercise physiology. Independent fact check: no problems found. No native-speaker check. Revert: revert the PR.
