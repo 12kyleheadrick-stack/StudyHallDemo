@@ -109,3 +109,6 @@ Kyle's final prompt replaced the earlier backlog. Tasks 1 and 2 were already don
 
 ## Arts and business batch (kb-practice-arts-business.js)
 - 13 entries, 52 questions: music theory (scales/keys, intervals, chords, form, music history), art history (prehistoric/ancient, Baroque/Rococo/Neoclassicism, Romanticism/Realism/Impressionism, modern art), business (project management, HR, market research, product/brand/pricing). Independent fact check: no errors; three wording tweaks applied. Revert: revert the PR.
+
+## Second audit pass (partial)
+- See the "Second pass" section of qa/reports/2026-12-14.md: 468 screenshots, 0 problems. The full 20-theme sweep was not rerun (weekly Sunday run covers it).
