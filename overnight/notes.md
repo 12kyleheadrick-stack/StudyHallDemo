@@ -103,3 +103,6 @@ Kyle's final prompt replaced the earlier backlog. Tasks 1 and 2 were already don
 - Pressing Start on a different Today task while the timer was already running kept the timer on the OLD task, so study time was credited to the wrong topic. Now the timer moves to the new task (the old one is credited up to that moment). Test added (e2ePassed 255) and verified to fail without the fix. Revert: revert the PR.
 - The same QA confirmed the other five m03y items. Note for Kyle: item 4 shipped as a topics-per-day control, not hours per day (no hours setting exists).
 - Ledger: T-20261213-m03y closed as done (qa pass recorded after the reviewer re-checked the fix). Test name fixed and a credit check added (e2ePassed 256).
+
+## Team index and knowledge check (from the coordinator's draft, PR reused)
+- team/INDEX.md, .github/workflows/knowledge-check.yml, team/knowledge-check.mjs. Free, no AI, advisory PR comment only. Turn off: repo variable KNOWLEDGE_CHECK_ENABLED=false or delete the workflow. Temp files now go to $RUNNER_TEMP so the check does not flag its own output.

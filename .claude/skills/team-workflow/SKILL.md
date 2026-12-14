@@ -9,5 +9,5 @@ Read team/README.md only if unsure. Steps:
 4. Execute on a branch (`claude/...`), small commits, PR flow. `ledger set <id> status in_progress`.
 5. QA: run the `qa-reviewer` subagent on the diff. Then `ledger set <id> qa pass|fail`. A fail returns the task to rework; on repeated failure use `ledger fail <id> "reason"` (bounded retries, then a blocker).
 6. Deliver: `ledger set <id> status done` (only allowed after qa pass), `ledger render`, state what changed, where, what was tested, limitations.
-7. Learn: `knowledge-keeper` records lessons and decisions. One task never rewrites the approved architecture.
+7. Learn: after every tier M/L task or merged PR that decided, failed or changed behavior, run `knowledge-keeper` (records lessons and decisions in DECISIONS.md, team/KNOWLEDGE.md, team/LESSONS.md) and list any new doc in `team/INDEX.md`. The PR check (`.github/workflows/knowledge-check.yml`) reminds you if you forgot. One task never rewrites the approved architecture.
 Anything needing Kyle (account step, credential he must type himself, money, irreversible): `ledger new blocker --needs_user yes ...` with exact steps, keep working on everything else.
