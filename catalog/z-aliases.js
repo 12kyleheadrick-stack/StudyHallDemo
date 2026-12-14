@@ -200,5 +200,19 @@ ac_ratios|financial statement analysis
 en_stat_beam|shear and moment diagrams;internal forces in beams
 en_th_cycles|refrigeration cycles;rankine cycle
 en_th_basics|psychrometrics;properties of pure substances
+# ---- Fresh sample h4 (2026-12-14): economics textbook chapters, Spanish/French course outlines ----
+ec_costs|costs of production;cost of production
+ecd_laborecon|earnings and discrimination;discrimination in labor markets
+fn_tvm|basic tools of finance;the basic tools of finance;tools of finance
+ec_money|the monetary system;monetary system
+ecd_exchange|open-economy macroeconomics;open economy macroeconomics;open-economy macro
+lg_nouns|noun gender and plural forms;noun gender;gender and plural forms
+lg_core|telling time;travel, health and clothing
+lg_es_vocab|family and descriptions;food and restaurant vocabulary;restaurant vocabulary;family vocabulary
+lg_fr_past|passé composé with avoir and être;passe compose with avoir and etre
+ecd_utility|the theory of consumer choice;theory of consumer choice
+ecd_exchange|the open economy
+hd_wh_russrev|the bolshevik revolution;bolshevik revolution
+pd_sensperc|the eye and vision;the ear and hearing;the visual system
 `);
 })(typeof window !== 'undefined' ? window : globalThis);
