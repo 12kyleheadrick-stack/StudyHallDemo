@@ -221,5 +221,12 @@ gg_tools|geographic tools and map skills;map skills
 ps_methods|scientific foundations of psychology
 geo|geometry for construction
 ar_20th|modern art movements
+# ---- Abbreviations students actually type ----
+us_ww2|ww2;wwii;world war two;second world war
+wh_ww2|ww2;wwii;world war two;second world war
+he_wwii2|ww2;wwii
+us_ww1|ww1;wwi;world war one;first world war
+wh_ww1|ww1;wwi;world war one;first world war
+us_civilrights|mlk;martin luther king;civil rights era
 `);
 })(typeof window !== 'undefined' ? window : globalThis);
