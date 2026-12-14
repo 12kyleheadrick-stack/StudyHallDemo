@@ -1,7 +1,8 @@
 # Project status (generated 2026-12-14, do not edit by hand)
 
-### In progress (1)
+### In progress (2)
 - **T-20261213-2pzd** [in_progress] Design and build AI team system (owner: developer)
+- **T-20261214-jg06** [in_progress] Pharmacology and nursing catalog topics (17) have no vocabulary or practice (owner: developer)
 ### In QA (0)
 _none_
 ### Needs rework (0)
@@ -20,7 +21,7 @@ _none_
 - **T-20261214-0vms** [proposed] Repeatable full QA audit system (skill, screenshot sweep, axe, 5 personas, edge cases, weekly run) (owner: build)
 - **T-20261214-40tf** [proposed] Shuffle hand-written practice options (A was right 43%) (owner: developer)
 - **T-20261214-4bhy** [proposed] Replace custom color picker with ~20 fixed themes (light/dark/auto), flag themes (owner: build)
-- **T-20261214-jg06** [proposed] Pharmacology and nursing catalog topics (17) have no vocabulary or practice (owner: developer)
+- **T-20261214-arl2** [proposed] New research-inspired welcome page (flag welcome2) (owner: build)
 - **T-20261214-jgbv** [proposed] Duplicate stems across KB entries (21) and 'both/all of the above' ambiguity (20): add integrity checks (owner: developer)
 ### Done (6)
 - **T-20261213-m03y** [done] Fix top 6 simulated-student UX issues (tap targets, Today timer, nav, hours/day, empty practice, a11y name) (owner: build)
