@@ -311,6 +311,12 @@ bivar|regression and correlation;correlation and regression
 earthsys|earth's systems;earths systems
 water_res|water and land resources
 `);
+// Fresh sample h9 (2026-12-14): high school and intro course wording.
+I.addAliases(`
+lg_es_vocab|clothing and shopping vocabulary;weather and seasons;telling time and daily routine
+ec_personal|budgeting basics;buying a car;renting vs buying a home;renting versus buying a home;taxes and paychecks;insurance types
+digestive|digestive organs
+`);
 // Phrases a topic must not match (found by probing pasted lines).
 I.addExclusions(`
 hd_wh_ref2|martin luther king

@@ -1,0 +1,98 @@
+# Fresh sample, 2026-12-14 (night shift, sixth): written before looking at the catalog. High school and intro courses, student-style wording.
+@ Algebra 2 | Math
+Unit 1 - Functions and their graphs
+Solving quadratic equations by completing the square
+The quadratic formula and the discriminant
+Polynomial long division
+Zeros of polynomial functions
+Exponential growth and decay
+Logarithm properties
+Solving log equations
+Conic sections
+Systems of nonlinear equations
+Matrices and determinants
+Trig ratios on the unit circle
+@ Environmental Science | Science
+Ecosystems and energy flow
+Biogeochemical cycles
+Population dynamics
+Biodiversity and conservation
+Air pollution and the ozone layer
+Climate change and greenhouse gases
+Water resources and pollution
+Renewable energy sources
+Fossil fuels and mining
+Soil and agriculture
+Waste management and recycling
+Environmental laws and policy
+@ Spanish 2 | Language
+Present tense stem-changing verbs
+Direct object pronouns
+Commands (imperative)
+Preterite of regular verbs
+Clothing and shopping vocabulary
+Telling time and daily routine
+Comparatives and superlatives
+Weather and seasons
+@ World History 1500 to present | History
+The Renaissance and the Reformation
+Age of Exploration
+Atlantic slave trade
+The Scientific Revolution and Enlightenment
+French Revolution and Napoleon
+Industrial Revolution
+Imperialism in Africa and Asia
+World War I causes and effects
+The Russian Revolution
+Rise of fascism in the 1930s
+World War II and the Holocaust
+Decolonization after 1945
+The Cold War
+Globalization today
+@ Intro to Sociology | Psychology
+Sociological imagination
+Culture and socialization
+Social structure and stratification
+Deviance and social control
+Race and ethnicity
+Gender and sexuality
+Family and marriage
+Education and religion
+Population and urbanization
+Social movements
+@ Personal Finance | Business
+Budgeting basics
+Credit scores and credit cards
+Checking and savings accounts
+Compound interest
+Student loans
+Buying a car
+Renting vs buying a home
+Taxes and paychecks
+Investing in stocks and bonds
+Insurance types
+Retirement accounts 401k and IRA
+Identity theft and fraud
+@ Anatomy and Physiology | Biology
+Levels of organization
+Tissues
+The integumentary system
+Skeletal system and bone growth
+Muscle contraction
+Nervous system and reflexes
+Endocrine glands
+Blood and the heart
+Lymphatic and immune systems
+Respiratory gas exchange
+Digestive organs
+Urinary system and kidney function
+@ Statistics | Math
+Types of data and sampling methods
+Histograms and boxplots
+Standard deviation
+Normal distribution and z-scores
+Correlation and regression
+Confidence intervals
+Hypothesis testing and p-values
+Chi-square tests
+Experimental design and bias

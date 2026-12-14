@@ -205,3 +205,6 @@ Kyle's final prompt replaced the earlier backlog. Tasks 1 and 2 were already don
 
 ### Practice batch 16 (`catalog/kb-practice-gaps10.js`, 6 entries)
 Public health and epidemiology, biomechanics, motor learning, sacred texts, religious studies theory, reproductive system. Fact-checked by an AI reviewer (two wording fixes applied), not a human teacher. Revert: delete the file and its script tag in index.html.
+
+### Fresh sample h9 (`tests/coverage/h9-fresh.txt`, high school and intro courses, 94 lines)
+Before aliases, 7 of the lines in the sample missed (Spanish clothing/weather, personal finance budgeting/car/renting, digestive organs). Added 3 alias rows in `catalog/z-aliases.js`. Corpus now 99.1% on 2,130 lines.
