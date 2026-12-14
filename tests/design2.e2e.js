@@ -13,7 +13,7 @@ const contrast = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y
     const ctx = await b.newContext(Object.assign({ viewport: vp }, touch ? { hasTouch: true, isMobile: true } : {})); const p = await ctx.newPage();
     p.on('pageerror', e => errs.push(e.message)); p.on('console', m => { if (m.type() === 'error' && !/ERR_FAILED/.test(m.text())) errs.push(m.text().slice(0, 160)); });
     await p.route(/workers\.dev/, r => r.abort());
-    await p.goto(url + (qs || '')); return p;
+    await p.goto(url + '?flag=themes:off'); await p.goto(url + (qs || '')); return p;
   };
   const seed = (p, color) => p.evaluate(c => { if (c) { state.settings.themeColor = c; save(); } goAdd(); draft.name = 'Biology'; draft.topics = ['Mitosis', 'Cell cycle', 'Meiosis']; savePlan(); go('dashboard'); applyTheme(); }, color || null);
   const info = p => p.evaluate(() => { const de = document.documentElement, cs = getComputedStyle(document.body), g = n => getComputedStyle(de).getPropertyValue(n).trim();

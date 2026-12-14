@@ -110,11 +110,11 @@ New plans start from the form (subject, class, typed topics, files, links, goal)
 - Honest limit: it is a PIN on this device. Clearing browser data, or using another browser, removes it. Real protection would need parent accounts (not built).
 - Test: `tests/mastery.e2e.js` (68 checks, `masteryPassed` in the baseline).
 
-## 9h. Themes (flag `themes`, OFF by default until Kyle approves screenshots; `?flag=themes:on` to try)
+## 9h. Themes (flag `themes`, ON by default since 2026-12-14 after Kyle approved the screenshots; `FLAG_DEFAULTS.themes=false` or `?flag=themes:off` rolls back to the old picker)
 - Settings > Appearance shows 20 theme cards and an Auto / Light / Dark switch instead of the color picker. Colors: the THEMES block at the end of `style.css` (`:is(html.themes,.thm)[data-theme=id][data-tone=light|dark]`); names: `THEME_LIST` in `app.js`.
 - Code: `applyTheme()` dispatches: flag on -> `applyThemeNew()` (sets `data-theme`, `data-tone`, class `themes`, removes old inline color variables); flag off -> `applyThemeClassic()` (the old color math, unchanged). `ensureTheme()` migrates people who have no theme yet. `setTheme(id)`, `setThemeMode(m)`, `themesCard()`.
 - Saved fields (optional, additive): `settings.theme`, `settings.themeMode`. `settings.themeColor` and `autoAccent` stay saved untouched and still drive the old look when the flag is off.
-- Auto follows `prefers-color-scheme` and updates live; with no preference it is dark. Works with both `design` and `design2` (theme rules are more specific than the design token rules). Tests: `tests/themes.e2e.js` (includes WCAG AA for all 40 theme/tone combinations). Rationale and inspirations: DECISIONS.md.
+- Auto follows `prefers-color-scheme` and updates live; with no preference it is dark. Works with both `design` and `design2` (theme rules are more specific than the design token rules). `?flag=` may now be repeated (`?flag=a:on&flag=b:off`). Older design/e2e tests pin `themes:off` because they exercise the old picker. Tests: `tests/themes.e2e.js` (includes WCAG AA for all 40 theme/tone combinations). Rationale and inspirations: DECISIONS.md.
 
 ## 9e. Backup reminder
 Flag `backupReminder` (on). Guests only (not signed in): `backupBannerHTML()` on the dashboard after 7 days with no export (`exportData` records `last`); `backupSnooze()` waits 3 days; Settings > Data shows `backupLine()`. State is in localStorage key `studyHallDemo_backup` (`since`, `last`, `snoozeUntil`), separate from study data.
