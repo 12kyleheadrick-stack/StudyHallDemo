@@ -1,1 +1,135 @@
-{ "status": "inactive" }
+{
+  "status": "inactive",
+  "session": "AM-202612141955",
+  "started": "2026-12-14T19:55:06.057Z",
+  "stop_at": "2026-12-15T04:00:00.000Z",
+  "autonomy": "balanced",
+  "usage": {
+    "limit_type": "percent",
+    "window_hours": 5,
+    "next_reset": "2026-12-14T20:30:00.000Z",
+    "updated": "2026-12-14T19:55:06.057Z",
+    "used_pct": 37
+  },
+  "objective": "Print stylesheet for plan and schedule (CSS only)",
+  "active_task": "",
+  "plan": "",
+  "next_steps": [
+    "discovery round 2"
+  ],
+  "known_issues": [
+    {
+      "text": "QA approved shuffle PR #202 but ledger qa not recorded for T-20261214-40tf (permission guard blocked a reviewer from setting it); left open for Kyle/lead",
+      "at": "2026-12-14T20:56:48.241Z"
+    }
+  ],
+  "agents_active": [],
+  "decisions": [
+    {
+      "text": "Kyle moved stop to ~6 PM NY (back around 6): lead will run 'stop' about 5:45 PM NY (22:45Z); autonomy.mjs has no retime command and state.json is not hand-edited",
+      "at": "2026-12-14T20:56:48.241Z"
+    }
+  ],
+  "test_results": [
+    {
+      "suite": "edge",
+      "passed": 32,
+      "failed": 0,
+      "task": "T-20261214-01rl",
+      "at": "2026-12-14T20:42:52.732Z"
+    },
+    {
+      "suite": "run-all",
+      "passed": 1,
+      "failed": 0,
+      "task": "T-20261214-01rl",
+      "at": "2026-12-14T21:07:10.687Z"
+    }
+  ],
+  "activity": [
+    {
+      "at": "2026-12-14T19:55:06.062Z",
+      "type": "start",
+      "role": "lead",
+      "text": "activated: stop 2026-12-15 04:00 UTC, autonomy balanced, 37% used, next reset 2026-12-14 20:30 UTC"
+    },
+    {
+      "at": "2026-12-14T20:15:12.502Z",
+      "type": "research",
+      "role": "lead",
+      "text": "research skipped for T-20261214-tpi3: derived from existing data"
+    },
+    {
+      "at": "2026-12-14T20:15:12.502Z",
+      "type": "start",
+      "role": "developer",
+      "text": "started T-20261214-tpi3: Test countdown and on-track status per plan (no new stored data)"
+    },
+    {
+      "at": "2026-12-14T20:21:42.055Z",
+      "type": "note",
+      "role": "lead",
+      "text": "PR #199 merged; PR #200 countdown open"
+    },
+    {
+      "at": "2026-12-14T20:33:14.695Z",
+      "type": "research",
+      "role": "lead",
+      "text": "research skipped for T-20261214-01rl: CSS only"
+    },
+    {
+      "at": "2026-12-14T20:33:14.695Z",
+      "type": "start",
+      "role": "developer",
+      "text": "started T-20261214-01rl: Print stylesheet for plan and schedule (CSS only)"
+    },
+    {
+      "at": "2026-12-14T20:33:14.723Z",
+      "type": "note",
+      "role": "lead",
+      "text": "PR #200 merged (countdown, flag off); PR #201 print open"
+    },
+    {
+      "at": "2026-12-14T20:42:52.732Z",
+      "type": "test",
+      "role": "qa-reviewer",
+      "text": "edge: 32 passed, 0 failed"
+    },
+    {
+      "at": "2026-12-14T20:42:52.762Z",
+      "type": "note",
+      "role": "lead",
+      "text": "PR #201 print merged"
+    },
+    {
+      "at": "2026-12-14T20:56:48.241Z",
+      "type": "decision",
+      "role": "lead",
+      "text": "Kyle moved stop to ~6 PM NY (back around 6): lead will run 'stop' about 5:45 PM NY (22:45Z); autonomy.mjs has no retime command and state.json is not hand-edited"
+    },
+    {
+      "at": "2026-12-14T20:56:48.241Z",
+      "type": "note",
+      "role": "lead",
+      "text": "PRs #199-#202 merged; #203 open"
+    },
+    {
+      "at": "2026-12-14T21:07:10.687Z",
+      "type": "test",
+      "role": "qa-reviewer",
+      "text": "run-all: 1 passed, 0 failed"
+    },
+    {
+      "at": "2026-12-14T21:07:10.721Z",
+      "type": "stop",
+      "role": "lead",
+      "text": "stopped (Kyle returns about 6 PM; run ended early with the shippable backlog done); 0 task(s) left unfinished"
+    }
+  ],
+  "triggers": [],
+  "checkpoints": 4,
+  "last_checkpoint": "2026-12-14T20:56:48.241Z",
+  "last_dashboard": "2026-12-14T20:43:05.955Z",
+  "last_report": "team/autonomy/reports/AM-202612141955.md",
+  "finished": "2026-12-14T21:07:10.718Z"
+}

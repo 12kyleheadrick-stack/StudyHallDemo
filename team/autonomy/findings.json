@@ -1,0 +1,349 @@
+[
+  {
+    "id": "F-001",
+    "role": "ux-engineer",
+    "title": "Persistent save-failure notice with backup button; longer, screen-reader-friendly toast",
+    "kind": "ux",
+    "area": "app",
+    "details": "",
+    "tier": "M",
+    "sev": 3,
+    "sec": 0,
+    "impact": 4,
+    "ux": 4,
+    "value": 0,
+    "debt": 0,
+    "complexity": 2,
+    "risk": 1,
+    "categories": "",
+    "high_impact": "no",
+    "evidence": "",
+    "status": "accepted",
+    "challenges": [
+      {
+        "by": "lead",
+        "verdict": "support",
+        "reason": "Silent edit loss is the worst failure; fix is additive",
+        "at": "2026-12-14T19:55:47.489Z"
+      }
+    ],
+    "created": "2026-12-14T19:55:41.108Z",
+    "ledger_id": "T-20261214-qmkk",
+    "approval_note": "balanced: ordinary work inside the standing rules"
+  },
+  {
+    "id": "F-002",
+    "role": "product-strategist",
+    "title": "Test countdown and on-track status per plan (no new stored data)",
+    "kind": "feature",
+    "area": "app",
+    "details": "",
+    "tier": "M",
+    "sev": 0,
+    "sec": 0,
+    "impact": 3,
+    "ux": 0,
+    "value": 4,
+    "debt": 0,
+    "complexity": 2,
+    "risk": 1,
+    "categories": "",
+    "high_impact": "no",
+    "evidence": "",
+    "status": "accepted",
+    "challenges": [
+      {
+        "by": "lead",
+        "verdict": "support",
+        "reason": "Derived from existing data, no storage change",
+        "at": "2026-12-14T19:55:47.525Z"
+      }
+    ],
+    "created": "2026-12-14T19:55:41.168Z",
+    "ledger_id": "T-20261214-tpi3",
+    "approval_note": "balanced: ordinary work inside the standing rules"
+  },
+  {
+    "id": "F-003",
+    "role": "product-strategist",
+    "title": "Print stylesheet for plan and schedule (CSS only)",
+    "kind": "feature",
+    "area": "app",
+    "details": "",
+    "tier": "M",
+    "sev": 0,
+    "sec": 0,
+    "impact": 0,
+    "ux": 0,
+    "value": 3,
+    "debt": 0,
+    "complexity": 1,
+    "risk": 1,
+    "categories": "",
+    "high_impact": "no",
+    "evidence": "",
+    "status": "accepted",
+    "challenges": [
+      {
+        "by": "ux-engineer",
+        "verdict": "support",
+        "reason": "CSS only, flag-gated, easy rollback",
+        "at": "2026-12-14T19:55:47.552Z"
+      }
+    ],
+    "created": "2026-12-14T19:55:41.194Z",
+    "ledger_id": "T-20261214-01rl",
+    "approval_note": "balanced: ordinary work inside the standing rules"
+  },
+  {
+    "id": "F-004",
+    "role": "product-strategist",
+    "title": "Flashcard keyboard shortcuts",
+    "kind": "feature",
+    "area": "app",
+    "details": "",
+    "tier": "M",
+    "sev": 0,
+    "sec": 0,
+    "impact": 0,
+    "ux": 0,
+    "value": 3,
+    "debt": 0,
+    "complexity": 1,
+    "risk": 2,
+    "categories": "",
+    "high_impact": "no",
+    "evidence": "",
+    "status": "rejected",
+    "challenges": [
+      {
+        "by": "ux-engineer",
+        "verdict": "oppose",
+        "reason": "Lower value; input clashes; defer",
+        "at": "2026-12-14T19:55:47.583Z"
+      }
+    ],
+    "created": "2026-12-14T19:55:41.240Z",
+    "reason": "Deferred: low value vs input-clash risk"
+  },
+  {
+    "id": "F-005",
+    "role": "security-reliability-engineer",
+    "title": "Refresh token in localStorage",
+    "kind": "security",
+    "area": "app",
+    "details": "",
+    "tier": "M",
+    "sev": 1,
+    "sec": 0,
+    "impact": 0,
+    "ux": 0,
+    "value": 0,
+    "debt": 0,
+    "complexity": 3,
+    "risk": 2,
+    "categories": "",
+    "high_impact": "no",
+    "evidence": "",
+    "status": "rejected",
+    "challenges": [
+      {
+        "by": "lead",
+        "verdict": "oppose",
+        "reason": "Agent itself says no fix required; CSP mitigates",
+        "at": "2026-12-14T19:55:47.610Z"
+      }
+    ],
+    "created": "2026-12-14T19:55:41.294Z",
+    "reason": "No fix needed; CSP+esc mitigate. Do not re-find."
+  },
+  {
+    "id": "F-006",
+    "role": "security-reliability-engineer",
+    "title": "Keep first corrupt-state backup instead of overwriting; warn if backup write fails",
+    "kind": "improvement",
+    "area": "app",
+    "details": "",
+    "tier": "M",
+    "sev": 2,
+    "sec": 0,
+    "impact": 3,
+    "ux": 0,
+    "value": 0,
+    "debt": 0,
+    "complexity": 1,
+    "risk": 1,
+    "categories": "",
+    "high_impact": "no",
+    "evidence": "",
+    "status": "accepted",
+    "challenges": [
+      {
+        "by": "lead",
+        "verdict": "support",
+        "reason": "Cheap, adds safety",
+        "at": "2026-12-14T19:55:47.639Z"
+      }
+    ],
+    "created": "2026-12-14T19:55:47.424Z",
+    "ledger_id": "T-20261214-05jb",
+    "approval_note": "balanced: ordinary work inside the standing rules"
+  },
+  {
+    "id": "F-007",
+    "role": "security-reliability-engineer",
+    "title": "save() nulls uploaded file data when storage is full",
+    "kind": "data_integrity",
+    "area": "app",
+    "details": "",
+    "tier": "M",
+    "sev": 3,
+    "sec": 0,
+    "impact": 0,
+    "ux": 0,
+    "value": 0,
+    "debt": 0,
+    "complexity": 2,
+    "risk": 2,
+    "categories": "saved-data",
+    "high_impact": "no",
+    "evidence": "",
+    "status": "challenged",
+    "challenges": [
+      {
+        "by": "lead",
+        "verdict": "support",
+        "reason": "Real data loss; but touches saved data so needs Kyle",
+        "at": "2026-12-14T19:55:47.666Z"
+      }
+    ],
+    "created": "2026-12-14T19:55:47.461Z"
+  },
+  {
+    "id": "F-008",
+    "role": "ai-quality-evaluator",
+    "title": "Shuffle hand-written practice options (A was right 43%)",
+    "kind": "content",
+    "area": "app",
+    "details": "",
+    "tier": "M",
+    "sev": 3,
+    "sec": 0,
+    "impact": 4,
+    "ux": 0,
+    "value": 0,
+    "debt": 0,
+    "complexity": 1,
+    "risk": 1,
+    "categories": "",
+    "high_impact": "no",
+    "evidence": "",
+    "status": "accepted",
+    "challenges": [
+      {
+        "by": "lead",
+        "verdict": "support",
+        "reason": "Cheap, visible quality gain, no content change",
+        "at": "2026-12-14T20:50:27.194Z"
+      }
+    ],
+    "created": "2026-12-14T20:50:23.953Z",
+    "ledger_id": "T-20261214-40tf",
+    "approval_note": "balanced: ordinary work inside the standing rules"
+  },
+  {
+    "id": "F-009",
+    "role": "ai-quality-evaluator",
+    "title": "Duplicate stems across KB entries (21) and 'both/all of the above' ambiguity (20): add integrity checks",
+    "kind": "content",
+    "area": "app",
+    "details": "",
+    "tier": "M",
+    "sev": 2,
+    "sec": 0,
+    "impact": 3,
+    "ux": 0,
+    "value": 0,
+    "debt": 0,
+    "complexity": 2,
+    "risk": 1,
+    "categories": "",
+    "high_impact": "no",
+    "evidence": "",
+    "status": "accepted",
+    "challenges": [
+      {
+        "by": "ux-engineer",
+        "verdict": "support",
+        "reason": "Students see repeats; tests keep it from growing",
+        "at": "2026-12-14T20:50:27.223Z"
+      }
+    ],
+    "created": "2026-12-14T20:50:23.982Z",
+    "ledger_id": "T-20261214-jgbv",
+    "approval_note": "balanced: ordinary work inside the standing rules"
+  },
+  {
+    "id": "F-010",
+    "role": "ai-quality-evaluator",
+    "title": "Pharmacology and nursing catalog topics (17) have no vocabulary or practice",
+    "kind": "content",
+    "area": "app",
+    "details": "",
+    "tier": "M",
+    "sev": 0,
+    "sec": 0,
+    "impact": 4,
+    "ux": 0,
+    "value": 4,
+    "debt": 0,
+    "complexity": 3,
+    "risk": 1,
+    "categories": "",
+    "high_impact": "no",
+    "evidence": "",
+    "status": "accepted",
+    "challenges": [
+      {
+        "by": "product-strategist",
+        "verdict": "support",
+        "reason": "High-demand study-heavy area, Kyle's catalog priority",
+        "at": "2026-12-14T20:50:27.253Z"
+      }
+    ],
+    "created": "2026-12-14T20:50:24.017Z",
+    "ledger_id": "T-20261214-jg06",
+    "approval_note": "balanced: ordinary work inside the standing rules"
+  },
+  {
+    "id": "F-011",
+    "role": "performance-cost-engineer",
+    "title": "74 catalog scripts load as separate blocking requests (82 total, 1.9 MB)",
+    "kind": "performance",
+    "area": "app",
+    "details": "",
+    "tier": "M",
+    "sev": 2,
+    "sec": 0,
+    "impact": 2,
+    "ux": 0,
+    "value": 0,
+    "debt": 0,
+    "complexity": 3,
+    "risk": 3,
+    "categories": "",
+    "high_impact": "no",
+    "evidence": "",
+    "status": "rejected",
+    "challenges": [
+      {
+        "by": "security-reliability-engineer",
+        "verdict": "oppose",
+        "reason": "Touches CSP, deploy copy and script order for a modest gain; needs real-network measurement first",
+        "at": "2026-12-14T20:50:27.284Z"
+      }
+    ],
+    "created": "2026-12-14T20:50:24.052Z",
+    "reason": "Deferred to MODERNIZATION_ROADMAP: needs real-network measurement; touches CSP/deploy"
+  }
+]
