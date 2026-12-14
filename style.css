@@ -135,7 +135,7 @@ details.more[open] summary{margin-bottom:var(--s2)}
 .tiles{grid-template-columns:1fr 1fr}
 .step{font-size:13px;gap:4px}.step .dot{display:none}.step.complete::after{content:'\2713';font-size:12px}
 .toprow{min-height:44px}
-.layout{flex-direction:column;gap:var(--s5)}.side{width:100%;order:-1}
+.layout{flex-direction:column;align-items:stretch;gap:var(--s5)}.side{width:100%;order:-1}
 .wrap{padding:var(--s4) 14px 64px}
 h1{font-size:22px}
 input,select,textarea{font-size:16px;padding:10px 12px}

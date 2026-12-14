@@ -51,6 +51,14 @@ const noScroll = p => p.evaluate(() => document.documentElement.scrollWidth - wi
   let wide = []; for (const v of ['dashboard', 'plan', 'progress', 'settings']) { await p.evaluate(`go("${v}")`); if (!(await noScroll(p))) wide.push(v); }
   check('D edge: very long names and many items cause no sideways scrolling on a phone', wide.length === 0, wide.join(','));
   await p.context().close();
+  // mobile dashboard: every card is as wide as the page column (a flex-start bug once made cards different widths)
+  for (const w of [320, 390, 430]) {
+    p = await qa.newPage('', Q.fullState(), { viewport: { width: w, height: 900 } }); await qa.prime(p);
+    const edges = await p.evaluate(() => [...document.querySelectorAll('#app .d2-dash > .main, #app .d2-dash > .side > *')].filter(e => e.getBoundingClientRect().height > 20).map(e => Math.round(e.getBoundingClientRect().right)));
+    const main = await p.evaluate(() => Math.round(document.querySelector('#app .d2-dash').getBoundingClientRect().right));
+    check('mobile dashboard at ' + w + ' px: all cards share the same right edge', edges.length > 3 && edges.every(x => Math.abs(x - main) <= 1), edges.join(',') + ' vs ' + main);
+    await p.context().close();
+  }
   const nasty = ['<img src=x onerror="window.__xss=1">', '"><script>window.__xss=1</script>', "O'Brien & Sons \\ 'quote' \"dq\" `tick` ${1+1}", 'Ünïcödé 日本語 العربية 🎓🧪', ' '.repeat(5) + 'spaces'];
   const ns = Q.fullState(); ns.subjects[0].name = nasty[0]; ns.subjects[0].topics = nasty.slice(1).concat(['Cells']); ns.quickTasks.push({ id: 'qx', text: nasty[1], done: false });
   p = await qa.newPage('', ns); await qa.prime(p);
