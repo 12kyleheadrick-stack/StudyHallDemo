@@ -105,8 +105,17 @@ Design in AI_EVALUATION_STRATEGY.md. Today's pieces: `tests/run-all.js` + `tests
 ## G1. Fewer, bigger catalog requests (proposed, not started)
 A cold load makes about 82 requests (74 of them `catalog/*.js`, 1.5 MB) and the service worker precaches all of it. A generated bundle in `deploy.yml`, or lazy-loading the `kb-practice-*` files, could cut requests. It touches the CSP, the deploy copy step, script order (`z-aliases.js` last) and `tests/proxy.test.mjs`, so measure on a real network first (autonomous run 2026-12-14, measured on localhost only).
 
-## G2. Rewrite hand-written answers that are the longest option (proposed)
+## G2. Rewrite hand-written answers that are the longest option (done 2026-12-14, #210-#219)
 About half of the hand-written questions have the right answer as the unique longest option. Shuffling fixed the position bias (#202) but not this; it needs content edits (shorten the right answer or lengthen distractors), best done per subject with the library test extended to cap the share.
+
+## G3. Study days / days off per plan (proposed, needs Kyle)
+The scheduler puts topics on every consecutive day; there is no way to say "not Saturday". Idea: optional `subject.offDays` (weekday numbers) behind a flag, skipped in `generateSchedule`, end-date math counting only study days, a note when the pace rises. Additive, no migration, but it touches scheduling, move rules and recall, so it is a size M-L change and needs a spec Kyle approves.
+
+## G4. "I have N minutes" on Today (proposed, small)
+Derived suggestion of which unfinished blocks fit 15/30/60 minutes. Nothing stored. Overlaps the timer quick start, value unproven.
+
+## G5. First-run example plan (proposed, small)
+"Try an example" chips on the empty dashboard that open the intake review screen pre-filled from a catalog subject; the student still presses Build.
 
 ## Not recommended
 - **Adding an LLM** for vocabulary: would add cost, safety and accuracy work with no verified free API fit; the current library plus "add your own terms" is honest. Revisit only if students ask.

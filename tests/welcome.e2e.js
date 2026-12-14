@@ -1,0 +1,42 @@
+#!/usr/bin/env node
+// New welcome page (flag `welcome2`): copy, buttons, no overflow on desktop/tablet/phone, axe in all 20 themes light and dark, flag off = old screen.
+// Run: NODE_PATH=$(npm root -g) node tests/welcome.e2e.js [index.html]
+const fs = require('fs'); const Q = require('./lib/qa'); const t = Q.counter();
+let axeSrc = ''; try { axeSrc = fs.readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8'); } catch (e) {}
+(async () => {
+  const qa = await Q.start(process.argv[2]); const seed = (th, tone) => { const s = Q.emptyState(); if (th) { s.settings.theme = th; s.settings.themeMode = tone; } return s; };
+  let p = await qa.newPage('?flag=welcome2:on', seed());
+  const txt = async () => (await p.evaluate(() => document.querySelector('#app').innerText)).replace(/\s+/g, ' ');
+  const T = await txt();
+  t.ok('headline and Kyle\'s subline are shown', /StudyMeadow/.test(T) && /A day-by-day study plan made by us for you/.test(T));
+  t.ok('trust line is shown', /Free\. No account needed\. Your data stays in your browser\./.test(T));
+  t.ok('three short step cards and a "How it works" link', await p.locator('.w2-card').count() === 3 && await p.locator('details.w2-more summary').count() === 1);
+  t.ok('the full 7-step how-to is still there behind "How it works"', await p.locator('.w2-more .steps li').count() === 7);
+  t.ok('the Today preview is marked as an example and has no controls', await p.locator('.w2-mock button, .w2-mock input, .w2-mock a').count() === 0 && /Example/.test(await p.locator('.w2-mock').innerText()));
+  t.ok('exactly one h1', await p.locator('h1').count() === 1);
+  await p.click('text=Create my plan'); await p.waitForTimeout(150);
+  t.ok('Create my plan opens the new plan form', await p.evaluate(() => state.view) === 'plan' && await p.locator('#planName').count() === 1);
+  await p.context().close();
+  p = await qa.newPage('?flag=welcome2:on', seed()); await p.click('text=Try a sample plan'); await p.waitForTimeout(250);
+  t.ok('Try a sample plan makes the sample plan', await p.evaluate(() => state.subjects.length === 1 && /Sample/.test(state.subjects[0].name)));
+  await p.context().close();
+  for (const [n, w, h] of [['desktop', 1280, 800], ['tablet', 820, 1100], ['phone', 390, 800]]) {
+    p = await qa.newPage('?flag=welcome2:on', seed(), { viewport: { width: w, height: h } });
+    t.ok(n + ': no sideways scrolling', await p.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1));
+    t.ok(n + ': Create my plan is visible without scrolling', await p.evaluate(h => { const r = [...document.querySelectorAll('button')].find(b => /Create my plan/.test(b.innerText)).getBoundingClientRect(); return r.top >= 0 && r.bottom <= h; }, h));
+    if (n === 'phone') t.ok('phone: cards stack in one column', await p.evaluate(() => { const c = [...document.querySelectorAll('.w2-card')]; return c[0].getBoundingClientRect().top < c[1].getBoundingClientRect().top && Math.abs(c[0].getBoundingClientRect().left - c[1].getBoundingClientRect().left) < 2; }));
+    if (n === 'desktop') t.ok('desktop: cards sit side by side', await p.evaluate(() => { const c = [...document.querySelectorAll('.w2-card')]; return Math.abs(c[0].getBoundingClientRect().top - c[1].getBoundingClientRect().top) < 2; }));
+    await p.context().close();
+  }
+  if (axeSrc) {
+    let bad = []; for (const tone of ['light', 'dark']) for (const th of Q.THEMES) {
+      p = await qa.newPage('?flag=welcome2:on', seed(th, tone), { viewport: { width: 1000, height: 900 }, colorScheme: tone }); await p.evaluate(axeSrc);
+      const r = await p.evaluate(async () => (await axe.run(document, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'] } })).violations.map(v => v.id + ' ' + v.nodes[0].target.join(' ')));
+      if (r.length) bad.push(th + '/' + tone + ': ' + r.join('; ')); await p.context().close();
+    }
+    t.ok('axe finds nothing on the welcome page in all 20 themes, light and dark', bad.length === 0, bad.slice(0, 3).join(' | '));
+  } else t.ok('axe-core not installed here; skipped', true);
+  p = await qa.newPage('', seed()); t.ok('flag off (default): the old welcome screen is unchanged', /Welcome to StudyMeadow/.test(await txt()) && await p.locator('.w2').count() === 0 && await p.locator('text=+ New plan').count() === 1); await p.context().close();
+  t.ok('no page errors', qa.errors.length === 0, qa.errors.join(' | '));
+  await qa.stop(); process.exit(t.done());
+})();
