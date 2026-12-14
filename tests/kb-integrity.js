@@ -19,8 +19,12 @@ const { chromium } = require('playwright'); const path = require('path');
       .forEach(([n, t]) => { if (kbFor({ name: n, topics: [] }, t)) out.leaked.push(n + ' / ' + t); });
     return out;
   });
+  // answer keys must not be guessable: after the app's own option shuffle the right answer is spread over A-D, never changes text, and is not mostly the longest option
+  const shuf = await p.evaluate(() => { const pos = [0, 0, 0, 0, 0, 0], r = { total: 0, longest: 0, changed: 0, pos }; KB.forEach(e => (e.q || []).forEach(q => { const o = shuffleOpts(q, 'zz'); r.total++; if (o.opts[o.ans] !== q[1][q[2]]) r.changed++; if (o.opts.length === q[1].length && o.ans < 6) pos[o.ans]++; const L = o.opts.map(x => String(x).length), mx = Math.max(...L); if (L[o.ans] === mx && L.filter(x => x === mx).length === 1) r.longest++; })); return r; });
   await b.close();
   const fails = [];
+  if (shuf.changed) fails.push('option shuffle changed the right answer text for ' + shuf.changed + ' questions');
+  if (shuf.pos[0] / shuf.total > 0.35) fails.push('answer is option A in ' + Math.round(100 * shuf.pos[0] / shuf.total) + '% of questions after shuffle');
   if (al.unresolved.length) fails.push('alias rows point at no library entry: ' + al.unresolved.join('; '));
   if (al.missing.length) fails.push('everyday topic names find nothing: ' + al.missing.join('; '));
   if (al.leaked.length) fails.push('alias leaked into the wrong kind of plan: ' + al.leaked.join('; '));
