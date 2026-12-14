@@ -23,7 +23,8 @@ const KNOWN = new Set([]); const check = (n, c, d) => { if (!c && KNOWN.has(n)) 
   { const p = await qa.newPage('', Q.fullState());
     check('countdown is hidden while its flag is off', await p.evaluate(() => { go('dashboard'); return !/days left|Test is today/.test(document.body.innerText); }));
     check('countdown (flag on) shows days left and a daily amount', await p.evaluate(() => { FLAG_DEFAULTS.countdown = true; state.subjects[0].endDate = addDays(todayISO(), 12); go('dashboard'); render(); return /12 days left/.test(document.body.innerText) && !/ h a day/.test(document.body.innerText.replace(/about \d+ min a day/g,'')) ; }));
-    check('countdown daily amount is in minutes, not hours times 60', await p.evaluate(() => { const s = state.subjects[0]; const x = totalsFor(s), want = Math.ceil(Math.max(0, x.total - x.done) * 60 / 12); const m = document.body.innerText.match(/about (\d+ h(?: \d+ min)?|\d+ min) a day/); if (!want) return true; return !!m && m[1] === fmtMin(want); }));
+    check('countdown daily amount is in minutes (600 min left over 12 days = 50 min a day)', await p.evaluate(() => { const s = state.subjects[0]; s.schedule = {}; s.schedule[addDays(todayISO(), 3)] = [{ type: 'learn', topic: s.topics[0], durationMin: 600, done: false }]; render(); return /about 50 min a day/.test(document.body.innerText); }));
+    check('countdown ignores an impossible date instead of showing NaN', await p.evaluate(() => { state.subjects[0].endDate = '2027-13-45'; render(); return !/NaN/.test(document.body.innerText); }));
     await p.context().close(); }
   // ---- clear data needs the tick box, and cancelling the confirmation keeps data
   { const p = await qa.newPage('', Q.fullState()); await p.evaluate('go("settings")'); await p.evaluate('clearAll()');
