@@ -149,3 +149,6 @@ Single device, no sync. Library covers 63 topics (2026-12-13). About 100 new vid
 - Header now says "StudyMeadow" in one piece (the old "Smart" part was hidden on phones, which would have left "Meadow").
 - Known risk for later: moving to a custom domain starts students on an empty browser store; a backup notice must ship before the domain is connected.
 - Rollback: revert the PR; nothing saved changed.
+
+## 2026-12-14: Domain-move backup notice
+Browser storage is per address, so plans saved on the github.io address will not appear on studymeadow.app. Added a dismissible dashboard notice (only on *.github.io, guests with plans, snooze 1 day) that offers the existing backup download. It reads/writes no study data, only a snooze key in the existing backup bookkeeping entry. Remove after the move period.
