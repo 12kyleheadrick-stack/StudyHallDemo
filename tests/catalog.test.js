@@ -168,6 +168,14 @@ t('aliases: a pasted line with a leading "The" still finds an alias written with
   ['The open economy', 'The eye and vision', 'The theory of consumer choice'].forEach(line => { const r = I.interpretEntry(line, { kind: /economy|consumer/.test(line) ? 'econ' : 'psych', course: 'x', hscope: '' }); assert(r.nodeIds && r.nodeIds.length, line + ' -> ' + JSON.stringify(r.nodeIds)); });
   assert(!I.interpretEntry('The staff', { kind: 'art', course: 'x', hscope: '' }).nodeIds.some(id => id === 'nothing'), 'bare staff stays out');
 });
+t('exclusions: look-alike lines stay off the wrong topic, real ones still match', () => {
+  const names = (l, c) => I.interpretEntry(l, { kind: 'history', course: c || 'History', hscope: '' }).nodeIds.map(id => I.BY[id].name).join('|');
+  assert(!/Reformation/.test(names('Martin Luther King Jr.')) && /Civil Rights/.test(names('Martin Luther King Jr.')), names('Martin Luther King Jr.'));
+  assert(/Reformation/.test(names('Martin Luther and the Reformation')), 'Luther still finds the Reformation');
+  assert(!/Copernicus to Newton/.test(names("Newton's laws")), names("Newton's laws"));
+  assert(/Copernicus to Newton/.test(names('Newton and Leibniz')), 'Newton still finds the Scientific Revolution');
+  assert.throws(() => I.addExclusions('no_such_topic|x y'), /unknown topic id/);
+});
 t('aliases: addAliases rejects an unknown topic id and a bad alias', () => {
   assert.throws(() => I.addAliases('no_such_topic|something here'), /unknown topic id/);
   assert.throws(() => I.addAliases('workenergy|-bad alias-'), /alias must start and end/);

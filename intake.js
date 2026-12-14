@@ -58,8 +58,21 @@ function addAliases(text) {
     al = al.concat(al.filter(a => /^the\s+\S+\s+\S/i.test(a)).map(a => a.replace(/^the\s+/i, ''))).filter((a, i, A) => A.indexOf(a) === i);
     al.forEach(a => { if (!/^[a-z0-9].*[a-z0-9]$|^[a-z0-9]$/i.test(a)) throw new Error('alias must start and end with a letter or digit: "' + a + '" in ' + p[0]); });
     if (!al.length) return;
-    node.re = new RegExp(node.re.source + '|\\b(?:' + al.map(aliasRe).join('|') + ')\\b', 'i'); node.rxi = node.rxg = null;
+    setRe(node, (node.reBase || node.re.source) + '|\\b(?:' + al.map(aliasRe).join('|') + ')\\b');
     if (node.anchors) node.anchors = node.anchors.concat(al.map(anchorOf)); n++;
+  });
+  return n;
+}
+/* A topic's pattern is its wording alternatives plus, optionally, phrases that must NOT start a match ("martin luther king" must not find the Reformation). */
+function setRe(node, base) { node.reBase = base; node.re = new RegExp((node.exSrc ? '(?!(?:' + node.exSrc + ')\\b)' : '') + '(?:' + base + ')', 'i'); node.rxi = node.rxg = null; }
+/* Phrases a topic must not match (one line each: id | phrase;phrase). Used by catalog/z-aliases.js for false matches found while testing pasted lines. */
+function addExclusions(text) {
+  let n = 0;
+  String(text).split('\n').forEach(line => {
+    line = line.trim(); if (!line || line[0] === '#') return; const p = line.split('|').map(x => x.trim()); const node = BY[p[0]];
+    if (!node) throw new Error('addExclusions: unknown topic id ' + p[0]);
+    const ph = (p[1] || '').split(';').map(x => x.trim()).filter(Boolean); if (!ph.length) return;
+    node.exSrc = (node.exSrc ? node.exSrc + '|' : '') + ph.map(aliasRe).join('|'); setRe(node, node.reBase || node.re.source); n++;
   });
   return n;
 }
@@ -510,7 +523,7 @@ function arrange(items, opts) {
   return mods;
 }
 
-const API = { addCatalog, addAliases, kindOf, courseLevel, NODES, BY, BROAD, parseList, interpretEntry, parseGoal, analyzeLines, buildProposal, applyDirection, arrange, ancestors, topoSort, prereqWarnings, sameTopic, hash, stripFiller, aliasHits, tokens };
+const API = { addCatalog, addAliases, addExclusions, kindOf, courseLevel, NODES, BY, BROAD, parseList, interpretEntry, parseGoal, analyzeLines, buildProposal, applyDirection, arrange, ancestors, topoSort, prereqWarnings, sameTopic, hash, stripFiller, aliasHits, tokens };
 root.StudyHallIntake = API;
 if (typeof module !== 'undefined' && module.exports) module.exports = API;
 })(typeof window !== 'undefined' ? window : globalThis);
