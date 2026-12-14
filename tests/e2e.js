@@ -587,6 +587,13 @@ ok('app has no available-time code left', !/availab/i.test(fs.readFileSync(path.
     await sp.evaluate(() => go('dashboard')); await sp.waitForTimeout(200);
     await sp.locator('.trow2 button[aria-label^="Start timer"]').first().click(); await sp.waitForTimeout(200);
     ok('S1: Start while a timer runs does not pause it', await sp.evaluate(() => state.stopwatch.running));
+    await addPlan(sp, 'Second plan', ['Logarithms', 'Vectors']);
+    await sp.evaluate(() => go('dashboard')); await sp.waitForTimeout(200);
+    const before = await sp.evaluate(() => state.stopwatch.task && state.stopwatch.task.aid);
+    const nb = await sp.locator('.trow2 button[aria-label^="Start timer"]').count();
+    let moved = null;
+    for (let i = 0; i < nb && !moved; i++) { await sp.evaluate(() => go('dashboard')); await sp.waitForTimeout(150); await sp.locator('.trow2 button[aria-label^="Start timer"]').nth(i).click(); await sp.waitForTimeout(200); const now = await sp.evaluate(() => state.stopwatch.task && state.stopwatch.task.aid); if (now !== before) moved = now; }
+    ok('S1: Start on a different task while the timer runs moves the timer to that task (time is not credited to the old one)', nb >= 2 && (!!moved && await sp.evaluate(() => state.stopwatch.running)), nb + ' ' + before + ' ' + moved);
     ok('S1: no page errors', sp.errs.length === 0, sp.errs.join('|')); await sp.ctx.close();
   }
 
