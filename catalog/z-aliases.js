@@ -236,6 +236,35 @@ lg_questions|asking questions;question words;interrogatives
 lg_future|le futur;futur simple
 lg_fr_verbs|avoir et etre;etre and avoir;avoir and etre;faire and aller;irregular french verbs
 lg_ja_particles|japanese particles;wa and ga
+# ---- Short names students type for existing topics (probe of 270 typical lines, 2026-12-14). Single words only where specific to the subject. ----
+planttrans|plant structure;plant anatomy
+kinetics|reaction rates;rates of reaction
+hess|hess law
+torque|torque
+px_fluids|fluid mechanics
+us_slavery1|slavery
+us_manifest|westward expansion
+us_sixties|the 1960s;the sixties
+us_immig|immigration
+hd_wh_mongol|the mongols;mongols
+hd_wh_ref2|reformation
+wh_scirev|enlightenment
+gv_exec|presidency;the president
+gv_judicial|judiciary;the judicial branch
+gv_amend|amendments
+gv_parties|political parties;two-party system
+gv_elections|elections
+ecd_unemp|unemployment
+ecd_banking|banking
+ecd_pubfin|taxation
+us_imperial|imperialism
+us_constconv|the constitution
+heart|heart and circulation;circulatory system
+phylo|classification
+electrochem|electrochemistry
+reflection|refraction;lenses;optics
+quantum|quantum
+nuclearphys|nuclear physics
 `);
 // Phrases a topic must not match (found by probing pasted lines).
 I.addExclusions(`

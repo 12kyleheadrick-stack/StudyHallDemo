@@ -181,6 +181,15 @@ t('language plans: "Spanish verbs" and "irregular verbs" find the language topic
   ['Spanish verbs', 'irregular verbs', 'verbs'].forEach(l => assert(r(l).includes('lg_present') && !r(l).includes('en_parts'), l + ' -> ' + r(l)));
   assert(r('noun gender').includes('lg_nouns') && r('avoir et etre').includes('lg_fr_verbs'), 'gender / avoir et etre');
 });
+t('short names: a bare topic name, with or without "The", finds its topic in the matching subject', () => {
+  const f = (kind, course, l) => I.interpretEntry(l, { kind, course, hscope: kind === 'history' ? 'us_' : '' }).nodeIds;
+  assert(f('biology', 'Biology', 'nervous system').includes('nervous'), 'nervous system');
+  assert(f('gov', 'Government', 'political parties').includes('gv_parties'), 'political parties');
+  assert(f('econ', 'Economics', 'unemployment').includes('ecd_unemp'), 'unemployment');
+  assert(f('history', 'US History', 'westward expansion').includes('us_manifest'), 'westward expansion');
+  assert(f('physics', 'Physics', 'torque').includes('torque'), 'torque');
+  assert(!f('study', 'Study Skills', 'Money management and budgeting').some(id => id === 'ec_money'), 'no leak into study plans');
+});
 t('aliases: addAliases rejects an unknown topic id and a bad alias', () => {
   assert.throws(() => I.addAliases('no_such_topic|something here'), /unknown topic id/);
   assert.throws(() => I.addAliases('workenergy|-bad alias-'), /alias must start and end/);
