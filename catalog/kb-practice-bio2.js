@@ -32,7 +32,7 @@
  ["Heterozygous","Having two different alleles for a gene.","Bb."],
  ["Punnett square","A grid for predicting possible offspring genotypes.","Shows probabilities."]],
  q:[["A cross of Bb × Bb yields what chance of a bb offspring?",["25%","50%","75%","0%"],0,"One of four boxes."],
- ["A homozygous dominant organism for a gene with alleles A and a has the genotype:",["AA","Aa","aa","AA or Aa"],0,"Two identical dominant alleles (AA) make an organism homozygous dominant."],
+ ["A homozygous dominant organism has:",["Two dominant alleles","One dominant and one recessive allele","Two recessive alleles","No alleles"],0,"Homozygous means both alleles are the same, and dominant means they are the dominant form."],
  ["A test cross is used to find an unknown:",["Genotype","Phenotype","Mutation rate","Chromosome count"],0,"Cross with a homozygous recessive."]]},
 {k:"biology",re:/sex-linked traits, pedigrees and blood types/i,mod:"Genetics",desc:"Inheritance beyond simple dominance.",
  t:[["Sex-linked trait","A trait whose gene is on a sex chromosome, usually X.","Color blindness and hemophilia."],

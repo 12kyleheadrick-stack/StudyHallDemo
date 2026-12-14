@@ -47,7 +47,7 @@
  ["Reaction order","The exponent of a concentration in the rate law.","Found experimentally."],
  ["Rate constant","The proportionality constant k in the rate law.","Depends on temperature."],
  ["Rate-determining step","The slowest step in a mechanism.","It limits the overall rate."]],
- q:[["If doubling [A] quadruples the rate, the order in A is:",["2","1","0","3"],0,"2² = 4."],
+ q:[["If doubling [A] quadruples the rate, the order in A is:",["2","1","0","3"],0,"The answer is 2 (2² = 4)."],
  ["Reaction order is determined:",["Experimentally","From the balanced equation always","By guessing","By color"],0,"Not from coefficients."],
  ["Increasing temperature usually:",["Increases the rate constant","Decreases rate","Has no effect","Changes the products"],0,"More collisions have enough energy."]]},
 {k:"chemistry",re:/galvanic cells, standard potentials/i,mod:"Electrochemistry",desc:"Cells that produce electricity and electrolysis.",
