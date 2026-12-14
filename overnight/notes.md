@@ -106,3 +106,6 @@ Kyle's final prompt replaced the earlier backlog. Tasks 1 and 2 were already don
 
 ## Team index and knowledge check (from the coordinator's draft, PR reused)
 - team/INDEX.md, .github/workflows/knowledge-check.yml, team/knowledge-check.mjs. Free, no AI, advisory PR comment only. Turn off: repo variable KNOWLEDGE_CHECK_ENABLED=false or delete the workflow. Temp files now go to $RUNNER_TEMP so the check does not flag its own output.
+
+## Arts and business batch (kb-practice-arts-business.js)
+- 13 entries, 52 questions: music theory (scales/keys, intervals, chords, form, music history), art history (prehistoric/ancient, Baroque/Rococo/Neoclassicism, Romanticism/Realism/Impressionism, modern art), business (project management, HR, market research, product/brand/pricing). Independent fact check: no errors; three wording tweaks applied. Revert: revert the PR.
