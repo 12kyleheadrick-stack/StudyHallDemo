@@ -260,7 +260,7 @@
  ["Edit distance","The minimum number of changes needed to turn one string into another.","Spell checkers use it."]],
  q:[["What does the regular expression \\d match?",["A letter","A space","Any character","A digit"],3,"\\d means a digit 0–9."],
  ["Edit distance between \"cat\" and \"cut\" is:",["2","3","0","1"],3,"Changing one letter is enough."],
- ["What is a palindrome?",["An empty string containing no characters whatsoever, not even spaces","A string of digits","A sorted string","A string that reads the same forward and backward"],3,"\"level\" is one."]]},
+ ["What is a palindrome?",["A string that contains every letter of the alphabet at least once","A string of digits","A sorted string","A string that reads the same forward and backward"],3,"\"level\" is one."]]},
 {k:"cs",re:/data science workflow and data cleaning|data visualization/i,mod:"Data science",desc:"Preparing and presenting data.",
  t:[["Data cleaning","Fixing or removing wrong, missing or duplicate data.","Dirty data leads to bad results."],
  ["Outlier","A data point far from the others.","It can distort an average."],

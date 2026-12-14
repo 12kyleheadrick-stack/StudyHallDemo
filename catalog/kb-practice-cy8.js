@@ -129,6 +129,6 @@
  ["Load balancer","A system that distributes requests across multiple servers.","Improves availability."]],
  q:[["Docker is used to create:",["Containers","Databases","Browsers","Compilers"],0,"Package apps with dependencies."],
  ["SaaS stands for:",["Software as a Service","Storage as a Server","System as a Standard","Security as a Service"],0,"e.g., web email."],
- ["A load balancer:",["Spreads requests across servers","Encrypts data sent between the server and browser","Stores files","Compiles code"],0,"Improves reliability."]]}
+ ["A load balancer:",["Spreads requests across servers","Compiles server code before each request is handled","Stores files","Compiles code"],0,"Improves reliability."]]}
 );
 })(typeof window !== 'undefined' ? window : globalThis);
