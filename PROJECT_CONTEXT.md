@@ -75,6 +75,8 @@ The client validates every item (`cleanVideo`: 11-character id, thumbnails only 
 Open `index.html` (or `python3 -m http.server`). Tests: `npm i -g playwright`, then `NODE_PATH=$(npm root -g) node tests/e2e.js` and `node tests/proxy.test.mjs`, `node tests/kb-integrity.js index.html` (library checks). The video tests use a mocked service and a temporary copy of `index.html` with an extended CSP.
 
 ## 9b. Feature flags and regression baseline
+
+- `countdown` (default OFF): plan cards on the dashboard show days to the test date, the daily time still needed and topics behind. Derived only (`countdownHTML`), nothing stored. Turn on after Kyle approves screenshots; try with `?flag=countdown:on`.
 `flag(name)` (see SYSTEM_ARCHITECTURE.md) gates experimental features. `node tests/run-all.js index.html` runs every test script and fails if a count drops below `tests/baseline.json`; raise the baseline when you add tests. Decisions are logged in `DECISIONS.md`.
 
 ## 9c. Accounts and sync (behind flag `accounts`, off by default)

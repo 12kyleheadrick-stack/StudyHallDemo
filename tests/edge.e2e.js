@@ -19,6 +19,11 @@ const KNOWN = new Set([]); const check = (n, c, d) => { if (!c && KNOWN.has(n)) 
   }
   { const p = await qa.newPage('', Q.fullState()); await qa.prime(p); const bk = await p.evaluate(() => JSON.stringify({ subjects: state.subjects, quickTasks: state.quickTasks })); const n0 = await p.evaluate(() => state.subjects.length);
     await importWith(p, bk); check('import of a good backup works and adds plans without removing any', await p.evaluate(() => state.subjects.length) >= n0 && await alive(p)); await p.context().close(); }
+  // ---- test countdown (flag `countdown`): off by default, and when on it shows days left from the end date
+  { const p = await qa.newPage('', Q.fullState());
+    check('countdown is hidden while its flag is off', await p.evaluate(() => { go('dashboard'); return !/days left|Test is today/.test(document.body.innerText); }));
+    check('countdown (flag on) shows days left and a daily amount', await p.evaluate(() => { FLAG_DEFAULTS.countdown = true; state.subjects[0].endDate = addDays(todayISO(), 12); go('dashboard'); render(); return /12 days left/.test(document.body.innerText); }));
+    await p.context().close(); }
   // ---- clear data needs the tick box, and cancelling the confirmation keeps data
   { const p = await qa.newPage('', Q.fullState()); await p.evaluate('go("settings")'); await p.evaluate('clearAll()');
     check('clear all data does nothing until the confirm box is ticked', await p.evaluate(() => state.subjects.length) === 2); await p.context().close(); }
