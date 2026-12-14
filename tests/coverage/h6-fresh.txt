@@ -1,0 +1,171 @@
+# Fresh sample, 2026-12-14 (night shift, third): written before looking at the catalog. Mixed college and AP course outlines.
+@ Linear Algebra | Math
+Systems of linear equations and row reduction
+Matrix operations and inverses
+Determinants
+Vector spaces and subspaces
+Linear independence, basis and dimension
+Eigenvalues and eigenvectors
+Orthogonality and least squares
+Diagonalization
+Linear transformations
+Inner product spaces
+@ Calculus III | Math
+Vectors and the geometry of space
+Dot and cross products
+Partial derivatives
+Gradient and directional derivatives
+Multiple integrals
+Double integrals in polar coordinates
+Triple integrals
+Line integrals
+Green's theorem
+Divergence theorem and Stokes' theorem
+@ Intro to Statistics | Math
+Descriptive statistics and graphs
+Sampling and experimental design
+Normal distribution and z-scores
+Sampling distributions and the central limit theorem
+Confidence intervals for means and proportions
+Hypothesis tests
+Two-sample t-tests
+Chi-square tests
+Correlation and linear regression
+Analysis of variance
+@ Anatomy and Physiology | Biology
+Levels of organization and homeostasis
+The integumentary system
+The skeletal system
+The muscular system
+The nervous system and special senses
+The endocrine system
+Blood and the cardiovascular system
+The lymphatic system and immunity
+The respiratory system
+The digestive system and metabolism
+The urinary system
+@ Microbiology | Biology
+Microscopy and bacterial cell structure
+Bacterial growth and metabolism
+Microbial genetics
+Viruses and prions
+Sterilization and disinfection
+Antimicrobial drugs and resistance
+Innate and adaptive immunity
+Infectious diseases of the respiratory tract
+Food and water microbiology
+Fungi and parasites
+@ Organic Chemistry II | Chemistry
+Aromatic compounds and electrophilic aromatic substitution
+Aldehydes and ketones
+Carboxylic acids and derivatives
+Enolates and the aldol condensation
+Amines
+Carbohydrates
+Amino acids and proteins
+Spectroscopy: IR, NMR and mass spectrometry
+Pericyclic reactions and Diels-Alder
+@ Astronomy | Earth Science
+The night sky and celestial coordinates
+Kepler's laws and gravity
+The Sun
+Stellar life cycles
+Black holes and neutron stars
+Galaxies and the Milky Way
+Cosmology and the Big Bang
+Exoplanets
+The solar system and planetary geology
+@ Environmental Science | Earth Science
+Ecosystems and energy flow
+Biodiversity and conservation
+Human population growth
+Water resources and pollution
+Air pollution and the ozone layer
+Climate change and greenhouse gases
+Renewable and nonrenewable energy
+Soil and agriculture
+Solid waste and recycling
+Environmental policy and law
+@ Macroeconomics | Economics
+Scarcity, opportunity cost and production possibilities
+Supply and demand
+Measuring GDP and inflation
+Unemployment
+Aggregate demand and aggregate supply
+Fiscal policy and the multiplier
+Money, banking and the Federal Reserve
+Monetary policy
+International trade and exchange rates
+Economic growth
+@ Sociology | Social Science
+The sociological perspective
+Culture and socialization
+Social structure and social interaction
+Deviance and social control
+Social stratification and inequality
+Race and ethnicity
+Gender and sexuality
+Family and education
+Religion and politics
+Population, urbanization and social change
+@ Computer Architecture | Computer Science
+Number systems and binary arithmetic
+Boolean algebra and logic gates
+Combinational circuits
+Memory hierarchy and caches
+Instruction set architecture
+CPU pipelining
+Operating systems: processes and threads
+Virtual memory and paging
+Input and output
+Parallel processing
+@ Database Systems | Computer Science
+Relational model and keys
+SQL queries and joins
+Normalization
+Entity-relationship modeling
+Transactions and concurrency
+Indexing and query optimization
+NoSQL databases
+@ World Literature | English
+Ancient epics: Gilgamesh and Homer
+Greek tragedy
+Medieval and Renaissance literature
+Shakespeare
+Romanticism
+Realism and the novel
+Modernism
+Postcolonial literature
+Contemporary world fiction
+Poetry analysis
+@ Business Law | Business
+Introduction to the legal system
+Contracts: formation and defenses
+Torts and product liability
+Agency and employment law
+Business organizations: partnerships and corporations
+Intellectual property
+Sales and the Uniform Commercial Code
+Bankruptcy
+@ Financial Accounting | Business
+The accounting equation
+Journal entries and the general ledger
+Adjusting entries
+Financial statements
+Inventory and cost of goods sold
+Receivables and bad debts
+Long-term assets and depreciation
+Liabilities and bonds
+Stockholders' equity
+Statement of cash flows
+@ US Government | Government
+Foundations of American democracy
+Federalism
+Congress
+The presidency
+The federal courts and judicial review
+Civil liberties and civil rights
+Political parties and interest groups
+Elections and voting behavior
+Public opinion and the media
+Public policy and the bureaucracy
