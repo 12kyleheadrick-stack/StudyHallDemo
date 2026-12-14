@@ -74,6 +74,8 @@ const noScroll = p => p.evaluate(() => document.documentElement.scrollWidth - wi
   check('E mobile: main buttons and navigation are at least 32 px tall and wide (WCAG 2.2 minimum is 24; 44 is the target)', small.length === 0, JSON.stringify(small.slice(0, 4)));
   let wide2 = []; for (const [name, expr] of Q.SCREENS) { await qa.reachScreen(p, expr); if (!(await noScroll(p))) wide2.push(name); }
   check('E mobile: no screen scrolls sideways at 360 px', wide2.length === 0, wide2.join(','));
+  let tiny = []; for (const [name, expr] of Q.SCREENS) { await qa.reachScreen(p, expr); const r = await p.evaluate(() => [...document.querySelectorAll('#app input[type=checkbox]')].filter(e => e.offsetParent).map(e => { const b = e.getBoundingClientRect(); return Math.round(Math.min(b.width, b.height)); }).filter(n => n < 24)); if (r.length) tiny.push(name + ':' + r.join('/')); }
+  check('E mobile: every checkbox on every screen is at least 24 px (touch target)', tiny.length === 0, tiny.join(' '));
   await p.tap('text=Settings'); await p.waitForTimeout(150);
   check('E mobile: tapping the bottom navigation changes screen', await p.evaluate(() => state.view) === 'settings');
   await p.context().close();

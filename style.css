@@ -763,3 +763,6 @@ html.design2 .stepnav{border-top:1px solid var(--d2-hair)}
 :is(html.themes,.thm)[data-theme=espresso][data-tone=light]{--bg:#F5F0EA;--card:#FCFBF9;--panel:#EDE4D9;--border:#D2BEA7;--input:#FEFEFD;--text:#181511;--muted:#574D42;--danger:#B3261E;--accent:#8E6D54;--accent-strong:#8E6D54;--accent-light:#604A39;--d2-nav:#3D2F24;--d2-nav-muted:#E0D5CC}
 :is(html.themes,.thm)[data-theme=graphite][data-tone=dark]{--bg:#121212;--card:#1D1D1D;--panel:#2C2C2C;--border:#4F4F4F;--input:#0A0A0A;--text:#F2F2F2;--muted:#B8B8B8;--danger:#F2A0A0;--accent:#6E737C;--accent-strong:#6E737C;--accent-light:#B3B6BC;--d2-nav:#080808;--d2-nav-muted:#E0CCCC}
 :is(html.themes,.thm)[data-theme=graphite][data-tone=light]{--bg:#F2F2F2;--card:#FBFBFB;--panel:#E5E5E5;--border:#BFBFBF;--input:#FEFEFE;--text:#141414;--muted:#4D4D4D;--danger:#B3261E;--accent:#6E737C;--accent-strong:#6E737C;--accent-light:#484B51;--d2-nav:#2D3034;--d2-nav-muted:#CCD5E0}
+
+/* Touch targets: on touch screens every checkbox is at least 24 x 24 px (WCAG 2.2 target size minimum); some were 14-22 px. */
+@media (pointer:coarse){#app input[type=checkbox]{min-width:24px;min-height:24px}}

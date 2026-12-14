@@ -85,3 +85,6 @@ Kyle's final prompt replaced the earlier backlog. Tasks 1 and 2 were already don
 
 ## 11 more gap entries (kb-practice-gaps2.js)
 - Multiplier effect, Capitalism, Native Americans, Polymers, Binary, Python, Complexity (Big O), Citizenship, Berlin Wall, Alexander the Great, Chinese Revolution. 44 questions. Left out: Integrals, Vectors, Statistics, Circles, Parabolas (math generators, a different path). No catalog topic was stolen from existing entries (probed). Revert: revert the PR.
+
+## Tap targets (touch screens only)
+- Probe at 390 px with touch: checkboxes were 14-22 px (settings confirmations, recalled, topic-done); buttons were fine. Added `@media (pointer:coarse){#app input[type=checkbox]{min-width:24px;min-height:24px}}` (WCAG 2.2 minimum), plus a personas test that fails without it. Mouse/desktop unchanged. Plain inline links (17 px tall) left alone: WCAG exempts inline links. Revert: revert the PR.
