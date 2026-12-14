@@ -23,5 +23,6 @@
   "qaPassed": 106,
   "a11yPassed": 3,
   "personasPassed": 18,
-  "edgePassed": 21
+  "edgePassed": 21,
+  "qlibPassed": 7
 }

@@ -603,6 +603,8 @@ const TOPIC_INFO=[
 {module:'Functions',desc:'Plug a value into a function and simplify.',key:['f(a) means replace every x with a.','Use parentheses when substituting negative numbers.','Simplify with the order of operations.']}
 ];
 QLIB.forEach((c,i)=>{c.info=TOPIC_INFO[i]||null});
+/* extra generated math practice lives in catalog/qlib-math.js; added after the older entries so those keep priority */
+if(typeof window.QLIB_EXTRA==='function'){try{QLIB.push(...window.QLIB_EXTRA({gcd,fr,ri,sn}).map(c=>Object.assign(c,{info:null})))}catch(e){}}
 function infoFor(t){const c=topicCat(t);return c&&c.info||null}
 function topicCat(t){const k=String(t||'').toLowerCase().replace(/^vocab: /,'');return QLIB.find(c=>c.re.test(k))}
 let tries={};

@@ -1,0 +1,29 @@
+# Overnight notes
+
+## Questions for Kyle (top)
+None yet. Nothing is blocked.
+
+## Window 1 (starts 9:42 PM ET, stops 12:30 AM ET)
+Thread: "Night shift window 1 tasks" (light load).
+
+### Task 1: accessibility and layout bugs
+Already done before this thread started (PR #136: timer "More" contrast, label mismatches, long task names). Skipped.
+
+### Task 2: practice questions for uncovered math topics
+- Found 165 math catalog topics with no practice questions.
+- Added `catalog/qlib-math.js`: 92 generator entries that cover 157 of them (see DECISIONS.md "Generated practice for the uncovered math topics").
+- Left without practice on purpose (8): Geometric proofs, Geometric constructions, Proof techniques, Complex analysis, Topology, History and applications of mathematics, Standardized test math, Proof writing.
+- New test `tests/qlib.test.js` (7 checks, 99,540 generated questions) is part of `run-all.js`; baseline `qlibPassed` = 7.
+
+### Minor calls made
+- Put the generators in a new file instead of `app.js` so other threads' edits to `app.js` do not conflict. `app.js` only gets a 2-line hook.
+- Answers are numbers or fractions only, yes/no questions use 1 or 0.
+- Skipped an `info` panel (key ideas box) for these topics: it would be hand-written vocabulary, which Kyle said not to invent.
+- The wide first regexes stole other topics (Related rates, distributions, chemistry/CS topics); tightened them to the catalog topic names and made the test fail on any theft.
+- A coefficient of 1 prints as `x` not `1x` in all generated questions.
+
+### Blocked / failed
+Nothing so far.
+
+### Unfinished at 12:30 AM
+(updated at the end of the window)
