@@ -149,3 +149,6 @@ Kyle's final prompt replaced the earlier backlog. Tasks 1 and 2 were already don
 
 ## PWA offline fix (independent QA found offline-after-one-visit failed)
 - sw.js now precaches index.html and the scripts/styles it references on install; cache writes use waitUntil; flag-off unregisters only this app's worker (app.js pwaInit). New test in tests/pwa.e2e.js (fails on old sw.js, passes now). Revert: flag `pwa` off, or revert the PR.
+
+## Practice batch 7 (catalog/kb-practice-gaps3.js, 30 entries)
+- Neuroscience (membrane potentials, synapses, senses, motor), biochemistry (proteins, lipids, nucleic acids, glucose/fat metabolism, bioenergetics), nutrition, bone and brain basics, 7 engineering topics, strategy/organization/operations/international business, medieval philosophy, philosophy of science, aesthetics, Louisiana Purchase. Independent fact check: no errors, 2 wording fixes applied. Revert: revert the PR (only adds content).
