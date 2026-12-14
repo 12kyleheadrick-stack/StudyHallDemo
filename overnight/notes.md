@@ -9,7 +9,7 @@ None yet. Nothing is blocked.
 - Practice content for new topics was written by me and fact-checked by an independent AI reviewer, not by a human teacher; skim a few entries if you want a human check.
 - Out of the 6 AM-onward work: the full 20-theme sweep ran only on 6 more themes (312 screenshots, clean). Still no run of all 20 themes.
 - Ledger task m03y item 4 shipped as topics per day, not hours per day (no hours setting exists).
-- Not done on purpose: nursing, pharmacology and first-aid practice (health risk, needs expert content); SAT/ACT/GRE exam prep (needs current official facts); languages (content differs per language); math practice for 8 topics (proofs, constructions, topology, complex analysis, math history, test prep).
+- Not done on purpose: nursing, pharmacology and first-aid practice (health risk, needs expert content); SAT/ACT/GRE exam prep (needs current official facts); languages: only grammar basics for 11 Spanish/French/German/Mandarin/Japanese topics were added, the other ~38 language topics have none; math practice for 8 topics (proofs, constructions, topology, complex analysis, math history, test prep).
 - The full 20-theme QA sweep was not rerun after the first audit (a 468-screenshot partial sweep was); the weekly Sunday run covers it.
 
 ## HOW TO REVERT anything from tonight
@@ -166,3 +166,6 @@ Kyle's final prompt replaced the earlier backlog. Tasks 1 and 2 were already don
 
 ## Fresh sample h7 (tests/coverage/h7-fresh.txt, 110 lines, 10 high school courses)
 - First score about 90%, now 99.1% over the whole corpus after 11 alias rows. Left unmatched on purpose: "Substance abuse prevention" (no catalog topic; health topics are out of scope for hand-written content). Revert: revert the PR.
+
+## Practice batch 9: language grammar basics (catalog/kb-practice-languages.js, 11 entries)
+- Spanish (ser/estar, preterite/imperfect, por/para, reflexive, perfect), French (gender/articles, passé composé/imparfait), German cases, Mandarin pinyin/tones, Japanese scripts and particles. Independent fact check: no errors; 4 precision fixes applied. A human native-speaker check was not done. Revert: revert the PR.
