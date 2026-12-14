@@ -17,9 +17,19 @@
   "next_steps": [
     "discovery round 2"
   ],
-  "known_issues": [],
+  "known_issues": [
+    {
+      "text": "QA approved shuffle PR #202 but ledger qa not recorded for T-20261214-40tf (permission guard blocked a reviewer from setting it); left open for Kyle/lead",
+      "at": "2026-12-14T20:56:48.241Z"
+    }
+  ],
   "agents_active": [],
-  "decisions": [],
+  "decisions": [
+    {
+      "text": "Kyle moved stop to ~6 PM NY (back around 6): lead will run 'stop' about 5:45 PM NY (22:45Z); autonomy.mjs has no retime command and state.json is not hand-edited",
+      "at": "2026-12-14T20:56:48.241Z"
+    }
+  ],
   "test_results": [
     {
       "suite": "edge",
@@ -83,11 +93,23 @@
       "type": "note",
       "role": "lead",
       "text": "PR #201 print merged"
+    },
+    {
+      "at": "2026-12-14T20:56:48.241Z",
+      "type": "decision",
+      "role": "lead",
+      "text": "Kyle moved stop to ~6 PM NY (back around 6): lead will run 'stop' about 5:45 PM NY (22:45Z); autonomy.mjs has no retime command and state.json is not hand-edited"
+    },
+    {
+      "at": "2026-12-14T20:56:48.241Z",
+      "type": "note",
+      "role": "lead",
+      "text": "PRs #199-#202 merged; #203 open"
     }
   ],
   "triggers": [],
-  "checkpoints": 3,
-  "last_checkpoint": "2026-12-14T20:42:52.762Z",
+  "checkpoints": 4,
+  "last_checkpoint": "2026-12-14T20:56:48.241Z",
   "last_dashboard": "2026-12-14T20:43:05.955Z",
   "last_report": ""
 }
