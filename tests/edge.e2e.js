@@ -67,6 +67,9 @@ const KNOWN = new Set([]); const check = (n, c, d) => { if (!c && KNOWN.has(n)) 
     await p.evaluate(() => { Storage.prototype.setItem = function () { throw new DOMException('full', 'QuotaExceededError'); }; state.quickTasks.push({ id: 'zz', text: 'x', done: false }); save(); });
     await p.waitForTimeout(200);
     check('storage full: no crash, and the student is told nothing was saved', pe.length === 0 && /Storage full/.test(await p.evaluate(() => document.body.innerText)), pe.join(' | '));
+    await p.waitForTimeout(3200);
+    check('storage full: the notice stays on screen and offers a backup download', await p.evaluate(() => { const t = document.getElementById('toast'); return t.style.display !== 'none' && /Download backup/.test(t.innerText); }));
+    check('storage full: a later message does not replace the notice', await p.evaluate(() => { toast('Completed: x'); const t = document.getElementById('toast'); return /could not be saved/.test(t.innerText) && t.getAttribute('role') === 'alert'; }));
     await p.context().close(); }
   check('no unexpected console errors', qa.errors.length === 0, qa.errors.slice(0, 2).join(' | '));
   await qa.stop(); process.exit(t.done());
