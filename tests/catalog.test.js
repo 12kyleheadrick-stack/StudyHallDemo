@@ -164,6 +164,10 @@ t('aliases: outline wording maps to the right existing topic', () => {
   assert(ids('biology', 'Gram staining').includes('mb_structure'), 'gram staining');
   assert(ids('math', 'Laws of sines and cosines').includes('lawsin'), 'laws of sines');
 });
+t('aliases: a pasted line with a leading "The" still finds an alias written with "the"', () => {
+  ['The open economy', 'The eye and vision', 'The theory of consumer choice'].forEach(line => { const r = I.interpretEntry(line, { kind: /economy|consumer/.test(line) ? 'econ' : 'psych', course: 'x', hscope: '' }); assert(r.nodeIds && r.nodeIds.length, line + ' -> ' + JSON.stringify(r.nodeIds)); });
+  assert(!I.interpretEntry('The staff', { kind: 'art', course: 'x', hscope: '' }).nodeIds.some(id => id === 'nothing'), 'bare staff stays out');
+});
 t('aliases: addAliases rejects an unknown topic id and a bad alias', () => {
   assert.throws(() => I.addAliases('no_such_topic|something here'), /unknown topic id/);
   assert.throws(() => I.addAliases('workenergy|-bad alias-'), /alias must start and end/);

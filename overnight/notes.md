@@ -127,3 +127,8 @@ Kyle's final prompt replaced the earlier backlog. Tasks 1 and 2 were already don
 
 ## Aliases round 3 and science/law batch
 - 14 alias names added to existing kb-aliases rows so catalog names find existing entries (production costs, labor markets, Republican China, Scientific Revolution, thermodynamics of chemical systems, taxonomy, energy flow, bacterial structure, light, kinetics). Plus 7 new entries in kb-practice-science-law.js (collision theory, nuclear decay, power/efficiency, diffraction/interference, atomic models, the court system, criminal justice): 28 questions. Non-math catalog topics still without built-in practice: about 160, mostly nursing/pharmacology/first aid (left out on purpose), biochemistry/neuroscience depth, engineering, languages. Revert: revert the PR.
+
+## Fresh coverage sample h5 and an alias bug fix
+- New sample (Algebra 2, AP Stats, AP Chem, AP Physics 1, Sociology, World Geography, CS Principles, Philosophy, Art History, Music Theory; 95 lines) honestly scored about 89% before any change.
+- BUG found: aliases written with a leading "the" (about 30 existing ones, e.g. "the open economy", "the eye and vision") never matched a pasted line, because the line's leading "the" is stripped before matching. `addAliases` in intake.js now also accepts the alias without "the" when at least two words remain. Test added (catalogPassed 40), verified to fail without the fix. Overall coverage 98.5% -> 99.2% (tuned, so optimistic).
+- Still missed on purpose: single ambiguous words (Intervals, Kinetics, Thermodynamics, Energy, Religion, Education), sociology chapters (no sociology topics in the catalog), vocational math, Philosophy of religion. Revert: revert the PR.

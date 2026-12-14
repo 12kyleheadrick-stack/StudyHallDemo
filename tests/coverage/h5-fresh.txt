@@ -1,0 +1,106 @@
+# Fresh sample, 2026-12-14 (night shift, second): written before looking at the catalog. Mixed courses: STEM, social science, arts.
+@ Algebra 2 | Math
+Review of linear equations and inequalities
+Functions and relations
+Systems of equations and inequalities
+Quadratic functions and complex numbers
+Polynomial functions and the remainder theorem
+Rational expressions and equations
+Radical and rational exponents
+Exponential and logarithmic functions
+Sequences and series
+Conic sections
+Probability and statistics basics
+Trigonometric functions and the unit circle
+@ AP Statistics | Math
+Exploring one-variable data
+Exploring two-variable data and regression
+Collecting data: sampling and experiments
+Probability, random variables and probability distributions
+Sampling distributions
+Confidence intervals for proportions and means
+Hypothesis tests and significance tests
+Chi-square tests
+Inference for slopes
+@ AP Chemistry | Chemistry
+Atomic structure and periodicity
+Molecular and ionic bonding
+Intermolecular forces and properties
+Chemical reactions and stoichiometry
+Kinetics
+Thermodynamics
+Equilibrium
+Acids and bases
+Applications of thermodynamics: entropy and electrochemistry
+@ AP Physics 1 | Physics
+Kinematics
+Dynamics: forces and Newton's laws
+Circular motion and gravitation
+Energy
+Momentum
+Torque and rotational motion
+Oscillations and simple harmonic motion
+Mechanical waves and sound
+Electric charge and electric force
+DC circuits
+@ Sociology 101 | Social science
+What is sociology? Theories and methods
+Culture and society
+Socialization and the self
+Social structure and social interaction
+Groups and organizations
+Deviance, crime and social control
+Social stratification and inequality
+Race and ethnicity
+Gender and sexuality
+Family and education
+Religion and politics
+Population, urbanization and social change
+@ World Geography | Geography
+Geographic tools and map skills
+Physical geography: landforms and climate
+Population and migration
+Cultural patterns and processes
+Political organization of space
+Agriculture and rural land use
+Cities and urban land use
+Industrial and economic development
+Environmental issues and sustainability
+@ Computer Science Principles | Computer science
+Creative development and collaboration
+Data and binary numbers
+Algorithms and programming
+Computing systems and the internet
+Cybersecurity and privacy
+Impact of computing on society
+Big data and data compression
+Abstraction and functions
+@ Introduction to Philosophy | Philosophy
+Logic and critical reasoning
+Metaphysics: reality, identity and free will
+Epistemology: knowledge and skepticism
+Ethics: utilitarianism, deontology and virtue
+Political philosophy: justice and the social contract
+Philosophy of mind
+Philosophy of religion
+Existentialism
+@ Art History Survey | Art
+Prehistoric and ancient Near Eastern art
+Greek and Roman art
+Medieval and Byzantine art
+Italian Renaissance art
+Northern Renaissance art
+Baroque art
+Neoclassicism and Romanticism
+Impressionism and Post-Impressionism
+Modern art movements
+Contemporary art
+@ Music Theory 101 | Music
+Pitch, notation and the staff
+Rhythm and meter
+Major and minor scales and key signatures
+Intervals
+Triads and seventh chords
+Roman numeral analysis and cadences
+Voice leading and part writing
+Form and phrase structure

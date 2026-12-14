@@ -214,5 +214,12 @@ ecd_utility|the theory of consumer choice;theory of consumer choice
 ecd_exchange|the open economy
 hd_wh_russrev|the bolshevik revolution;bolshevik revolution
 pd_sensperc|the eye and vision;the ear and hearing;the visual system
+# ---- Fresh sample h5 (2026-12-14, second): wording that missed ----
+mx_collect|collecting data: sampling and experiments;sampling and experiments
+cs_internet|computing systems and the internet
+gg_tools|geographic tools and map skills;map skills
+ps_methods|scientific foundations of psychology
+geo|geometry for construction
+ar_20th|modern art movements
 `);
 })(typeof window !== 'undefined' ? window : globalThis);
