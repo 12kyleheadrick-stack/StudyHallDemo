@@ -63,3 +63,7 @@ Kyle's final prompt replaced the earlier backlog. Tasks 1 and 2 were already don
 - What: students can "Add to home screen" and open the app with no connection after one online visit (manifest, icons, network-first service worker `sw.js`). Roadmap item R4 / UX U2, previously approved as an idea.
 - Revert quickly: set `pwa:false` in `FLAG_DEFAULTS` (app.js) - on next load every browser unregisters the worker and deletes its caches. Or revert the PR. Test: tests/pwa.e2e.js (9 checks, real offline reload).
 - Not tested here: real phones, Safari, install prompt UI.
+
+### New feature: flashcards-due nudge on Today (flag `dueNudge`) - HOW TO REVERT
+- What: the dashboard Today card shows "N cards due for review" with a "Study cards" button, only when studied cards have reached their review date (UX roadmap U6). New cards are not counted.
+- Revert: set `dueNudge:false` in `FLAG_DEFAULTS` (app.js) or revert the PR. Tests: tests/dashboard.e2e.js (6 checks).
