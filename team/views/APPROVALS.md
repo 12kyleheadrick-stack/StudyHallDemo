@@ -12,3 +12,4 @@ _none_
 - **A-20261213-eayj** [approved] Approve spec: mastery lock
 - **A-20261213-q471** [approved] Approve spec: impeccable design refresh
 - **A-20261213-w0zf** [approved] Approve spec: top 6 simtest UX fixes
+- **A-20261214-pyvf** [approved] Approve spec: fixed theme set
