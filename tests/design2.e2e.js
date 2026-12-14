@@ -161,6 +161,10 @@ const contrast = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y
   { const q = await mk('?flag=design2:on', { width: 390, height: 800 }, true); await seed(q);
     const o = await q.evaluate(() => { const t = s => { const el = [...document.querySelectorAll('#app h2,#app h1,#app .card b,#app .group>b')].find(e => e.textContent.trim().startsWith(s)); return el ? Math.round(el.getBoundingClientRect().top + scrollY) : -1; }; return { today: t('Today'), plans: t('Your plans'), cu: t('Coming up'), qt: t('Quick tasks') }; });
     ok('dashboard/phone: order is Today, then plans, then Coming up and Quick tasks', o.today >= 0 && o.today < o.plans && o.plans < o.cu && o.cu < o.qt, JSON.stringify(o)); await q.close(); }
+  { const q = await mk('?flag=design2:on', { width: 1366, height: 768 }, true); await seed(q);
+    const m = await q.evaluate(() => [...document.querySelectorAll('#app details.more')].map(d => { const s = d.querySelector('summary'); const dr = d.getBoundingClientRect(), sr = s.getBoundingClientRect(); return { mark: getComputedStyle(s, '::after').content, gap: Math.round(dr.height - sr.height) }; }));
+    ok('dashboard: collapsed boxes ("How it works", "Add homework or an exam") show a + marker', m.length >= 1 && m.every(x => x.mark === '"+"'), JSON.stringify(m));
+    ok('dashboard: collapsed boxes have no extra empty space above the title (summary fills the box)', m.every(x => x.gap <= 3), JSON.stringify(m)); await q.close(); }
   //@@MORE@@
   ok('no page errors', errs.length === 0, errs.slice(0, 3).join(' | '));
   await b.close();
