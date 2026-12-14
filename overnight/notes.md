@@ -188,3 +188,7 @@ Kyle's final prompt replaced the earlier backlog. Tasks 1 and 2 were already don
 
 ## Collapsed boxes: marker and spacing (found in the 8-theme desktop sweep, 624 screenshots, 0 layout problems)
 - Dashboard "How it works" and "Add homework or an exam" boxes looked empty and the title sat 12px low (extra top padding, no disclosure marker). Under design2 they now show the same + / minus marker as topic sections and the title is centered. Borderless "Topic settings" link unchanged. Two tests in tests/design2.e2e.js (fail before, pass after). Revert: revert the PR, or `design2` flag off.
+
+## Phone checkboxes and quick-task placeholder (found by an independent visual review of the other 12 themes, 624 screenshots, 0 layout problems)
+- On phones the Settings checkboxes ("shared computer", "I am 18 or older", "Auto accent", "import adds plans", "clearing deletes all data") put the box on one line and the label text on the next, so it was unclear which box a label belonged to (the 18+ box gates account creation). Fixed (label no longer wraps). The Quick tasks placeholder was cut off as "...press En" in the narrow dashboard column; it now reads "Add a quick task" (Enter still works). Two tests in tests/personas.e2e.js (fail before). Revert: revert the PR.
+- NOT fixed (low): Progress "Last 7 days" with no data shows an empty chart area with no "no sessions yet" hint.
