@@ -1,5 +1,5 @@
 {
-  "status": "running",
+  "status": "inactive",
   "session": "AM-202612141955",
   "started": "2026-12-14T19:55:06.057Z",
   "stop_at": "2026-12-15T04:00:00.000Z",
@@ -12,7 +12,7 @@
     "used_pct": 37
   },
   "objective": "Print stylesheet for plan and schedule (CSS only)",
-  "active_task": "T-20261214-01rl",
+  "active_task": "",
   "plan": "",
   "next_steps": [
     "discovery round 2"
@@ -37,6 +37,13 @@
       "failed": 0,
       "task": "T-20261214-01rl",
       "at": "2026-12-14T20:42:52.732Z"
+    },
+    {
+      "suite": "run-all",
+      "passed": 1,
+      "failed": 0,
+      "task": "T-20261214-01rl",
+      "at": "2026-12-14T21:07:10.687Z"
     }
   ],
   "activity": [
@@ -105,11 +112,24 @@
       "type": "note",
       "role": "lead",
       "text": "PRs #199-#202 merged; #203 open"
+    },
+    {
+      "at": "2026-12-14T21:07:10.687Z",
+      "type": "test",
+      "role": "qa-reviewer",
+      "text": "run-all: 1 passed, 0 failed"
+    },
+    {
+      "at": "2026-12-14T21:07:10.721Z",
+      "type": "stop",
+      "role": "lead",
+      "text": "stopped (Kyle returns about 6 PM; run ended early with the shippable backlog done); 0 task(s) left unfinished"
     }
   ],
   "triggers": [],
   "checkpoints": 4,
   "last_checkpoint": "2026-12-14T20:56:48.241Z",
   "last_dashboard": "2026-12-14T20:43:05.955Z",
-  "last_report": ""
+  "last_report": "team/autonomy/reports/AM-202612141955.md",
+  "finished": "2026-12-14T21:07:10.718Z"
 }
