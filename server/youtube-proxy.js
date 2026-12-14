@@ -4,7 +4,7 @@
 //   GET /?subject=Biology&topic=Mitosis&level=Moderate&desc=...
 //   -> { items: [{ id, title, channel, thumb, durationSec, description, embeddable }] }
 //
-// Env: YT_API_KEY (secret), ALLOWED_ORIGIN (e.g. https://yourname.github.io), optional CACHE (KV namespace).
+// Env: YT_API_KEY (secret), ALLOWED_ORIGIN (e.g. https://yourname.github.io; several allowed, comma-separated), optional CACHE (KV namespace).
 // Quota: Google's quota page (developers.google.com/youtube/v3/determine_quota_cost, checked 2026-12-12) lists a default of
 // 100 search.list calls a day and 10,000 units for other endpoints (check your Google Cloud console). Responses are cached for 7 days (Cloudflare Cache API, plus optional KV) to stay inside it.
 
@@ -76,7 +76,10 @@ import { handleGaps } from './gaps.js';
 
 export default {
   async fetch(req, env) {
-    const cors = { 'Access-Control-Allow-Origin': env.ALLOWED_ORIGIN || 'null', 'Vary': 'Origin' };
+    // ALLOWED_ORIGIN may list several origins separated by commas; the request's own Origin is echoed only if listed, else the first one.
+    const allowed = String(env.ALLOWED_ORIGIN || '').split(',').map(x => x.trim()).filter(Boolean);
+    const reqOrigin = req.headers.get('Origin') || '';
+    const cors = { 'Access-Control-Allow-Origin': allowed.includes(reqOrigin) ? reqOrigin : (allowed[0] || 'null'), 'Vary': 'Origin' };
     if (req.method === 'OPTIONS') return new Response(null, { headers: { ...cors, 'Access-Control-Allow-Methods': 'GET, POST', 'Access-Control-Allow-Headers': 'Content-Type' } });
     const u = new URL(req.url);
     if (u.pathname === '/link') return handleLink(req, env, cors, { bump, edge: typeof caches !== 'undefined' ? caches.default : null });

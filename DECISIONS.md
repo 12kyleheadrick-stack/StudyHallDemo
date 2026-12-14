@@ -168,3 +168,6 @@ Also: nursing/pharmacology vocabulary was added on Kyle's request (#206). Its fa
 
 ## 2026-12-14 (night): phone tap-target audit found nothing new
 A measured 390 px audit listed controls under 44 px (`.xbtn`, `.tlink`, `.btn-small`), but the app already enlarges them under `@media (pointer:coarse)` (style.css, "Touch screens" block), and a default Playwright browser is not coarse-pointer, so those counts are not what a real phone shows. Remaining real gaps are small native checkboxes (14 to 22 px) and `.day-pill` at 43 px wide when seven pills share a 390 px row. Not changed: dense-layout risk, and new visual work waits for Kyle's screenshot approval. If revisited, measure with `isMobile: true, hasTouch: true`. No horizontal overflow and no unlabeled form fields were found at 390 px.
+
+## 2026-12-14: Worker accepts several origins
+`ALLOWED_ORIGIN` is now a comma-separated list. The request's Origin is echoed only if listed, otherwise the first entry is returned (browser blocks it). wrangler.toml lists studymeadow.app and the github.io origin. Takes effect only after a Worker deploy (npx wrangler deploy from the PC; rollback npx wrangler rollback). Drop the github.io entry after the move period.

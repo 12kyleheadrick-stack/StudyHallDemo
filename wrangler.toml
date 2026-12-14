@@ -7,8 +7,8 @@ compatibility_date = "2025-01-01"
 preview_urls = false
 
 [vars]
-# Origin of the GitHub Pages site (scheme + host, no path, no trailing slash).
-ALLOWED_ORIGIN = "https://12kyleheadrick-stack.github.io"
+# Origins of the site (scheme + host, no path, no trailing slash), comma-separated. The github.io one can be dropped after the move to studymeadow.app.
+ALLOWED_ORIGIN = "https://studymeadow.app,https://12kyleheadrick-stack.github.io"
 
 # Workers Logs stay off: Cloudflare's docs do not say what the Free plan includes since the 2026-12-01 pricing change. Turn on only after checking cost.
 [observability]
