@@ -276,6 +276,18 @@ so_family|family and education;family and marriage
 so_edu|family and education
 cs_par|parallel processing;parallel computing
 ac_cash|receivables and bad debts;accounts receivable and bad debts
+# ---- h7 fresh sample (night shift, fourth) ----
+lg_es_vocab|food and restaurants;school and classroom vocabulary;classroom vocabulary;school vocabulary;school supplies and classroom objects
+ad_homeo2|human body systems overview;overview of the body systems;body systems overview
+matter|matter and measurement
+measure|matter and measurement
+en_ameri|native american oral traditions and early colonial writing;colonial american writing;early american literature
+ec_personal|budgeting and saving;loans and interest;credit and debt basics
+finmath|loans and interest
+geobasics|points, lines and planes;points lines and planes
+circlethm|circles: arcs, chords and tangents;circles arcs chords and tangents
+nu_macro|nutrition and healthy eating
+ps_stress|mental health and stress management;stress management
 `);
 // Phrases a topic must not match (found by probing pasted lines).
 I.addExclusions(`
