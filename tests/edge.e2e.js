@@ -26,6 +26,12 @@ const KNOWN = new Set([]); const check = (n, c, d) => { if (!c && KNOWN.has(n)) 
     check('countdown daily amount is in minutes (600 min left over 12 days = 50 min a day)', await p.evaluate(() => { const s = state.subjects[0]; s.schedule = {}; s.schedule[addDays(todayISO(), 3)] = [{ type: 'learn', topic: s.topics[0], durationMin: 600, done: false }]; render(); return /about 50 min a day/.test(document.body.innerText); }));
     check('countdown ignores an impossible date instead of showing NaN', await p.evaluate(() => { state.subjects[0].endDate = '2027-13-45'; render(); return !/NaN/.test(document.body.innerText); }));
     await p.context().close(); }
+  // ---- progress empty state, readable chart label, finished-plan wording, flashcard side label
+  { const p = await qa.newPage('', Q.fullState());
+    check('progress shows an empty-state message (no 0-of-0 tiles) when there are no plans', await p.evaluate(() => { const keep = state.subjects; state.subjects = []; go('progress'); render(); const ok = !!document.querySelector('.empty') && !document.querySelector('.tile'); state.subjects = keep; return ok; }));
+    check('progress bar chart label lists the per-day counts for screen readers', await p.evaluate(() => { go('progress'); render(); const l = document.querySelector('.bars').getAttribute('aria-label'); return /Sessions completed per day, last 7 days: /.test(l) && /\d/.test(l); }));
+    check('a finished plan says complete instead of "about 0 min left"', await p.evaluate(() => { const s = state.subjects[0]; const keep = JSON.stringify(s.schedule); Object.values(s.schedule || {}).forEach(l => l.forEach(a => { a.done = true; })); go('progress'); render(); const txt = document.body.innerText; s.schedule = JSON.parse(keep); return !/about 0 min left/.test(txt); }));
+    await p.context().close(); }
   // ---- print view: app chrome hidden, topic names still readable
   { const p = await qa.newPage('', Q.fullState()); await p.evaluate("go('dashboard')"); await p.emulateMedia({ media: 'print' });
     check('print view hides the top bar and buttons but keeps plan and topic names', await p.evaluate(() => { const hid = e => !e || getComputedStyle(e).display === 'none'; return hid(document.querySelector('.topbar')) && hid(document.querySelector('.nav')) && [...document.querySelectorAll('.btn')].every(hid) && document.body.innerText.length > 100; }));
