@@ -37,3 +37,7 @@ Kyle's final prompt replaced the earlier backlog. Tasks 1 and 2 were already don
 - One Low finding (QA-1): joint distributions drill can show an impossible covariance. Fix is next.
 - Calls made: no specialist agents (usage at 61% when Kyle checked); visual review was a sample.
 - Note: local `main` in this sandbox was stale/diverged, so work happens on branches cut from origin/main.
+
+### Reviewer pass on qlib-math.js (agent, then verified by test)
+- Reviewed all generators; formulas are right, but 4 question ranges could give impossible questions: third angle of a triangle (about 1 in 240), "how many take neither" in two set questions (answer could be -1), and Var(X+Y) with a covariance larger than allowed. Fixed in PR (overnight/qlib-validity); test in tests/qlib.test.js now fails on negative counts, non-positive third angle and impossible covariance (confirmed it failed before the fix).
+- Left alone (optional wording): chord wording line ~505, "from rest position 0" line ~359.

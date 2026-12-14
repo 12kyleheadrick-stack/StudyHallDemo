@@ -182,7 +182,7 @@
     (r, L) => { const n = ri(r, 4, 9) * 10, k = pick(r, [10, 20, 25, 50]); return { q: 'Of ' + n + ' students, ' + k + '% said yes. How many said yes?', ans: D(n * k / 100) }; }] },
 { re: /joint distributions|covariance/, drill: [
   (r, L) => { const e = ri(r, 5, 30), a = ri(r, 2, 5), b = ri(r, 2, 5); return { q: 'If E[XY] = ' + e + ', E[X] = ' + a + ' and E[Y] = ' + b + ', what is Cov(X, Y)?', ans: String(e - a * b) }; },
-  (r, L) => { const a = ri(r, 2, 10), b = ri(r, 2, 10), c = ri(r, -3, 3); return { q: 'Var(X) = ' + a + ', Var(Y) = ' + b + ' and Cov(X, Y) = ' + c + '. What is Var(X + Y)?', ans: String(a + b + 2 * c) }; },
+  (r, L) => { const a = ri(r, 2, 10), b = ri(r, 2, 10), m = Math.min(3, Math.floor(Math.sqrt(a * b))), c = ri(r, -m, m); return { q: 'Var(X) = ' + a + ', Var(Y) = ' + b + ' and Cov(X, Y) = ' + c + '. What is Var(X + Y)?', ans: String(a + b + 2 * c) }; },
   (r, L) => { const sx = ri(r, 2, 5), sy = ri(r, 2, 5), rho = pick(r, [0.5, 0.2, -0.4, 0.8]); return { q: 'Standard deviations are ' + sx + ' and ' + sy + ' and the correlation is ' + rho + '. What is the covariance?', ans: D(rho * sx * sy) }; },
   (r, L) => { const sx = ri(r, 2, 5), sy = ri(r, 2, 5), c = ri(r, 1, sx * sy); return { q: 'Cov(X, Y) = ' + c + ', standard deviation of X is ' + sx + ' and of Y is ' + sy + '. What is the correlation?', ans: fr(c, sx * sy) }; }],
   word: [(r, L) => { const a = ri(r, 2, 6), b = ri(r, 2, 6); return { q: 'Daily sales have mean ' + a + ' and costs have mean ' + b + '. What is the mean of sales plus costs?', ans: String(a + b) }; },
@@ -522,7 +522,7 @@
     (r, L) => { const s = ri(r, 2, 8); return { q: 'You wrap a cube-shaped gift with edge ' + s + ' in. How many square inches of wrap cover it with no overlap?', ans: String(6 * s * s) }; }] },
 { re: /law of sines|law of cosines/, drill: [
   (r, L) => { const a = ri(r, 2, 12); return { q: 'In a triangle, angle A = 30 degrees, side a = ' + a + ', and angle B = 90 degrees. Using a/sin A = b/sin B, find b.', ans: String(2 * a) }; },
-  (r, L) => { const A = ri(r, 30, 100), B = ri(r, 30, 100); return { q: 'A triangle has angles ' + A + ' and ' + B + ' degrees. What is the third angle?', ans: String(180 - A - B) }; },
+  (r, L) => { const A = ri(r, 30, 100), B = ri(r, 30, 179 - A); return { q: 'A triangle has angles ' + A + ' and ' + B + ' degrees. What is the third angle?', ans: String(180 - A - B) }; },
   (r, L) => { const a = ri(r, 2, 9), b = ri(r, 2, 9); return { q: 'Sides ' + a + ' and ' + b + ' meet at 60 degrees. By the law of cosines, what is the square of the third side?', ans: String(a * a + b * b - a * b) }; },
   (r, L) => { const a = ri(r, 2, 9), b = ri(r, 2, 9); return { q: 'Sides ' + a + ' and ' + b + ' meet at 90 degrees. What is the square of the third side?', ans: String(a * a + b * b) }; }],
   word: [(r, L) => { const a = ri(r, 2, 9), b = ri(r, 2, 9); return { q: 'Two roads meet at 60 degrees. Towns are ' + a + ' km and ' + b + ' km from the junction. What is the square of the distance between the towns?', ans: String(a * a + b * b - a * b) }; },
@@ -559,10 +559,10 @@
 { re: /^sets?\b|set (notation|operations|theory)|venn/, drill: [
   (r, L) => { const a = ri(r, 5, 20), b = ri(r, 5, 20), c = ri(r, 1, 4); return { q: '|A| = ' + a + ', |B| = ' + b + ' and |A and B| = ' + c + '. What is |A or B|?', ans: String(a + b - c) }; },
   (r, L) => { const n = ri(r, 2, 8); return { q: 'How many subsets does a set with ' + n + ' elements have?', ans: String(Math.pow(2, n)) }; },
-  (r, L) => { const N = ri(r, 25, 40), a = ri(r, 10, 20), b = ri(r, 8, 15), c = ri(r, 2, 6); return { q: 'In a class of ' + N + ', ' + a + ' take art, ' + b + ' take music and ' + c + ' take both. How many take neither?', ans: String(N - (a + b - c)) }; },
+  (r, L) => { const a = ri(r, 10, 20), b = ri(r, 8, 15), c = ri(r, 2, 6), N = a + b - c + ri(r, 0, 8); return { q: 'In a class of ' + N + ', ' + a + ' take art, ' + b + ' take music and ' + c + ' take both. How many take neither?', ans: String(N - (a + b - c)) }; },
   (r, L) => { const n = ri(r, 4, 9); return { q: 'How many subsets of size 2 does a set with ' + n + ' elements have?', ans: String(n * (n - 1) / 2) }; },
   (r, L) => { const a = ri(r, 2, 8), b = ri(r, 2, 8); return { q: 'Set A has ' + a + ' elements and set B has ' + b + '. How many ordered pairs are in A x B?', ans: String(a * b) }; }],
-  word: [(r, L) => { const N = ri(r, 30, 60), a = ri(r, 12, 25), b = ri(r, 10, 20), c = ri(r, 3, 8); return { q: 'Of ' + N + ' students, ' + a + ' play soccer, ' + b + ' play tennis and ' + c + ' play both. How many play neither?', ans: String(N - (a + b - c)) }; },
+  word: [(r, L) => { const a = ri(r, 12, 25), b = ri(r, 10, 20), c = ri(r, 3, 8), N = a + b - c + ri(r, 0, 10); return { q: 'Of ' + N + ' students, ' + a + ' play soccer, ' + b + ' play tennis and ' + c + ' play both. How many play neither?', ans: String(N - (a + b - c)) }; },
     (r, L) => { const n = ri(r, 3, 7); return { q: 'A pizza shop offers ' + n + ' toppings. How many different topping choices are there, including none?', ans: String(Math.pow(2, n)) }; }] },
 { re: /^logic and|mathematical logic|^conditional statements/, drill: [
   (r, L) => { const t = pick(r, [['p AND q', 1], ['p OR q', 3], ['p implies q', 3], ['p if and only if q', 2], ['NOT (p AND q)', 3], ['p XOR q', 2]]); return { q: 'In the 4-row truth table for p and q, in how many rows is "' + t[0] + '" true?', ans: String(t[1]) }; },
