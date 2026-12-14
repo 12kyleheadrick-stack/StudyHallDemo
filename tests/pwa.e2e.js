@@ -12,6 +12,14 @@ const Q = require('./lib/qa'); const fs = require('fs'); const path = require('p
   t.ok('a maskable icon and an apple touch icon exist', mf.icons.some(i => i.purpose === 'maskable') && !!pngSize('icons/apple-touch-icon.png'));
   const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8'); const dep = fs.readFileSync(path.join(root, '.github/workflows/deploy.yml'), 'utf8');
   t.ok('index.html links the manifest and the deploy step copies sw.js, the manifest and icons', /rel="manifest" href="manifest\.webmanifest"/.test(html) && ['sw.js', 'manifest.webmanifest', 'icons'].every(f => dep.includes(f)));
+  // ONE online visit is enough: go offline right after the worker is ready (no second online load) and the app still opens
+  { const c1 = await qa.browser.newContext({ viewport: { width: 800, height: 900 } }); const q = await c1.newPage();
+    await q.route(/workers\.dev|youtube|googleapis|firebase|gstatic/, r => r.abort());
+    await q.addInitScript(s => { if (!localStorage.getItem('studyHallDemo_v1')) localStorage.setItem('studyHallDemo_v1', JSON.stringify(s)); }, Q.fullState());
+    await q.goto(qa.url); await q.waitForFunction(() => typeof state !== 'undefined'); await q.evaluate(() => navigator.serviceWorker.ready); await q.waitForTimeout(300);
+    await c1.setOffline(true); let opened = true; try { await q.reload(); await q.waitForFunction(() => typeof state !== 'undefined' && document.querySelector('#app').children.length > 0, null, { timeout: 8000 }); } catch (e) { opened = false; }
+    t.ok('after ONE online visit the app opens offline with the saved plans', opened && await q.evaluate(() => state.subjects.length) === 2);
+    await c1.close(); }
   // online first visit registers the worker; reload while offline still shows the app and the saved plan
   const ctx = await qa.browser.newContext({ viewport: { width: 800, height: 900 } }); const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
   await p.route(/workers\.dev|youtube|googleapis|firebase|gstatic/, r => r.abort());

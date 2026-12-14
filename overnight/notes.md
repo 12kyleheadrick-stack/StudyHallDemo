@@ -146,3 +146,6 @@ Kyle's final prompt replaced the earlier backlog. Tasks 1 and 2 were already don
 ## Short topic names (second alias bug and 30 short wordings)
 - BUG: a topic's own name starting with "The" (for example "The nervous system", "The Progressive Era") never matched its bare form ("Nervous system"), because the pasted line's leading "the" is removed before matching. The earlier fix covered extra aliases only; `addCatalog` now does the same (shared helper `withoutThe`).
 - A 270-line probe of typical short topic names across six subjects missed 33; after the fix and 29 specific short wordings it misses 6 (not tuned further: single common words like "money", "sound", "taxes", "fluids" stay out on purpose because they would attach to unrelated lines). Checked for leaks: across all 1,659 coverage lines the cross-subject suggestions went from 228 to 226 (three wrong ones removed). Revert: revert the PR.
+
+## PWA offline fix (independent QA found offline-after-one-visit failed)
+- sw.js now precaches index.html and the scripts/styles it references on install; cache writes use waitUntil; flag-off unregisters only this app's worker (app.js pwaInit). New test in tests/pwa.e2e.js (fails on old sw.js, passes now). Revert: flag `pwa` off, or revert the PR.
