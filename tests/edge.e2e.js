@@ -25,6 +25,7 @@ const KNOWN = new Set([]); const check = (n, c, d) => { if (!c && KNOWN.has(n)) 
     check('countdown (flag on) shows days left and a daily amount', await p.evaluate(() => { FLAG_DEFAULTS.countdown = true; state.subjects[0].endDate = addDays(todayISO(), 12); go('dashboard'); render(); return /12 days left/.test(document.body.innerText) && !/ h a day/.test(document.body.innerText.replace(/about \d+ min a day/g,'')) ; }));
     check('countdown daily amount is in minutes (600 min left over 12 days = 50 min a day)', await p.evaluate(() => { const s = state.subjects[0]; s.schedule = {}; s.schedule[addDays(todayISO(), 3)] = [{ type: 'learn', topic: s.topics[0], durationMin: 600, done: false }]; render(); return /about 50 min a day/.test(document.body.innerText); }));
     check('countdown ignores an impossible date instead of showing NaN', await p.evaluate(() => { state.subjects[0].endDate = '2027-13-45'; render(); return !/NaN/.test(document.body.innerText); }));
+    await p.context().close(); }
   // ---- print view: app chrome hidden, topic names still readable
   { const p = await qa.newPage('', Q.fullState()); await p.evaluate("go('dashboard')"); await p.emulateMedia({ media: 'print' });
     check('print view hides the top bar and buttons but keeps plan and topic names', await p.evaluate(() => { const hid = e => !e || getComputedStyle(e).display === 'none'; return hid(document.querySelector('.topbar')) && [...document.querySelectorAll('.btn')].every(hid) && document.body.innerText.length > 100; }));
