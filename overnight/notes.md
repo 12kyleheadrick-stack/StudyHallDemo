@@ -172,3 +172,7 @@ Kyle's final prompt replaced the earlier backlog. Tasks 1 and 2 were already don
 
 ## Practice batch 10 (catalog/kb-practice-gaps5.js, 9 entries)
 - Reading skills, genres, American and British/world literature surveys, economic geography, engineering design process, units and significant figures, chemical engineering, civil basics. Independent fact check: one ambiguous question reworded ("SI base unit of mass"). Revert: revert the PR.
+
+## Practice batch 11 (catalog/kb-practice-linguistics.js, 9 entries) and a formatting probe
+- Linguistics (phonetics, morphology, syntax, semantics/pragmatics, acquisition, sociolinguistics, historical), Spanish object pronouns and gustar, German word order. Independent fact check: four wording precision fixes applied. No native-speaker check. Revert: revert the PR.
+- Probe: 8 topics x 19 pasted-line formats ("Chapter 3:", "3.2", "Unit 4 -", bullets, caps, page ranges, "HW due Fri", "Test on", "Review"): 152/152 mapped to the right topic (146 by strict comparison, the 6 others returned the same topic in a different order). No change needed.
