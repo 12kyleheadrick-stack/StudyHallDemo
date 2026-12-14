@@ -158,3 +158,6 @@ Kyle's final prompt replaced the earlier backlog. Tasks 1 and 2 were already don
 
 ## Practice batch 8 (catalog/kb-practice-gaps4.js, 17 entries)
 - Medieval art, postwar art, architecture, jazz/modes, functional harmony, IUPAC naming, amines, Age of Revolutions, colonial Latin America, People's Republic of China, modern Middle East, first party system, landmark cases, population growth, 19th/20th century philosophy, entrepreneurship, literary theory. Independent fact check: one ambiguity fixed (added "In the 1790s"). Revert: revert the PR.
+
+## Timer: untied running timer now follows Start (found by independent review of #154/#168)
+- Pressing Start on a Today task while a timer ran with no topic left the timer untied, so the time was not logged to the topic. Now it is tied to that topic. Outdated code comment fixed. PWA fix #168 got an independent PASS (offline check mutation-tested). Revert: revert the PR.

@@ -596,6 +596,9 @@ ok('app has no available-time code left', !/availab/i.test(fs.readFileSync(path.
     for (let i = 0; i < nb && !moved; i++) { await sp.evaluate(() => go('dashboard')); await sp.waitForTimeout(150); await sp.locator('.trow2 button[aria-label^="Start timer"]').nth(i).click(); await sp.waitForTimeout(200); const now = await sp.evaluate(() => state.stopwatch.task && state.stopwatch.task.aid); if (now !== before) moved = now; }
     ok('S1: Start on a different task while the timer runs moves the timer to that task and the old task keeps the time it earned', nb >= 2 && (!!moved && await sp.evaluate(() => state.stopwatch.running)), nb + ' ' + before + ' ' + moved);
     ok('S1: the old task was credited the 2 minutes it ran before the switch', (await sp.evaluate(o => findBlock(o.aid, o.sid).a.actualSec || 0, old)) - old.sec >= 119, old.sec);
+    await sp.evaluate(() => { state.stopwatch.task = null; go('dashboard'); }); await sp.waitForTimeout(200);
+    await sp.locator('.trow2 button[aria-label^="Start timer"]').first().click(); await sp.waitForTimeout(200);
+    ok('S1: Start while an untied timer runs ties the running timer to that topic', await sp.evaluate(() => state.stopwatch.running && !!state.stopwatch.task));
     ok('S1: no page errors', sp.errs.length === 0, sp.errs.join('|')); await sp.ctx.close();
   }
 
