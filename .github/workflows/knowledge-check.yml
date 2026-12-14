@@ -1,0 +1,40 @@
+# Knowledge check on every pull request. Free (public repo runners), no AI, no secrets beyond the built-in token.
+# Posts or updates ONE comment when a change should have touched a knowledge doc, or a doc is missing from team/INDEX.md.
+# Never blocks a merge, never edits files. Turn off: repo variable KNOWLEDGE_CHECK_ENABLED=false (or delete this file).
+name: Knowledge check
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+permissions:
+  contents: read
+  pull-requests: write
+concurrency:
+  group: knowledge-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  check:
+    if: ${{ vars.KNOWLEDGE_CHECK_ENABLED != 'false' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Check and comment
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          node team/knowledge-check.mjs "$BASE" "$HEAD" > note.md
+          MARK='<!-- knowledge-check -->'
+          ID=$(gh api "repos/${{ github.repository }}/issues/$PR/comments?per_page=100" --jq "[.[] | select(.body | contains(\"$MARK\"))][0].id" || true)
+          if [ -s note.md ]; then
+            { echo "$MARK"; cat note.md; echo; echo "_Automatic note from the Knowledge check workflow (advice only; turn off with repo variable KNOWLEDGE_CHECK_ENABLED=false)._"; } > body.md
+            if [ -n "$ID" ] && [ "$ID" != "null" ]; then gh api -X PATCH "repos/${{ github.repository }}/issues/comments/$ID" -F body=@body.md || true
+            else gh api -X POST "repos/${{ github.repository }}/issues/$PR/comments" -F body=@body.md || true; fi
+          elif [ -n "$ID" ] && [ "$ID" != "null" ]; then
+            gh api -X DELETE "repos/${{ github.repository }}/issues/comments/$ID" || true
+          fi

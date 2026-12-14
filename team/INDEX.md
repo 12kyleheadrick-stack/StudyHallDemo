@@ -1,0 +1,44 @@
+# Knowledge index: what to read, and when
+
+One page. Start here when you do not know which doc holds the answer. Every Markdown doc in the repo root, `team/` and `qa/` must be listed here (`node team/knowledge-check.mjs` says what is missing; CI posts a note on a pull request if not).
+
+## Read first, every session
+- `CLAUDE.md`: Kyle's standing rules, commands, architecture in brief. Always.
+- `DECISIONS.md`: what was decided, failed or rejected, newest first. Before recommending anything or starting a substantial change.
+- `overnight/notes.md`: night-shift log; the top section holds any blocking question for Kyle. Read after a night shift or when asked "what happened overnight".
+
+## How the app works (read before changing the matching area)
+- `PROJECT_CONTEXT.md`: data model, scheduling, time tracking, flags, intake. Before touching any of those; update it when behavior changes.
+- `SYSTEM_ARCHITECTURE.md`: modules and how they fit together. Before structural changes.
+- `README.md`: what the product is, short.
+- `ACCOUNTS_AND_SYNC_PLAN.md`: Firebase accounts and sync design and limits. Before touching `accounts.js` or `sync.js`.
+- `PRIVACY_POLICY_DRAFT.md`: source text of `privacy.html` (not lawyer-reviewed). When data handling changes.
+
+## Plans, audits and money
+- `MODERNIZATION_ROADMAP.md`: scored ideas; risky or architectural ideas go here for Kyle's approval.
+- `UX_IMPROVEMENT_ROADMAP.md`: usability ideas and status.
+- `SYSTEM_AUDIT.md`: the 2026-12-12 audit findings.
+- `AI_EVALUATION_STRATEGY.md`: how content quality is checked; before changing the vocabulary or practice library.
+- `COST_OPTIMIZATION.md`: quotas, limits and recurring-cost risks. Before adding any service or workflow.
+
+## Testing and QA
+- `SIMULATED_USER_TESTING.md`: hourly simulated students (`simtest/`).
+- `qa/README.md`, `qa/REPORT_TEMPLATE.md`: the repeatable full QA audit and its report format.
+- `team/QA_CHECKLIST.md`: what an independent reviewer checks before work counts as done.
+
+## The AI team
+- `team/README.md`: how to use the five conversations and the ledger commands.
+- `team/AGENTS.md`: who each specialist is and when to use one.
+- `team/ARCHITECTURE.md`: why the team is built this way, and its limits.
+- `team/TOKEN_BUDGETS.md`: cost tiers (estimates, never measurements).
+- `team/SPEC_TEMPLATE.md`: one-page spec for medium and large tasks.
+- `team/KNOWLEDGE.md`: verified facts about Claude plans and features, with dates.
+- `team/LESSONS.md`: lessons from things that went wrong or right, with dates.
+- `team/VIDEOS.md`: the reviewed video list.
+- Ledger (`team/records/`, run `node team/ledger.mjs status`): tasks, approvals, recommendations, blockers, notes. Generated views in `team/views/` (open items for Kyle: `team/views/BLOCKERS.md`). Never hand-edit views.
+- Thread charters: `team/threads/`.
+
+## Keeping this current (automatic and manual)
+- **Manual (after any medium or large task, or merged PR that decided or learned something):** run the `knowledge-keeper` subagent (step 7 of the `team-workflow` skill). It edits only `DECISIONS.md`, `team/KNOWLEDGE.md` and `team/LESSONS.md`.
+- **Automatic, $0, no AI:** `.github/workflows/knowledge-check.yml` runs on every pull request. If a change touches several behavior files and no knowledge doc, or a doc is missing from this index, it posts one comment saying what to add. It never blocks a merge and never edits files. An AI cannot run inside GitHub without a paid key, so the writing stays with the session that did the work.
+- **Turn the automation off:** set the repo variable `KNOWLEDGE_CHECK_ENABLED` to `false` (Settings, Secrets and variables, Actions, Variables), or delete `.github/workflows/knowledge-check.yml`. Nothing else depends on it.
