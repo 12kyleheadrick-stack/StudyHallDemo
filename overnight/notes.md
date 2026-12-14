@@ -202,3 +202,6 @@ Kyle's final prompt replaced the earlier backlog. Tasks 1 and 2 were already don
 ### Flag-off smoke test and link tap targets (09:00 AM)
 - Each of the 9 flags turned off one at a time (`?flag=<name>:off`), 390 px, full and empty data, every screen: no blank screens, no sideways scroll, no console errors. So every flag revert path works.
 - Plain text links (Privacy policy, "Search YouTube for this topic", Khan Academy, CrashCourse) were 17 px tall on phones. `style.css` now adds tap padding on touch screens only (no layout shift). Revert: delete the last rule in `style.css`. Test in `tests/personas.e2e.js` (fails without the rule).
+
+### Practice batch 16 (`catalog/kb-practice-gaps10.js`, 6 entries)
+Public health and epidemiology, biomechanics, motor learning, sacred texts, religious studies theory, reproductive system. Fact-checked by an AI reviewer (two wording fixes applied), not a human teacher. Revert: delete the file and its script tag in index.html.
