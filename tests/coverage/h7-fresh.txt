@@ -1,0 +1,121 @@
+# Fresh sample, 2026-12-14 (night shift, fourth): written before looking at the catalog. High school and early college outlines, wording as students copy it.
+@ High School Biology | Biology
+Characteristics of life and the scientific method
+Chemistry of life: water, carbon and macromolecules
+Cell structure and function
+Cell membrane and transport
+Photosynthesis and cellular respiration
+The cell cycle and mitosis
+Meiosis and sexual reproduction
+Mendelian genetics and Punnett squares
+DNA structure and replication
+Protein synthesis
+Natural selection and evidence of evolution
+Classification and taxonomy
+Ecosystems and food webs
+Human body systems overview
+@ High School Chemistry | Chemistry
+Matter and measurement
+Atomic structure and electron configuration
+The periodic table and periodic trends
+Ionic and covalent bonding
+Naming compounds and writing formulas
+The mole and stoichiometry
+Chemical reactions and balancing equations
+Gas laws
+Solutions and molarity
+Acids, bases and pH
+Thermochemistry
+Reaction rates and equilibrium
+Redox and electrochemistry
+Nuclear chemistry
+@ Physics | Physics
+Kinematics in one dimension
+Projectile motion
+Newton's laws of motion
+Friction and inclined planes
+Work, energy and power
+Momentum and collisions
+Circular motion and gravitation
+Simple harmonic motion
+Waves and sound
+Light and optics
+Static electricity and Coulomb's law
+Electric circuits
+Magnetism and electromagnetic induction
+Modern physics: photoelectric effect and the atom
+@ World History | History
+The Neolithic Revolution and early river valley civilizations
+Classical Greece and Rome
+The Silk Road and the spread of religions
+The Islamic caliphates and the Golden Age
+Feudalism and the Middle Ages in Europe
+The Mongol Empire
+The Renaissance and Reformation
+The Age of Exploration and the Columbian Exchange
+The Scientific Revolution and the Enlightenment
+The Industrial Revolution
+Imperialism in Africa and Asia
+World War I and the Russian Revolution
+The Great Depression and the rise of dictators
+World War II and the Holocaust
+The Cold War and decolonization
+Globalization and the modern world
+@ American Literature | English
+Native American oral traditions and early colonial writing
+The American Revolution and early republic literature
+Romanticism and Transcendentalism
+Realism and naturalism
+The Harlem Renaissance
+Modernism and the Lost Generation
+Postwar and contemporary American literature
+Writing argumentative essays
+Rhetorical analysis
+Research paper and MLA citation
+@ Spanish 1 | Spanish
+Greetings and introductions
+The alphabet and pronunciation
+Numbers, days and months
+Subject pronouns and present tense of -ar verbs
+Nouns, articles and gender
+Adjectives and agreement
+Family and descriptions
+School and classroom vocabulary
+Food and restaurants
+Telling time
+@ Personal Finance | Economics
+Budgeting and saving
+Banking and checking accounts
+Credit scores and credit cards
+Loans and interest
+Investing basics: stocks, bonds and mutual funds
+Taxes and paychecks
+Insurance
+Retirement planning
+@ AP Computer Science A | Computer Science
+Primitive types and variables
+Boolean expressions and if statements
+Loops and iteration
+Classes and objects
+Writing methods
+Arrays and ArrayLists
+Inheritance and polymorphism
+Recursion
+Searching and sorting algorithms
+@ Health and Wellness | Health
+Nutrition and healthy eating
+Physical activity and fitness
+Mental health and stress management
+Substance abuse prevention
+Sleep and wellness
+Safety and injury prevention
+@ Geometry Honors | Math
+Points, lines and planes
+Angle relationships and parallel lines
+Triangle congruence and similarity
+Right triangles and trigonometry
+Quadrilaterals and polygons
+Circles: arcs, chords and tangents
+Area and volume
+Transformations and symmetry
+Coordinate geometry and proofs

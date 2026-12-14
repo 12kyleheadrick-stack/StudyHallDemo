@@ -161,3 +161,6 @@ Kyle's final prompt replaced the earlier backlog. Tasks 1 and 2 were already don
 
 ## Timer: untied running timer now follows Start (found by independent review of #154/#168)
 - Pressing Start on a Today task while a timer ran with no topic left the timer untied, so the time was not logged to the topic. Now it is tied to that topic. Outdated code comment fixed. PWA fix #168 got an independent PASS (offline check mutation-tested). Revert: revert the PR.
+
+## Fresh sample h7 (tests/coverage/h7-fresh.txt, 110 lines, 10 high school courses)
+- First score about 90%, now 99.1% over the whole corpus after 11 alias rows. Left unmatched on purpose: "Substance abuse prevention" (no catalog topic; health topics are out of scope for hand-written content). Revert: revert the PR.
