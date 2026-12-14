@@ -176,6 +176,11 @@ t('exclusions: look-alike lines stay off the wrong topic, real ones still match'
   assert(/Copernicus to Newton/.test(names('Newton and Leibniz')), 'Newton still finds the Scientific Revolution');
   assert.throws(() => I.addExclusions('no_such_topic|x y'), /unknown topic id/);
 });
+t('language plans: "Spanish verbs" and "irregular verbs" find the language topic, not English grammar', () => {
+  const r = l => I.interpretEntry(l, { kind: 'lang', course: 'Spanish 1', hscope: '' }).nodeIds;
+  ['Spanish verbs', 'irregular verbs', 'verbs'].forEach(l => assert(r(l).includes('lg_present') && !r(l).includes('en_parts'), l + ' -> ' + r(l)));
+  assert(r('noun gender').includes('lg_nouns') && r('avoir et etre').includes('lg_fr_verbs'), 'gender / avoir et etre');
+});
 t('aliases: addAliases rejects an unknown topic id and a bad alias', () => {
   assert.throws(() => I.addAliases('no_such_topic|something here'), /unknown topic id/);
   assert.throws(() => I.addAliases('workenergy|-bad alias-'), /alias must start and end/);
