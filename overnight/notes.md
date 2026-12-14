@@ -169,3 +169,6 @@ Kyle's final prompt replaced the earlier backlog. Tasks 1 and 2 were already don
 
 ## Practice batch 9: language grammar basics (catalog/kb-practice-languages.js, 11 entries)
 - Spanish (ser/estar, preterite/imperfect, por/para, reflexive, perfect), French (gender/articles, passé composé/imparfait), German cases, Mandarin pinyin/tones, Japanese scripts and particles. Independent fact check: no errors; 4 precision fixes applied. A human native-speaker check was not done. Revert: revert the PR.
+
+## Practice batch 10 (catalog/kb-practice-gaps5.js, 9 entries)
+- Reading skills, genres, American and British/world literature surveys, economic geography, engineering design process, units and significant figures, chemical engineering, civil basics. Independent fact check: one ambiguous question reworded ("SI base unit of mass"). Revert: revert the PR.
