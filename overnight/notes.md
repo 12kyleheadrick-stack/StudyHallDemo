@@ -112,3 +112,6 @@ Kyle's final prompt replaced the earlier backlog. Tasks 1 and 2 were already don
 
 ## Second audit pass (partial)
 - See the "Second pass" section of qa/reports/2026-12-14.md: 468 screenshots, 0 problems. The full 20-theme sweep was not rerun (weekly Sunday run covers it).
+
+## Aliases round 3 and science/law batch
+- 14 alias names added to existing kb-aliases rows so catalog names find existing entries (production costs, labor markets, Republican China, Scientific Revolution, thermodynamics of chemical systems, taxonomy, energy flow, bacterial structure, light, kinetics). Plus 7 new entries in kb-practice-science-law.js (collision theory, nuclear decay, power/efficiency, diffraction/interference, atomic models, the court system, criminal justice): 28 questions. Non-math catalog topics still without built-in practice: about 160, mostly nursing/pharmacology/first aid (left out on purpose), biochemistry/neuroscience depth, engineering, languages. Revert: revert the PR.
