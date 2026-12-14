@@ -518,6 +518,12 @@ ok('app has no available-time code left', !/availab/i.test(fs.readFileSync(path.
     ok('backup: after the snooze it returns and says how old the last backup is', /9 days ago/.test(await bp.locator('[aria-label="Backup reminder"]').innerText()));
     const dl = bp.waitForEvent('download'); await bp.click('text=Download backup'); await dl; await sleep(200);
     ok('backup: downloading clears the reminder and records the date', await bp.locator('text=Back up your plans').count() === 0 && await bp.evaluate(() => Date.now() - JSON.parse(localStorage.getItem('studyHallDemo_backup')).last < 10000));
+    await bp.evaluate(() => { window.__moveNoticeTest = true; render(); });
+    ok('move notice: shows on the old address with plans', await bp.locator('[aria-label="Moving notice"]').count() === 1);
+    await bp.click('text=Remind me tomorrow'); await sleep(100);
+    ok('move notice: snooze hides it', await bp.locator('[aria-label="Moving notice"]').count() === 0);
+    await bp.evaluate(() => { window.__moveNoticeTest = false; render(); });
+    ok('move notice: not shown off the old address', await bp.locator('[aria-label="Moving notice"]').count() === 0);
     await bp.evaluate(() => go('settings')); ok('backup: Settings shows the last backup date', /Last backup:/.test(await bp.locator('text=Last backup:').innerText()));
     await bp.evaluate(() => { localStorage.setItem('studyHallDemo_backup', JSON.stringify({ since: Date.now() - 30 * 864e5 })); localStorage.setItem('studyHallDemo_flags', JSON.stringify({ backupReminder: false })); go('dashboard'); });
     ok('backup: the flag turns it off', await bp.locator('text=Back up your plans').count() === 0);
