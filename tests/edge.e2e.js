@@ -51,6 +51,23 @@ const KNOWN = new Set([]); const check = (n, c, d) => { if (!c && KNOWN.has(n)) 
   }
   // ---- what this suite cannot prove
   console.log('LIMITS (not tested here, never reported as passed): live Firebase sign-in, email verification and password reset; real Cloudflare Worker outages and rate limits; real devices, touch hardware and screen readers; real network drops on a phone.');
+  // ---- hostile or awkward text: names are escaped, long unbroken words do not push the page sideways, a full disk is reported
+  { let s = Q.fullState(); s.subjects[0].name = '<img src=x onerror="window.__x=1">Bio'; s.subjects[0].topics[0] = '<b onmouseover=1>"quote\'s</b> & more';
+    let p = await qa.newPage('', s); await qa.prime(p);
+    for (const v of ['dashboard', 'plan', 'progress', 'settings']) await qa.reachScreen(p, 'go("' + v + '")');
+    await qa.reachScreen(p, 'openSubject(state.subjects[0].id)'); await qa.reachScreen(p, 'openTopic(state.subjects[0].id,state.subjects[0].topics[0])');
+    check('markup in a plan or topic name is shown as text on every screen (nothing runs, no stray tags)', await p.evaluate(() => !window.__x && !document.querySelector('#app img[src=x]') && !document.querySelector('#app b[onmouseover]')));
+    await p.context().close();
+    s = Q.fullState(); s.subjects[0].name = 'A'.repeat(120); s.subjects[0].topics[1] = 'Supercalifragilistic'.repeat(8);
+    p = await qa.newPage('', s, { viewport: { width: 320, height: 640 } }); await qa.prime(p); const over = [];
+    for (const [n, e] of Q.SCREENS) { await qa.reachScreen(p, e); if (await p.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth + 1)) over.push(n); }
+    check('a 120-letter plan name and a 160-letter topic name do not make any screen scroll sideways at 320 px', over.length === 0, over.join(','));
+    await p.context().close();
+    p = await qa.newPage('', Q.fullState()); const pe = []; p.on('pageerror', e => pe.push(e.message));
+    await p.evaluate(() => { Storage.prototype.setItem = function () { throw new DOMException('full', 'QuotaExceededError'); }; state.quickTasks.push({ id: 'zz', text: 'x', done: false }); save(); });
+    await p.waitForTimeout(200);
+    check('storage full: no crash, and the student is told nothing was saved', pe.length === 0 && /Storage full/.test(await p.evaluate(() => document.body.innerText)), pe.join(' | '));
+    await p.context().close(); }
   check('no unexpected console errors', qa.errors.length === 0, qa.errors.slice(0, 2).join(' | '));
   await qa.stop(); process.exit(t.done());
 })();
