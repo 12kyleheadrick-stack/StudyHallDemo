@@ -28,6 +28,8 @@ function N(id, name, kind, lv, mod, pre, re, o) { const n = Object.assign({ id, 
 /* Catalog format (one topic per line, "|" separated): id | Name | level | Module | prerequisite ids (space separated) | extra aliases (";" separated) | flags (w = weak word, min=N)
    The topic's own name is always an alias. Matching is whole-word, case-insensitive, ignores a trailing plural "s", and treats a space as space or hyphen.
    Catalog files live in catalog/ and call StudyHallIntake.addCatalog(kind, text). Subjects are separate files so a subject can be loaded on demand later. */
+/* A pasted line such as "Nervous system" or "The family" has its leading "the" stripped before matching, so a wording written "the nervous system" would never match it. Also accept the wording without "the" when at least two words remain (so "the staff" does not become the bare word "staff"). */
+function withoutThe(al) { return al.concat(al.filter(a => /^the\s+\S+\s+\S/i.test(a)).map(a => a.replace(/^the\s+/i, ''))).filter((a, i, A) => A.indexOf(a) === i); }
 function aliasRe(a) {
   const e = String(a).trim().toLowerCase().replace(/[.*+?^${}()|[\]\\\/]/g, '\\$&').replace(/['\u2019]/g, "['\u2019]?").replace(/\s+/g, '[\\s-]+');
   return e + (/[a-z)]$/.test(e) && !/s$/.test(e) ? 's?' : '');
@@ -37,7 +39,8 @@ function addCatalog(kind, text) {
   String(text).split('\n').forEach(line => {
     line = line.trim(); if (!line || line[0] === '#') return; const p = line.split('|').map(x => x.trim());
     if (p.length < 5) throw new Error('catalog line needs 5+ fields: ' + line);
-    const al = [p[1]].concat((p[5] || '').split(';').map(x => x.trim()).filter(Boolean));
+    let al = [p[1]].concat((p[5] || '').split(';').map(x => x.trim()).filter(Boolean));
+    al = withoutThe(al);
     al.forEach(a => { if (!/^[a-z0-9].*[a-z0-9]$|^[a-z0-9]$/i.test(a)) throw new Error('alias must start and end with a letter or digit: "' + a + '" in ' + p[0]); }); /* whole-word matching (\\b) cannot work at a symbol */
     const o = {}; (p[6] || '').split(/\s+/).filter(Boolean).forEach(f => { if (f === 'w') o.w = 1; else if (/^min=\d+$/.test(f)) o.min = +f.slice(4); });
     if (BY[p[0]]) throw new Error('duplicate topic id ' + p[0]);
@@ -55,7 +58,7 @@ function addAliases(text) {
     if (!node) throw new Error('addAliases: unknown topic id ' + p[0]);
     let al = (p[1] || '').split(';').map(x => x.trim()).filter(Boolean);
     /* A pasted line such as "The family" has its leading "the" stripped before matching, so an alias written "the open economy" would never match it. Also accept the alias without "the" when at least two words remain (so "the staff" does not become the bare word "staff"). */
-    al = al.concat(al.filter(a => /^the\s+\S+\s+\S/i.test(a)).map(a => a.replace(/^the\s+/i, ''))).filter((a, i, A) => A.indexOf(a) === i);
+    al = withoutThe(al);
     al.forEach(a => { if (!/^[a-z0-9].*[a-z0-9]$|^[a-z0-9]$/i.test(a)) throw new Error('alias must start and end with a letter or digit: "' + a + '" in ' + p[0]); });
     if (!al.length) return;
     setRe(node, (node.reBase || node.re.source) + '|\\b(?:' + al.map(aliasRe).join('|') + ')\\b');
