@@ -138,4 +138,7 @@ Kyle's final prompt replaced the earlier backlog. Tasks 1 and 2 were already don
 - Known small false positives left (not fixed, low risk): "Martin Luther King Jr." also suggests the Reformation topic ("Martin Luther" alias); "Spanish verbs" in a language plan suggests English Parts of speech; "Newton's laws" also suggests the Scientific Revolution. The review screen lets the student untick them. Idea for later: per-alias exclusions in intake.js.
 
 ## Per-topic exclusions (intake.js `addExclusions`)
-- New small feature of the matcher: `I.addExclusions` (used at the end of catalog/z-aliases.js) lists phrases a topic must NOT match. Fixes "Martin Luther King Jr." also suggesting the Reformation and "Newton's laws" also suggesting the Scientific Revolution. Still open: "Spanish verbs" suggests English Parts of speech (kind leakage between language and English plans). Revert: revert the PR.
+- New small feature of the matcher: `I.addExclusions` (used at the end of catalog/z-aliases.js) lists phrases a topic must NOT match. Fixes "Martin Luther King Jr." also suggesting the Reformation and "Newton's laws" also suggesting the Scientific Revolution. Fixed in the next PR: "Spanish verbs" no longer suggests English Parts of speech (language aliases added). Revert: revert the PR.
+
+## Language-plan wording
+- 7 alias lines so language plans find language topics for lines like "Spanish verbs", "irregular verbs", "noun gender", "asking questions", "le futur", "avoir et etre" instead of English grammar or nothing. Multi-word on purpose. Revert: revert the PR.

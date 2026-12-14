@@ -228,6 +228,14 @@ he_wwii2|ww2;wwii
 us_ww1|ww1;wwi;world war one;first world war
 wh_ww1|ww1;wwi;world war one;first world war
 us_civilrights|mlk;martin luther king;civil rights era
+# ---- Language plans: wording students type (multi-word on purpose; single words like "gender" or "numbers" would hit other subjects) ----
+lg_present|verbs;spanish verbs;french verbs;german verbs;italian verbs;irregular verbs;regular verbs;verb conjugation
+lg_nouns|noun gender;gender and number;masculine and feminine;definite articles;indefinite articles;articles and gender;articles and plurals
+lg_core|numbers and colors;colors and numbers;food and drink;numbers, colors and days
+lg_questions|asking questions;question words;interrogatives
+lg_future|le futur;futur simple
+lg_fr_verbs|avoir et etre;etre and avoir;avoir and etre;faire and aller;irregular french verbs
+lg_ja_particles|japanese particles;wa and ga
 `);
 // Phrases a topic must not match (found by probing pasted lines).
 I.addExclusions(`
