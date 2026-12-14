@@ -1,1 +1,39 @@
-{ "status": "inactive" }
+{
+  "status": "running",
+  "session": "AM-202612141955",
+  "started": "2026-12-14T19:55:06.057Z",
+  "stop_at": "2026-12-15T04:00:00.000Z",
+  "autonomy": "balanced",
+  "usage": {
+    "limit_type": "percent",
+    "window_hours": 5,
+    "next_reset": "2026-12-14T20:30:00.000Z",
+    "updated": "2026-12-14T19:55:06.057Z",
+    "used_pct": 37
+  },
+  "objective": "Convene the team: discover, debate, build the backlog",
+  "active_task": "",
+  "plan": "",
+  "next_steps": [
+    "Convene: every role writes findings (node team/autonomy.mjs finding add ...)",
+    "One challenge round, then accept or reject each finding",
+    "Pick the top task with: node team/autonomy.mjs tick"
+  ],
+  "known_issues": [],
+  "agents_active": [],
+  "decisions": [],
+  "test_results": [],
+  "activity": [
+    {
+      "at": "2026-12-14T19:55:06.062Z",
+      "type": "start",
+      "role": "lead",
+      "text": "activated: stop 2026-12-15 04:00 UTC, autonomy balanced, 37% used, next reset 2026-12-14 20:30 UTC"
+    }
+  ],
+  "triggers": [],
+  "checkpoints": 0,
+  "last_checkpoint": "",
+  "last_dashboard": "",
+  "last_report": ""
+}
