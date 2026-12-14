@@ -774,3 +774,18 @@ html.design2 .stepnav{border-top:1px solid var(--d2-hair)}
 @media (pointer:coarse){#app p a,#app .small a,#app .muted a{padding:7px 3px}}
 
 .toast.toast-sticky{pointer-events:auto;align-items:center;gap:8px;flex-wrap:wrap}
+
+/* ===== Print (plan, schedule, flashcards): plain black on white, no app chrome ===== */
+@media print{
+  html,body{background:#fff!important}
+  *,*::before,*::after{background:transparent!important;background-image:none!important;color:#000!important;box-shadow:none!important;text-shadow:none!important;animation:none!important;transition:none!important}
+  .topbar,.nav,.toast,.skip,#confirmBox,.btn,.btn-ghost,.btn-small,.xbtn,select,textarea,input,video,iframe,.progress{display:none!important}
+  .topbar,.nav{position:static!important}
+  .card,.plan,.trow,.trow2,section,.notice{border:1px solid #999!important;break-inside:avoid;page-break-inside:avoid}
+  .small,.plan-meta,.muted{color:#333!important}
+  a{text-decoration:underline}
+  .tlink{border:0!important}
+  .layout{display:block!important}
+  .layout .side,.layout .main{width:auto!important;max-width:none!important}
+  h1,h2,h3{break-after:avoid}
+}
