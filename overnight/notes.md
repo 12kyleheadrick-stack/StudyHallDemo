@@ -82,3 +82,6 @@ Kyle's final prompt replaced the earlier backlog. Tasks 1 and 2 were already don
 - SKIP (needs Kyle or not worth it now): R-aued per-topic check (touches saved data shape, needs Kyle's approval); R-1pl7 local model trial (PC setup, Kyle); R-3751 no standing Thread 4 (a process choice for Kyle); B-htfr phone push alerts (Kyle's account step).
 - LATER, low value: R-4ld5 archive DECISIONS.md (13 KB, still under the 20 KB trigger).
 - UX roadmap leftovers: U3 first-run sample plan (medium, changes onboarding: left for Kyle's call), U4/U5 partly covered by the QA audit.
+
+## 11 more gap entries (kb-practice-gaps2.js)
+- Multiplier effect, Capitalism, Native Americans, Polymers, Binary, Python, Complexity (Big O), Citizenship, Berlin Wall, Alexander the Great, Chinese Revolution. 44 questions. Left out: Integrals, Vectors, Statistics, Circles, Parabolas (math generators, a different path). No catalog topic was stolen from existing entries (probed). Revert: revert the PR.
