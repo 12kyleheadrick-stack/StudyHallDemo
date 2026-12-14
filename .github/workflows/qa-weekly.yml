@@ -60,7 +60,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           D=$(TZ=America/New_York date +%Y-%m-%d)
-          SUM=$(head -1 out/sweep.txt)
+          SUM=$(head -1 out/sweep.txt | sed 's/ in [^;]*;/,/')
           { echo "Weekly automatic QA sweep of \`main\` ($D). This is the mechanical half of the audit; it changes nothing."
             echo; echo "**Screenshot sweep:** $SUM"
             echo; echo "**Checks** (0 = all passed): $(tr '\n' ' ' < out/codes.txt)"
