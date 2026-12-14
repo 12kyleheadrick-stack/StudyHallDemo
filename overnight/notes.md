@@ -208,3 +208,6 @@ Public health and epidemiology, biomechanics, motor learning, sacred texts, reli
 
 ### Fresh sample h9 (`tests/coverage/h9-fresh.txt`, high school and intro courses, 94 lines)
 Before aliases, 7 of the lines in the sample missed (Spanish clothing/weather, personal finance budgeting/car/renting, digestive organs). Added 3 alias rows in `catalog/z-aliases.js`. Corpus now 99.1% on 2,130 lines.
+
+### Practice batch 17 (`catalog/kb-practice-gaps11.js`, 3 entries)
+Neural development, neurological and psychiatric disorders, hemodynamic disorders. AI fact-check PASS, no human review. Descriptive only, no medical advice. Revert: delete the file and its script tag.

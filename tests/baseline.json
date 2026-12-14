@@ -1,9 +1,9 @@
 {
   "_note": "Minimums only. Raise these when you add tests or library content. Lowering a number means a test or entry was removed: that needs Kyle's approval and a note in DECISIONS.md.",
   "e2ePassed": 257,
-  "kbEntries": 812,
-  "kbTerms": 3558,
-  "kbQuestions": 2512,
+  "kbEntries": 815,
+  "kbTerms": 3577,
+  "kbQuestions": 2524,
   "syncPassed": 27,
   "accountsPassed": 43,
   "intakePassed": 29,
