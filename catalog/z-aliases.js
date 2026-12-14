@@ -288,6 +288,28 @@ geobasics|points, lines and planes;points lines and planes
 circlethm|circles: arcs, chords and tangents;circles arcs chords and tangents
 nu_macro|nutrition and healthy eating
 ps_stress|mental health and stress management;stress management
+# ---- h8 fresh sample (night shift, fifth) ----
+heat|temperature and the zeroth law;zeroth law of thermodynamics
+px_thermo2|heat, work and the first law;heat work and the first law;first law of thermodynamics
+entropy|free energy
+cx_org2|structure and bonding in organic chemistry
+oc_subst|alkyl halides: substitution and elimination;alkyl halides substitution and elimination;alkyl halides
+ecd_utility|consumer theory and utility;consumer theory
+pd_language|language and thought
+ps_cog|categories and concepts;concepts and categories
+pl_intro|what is philosophy
+pl_logic|logic and argument;logic and arguments
+pl_epist|theories of knowledge;theory of knowledge
+pl_mind|the mind-body problem;mind-body problem;mind body problem
+cs_sec|security and protection
+ar_medieval|medieval art
+ar_20th|modern art
+mu_intervals|intervals
+mu_form|form and analysis
+mx_exploring|measures of variability;measures of spread
+bivar|regression and correlation;correlation and regression
+earthsys|earth's systems;earths systems
+water_res|water and land resources
 `);
 // Phrases a topic must not match (found by probing pasted lines).
 I.addExclusions(`
