@@ -11,7 +11,7 @@
      in the Google Cloud console. The three googleapis hosts in connect-src below are for sign-in and sync. tests/proxy.test.mjs checks they agree. -->
 <meta name="studyhall-firebase" content='{"apiKey":"AIzaSyBximjfo7dO1ZjPhFoLDfzXiPOIxnrUaFM","projectId":"studyhall-app"}'>
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://i.ytimg.com; manifest-src 'self'; frame-src https://www.youtube-nocookie.com; connect-src https://studyhall-youtube-proxy.12kyleheadrick.workers.dev https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com 'self'; base-uri 'none'; form-action 'none'">
-<title>Smart Study Planner</title>
+<title>StudyMeadow – Smart Study Planner</title>
 <meta name="description" content="A private study planner that builds a daily schedule, practice problems, quizzes and flashcards. Everything stays in your browser.">
 <meta name="theme-color" content="#121214">
 <link rel="manifest" href="manifest.webmanifest">
@@ -21,7 +21,7 @@
 </head>
 <body>
 <a class="skip" href="#app">Skip to content</a>
-<header class="topbar"><div class="topbar-inner"><div class="brand"><span class="bl">Smart </span>Study Planner</div><div class="timer" id="timer" role="group" aria-label="Study timer"></div><nav class="nav" aria-label="Main"><button type="button" class="pill" id="navDash" data-click="go" data-a="dashboard">Dashboard</button><button type="button" class="pill" id="navFlash" hidden data-click="go" data-a="flash">Flashcards</button><button type="button" class="pill" id="navProg" data-click="go" data-a="progress">Progress</button><button type="button" class="pill" id="navSet" data-click="go" data-a="settings">Settings</button></nav></div></header>
+<header class="topbar"><div class="topbar-inner"><div class="brand">StudyMeadow</div><div class="timer" id="timer" role="group" aria-label="Study timer"></div><nav class="nav" aria-label="Main"><button type="button" class="pill" id="navDash" data-click="go" data-a="dashboard">Dashboard</button><button type="button" class="pill" id="navFlash" hidden data-click="go" data-a="flash">Flashcards</button><button type="button" class="pill" id="navProg" data-click="go" data-a="progress">Progress</button><button type="button" class="pill" id="navSet" data-click="go" data-a="settings">Settings</button></nav></div></header>
 <main class="wrap" id="app" tabindex="-1"><noscript>Smart Study Planner needs JavaScript turned on.</noscript></main>
 <div id="dropOverlay"><div><h2 style="margin:0 0 6px">Drop files to add to Course Materials</h2><div class="small">Files under 4 MB can be downloaded later. Over 4 MB saves name only.</div></div></div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>

@@ -1,12 +1,12 @@
-# StudyHall privacy policy and terms: DRAFT for legal review
+# StudyMeadow privacy policy and terms: DRAFT for legal review
 
 **Status: draft written by Claude, not legal advice, not published, not reviewed by a lawyer.** Do not put this on the site or open student accounts until a qualified reviewer has checked it (COPPA, FERPA, state student-privacy and consumer laws were not verified; see ACCOUNTS_AND_SYNC_PLAN.md section 8). Items in [brackets] are open.
 
 Operator: **Kyle Headrick** (individual). Contact: studyhall.helpdesk@gmail.com.
 Effective date: [DATE]. Last updated: [DATE].
 
-## 1. What StudyHall is
-StudyHall is a free study planner. You can use it without an account (guest mode): your plans stay in your own browser and are never sent to us. An account is optional and lets your plans follow you to other devices.
+## 1. What StudyMeadow is
+StudyMeadow is a free study planner. You can use it without an account (guest mode): your plans stay in your own browser and are never sent to us. An account is optional and lets your plans follow you to other devices.
 
 ## 2. Who can make an account
 Accounts are for people **13 years or older**. If you are under 13, use guest mode. We do not knowingly create accounts for children under 13 or collect their personal information. If we learn an account belongs to a child under 13, we will delete it. [Reviewer: decide whether a self-declared age confirmation is enough, and whether a school or parent route is needed.]
@@ -34,7 +34,7 @@ You can download your data (Export in the app), correct it in the app, and delet
 Passwords are handled by Google. Data in transit uses HTTPS. Database rules let a signed-in user read and write only their own record. No system is perfectly secure; tell us if you find a problem.
 
 ## 9. Children and schools
-StudyHall is not directed to children under 13. If a school wants to use it, contact us first; a school may need a data agreement, and we have not reviewed what that requires. [Reviewer: FERPA and school-official questions.]
+StudyMeadow is not directed to children under 13. If a school wants to use it, contact us first; a school may need a data agreement, and we have not reviewed what that requires. [Reviewer: FERPA and school-official questions.]
 
 ## 10. Changes
 If this policy changes in a way that matters, we will say so in the app before it takes effect.

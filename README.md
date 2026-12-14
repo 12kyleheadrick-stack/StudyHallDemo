@@ -1,4 +1,4 @@
-# Smart Study Planner (StudyHallDemo)
+# StudyMeadow (repo: StudyHallDemo)
 
 A static study planner made of three files: `index.html` (markup), `style.css` and `app.js`. No build step, no dependencies, no server. Data is stored only in the visitor's browser (`localStorage` key `studyHallDemo_v1`).
 

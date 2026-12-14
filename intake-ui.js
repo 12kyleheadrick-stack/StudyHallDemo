@@ -1,4 +1,4 @@
-/* StudyHall topic intake: reading files and links, the "add materials and a goal" panel, and the mandatory topic-review screen.
+/* StudyMeadow topic intake: reading files and links, the "add materials and a goal" panel, and the mandatory topic-review screen.
    Loaded before app.js. The analysis itself is in intake.js. All reading happens in the browser; only link reading uses the Worker.
    Nothing is saved to a plan until the student presses "Build my schedule". */
 (function (root) {
@@ -127,7 +127,7 @@ async function ocrImage(file, prog) {
     return await ocrCanvas(w, c);
   } finally { try { await w.terminate(); } catch (e) { /* ignore */ } }
 }
-const NOTEXT = 'StudyHall tried to read this page as a picture but found almost no text. A clearer, straighter scan or photo usually works. Or type the topics.';
+const NOTEXT = 'StudyMeadow tried to read this page as a picture but found almost no text. A clearer, straighter scan or photo usually works. Or type the topics.';
 const extOf = n => (String(n).toLowerCase().match(/\.([a-z0-9]+)$/) || [])[1] || '';
 /* Returns {lines, note}; throws Error with a message a student can understand. */
 async function readBuffer(name, buf, ext, prog) {
@@ -137,12 +137,12 @@ async function readBuffer(name, buf, ext, prog) {
       const r = await pdfLines(buf); const chars = r.lines.reduce((a, l) => a + l.t.length, 0);
       if (chars < 30 * Math.max(1, r.read)) { /* little or no text layer: it is a scan or photo, so read it as pictures */
         const o = await ocrPdf(r.doc, r.pages, prog); const oc = o.lines.reduce((a, l) => a + l.t.length, 0);
-        if (oc < 30 * Math.max(1, o.read)) throw new Error('This ' + NOTEXT.replace(/^StudyHall tried to read this page/, 'PDF looks like a scan. StudyHall tried to read it').replace(/\.$/, '.'));
+        if (oc < 30 * Math.max(1, o.read)) throw new Error('This ' + NOTEXT.replace(/^StudyMeadow tried to read this page/, 'PDF looks like a scan. StudyMeadow tried to read it').replace(/\.$/, '.'));
         return { lines: o.lines, note: o.read + ' scanned page' + (o.read === 1 ? '' : 's') + ' read' + (r.pages > o.read ? ' (the first ' + o.read + ' of ' + r.pages + '). Scans can have mistakes, so check the review screen.' : '. Scans can have mistakes, so check the review screen.') };
       }
       return { lines: r.lines, note: r.read + ' page' + (r.read === 1 ? '' : 's') + ' read' + (r.pages > r.read ? ' (the first ' + r.read + ' of ' + r.pages + ')' : '') };
     }
-    if (IMG.includes(ext)) { const l = await ocrImage(buf instanceof Blob ? buf : new Blob([buf]), prog); if (l.reduce((a, x) => a + x.t.length, 0) < 30) throw new Error('This ' + NOTEXT.replace(/^StudyHall tried to read this page/, 'picture has almost no readable text. StudyHall tried to read it').replace(/\.$/, '.')); return { lines: l, note: l.length + ' lines read from the picture. Pictures can have mistakes, so check the review screen.' }; }
+    if (IMG.includes(ext)) { const l = await ocrImage(buf instanceof Blob ? buf : new Blob([buf]), prog); if (l.reduce((a, x) => a + x.t.length, 0) < 30) throw new Error('This ' + NOTEXT.replace(/^StudyMeadow tried to read this page/, 'picture has almost no readable text. StudyMeadow tried to read it').replace(/\.$/, '.')); return { lines: l, note: l.length + ' lines read from the picture. Pictures can have mistakes, so check the review screen.' }; }
     if (ext === 'docx') { const l = await docxLines(buf); if (!l.length) throw new Error('This Word file has no text in it.'); return { lines: l, note: l.length + ' lines read' }; }
     if (ext === 'pptx') { const l = await pptxLines(buf); if (!l.length) throw new Error('This PowerPoint has no text on its slides.'); return { lines: l, note: 'slides read' }; }
     const l = textToLines(new TextDecoder('utf-8', { fatal: false }).decode(buf)); if (!l.length) throw new Error('This file is empty.'); return { lines: l, note: l.length + ' lines read' };
@@ -150,8 +150,8 @@ async function readBuffer(name, buf, ext, prog) {
     const m = String(e && e.message || e); if (/^This /.test(m)) throw e;
     if (/Password/i.test(m + (e && e.name))) throw new Error('This PDF is password protected. Remove the password and add it again.');
     if (/nodecomp/.test(m)) throw new Error('This browser cannot open Word or PowerPoint files. Try a current version of Chrome, Edge, Firefox or Safari, or save the file as a PDF.');
-    if (/too big/.test(m)) throw new Error('This file expands to more than StudyHall can safely read.');
-    throw new Error('StudyHall could not read this ' + (ext || 'file') + ' file. It may be damaged or in an unusual format. Try saving it as a PDF or .txt, or type the topics.');
+    if (/too big/.test(m)) throw new Error('This file expands to more than StudyMeadow can safely read.');
+    throw new Error('StudyMeadow could not read this ' + (ext || 'file') + ' file. It may be damaged or in an unusual format. Try saving it as a PDF or .txt, or type the topics.');
   }
 }
 const IMG = ['png', 'jpg', 'jpeg', 'webp'];
@@ -168,14 +168,14 @@ async function readFile(file, prog) {
 /* ---------------- Reading links (needs the Worker's /link route) ---------------- */
 const LINK_MSG = {
   invalid: 'That does not look like a web address. Paste a full link starting with https://.',
-  blocked: 'StudyHall cannot open that address. It must be a public https:// web page.',
-  private: 'That link is private or needs a sign-in, so StudyHall could not read it. Make it public ("anyone with the link") or download it and upload the file instead.',
-  login: 'That link sends visitors to a sign-in page, so StudyHall could not read it. Download the file and upload it instead.',
+  blocked: 'StudyMeadow cannot open that address. It must be a public https:// web page.',
+  private: 'That link is private or needs a sign-in, so StudyMeadow could not read it. Make it public ("anyone with the link") or download it and upload the file instead.',
+  login: 'That link sends visitors to a sign-in page, so StudyMeadow could not read it. Download the file and upload it instead.',
   not_found: 'That page was not found (the link may be broken).',
-  unsupported: 'That link is not a web page or document StudyHall can read (for example a video or an image). Type the topics or upload a file.',
+  unsupported: 'That link is not a web page or document StudyMeadow can read (for example a video or an image). Type the topics or upload a file.',
   too_large: 'That page or file is too large to read.',
   timeout: 'That site took too long to answer.',
-  unreachable: 'StudyHall could not reach that site.',
+  unreachable: 'StudyMeadow could not reach that site.',
   empty: 'The page loaded but had almost no readable text (it may need JavaScript, or be mostly images).',
   busy: 'The link reader is busy right now. Try again in a little while.'
 };
@@ -183,14 +183,14 @@ function linkBase() { const m = document.querySelector('meta[name="studyhall-vid
 async function readLink(url) {
   let u; try { u = new URL(/^[a-z]+:\/\//i.test(url) ? url : 'https://' + url); } catch (e) { throw new Error(LINK_MSG.invalid); }
   if (u.protocol !== 'https:' && u.protocol !== 'http:') throw new Error(LINK_MSG.invalid);
-  const base = linkBase(); if (!base) throw new Error('Link reading is not switched on for this copy of StudyHall. Upload the file or type the topics instead.');
+  const base = linkBase(); if (!base) throw new Error('Link reading is not switched on for this copy of StudyMeadow. Upload the file or type the topics instead.');
   let r; const ac = new AbortController(); const to = setTimeout(() => ac.abort(), 20000);
-  try { r = await fetch(base + '/link?url=' + encodeURIComponent(u.href), { signal: ac.signal }); } catch (e) { throw new Error(ac.signal.aborted ? LINK_MSG.timeout : 'StudyHall could not reach the link reader. Check your connection, or upload the file instead.'); } finally { clearTimeout(to); }
+  try { r = await fetch(base + '/link?url=' + encodeURIComponent(u.href), { signal: ac.signal }); } catch (e) { throw new Error(ac.signal.aborted ? LINK_MSG.timeout : 'StudyMeadow could not reach the link reader. Check your connection, or upload the file instead.'); } finally { clearTimeout(to); }
   const ct = r.headers.get('Content-Type') || '';
   if (/application\/json/.test(ct)) {
     let j = null; try { j = await r.json(); } catch (e) { /* fall through */ }
-    if (!j || (j.ok === undefined && !j.reason)) throw new Error('Link reading is not switched on yet (the StudyHall link reader has not been updated). Upload the file or type the topics instead.');
-    if (!j.ok) throw new Error(LINK_MSG[j.reason] || 'StudyHall could not read that link.');
+    if (!j || (j.ok === undefined && !j.reason)) throw new Error('Link reading is not switched on yet (the StudyMeadow link reader has not been updated). Upload the file or type the topics instead.');
+    if (!j.ok) throw new Error(LINK_MSG[j.reason] || 'StudyMeadow could not read that link.');
     const lines = (j.lines || []).slice(0, MAX_LINES).map(l => ({ t: String(l.t || '').slice(0, 400), h: Math.min(3, +l.h || 0) })).filter(l => l.t);
     if (lines.reduce((a, l) => a + l.t.length, 0) < 200) throw new Error(LINK_MSG.empty);
     return { lines, title: String(j.title || '').slice(0, 120), note: 'page read' };
@@ -207,7 +207,7 @@ function classHTML() {
   const k = ikDraft(); if (!k) return '';
   return '<div class="ik-box"><h2 class="ik-h">About this class</h2><div class="row2"><div><div class="label">Subject <span class="opt">optional</span></div><input id="ik-subject" list="ik-subjects" value="' + E(k.subject) + '" oninput="draftIk(this)" data-k="subject" placeholder="e.g. Mathematics"><datalist id="ik-subjects"><option>Mathematics</option><option>Biology</option><option>Chemistry</option><option>Physics</option><option>History</option><option>English</option></datalist></div>'
     + '<div><div class="label">Class or course <span class="opt">optional</span></div><input id="ik-course" value="' + E(k.course) + '" oninput="draftIk(this)" data-k="course" placeholder="e.g. Algebra II"></div></div>'
-    + '<div class="small mt">StudyHall uses this to work out what a vague topic like \u201CEquations\u201D means in your class.</div></div>';
+    + '<div class="small mt">StudyMeadow uses this to work out what a vague topic like \u201CEquations\u201D means in your class.</div></div>';
 }
 function readyHTML(k) {
   const n = k.sources.filter(s => s.status === 'ok').length; if (!n || k.sources.some(s => s.status === 'reading')) return '';
@@ -215,11 +215,11 @@ function readyHTML(k) {
 }
 function materialsHTML() {
   const k = ikDraft(); if (!k) return '';
-  return '<div class="ik-box"><h2 class="ik-h">Add your materials <span class="opt">optional</span></h2><div class="small">Upload ' + KINDS_NOTE + ', or paste a link. StudyHall reads them and proposes topics. You review everything before a schedule is made.</div><div class="small">Files are read on your device and are not uploaded. A link you paste is sent to StudyHall\u2019s reader service, which fetches the page for you. <a href="privacy.html" target="_blank" rel="noopener">Privacy policy</a></div>'
+  return '<div class="ik-box"><h2 class="ik-h">Add your materials <span class="opt">optional</span></h2><div class="small">Upload ' + KINDS_NOTE + ', or paste a link. StudyMeadow reads them and proposes topics. You review everything before a schedule is made.</div><div class="small">Files are read on your device and are not uploaded. A link you paste is sent to StudyMeadow\u2019s reader service, which fetches the page for you. <a href="privacy.html" target="_blank" rel="noopener">Privacy policy</a></div>'
     + '<div class="flex mt" style="gap:8px;flex-wrap:wrap"><label class="btn btn-small ik-file">Upload files<input type="file" id="ikfile" aria-label="Upload files" multiple accept=".pdf,.docx,.pptx,.txt,.md,.csv,.png,.jpg,.jpeg,.webp" class="sr-only"></label></div>'
     + '<div class="label">Or paste a link to a document, syllabus or course page</div><div class="flex" style="gap:8px"><input id="ik-link" placeholder="https://..." style="flex:1" inputmode="url" aria-label="Link to a document, syllabus or course page"><button class="btn-ghost btn-small" onclick="ikAddLink()">Read link</button></div>'
     + '<div id="ik-sources" aria-live="polite">' + (k.sources.length ? '<div class="mt">' + k.sources.map(s => '<div class="topic-row"><span>' + (s.kind === 'link' ? '\u{1F517} ' : '\u{1F4C4} ') + E(s.name) + '<br>' + srcStatus(s) + '</span><button class="xbtn" onclick="ikRemoveSource(\'' + s.id + '\')" aria-label="Remove ' + E(s.name) + '">\u00D7</button></div>').join('') + '</div>' : '') + '</div>' + readyHTML(k) + '</div>'
-    + '<div class="ik-box"><h2 class="ik-h">What would you like this study plan to help you learn? <span class="opt">optional</span></h2><textarea id="ik-goal" oninput="draftIk(this)" data-k="goal" placeholder="Tell StudyHall your goal in your own words" maxlength="600">' + E(k.goal) + '</textarea>'
+    + '<div class="ik-box"><h2 class="ik-h">What would you like this study plan to help you learn? <span class="opt">optional</span></h2><textarea id="ik-goal" oninput="draftIk(this)" data-k="goal" placeholder="Tell StudyMeadow your goal in your own words" maxlength="600">' + E(k.goal) + '</textarea>'
     + '<div class="small mt">Examples (tap one to use it):</div><div class="ik-ex">' + EXAMPLES.map((e, i) => '<button type="button" class="chip ik-chip" onclick="ikExample(\'' + i + '\')">' + E(e) + '</button>').join('') + '</div></div>';
 }
 function bind() {
@@ -273,10 +273,10 @@ function startReview() {
   if (!(d.name || '').trim() && goodNow.length && !edit) { const f0 = goodNow.find(s => s.kind === 'file') || goodNow[0]; d.name = String(f0.name || 'My study plan').replace(/\.[a-z0-9]+$/i, '').replace(/[_-]+/g, ' ').trim().slice(0, 60) || 'My study plan'; const pn = document.getElementById('planName'); if (pn) pn.value = d.name; }
   const name = (d.name || '').trim(); if (!name) { d.err = 'Give your plan a name.'; repaint(); const f = document.getElementById('planName'); if (f) f.focus(); return; }
   const el = document.getElementById('topicsInput'); const typedText = edit ? (el ? el.value : '') : [(d.topics || []).join('\n'), el ? el.value : ''].join('\n');
-  if (k.sources.some(s => s.status === 'reading')) { d.err = 'StudyHall is still reading your files. Wait a moment, then try again.'; repaint(); return; }
+  if (k.sources.some(s => s.status === 'reading')) { d.err = 'StudyMeadow is still reading your files. Wait a moment, then try again.'; repaint(); return; }
   const good = k.sources.filter(s => s.status === 'ok'); const bad = k.sources.filter(s => s.status === 'error');
   const typed = I.parseList(typedText);
-  if (!typed.length && !good.length && !(edit && (k.goal || '').trim() && (k.goal || '') !== ((state.subjects.find(x => x.id === d.id) || {}).goal || {}).text)) { d.err = edit ? 'Add a topic, a file or a link to bring in new topics. Your existing topics are not changed.' : 'Add at least one topic, a file or a link so StudyHall has something to work from.'; repaint(); const f = document.getElementById('topicsInput'); if (f) f.focus(); return; }
+  if (!typed.length && !good.length && !(edit && (k.goal || '').trim() && (k.goal || '') !== ((state.subjects.find(x => x.id === d.id) || {}).goal || {}).text)) { d.err = edit ? 'Add a topic, a file or a link to bring in new topics. Your existing topics are not changed.' : 'Add at least one topic, a file or a link so StudyMeadow has something to work from.'; repaint(); const f = document.getElementById('topicsInput'); if (f) f.focus(); return; }
   d.err = '';
   const sbj = edit ? state.subjects.find(x => x.id === d.id) : null;
   const existing = sbj ? (sbj.topics || []).map(t => ({ name: t, module: (sbj.topicMeta && sbj.topicMeta[t] && sbj.topicMeta[t].module) || '' })) : [];
@@ -299,7 +299,7 @@ function resumeCardHTML() { const s = savedDraft(); if (!s || !s.rv) return ''; 
 function ikResume() { if (IK.rv && typeof draft !== 'undefined' && draft) { state.view = 'review'; repaint(); return; } const s = savedDraft(); if (!s) return; root.goAdd(); const d = draft; Object.assign(d, s.draft); d.ik = Object.assign({ sources: [], links: '' }, s.draft.ik); const rv = s.rv; rv.map = {}; rv.items = rv.all; rv.all.forEach(i => { rv.map[i.id] = i; }); IK.rv = rv; state.view = 'review'; repaint(); }
 function ikDiscard() { clearSaved(); IK.rv = null; repaint(); }
 
-const BADGE = { existing: ['Already in your plan', 'b-typed'], material: ['From your material', 'b-mat'], typed: ['You typed this', 'b-typed'], interpreted: ['Reworded by StudyHall', 'b-interp'], prereq: ['Suggested prerequisite', 'b-pre'], goal: ['From your goal', 'b-goal'], applied: ['Practice on your file', 'b-goal'] };
+const BADGE = { existing: ['Already in your plan', 'b-typed'], material: ['From your material', 'b-mat'], typed: ['You typed this', 'b-typed'], interpreted: ['Reworded by StudyMeadow', 'b-interp'], prereq: ['Suggested prerequisite', 'b-pre'], goal: ['From your goal', 'b-goal'], applied: ['Practice on your file', 'b-goal'] };
 function itemHTML(rv, it, mi, ii, mod) {
   const b = BADGE[it.origin] || BADGE.typed; const auto = it.auto === 'prereq' || it.auto === 'skip' || it.origin === 'prereq' || it.skippedWhy;
   const cb = auto ? '<input type="checkbox" class="ik-cb" ' + (it.include ? 'checked' : '') + ' onclick="ikToggle(\'' + it.id + '\')" aria-label="Include ' + E(it.name) + '">' : '';
@@ -316,7 +316,7 @@ function optionalHTML(rv) {
   const rows = rv.all.filter(i => i.status === 'ok' && isOptional(i)); if (!rows.length) return '';
   const pre = rows.filter(i => i.origin === 'prereq'), skip = rows.filter(i => i.origin !== 'prereq');
   const row = i => '<label class="ik-opt" data-item="' + i.id + '"><input type="checkbox" class="ik-cb" onclick="ikToggle(\'' + i.id + '\')" aria-label="Add ' + E(i.name) + '"> <span><b>' + E(i.name) + '</b><br><span class="small">' + E(i.skippedWhy || i.note) + '</span></span></label>';
-  return '<div class="ik-box ik-sugg"><h2 class="ik-h">' + (pre.length ? 'Optional prerequisites StudyHall suggests' : 'Left out because of your goal') + '</h2><div class="small">Tick any you want. They are placed in the right spot in your plan.</div>' + pre.map(row).join('') + (skip.length ? (pre.length ? '<div class="small mt"><b>Left out because of your goal</b></div>' : '') + skip.map(row).join('') : '') + '</div>';
+  return '<div class="ik-box ik-sugg"><h2 class="ik-h">' + (pre.length ? 'Optional prerequisites StudyMeadow suggests' : 'Left out because of your goal') + '</h2><div class="small">Tick any you want. They are placed in the right spot in your plan.</div>' + pre.map(row).join('') + (skip.length ? (pre.length ? '<div class="small mt"><b>Left out because of your goal</b></div>' : '') + skip.map(row).join('') : '') + '</div>';
 }
 function attentionHTML(rv) {
   const rows = rv.all.filter(i => i.status === 'broad' || i.status === 'unclear' || i.status === 'resource'); if (!rows.length) return '';
@@ -341,7 +341,7 @@ function reviewHTML() {
   const nIn = inc.length, nMod = new Set(inc.map(i => (rv.mods.find(m => m.items.includes(i.id)) || {}).id)).size;
   return '<h1>Review your topics</h1><div class="small" style="margin:-4px 0 12px">' + (rv.edit ? 'Nothing is changed yet. Your existing topics and progress stay as they are; review the new topics below, then update your plan.' : 'Step 2 of 2. Nothing is scheduled yet. Edit, remove, add or reorder anything, then build your schedule.') + '</div>'
     + (rv.failed ? '<div class="notice" role="alert">' + rv.failed + ' file or link could not be read, so its topics are not here. Everything else is.</div>' : '') + (rv.warnings || []).map(w => '<div class="notice">' + E(w) + '</div>').join('')
-    + '<div class="card ik-goalbox"><b>Learning direction</b>' + (g.text ? '<div class="small">Your goal: “' + E(g.text.slice(0, 220)) + '”</div>' : '<div class="small">You did not write a goal, so StudyHall keeps your topics and only offers prerequisites.</div>')
+    + '<div class="card ik-goalbox"><b>Learning direction</b>' + (g.text ? '<div class="small">Your goal: “' + E(g.text.slice(0, 220)) + '”</div>' : '<div class="small">You did not write a goal, so StudyMeadow keeps your topics and only offers prerequisites.</div>')
     + '<div class="ik-dirs" role="group" aria-label="Learning direction">' + dirBtn('foundations', 'Build up from the foundations') + dirBtn('standard', 'Just my topics') + dirBtn('targeted', 'Skip what I know') + dirBtn('advanced', 'Advanced, skip the basics') + '</div>'
     + '<div class="small mt"><b>' + E(dirName(g.direction)) + '.</b> ' + (g.reasons.length ? E(g.reasons.join(' ')) : '') + '</div>'
     + (tweaks.length ? '<div class="small">Also: ' + tweaks.map(t => E(TWEAK_NAME[t.k][t.v] + ' (' + t.why + ')')).join('; ') + '.</div>' : '')
@@ -407,7 +407,7 @@ function ikUseOptions(id) { const rv = R(); const it = find(id); if (!it) return
   picks.forEach(o => { if (rv.all.some(x => x.nodeIds && x.nodeIds[0] === o.id && x.status === 'ok')) return; const n = I.BY[o.id]; const ni = { id: 'a' + uid(), name: n.name, orig: it.orig, origin: 'interpreted', status: 'ok', include: true, nodeIds: [o.id], note: 'You wrote “' + it.orig + '”. ' + o.why, conf: 'med', from: [] }; rv.all.push(ni); rv.map[ni.id] = ni; });
   rv.items = rv.all; rv.touched = false; rebuildMods(rv, rv.keepTyped && false); reapply(rv.goal.direction); }
 function ikKeep(id) { const it = find(id); if (!it) return; if (it.origin === 'typed' && it.status !== 'resource' && it.orig) nameRemember(it.orig, { k: 'keep', name: it.name }); it.status = 'ok'; it.include = true; it.note = it.status === 'resource' ? '' : 'Kept as you wrote it.'; it.options = []; const rv = R(); if (!rv.mods.some(m => m.items.includes(id))) { let m = rv.mods.find(x => x.name === 'Your topics'); if (!m) { m = { id: 'm' + (++IK.seq), name: 'Your topics', items: [] }; rv.mods.push(m); } m.items.push(id); } touch(); }
-function ikAccept(id) { const it = find(id); if (!it) return; const o = (it.options || [])[0]; if (!o) return ikKeep(id); const n = I.BY[o.id]; if (it.origin === 'typed' && it.orig) nameRemember(it.orig, { k: 'accept', name: n.name, nodeIds: [o.id] }); it.name = n.name; it.nodeIds = [o.id]; it.origin = 'interpreted'; ikKeep(id); it.note = 'You wrote “' + it.orig + '”. StudyHall read it as this.'; persist(); repaint(); }
+function ikAccept(id) { const it = find(id); if (!it) return; const o = (it.options || [])[0]; if (!o) return ikKeep(id); const n = I.BY[o.id]; if (it.origin === 'typed' && it.orig) nameRemember(it.orig, { k: 'accept', name: n.name, nodeIds: [o.id] }); it.name = n.name; it.nodeIds = [o.id]; it.origin = 'interpreted'; ikKeep(id); it.note = 'You wrote “' + it.orig + '”. StudyMeadow read it as this.'; persist(); repaint(); }
 function ikBack() { if (!R()) return; persist(); state.view = 'plan'; repaint(); }
 function ikCancel() { IK.rv = null; clearSaved(); draft = null; root.go('dashboard'); }
 /* Remembered names: how this student renamed, accepted or kept a typed topic. Stays on this device only (never in plans, backups or accounts, never sent). */
@@ -423,16 +423,16 @@ function namesApply(items) {
     it.name = String(r.name).slice(0, 120); it.nodeIds = nodeIds; it.status = 'ok'; it.include = true; it.options = []; it.conf = 'high'; it.remembered = true;
     it.note = r.k === 'keep' ? 'You chose to keep this as written last time.' : 'You chose this name last time.'; });
 }
-function namesHTML() { const n = Object.keys(namesGet()).length; return '<div class="small" style="margin:8px 0">' + (n ? 'StudyHall remembers ' + n + ' topic name' + (n === 1 ? '' : 's') + ' you chose, on this device only.' : 'No topic names remembered yet. When you rename a topic or accept a suggestion, StudyHall remembers your choice on this device only.') + (n ? ' <button class="btn-ghost btn-small" onclick="ikForgetNames()">Forget them</button>' : '') + '</div>'; }
+function namesHTML() { const n = Object.keys(namesGet()).length; return '<div class="small" style="margin:8px 0">' + (n ? 'StudyMeadow remembers ' + n + ' topic name' + (n === 1 ? '' : 's') + ' you chose, on this device only.' : 'No topic names remembered yet. When you rename a topic or accept a suggestion, StudyMeadow remembers your choice on this device only.') + (n ? ' <button class="btn-ghost btn-small" onclick="ikForgetNames()">Forget them</button>' : '') + '</div>'; }
 function ikForgetNames() { try { localStorage.removeItem(NAMES_KEY); } catch (e) {} if (root.render) root.render(); }
-/* Opt-in, anonymous: names of topics typed by the student that StudyHall did not recognise. Never files, links, goals or accounts. */
+/* Opt-in, anonymous: names of topics typed by the student that StudyMeadow did not recognise. Never files, links, goals or accounts. */
 const GAPS_KEY = 'studyHallDemo_shareGaps';
 const gapNames = rv => rv.all.filter(i => i.include && i.status === 'ok' && i.origin === 'typed' && !i.locked && !(i.nodeIds && i.nodeIds.length)).map(i => i.name);
 const gapsOn = () => { try { return localStorage.getItem(GAPS_KEY) === '1'; } catch (e) { return false; } };
 function ikGaps() { try { localStorage.setItem(GAPS_KEY, gapsOn() ? '0' : '1'); } catch (e) {} }
 function gapsHTML(rv) {
   const n = gapNames(rv).length; if (!n || !linkBase()) return '';
-  return '<label class="small ik-gaps" style="display:flex;gap:8px;align-items:flex-start;margin-top:10px"><input type="checkbox" id="ik-gaps" onclick="ikGaps()"' + (gapsOn() ? ' checked' : '') + ' style="margin-top:3px"><span>Help improve StudyHall: share the names of ' + n + ' topic' + (n === 1 ? '' : 's') + ' it did not recognise, so they can be added for everyone. Only the topic names are sent, never your files, links, goal or account.</span></label><div class="small" style="margin-left:26px"><a href="privacy.html" target="_blank" rel="noopener">How StudyHall handles this (privacy policy)</a></div>';
+  return '<label class="small ik-gaps" style="display:flex;gap:8px;align-items:flex-start;margin-top:10px"><input type="checkbox" id="ik-gaps" onclick="ikGaps()"' + (gapsOn() ? ' checked' : '') + ' style="margin-top:3px"><span>Help improve StudyMeadow: share the names of ' + n + ' topic' + (n === 1 ? '' : 's') + ' it did not recognise, so they can be added for everyone. Only the topic names are sent, never your files, links, goal or account.</span></label><div class="small" style="margin-left:26px"><a href="privacy.html" target="_blank" rel="noopener">How StudyMeadow handles this (privacy policy)</a></div>';
 }
 function sendGaps(rv) {
   try { if (!gapsOn()) return; const names = gapNames(rv).slice(0, 12); const base = linkBase(); if (!names.length || !base) return;

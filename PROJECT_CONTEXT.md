@@ -1,4 +1,4 @@
-# StudyHall: project context
+# StudyMeadow: project context
 
 A static study planner for GitHub Pages. No build step, no framework, no runtime dependencies. All data stays in the visitor's browser.
 

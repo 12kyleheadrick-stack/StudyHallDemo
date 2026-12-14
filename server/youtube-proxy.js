@@ -1,4 +1,4 @@
-// Optional video-search proxy for StudyHall (Cloudflare Worker / any fetch-style runtime).
+// Optional video-search proxy for StudyMeadow (Cloudflare Worker / any fetch-style runtime).
 // The YouTube Data API key lives ONLY here, as the secret YT_API_KEY. It never reaches the browser.
 //
 //   GET /?subject=Biology&topic=Mitosis&level=Moderate&desc=...

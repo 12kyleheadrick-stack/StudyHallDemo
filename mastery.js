@@ -1,4 +1,4 @@
-/* StudyHall Mastery lock (flag `masterylock`, off by default). Loaded always, but app.js only starts it when the flag is on, so with the flag
+/* StudyMeadow Mastery lock (flag `masterylock`, off by default). Loaded always, but app.js only starts it when the flag is on, so with the flag
    off nothing here runs. When the lock is on a topic cannot be checked off until (1) its video has really been played to about 90% in the
    embedded player and (2) the best first-try score on its practice set is at least the pass mark (80% unless changed), and the next topic
    in the plan stays locked until then. The settings are protected by a 4 to 6 digit PIN stored as a salted PBKDF2 hash, plus a one-time
@@ -61,7 +61,7 @@
     var needs = [], msg = '';
     if (!vOk) {
       if (v.st === 'novideo') msg = 'No video has been picked for this topic yet. Pick one in the Video section. If none can play here, a parent can approve the topic with the PIN.';
-      else if (v.st === 'noembed') msg = "This topic's video can't be played inside StudyHall, so it can't count while the Mastery lock is on. A parent can approve the topic with the PIN.";
+      else if (v.st === 'noembed') msg = "This topic's video can't be played inside StudyMeadow, so it can't count while the Mastery lock is on. A parent can approve the topic with the PIN.";
       else msg = 'Watch the video in the player here (' + v.pct + '% played, about 90% needed).';
       needs.push(msg);
     }
@@ -157,7 +157,7 @@
     var g = gate(s, t), l = locked(s, t), e = D.esc, h = '<b>Mastery lock is on</b>';
     if (g.parent) return h + '<div class="small mt">A parent approved this topic with the PIN. You can check it off.</div>';
     h += '<ul class="ml-list">';
-    h += '<li id="mlVid">Video: ' + (g.v.st === 'none' ? 'no video in this plan for this topic, so nothing to watch.' : g.v.st === 'ok' ? '✓ watched.' : g.v.st === 'watching' ? g.v.pct + '% played (about 90% needed, skipping ahead does not count).' : e(g.reason && !g.videoOk ? (g.v.st === 'novideo' ? 'no video picked yet.' : "can't be played inside StudyHall.") : '')) + '</li>';
+    h += '<li id="mlVid">Video: ' + (g.v.st === 'none' ? 'no video in this plan for this topic, so nothing to watch.' : g.v.st === 'ok' ? '✓ watched.' : g.v.st === 'watching' ? g.v.pct + '% played (about 90% needed, skipping ahead does not count).' : e(g.reason && !g.videoOk ? (g.v.st === 'novideo' ? 'no video picked yet.' : "can't be played inside StudyMeadow.") : '')) + '</li>';
     h += '<li id="mlPrac">Practice: ' + (g.p.st === 'none' ? 'this topic has no practice questions, so only the video counts.' : g.p.st === 'ok' ? '✓ best score ' + g.best + '% (needed ' + g.pass + '%).' : 'best score ' + g.best + '%, needed ' + g.pass + '%. Questions you get right on the first try count; retries are fine.') + '</li></ul>';
     if (!g.ok) h += '<div class="small" id="mlReason" role="status">' + e(g.reason) + '</div>' + (hasPin() ? '<div class="flex mt"><button class="btn-ghost btn-small" onclick="mlApprove(\'' + D.jsq(s.id) + '\',\'' + D.jsq(t) + '\')">Parent: approve with PIN</button></div>' : '');
     else h += '<div class="small" id="mlReason" role="status">Done. You can check this topic off now.</div>';

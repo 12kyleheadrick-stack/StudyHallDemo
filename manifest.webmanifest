@@ -1,6 +1,6 @@
 {
-  "name": "StudyHall Smart Study Planner",
-  "short_name": "StudyHall",
+  "name": "StudyMeadow Smart Study Planner",
+  "short_name": "StudyMeadow",
   "description": "Plan your study days, track time and practice what you are learning.",
   "start_url": "./index.html",
   "scope": "./",

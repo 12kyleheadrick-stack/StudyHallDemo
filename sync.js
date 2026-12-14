@@ -1,4 +1,4 @@
-/* StudyHall sync engine, PHASE 1 (see ACCOUNTS_AND_SYNC_PLAN.md). Inert: nothing in app.js calls it yet and it makes no network calls.
+/* StudyMeadow sync engine, PHASE 1 (see ACCOUNTS_AND_SYNC_PLAN.md). Inert: nothing in app.js calls it yet and it makes no network calls.
    It holds the pure parts of cross-device sync so they can be tested before any account service exists:
    merge (three-way, no data loss), what is synced, local key names for accounts and shared computers, and a push/pull engine that talks to a
    backend object with get(uid) and put(uid, record, expectedRev). Tests use an in-memory mock backend; the real backend arrives in phase 2.

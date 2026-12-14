@@ -103,7 +103,7 @@ ok('app has no available-time code left', !/availab/i.test(fs.readFileSync(path.
   await addPlan(page, 'Algebra', ['Factoring', 'Exponent Rules', 'Quadratic Formula', 'Logs', 'Limits', 'Trig', 'Domain', 'Systems', 'Inequalities', 'Fractions', 'Geometry', 'Slope'], { topicsPerDay: 6 });
   await page.evaluate(() => { openSubject(state.subjects[0].id); });
   const geo = await page.evaluate(() => { const r = id => document.querySelector(id).getBoundingClientRect(); const b = r('.brand'), t = r('#timer'), n = r('.nav'); return { bR: b.right, tL: t.left, tR: t.right, nL: n.left, top: t.top } });
-  ok('timer sits between the Smart Study Planner title and the Dashboard button', geo.bR <= geo.tL + 1 && geo.tR <= geo.nL + 1, JSON.stringify(geo));
+  ok('timer sits between the StudyMeadow title and the Dashboard button', geo.bR <= geo.tL + 1 && geo.tR <= geo.nL + 1, JSON.stringify(geo));
   ok('page height lets us scroll', await page.evaluate(() => document.documentElement.scrollHeight) > 1500);
   await page.evaluate(() => window.scrollTo(0, 1200)); await sleep(200);
   const stick = await page.evaluate(() => { const t = document.querySelector('#timer').getBoundingClientRect(); return { top: Math.round(t.top), vis: t.bottom > 0 && t.top >= 0 } });
