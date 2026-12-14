@@ -1,6 +1,6 @@
 # StudyMeadow rename: what changed, how to buy the domain, how to switch
 
-Status (2026-12-14): the app name is now **StudyMeadow**. No domain has been bought. The site still lives at
+Status (2026-12-14, update): studymeadow.app was bought by Kyle on Cloudflare Registrar; the Worker now accepts a comma-separated list of origins (new + github.io). Remaining steps are tracked in the project thread. Earlier: the app name is now **StudyMeadow**. The site still lives at
 https://12kyleheadrick-stack.github.io/StudyHallDemo/ and keeps working. Nothing was done to the Worker or Firebase.
 
 ## 1. What changed in this PR

@@ -33,6 +33,10 @@ const mem = () => { const m = new Map(); return { async match(r) { const v = m.g
   assert.equal(upstream, 2, 'one search + one videos.list');
   const b = await call({ subject: 'biology', topic: 'MITOSIS', level: 'Hard' }); assert.equal(b.headers.get('X-Cache'), 'hit'); assert.equal(upstream, 2, 'different case/level must not search again');
   assert.equal((await b.json()).items[0].id, 'bbbbbbbbbbb', 'client contract unchanged: ranked items');
+  { const two = o => worker.fetch(new Request('https://w.test/?subject=Biology&topic=Mitosis', { headers: { Origin: o, 'CF-Connecting-IP': '9.9.9.9' } }), { YT_API_KEY: 'k', ALLOWED_ORIGIN: 'https://new.example, https://old.example' });
+    assert.equal((await two('https://old.example')).headers.get('Access-Control-Allow-Origin'), 'https://old.example', 'a listed origin is echoed');
+    assert.equal((await two('https://new.example')).headers.get('Access-Control-Allow-Origin'), 'https://new.example');
+    assert.equal((await two('https://evil.example')).headers.get('Access-Control-Allow-Origin'), 'https://new.example', 'an unlisted origin gets the first listed one, not itself'); }
   assert.equal((await call({ topic: '<script>' })).status, 400);
   assert.equal((await call({ topic: '' })).status, 400);
   for (let i = 0; i < 12; i++) await call({ subject: 'S', topic: 'Topic ' + i }, '3.3.3.3');
