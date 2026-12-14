@@ -1,0 +1,98 @@
+#!/usr/bin/env node
+// Themes (flag "themes"): 20 themes x Light/Dark/Auto replace the color picker. Real app in a browser over http.
+// Run: NODE_PATH=$(npm root -g) node tests/themes.e2e.js [index.html]
+const { chromium } = require('playwright'); const path = require('path'); const fs = require('fs'); const http = require('http');
+const indexPath = path.resolve(process.argv[2] || path.join(__dirname, '..', 'index.html')); const root = path.dirname(indexPath);
+const mime = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json' };
+const srv = http.createServer((req, res) => { const f = path.join(root, decodeURIComponent(req.url.split('?')[0]).replace(/\/$/, '/index.html')); if (!f.startsWith(root) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { res.writeHead(404); return res.end('nf'); } res.writeHead(200, { 'content-type': mime[path.extname(f)] || 'application/octet-stream' }); fs.createReadStream(f).pipe(res); });
+let pass = 0, fail = 0; const ok = (n, c, d) => { if (c) { pass++; console.log('PASS ' + n); } else { fail++; console.log('FAIL ' + n + (d !== undefined ? '  [' + d + ']' : '')); } };
+const rgb = s => { const m = (String(s).match(/[\d.]+/g) || []).slice(0, 3).map(Number); return /^color\(srgb/.test(s) ? m.map(v => v * 255) : m; };
+const lum = c => { const f = v => { v /= 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); }; return .2126 * f(c[0]) + .7152 * f(c[1]) + .0722 * f(c[2]); };
+const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+const cr = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05); };
+(async () => {
+  await new Promise(r => srv.listen(0, '127.0.0.1', r)); const URL0 = 'http://127.0.0.1:' + srv.address().port + '/index.html';
+  const b = await chromium.launch(); const errs = [];
+  const mk = async (query, seed, opts = {}) => {
+    const ctx = await b.newContext(Object.assign({ viewport: { width: 1000, height: 1200 } }, opts)); const p = await ctx.newPage();
+    p.on('pageerror', e => errs.push(e.message)); p.on('console', m => { if (m.type() === 'error' && !/ERR_FAILED|Failed to load resource/.test(m.text())) errs.push(m.text().slice(0, 160)); });
+    await p.route(/workers\.dev|youtube/, r => r.abort());
+    if (seed) await p.addInitScript(s => { if (!localStorage.getItem('studyHallDemo_v1')) localStorage.setItem('studyHallDemo_v1', JSON.stringify(s)); }, seed);
+    await p.goto(URL0 + (query || '')); return p;
+  };
+  const baseState = (extra = {}, withPlan = false) => Object.assign({ subjects: withPlan ? [{ id: 's1', name: 'Biology', topics: ['Cells'], cards: [], materials: [], schedule: {}, topicMeta: {} }] : [], quickTasks: [], settings: { themeColor: '#121214', autoAccent: true }, logged: {}, stopwatch: { elapsed: 0, loggedToday: 0, running: false, lastStart: 0 } }, extra);
+  const st = p => p.evaluate(() => ({ theme: state.settings.theme, mode: state.settings.themeMode, color: state.settings.themeColor, auto: state.settings.autoAccent, tone: document.documentElement.dataset.tone, dt: document.documentElement.dataset.theme, cls: document.documentElement.className }));
+
+  // ---- flag off: today's picker and old color, nothing new
+  let p = await mk('?flag=themes:off', baseState({ settings: { themeColor: '#2e7d4f', autoAccent: true } }, true));
+  await p.evaluate(() => go('settings'));
+  ok('off: the color picker, hex box and swatches are shown', await p.locator('#hexInput').count() === 1 && await p.locator('.swatch').count() === 6 && await p.locator('#autoAccent').count() === 1);
+  ok('off: no theme cards and no themes class', await p.locator('.thm').count() === 0 && !(await st(p)).cls.includes('themes') && (await st(p)).dt === undefined);
+  ok('off: the saved color still sets the background', await p.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--bg').trim().toLowerCase()) === '#2e7d4f');
+  ok('off: no theme fields were saved', (await st(p)).theme === undefined && (await st(p)).mode === undefined);
+  await p.close();
+
+  // ---- flag on: picker is gone, 20 cards, Light/Dark/Auto
+  p = await mk('?flag=themes:on', baseState({}, true)); await p.evaluate(() => go('settings'));
+  ok('on: color picker, hex box, swatches and auto accent are removed', await p.locator('#hexInput,#colorPicker,.swatch,#autoAccent,#rRange').count() === 0);
+  ok('on: 20 theme cards, each with a different name', await p.locator('.thm').count() === 20 && new Set(await p.locator('.thm-name').allTextContents()).size === 20);
+  ok('on: Light, Dark and Auto buttons exist', JSON.stringify(await p.locator('.seg button').allTextContents()) === '["Auto","Light","Dark"]');
+  ok('on: no brand names in theme names', !/spotify|discord|github|notion|netflix|twitter|reddit|twitch|instagram|airbnb|duolingo|apple|facebook|linkedin/i.test((await p.locator('.thm-name').allTextContents()).join(' ')));
+  let s0 = await st(p); ok('on: an existing user with the default color keeps a dark look on the default theme', s0.theme === 'studyhall' && s0.mode === 'dark' && s0.tone === 'dark', JSON.stringify(s0));
+  await p.click('.thm[data-theme=nord]'); s0 = await st(p);
+  ok('on: clicking a theme applies and saves it', s0.theme === 'nord' && s0.dt === 'nord' && await p.locator('.thm[data-theme=nord][aria-pressed=true]').count() === 1, JSON.stringify(s0));
+  ok('on: the page background is that theme', await p.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--bg').trim().toUpperCase()) === '#2E3440');
+  await p.click('.seg button:has-text("Light")'); s0 = await st(p);
+  ok('on: Light switches the tone and saves it', s0.mode === 'light' && s0.tone === 'light' && s0.theme === 'nord', JSON.stringify(s0));
+  await p.click('.seg button:has-text("Dark")'); ok('on: Dark switches the tone', (await st(p)).tone === 'dark');
+  await p.reload(); s0 = await st(p); ok('on: theme and mode survive a reload', s0.dt === 'nord' && s0.mode === 'dark', JSON.stringify(s0));
+  await p.evaluate(() => go('settings')); await p.click('.seg button:has-text("Auto")'); await p.emulateMedia({ colorScheme: 'light' }); await p.waitForTimeout(100); ok('auto: follows a light device', (await st(p)).tone === 'light');
+  await p.emulateMedia({ colorScheme: 'dark' }); await p.waitForTimeout(100); ok('auto: follows a dark device live', (await st(p)).tone === 'dark');
+  ok('on: the old color is left untouched', (await st(p)).color === '#121214' && (await st(p)).auto === true);
+  // flag turned back off: old color works again
+  await p.goto(URL0 + '?flag=themes:off'); ok('rollback: flag off restores the old picker and old color', await p.evaluate(() => { go('settings'); return !!document.getElementById('hexInput') && !document.querySelector('.thm') && !document.documentElement.dataset.theme; }));
+  await p.close();
+
+  // ---- new user: Auto, default theme
+  p = await mk('?flag=themes:on'); s0 = await st(p); ok('new user: default theme with Auto', s0.theme === 'studyhall' && s0.mode === 'auto', JSON.stringify(s0)); await p.close();
+  { const q = await mk('?flag=themes:on', null, { colorScheme: 'light' }); ok('new user on a light device gets the light look', (await st(q)).tone === 'light'); await q.close(); }
+
+  // ---- migration of custom colors (old color stays saved)
+  const mig = [['#003153', 'dark', null], ['#e8c84a', 'light', 'yellow'], ['#FFFFFF', 'light', null], ['#2e7d4f', 'dark', null], ['#1a7a8c', 'dark', null]];
+  for (const [c, tone, want] of mig) {
+    const q = await mk('?flag=themes:on', baseState({ settings: { themeColor: c, autoAccent: false } }, true)); const s = await st(q);
+    ok(`migrate ${c}: moved to a ${tone} theme and mode`, s.mode === tone && s.tone === tone && !!s.theme && (want ? ['gruvbox', 'sunflower', 'solarized'].includes(s.theme) : true), JSON.stringify(s));
+    ok(`migrate ${c}: old color and auto-accent stay saved untouched`, s.color === c && s.auto === false);
+    const bg = await q.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--bg').trim()); const d = hex(bg).reduce((a, v, i) => a + Math.abs(v - hex(c.length === 7 ? c : '#000000')[i]), 0);
+    ok(`migrate ${c}: the theme is a close match`, d < 330, bg + ' vs ' + c); await q.close();
+  }
+  { const q = await mk('?flag=themes:on', baseState({ settings: { themeColor: 'nonsense' } }, true)); ok('migrate: a broken saved color falls back safely', (await st(q)).theme === 'studyhall'); await q.close(); }
+  { const q = await mk('?flag=themes:on', baseState({ settings: { themeColor: '#121214', theme: 'bogus', themeMode: 'sepia' } }, true)); const s = await st(q); ok('migrate: unknown saved theme or mode is repaired', s.theme === 'studyhall' && ['auto', 'dark'].includes(s.mode)); await q.close(); }
+
+  // ---- contrast: every theme x light/dark, with design2 on and off (WCAG AA)
+  for (const d2 of ['on', 'off']) {
+    const q = await mk('?flag=themes:on&flag=design2:' + d2 + '&flag=design:' + d2, baseState({}, true));
+    const ids = await q.evaluate(() => THEME_LIST.map(t => t[0])); ok(`contrast/${d2}: 20 themes listed`, ids.length === 20);
+    for (const id of ids) for (const tone of ['light', 'dark']) {
+      const v = await q.evaluate(([id, tone]) => { state.settings.theme = id; state.settings.themeMode = tone; applyTheme(); const cs = getComputedStyle(document.documentElement); const g = n => cs.getPropertyValue(n).trim(); const o = {}; ['--bg', '--card', '--panel', '--input', '--text', '--muted', '--danger', '--accent-light', '--accent-strong', '--d2-nav', '--d2-nav-muted'].forEach(n => o[n] = g(n)); o.page = getComputedStyle(document.body).backgroundColor; o.btn = (() => { const e = document.createElement('button'); e.className = 'btn'; document.body.appendChild(e); const c = getComputedStyle(e).backgroundColor; e.remove(); return c; })(); o.tone = document.documentElement.dataset.tone; return o; }, [id, tone]);
+      const surf = [v['--bg'], v['--card'], v['--panel'], v['--input']].map(x => x.startsWith('#') ? hex(x) : rgb(x)); surf.push(rgb(v.page));
+      const bad = []; const need = (label, fg, bgs, min) => bgs.forEach((bg, i) => { const r = cr(fg, bg); if (r < min) bad.push(`${label} on surface ${i} = ${r.toFixed(2)}`); });
+      const fg = n => hex(v[n]);
+      need('text', fg('--text'), surf, 7); need('muted', fg('--muted'), surf, 4.5); need('danger', fg('--danger'), surf, 4.5); need('accent-light', fg('--accent-light'), surf, 4.5);
+      need('white on accent-strong', [255, 255, 255], [fg('--accent-strong')], 4.5); need('white on button', [255, 255, 255], [rgb(v.btn)], 4.5);
+      if (d2 === 'on') { need('nav text', [255, 255, 255], [fg('--d2-nav')], 4.5); need('nav muted', fg('--d2-nav-muted'), [fg('--d2-nav')], 4.5); }
+      ok(`contrast/${d2}: ${id} ${tone} passes WCAG AA`, bad.length === 0 && v.tone === tone, bad.join('; '));
+    }
+    await q.close();
+  }
+
+  // ---- layout and tap targets
+  for (const [w, h] of [[390, 800], [1200, 900]]) {
+    const q = await mk('?flag=themes:on', baseState({}, true), { viewport: { width: w, height: h } }); await q.evaluate(() => go('settings'));
+    ok(`layout: no sideways scroll on settings at ${w}px`, await q.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1));
+    const small = await q.evaluate(() => [...document.querySelectorAll('.seg button,.thm')].filter(e => e.getBoundingClientRect().height < 43.5).length); ok(`layout: theme cards and switch are at least 44px tall at ${w}px`, small === 0);
+    await q.close();
+  }
+  ok('no page errors', errs.length === 0, errs.join(' | '));
+  console.log(pass + ' passed, ' + fail + ' failed'); await b.close(); srv.close(); process.exit(fail ? 1 : 0);
+})().catch(e => { console.error(e); process.exit(2); });
