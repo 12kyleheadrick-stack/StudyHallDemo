@@ -37,3 +37,6 @@ Kyle's final prompt replaced the earlier backlog. Tasks 1 and 2 were already don
 - One Low finding (QA-1): joint distributions drill can show an impossible covariance. Fix is next.
 - Calls made: no specialist agents (usage at 61% when Kyle checked); visual review was a sample.
 - Note: local `main` in this sandbox was stale/diverged, so work happens on branches cut from origin/main.
+
+### Fix: phone dashboard cards had different widths (found by looking at the sweep images)
+- Cause: `.layout{align-items:flex-start}` stayed on when the layout turned into a column on phones, so each card shrank to its own content width (Today card 369 px, plans 344, Coming up 249 px). Fix: `align-items:stretch` in the phone rule (style.css). Shared fix, also affects subject pages slightly (they now fill the column). Test: 3 checks in tests/personas.e2e.js (320/390/430 px), confirmed failing before.
