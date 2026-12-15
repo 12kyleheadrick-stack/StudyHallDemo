@@ -837,3 +837,14 @@ html.design2 .stepnav{border-top:1px solid var(--d2-hair)}
   /* iPhone Safari's "pretty" wrapping left one short line in the welcome text */
   html.design .w2-lead,html.design .w2-sub{text-wrap:wrap}
 }
+.nav-badge{display:inline-block;min-width:18px;padding:1px 6px;margin-left:4px;border-radius:999px;background:var(--accent-strong);color:#fff;font-size:11px;font-weight:700;line-height:1.4;text-align:center}
+/* MOBILE FIXES round 2 (Thread 7): shorter sticky bars on phones. Phone-only. */
+@media(max-width:520px){
+  /* the app name already shows on the first screen; hide it in the sticky bar so the timer is the only row */
+  .topbar .brand{display:none}
+  .topbar-inner{padding:4px 12px;justify-content:flex-start}
+  /* day changer: today's date text and the date picker share one row, the six buttons take the second */
+  .daynav{padding:4px 0;margin-top:var(--s2);gap:6px}
+  .daynav-cur{order:-2;flex:0 0 calc(100% - 156px);min-width:0;align-items:flex-start;text-align:left;font-size:14px}
+  .daynav input[type=date]{order:-1;flex:0 0 150px;width:150px;max-width:150px}
+}

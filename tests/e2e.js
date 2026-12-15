@@ -384,7 +384,7 @@ ok('app has no available-time code left', !/availab/i.test(fs.readFileSync(path.
   ok('existing custom flashcards are preserved', await page.evaluate(() => state.subjects[1].cards.some(c => c.id === 'cust1')));
   await page.selectOption('#flashSel', 'all'); ok('All topics option works', await page.locator('.flash').count() === 1);
   await page.evaluate(() => { openSubject(state.subjects[0].id); subjectTab = 'flashcards'; render() });
-  ok('plan Flashcards tab has the same dropdown limited to the plan', (await page.locator('#flashSel option').allInnerTexts()).every(o => o.startsWith('All topics') || o.startsWith('Biology')));
+  ok('plan Flashcards tab has the same dropdown limited to the plan', (await page.locator('#flashSel option').allInnerTexts()).every(o => o.startsWith('This plan') || o.startsWith('Biology')));
   // keyboard: radio + tabs semantics
   ok('plan tabs have tab semantics', await page.locator('[role=tab][aria-selected=true]').count() === 1 && await page.locator('[role=tabpanel]').count() === 1);
   ok('no errors during learning flows', page.errs.length === 0, page.errs.join(' | '));
