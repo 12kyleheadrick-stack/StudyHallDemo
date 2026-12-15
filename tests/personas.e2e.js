@@ -14,7 +14,7 @@ const noScroll = p => p.evaluate(() => document.documentElement.scrollWidth - wi
   // ---- A: first-time user. No data, no instructions.
   let p = await qa.newPage('', Q.emptyState());
   const body = () => p.evaluate(() => document.body.innerText);
-  check('A first-time: the welcome screen explains what to do and offers a plan or a sample', /Welcome/.test(await body()) && await p.locator('text=New plan').count() > 0 && await p.locator('text=Try a sample plan').count() > 0);
+  check('A first-time: the welcome screen explains what to do and offers a plan or a sample', /StudyMeadow/.test(await body()) && await p.locator('text=Create my plan').count() > 0 && await p.locator('text=Try a sample plan').count() > 0);
   await p.click('text=Try a sample plan'); await p.waitForTimeout(300);
   check('A first-time: the sample plan creates a subject with a schedule', await p.evaluate(() => state.subjects.length === 1 && Object.keys(state.subjects[0].schedule).length > 0));
   check('A first-time: every main screen opens from the sample plan without errors', await (async () => { for (const v of ['dashboard', 'plan', 'progress', 'settings']) { await p.evaluate(`go("${v}")`); if (!(await body()).trim()) return false; } return true; })());

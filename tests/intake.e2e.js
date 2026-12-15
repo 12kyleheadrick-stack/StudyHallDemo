@@ -24,7 +24,7 @@ const goalFound = 'Create a schedule that teaches me the foundational algebraic 
   const st = p => p.evaluate(() => JSON.parse(localStorage.getItem('studyHallDemo_v1') || '{"subjects":[]}'));
   const settle = async p => { await p.waitForFunction(() => { const e = document.getElementById('ik-sources'); return !e || !/Reading|Getting the page reader/.test(e.innerText); }, null, { timeout: 30000 }); };
   const upload = async (p, name, buf, type) => { await p.setInputFiles('#ikfile', { name, mimeType: type || 'application/octet-stream', buffer: buf }); await settle(p); };
-  const newPlan = async (p, name, extra = {}) => { await p.click('text=+ New plan'); await p.fill('#planName', name); if (extra.subject) await p.fill('#ik-subject', extra.subject); if (extra.course) await p.fill('#ik-course', extra.course); if (extra.typed) await p.fill('#topicsInput', extra.typed); if (extra.goal) await p.fill('#ik-goal', extra.goal); };
+  const newPlan = async (p, name, extra = {}) => { await p.click('text=/\\+ New plan|Create my plan/'); await p.fill('#planName', name); if (extra.subject) await p.fill('#ik-subject', extra.subject); if (extra.course) await p.fill('#ik-course', extra.course); if (extra.typed) await p.fill('#topicsInput', extra.typed); if (extra.goal) await p.fill('#ik-goal', extra.goal); };
   const review = async p => { await p.click('button:has-text("Review topics")'); await p.waitForSelector('h1:has-text("Review your topics")'); };
   const items = p => p.evaluate(() => [...document.querySelectorAll('.ik-mod .ik-item')].map(e => ({ id: e.dataset.item, name: (e.querySelector('.ik-name').value !== undefined ? e.querySelector('.ik-name').value : e.querySelector('.ik-name').textContent), badge: (e.querySelector('.ik-badge') || {}).innerText || '', info: (e.querySelector('.ik-info') || {}).innerText || '', on: e.classList.contains('ik-off') ? false : true, cb: e.querySelector('.ik-cb') ? e.querySelector('.ik-cb').checked : null })));
   const sugg = p => p.evaluate(() => [...document.querySelectorAll('.ik-sugg .ik-opt')].map(e => ({ id: e.dataset.item, name: e.querySelector('b').innerText, info: e.querySelector('.small').innerText, cb: e.querySelector('input').checked })));
@@ -105,7 +105,7 @@ const goalFound = 'Create a schedule that teaches me the foundational algebraic 
   await p.ctx.close();
 
   // ===== U. upload only: no plan name, no typed topics =====
-  p = await mk(); await p.click('text=+ New plan'); await upload(p, 'worksheet.pdf', calcPdf, 'application/pdf');
+  p = await mk(); await p.click('text=/\\+ New plan|Create my plan/'); await upload(p, 'worksheet.pdf', calcPdf, 'application/pdf');
   ok('U: once a file is read, a clear "Turn it into topics" button appears and says no typing is needed', await p.locator('.ik-ready button:has-text("into topics")').isVisible() && /do not need to type/.test(await p.innerText('.ik-ready')));
   await p.click('.ik-ready button'); await p.waitForSelector('h1:has-text("Review your topics")');
   it = await items(p); ok('U: upload-only goes to the review screen with proposed topics and no typing', it.length >= 3 && !/Type a topic|Add at least one/.test(await p.innerText('#app')) && p.errs.length === 0, p.errs.join('|'));
@@ -226,7 +226,7 @@ const goalFound = 'Create a schedule that teaches me the foundational algebraic 
   await p.ctx.close();
 
   // ===== existing flows =====
-  p = await mk({}, '?flag=intake:off'); await p.click('text=+ New plan');
+  p = await mk({}, '?flag=intake:off'); await p.click('text=/\\+ New plan|Create my plan/');
   ok('existing: with the flag off the original form and Save plan button are unchanged', await p.locator('#ik-course').count() === 0 && await p.locator('button:has-text("Save plan")').count() === 1);
   await p.fill('#planName', 'Old way'); await p.fill('#topicsInput', 'Factoring, Limits'); await p.click('text=Save plan'); s = (await st(p)).subjects[0]; ok('existing: the old save flow still works', s.topics.join() === 'Factoring,Limits' && s.name === 'Old way'); await p.ctx.close();
   p = await mk(); await p.evaluate(() => { goAdd(); draft.name = 'Hand made'; draft.topics = ['Mitosis']; savePlan(); }); await p.evaluate(() => openSubject(state.subjects[0].id)); await p.waitForSelector('section.day');
