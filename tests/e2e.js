@@ -36,7 +36,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   // =================== A. core: plans, topics, schedule, persistence ===================
   let page = await mk();
   ok('empty state shows how it works and a sample plan', await page.locator('text=Try a sample plan').count() === 1 && await page.locator('.steps li').count() >= 6);
-  await page.click('text=+ New plan');
+  await page.click('text=Create my plan');
   await page.click('text=Review topics');
   ok('empty name shows inline error', (await page.locator('#planErr').innerText()).includes('name'));
   await page.fill('#planName', 'Algebra Prep'); await page.click('text=Review topics');
