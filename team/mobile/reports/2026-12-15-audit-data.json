@@ -1,0 +1,827 @@
+{
+ "when": "2026-12-15T06:54:20.104Z",
+ "note": "Emulation in Chromium only. Not a real iPhone or Android.",
+ "devices": {
+  "iPhone SE (320)": {
+   "screens": {
+    "dashboard": {
+     "overflowX": 0,
+     "wideEls": [],
+     "taps": 39,
+     "tapsUnder44": 9,
+     "tapsUnder32": 2,
+     "under44Samples": [
+      "DIV:Mon14",
+      "DIV:Tue15",
+      "DIV:Wed16",
+      "DIV:Thu17"
+     ],
+     "inputsUnder16px": 0,
+     "tinyTextNodes": 0,
+     "bottomNavFixed": true
+    },
+    "plan": {
+     "overflowX": 0,
+     "wideEls": [],
+     "taps": 51,
+     "tapsUnder44": 9,
+     "tapsUnder32": 9,
+     "under44Samples": [
+      "A:Privacy policy",
+      "INPUT:Upload files",
+      "INPUT:checkbox",
+      "INPUT:checkbox"
+     ],
+     "inputsUnder16px": 0,
+     "tinyTextNodes": 0,
+     "bottomNavFixed": true
+    },
+    "progress": {
+     "overflowX": 0,
+     "wideEls": [],
+     "taps": 13,
+     "tapsUnder44": 0,
+     "tapsUnder32": 0,
+     "under44Samples": [],
+     "inputsUnder16px": 0,
+     "tinyTextNodes": 0,
+     "bottomNavFixed": true
+    },
+    "settings": {
+     "overflowX": 0,
+     "wideEls": [],
+     "taps": 54,
+     "tapsUnder44": 6,
+     "tapsUnder32": 6,
+     "under44Samples": [
+      "INPUT:checkbox",
+      "INPUT:checkbox",
+      "A:privacy policy and",
+      "A:Privacy policy"
+     ],
+     "inputsUnder16px": 0,
+     "tinyTextNodes": 0,
+     "bottomNavFixed": true
+    },
+    "subject-schedule": {
+     "overflowX": 0,
+     "wideEls": [],
+     "taps": 73,
+     "tapsUnder44": 14,
+     "tapsUnder32": 11,
+     "under44Samples": [
+      "INPUT:Topic completed: C",
+      "BUTTON:Cells",
+      "INPUT:Topic completed: M",
+      "INPUT:Recalled: Cells"
+     ],
+     "inputsUnder16px": 0,
+     "tinyTextNodes": 0,
+     "bottomNavFixed": true
+    },
+    "subject-flashcards": {
+     "overflowX": 0,
+     "wideEls": [],
+     "taps": 32,
+     "tapsUnder44": 0,
+     "tapsUnder32": 0,
+     "under44Samples": [],
+     "inputsUnder16px": 0,
+     "tinyTextNodes": 0,
+     "bottomNavFixed": true
+    },
+    "subject-quizzes": {
+     "overflowX": 0,
+     "wideEls": [],
+     "taps": 30,
+     "tapsUnder44": 0,
+     "tapsUnder32": 0,
+     "under44Samples": [],
+     "inputsUnder16px": 0,
+     "tinyTextNodes": 0,
+     "bottomNavFixed": true
+    },
+    "subject-materials": {
+     "overflowX": 0,
+     "wideEls": [],
+     "taps": 31,
+     "tapsUnder44": 0,
+     "tapsUnder32": 0,
+     "under44Samples": [],
+     "inputsUnder16px": 0,
+     "tinyTextNodes": 0,
+     "bottomNavFixed": true
+    },
+    "topic": {
+     "overflowX": 0,
+     "wideEls": [],
+     "taps": 47,
+     "tapsUnder44": 4,
+     "tapsUnder32": 4,
+     "under44Samples": [
+      "INPUT:Topic completed: C",
+      "A:Search YouTube for",
+      "A:Khan Academy",
+      "A:CrashCourse"
+     ],
+     "inputsUnder16px": 0,
+     "tinyTextNodes": 0,
+     "bottomNavFixed": true
+    }
+   }
+  },
+  "iPhone 13 (390)": {
+   "screens": {
+    "dashboard": {
+     "overflowX": 0,
+     "wideEls": [],
+     "taps": 39,
+     "tapsUnder44": 9,
+     "tapsUnder32": 2,
+     "under44Samples": [
+      "DIV:Mon14",
+      "DIV:Tue15",
+      "DIV:Wed16",
+      "DIV:Thu17"
+     ],
+     "inputsUnder16px": 0,
+     "tinyTextNodes": 0,
+     "bottomNavFixed": true
+    },
+    "plan": {
+     "overflowX": 0,
+     "wideEls": [
+      "DIV.menu",
+      "BUTTON.btn-ghost btn-small",
+      "BUTTON.btn-ghost btn-small",
+      "DIV.small",
+      "SPAN."
+     ],
+     "taps": 51,
+     "tapsUnder44": 9,
+     "tapsUnder32": 9,
+     "under44Samples": [
+      "A:Privacy policy",
+      "INPUT:Upload files",
+      "INPUT:checkbox",
+      "INPUT:checkbox"
+     ],
+     "inputsUnder16px": 0,
+     "tinyTextNodes": 0,
+     "bottomNavFixed": true
+    },
+    "progress": {
+     "overflowX": 0,
+     "wideEls": [
+      "DIV.menu",
+      "BUTTON.btn-ghost btn-small",
+      "BUTTON.btn-ghost btn-small",
+      "DIV.small",
+      "SPAN."
+     ],
+     "taps": 13,
+     "tapsUnder44": 0,
+     "tapsUnder32": 0,
+     "under44Samples": [],
+     "inputsUnder16px": 0,
+     "tinyTextNodes": 0,
+     "bottomNavFixed": true
+    },
+    "settings": {
+     "overflowX": 0,
+     "wideEls": [
+      "DIV.menu",
+      "BUTTON.btn-ghost btn-small",
+      "BUTTON.btn-ghost btn-small",
+      "DIV.small",
+      "SPAN."
+     ],
+     "taps": 54,
+     "tapsUnder44": 5,
+     "tapsUnder32": 5,
+     "under44Samples": [
+      "INPUT:checkbox",
+      "INPUT:checkbox",
+      "A:Privacy policy",
+      "INPUT:checkbox"
+     ],
+     "inputsUnder16px": 0,
+     "tinyTextNodes": 0,
+     "bottomNavFixed": true
+    },
+    "subject-schedule": {
+     "overflowX": 0,
+     "wideEls": [
+      "DIV.menu",
+      "BUTTON.btn-ghost btn-small",
+      "BUTTON.btn-ghost btn-small",
+      "DIV.small",
+      "SPAN."
+     ],
+     "taps": 73,
+     "tapsUnder44": 14,
+     "tapsUnder32": 11,
+     "under44Samples": [
+      "INPUT:Topic completed: C",
+      "BUTTON:Cells",
+      "INPUT:Topic completed: M",
+      "INPUT:Recalled: Cells"
+     ],
+     "inputsUnder16px": 0,
+     "tinyTextNodes": 0,
+     "bottomNavFixed": true
+    },
+    "subject-flashcards": {
+     "overflowX": 0,
+     "wideEls": [
+      "DIV.menu",
+      "BUTTON.btn-ghost btn-small",
+      "BUTTON.btn-ghost btn-small",
+      "DIV.small",
+      "SPAN."
+     ],
+     "taps": 32,
+     "tapsUnder44": 0,
+     "tapsUnder32": 0,
+     "under44Samples": [],
+     "inputsUnder16px": 0,
+     "tinyTextNodes": 0,
+     "bottomNavFixed": true
+    },
+    "subject-quizzes": {
+     "overflowX": 0,
+     "wideEls": [
+      "DIV.menu",
+      "BUTTON.btn-ghost btn-small",
+      "BUTTON.btn-ghost btn-small",
+      "DIV.small",
+      "SPAN."
+     ],
+     "taps": 30,
+     "tapsUnder44": 0,
+     "tapsUnder32": 0,
+     "under44Samples": [],
+     "inputsUnder16px": 0,
+     "tinyTextNodes": 0,
+     "bottomNavFixed": true
+    },
+    "subject-materials": {
+     "overflowX": 0,
+     "wideEls": [
+      "DIV.menu",
+      "BUTTON.btn-ghost btn-small",
+      "BUTTON.btn-ghost btn-small",
+      "DIV.small",
+      "SPAN."
+     ],
+     "taps": 31,
+     "tapsUnder44": 0,
+     "tapsUnder32": 0,
+     "under44Samples": [],
+     "inputsUnder16px": 0,
+     "tinyTextNodes": 0,
+     "bottomNavFixed": true
+    },
+    "topic": {
+     "overflowX": 0,
+     "wideEls": [
+      "DIV.menu",
+      "BUTTON.btn-ghost btn-small",
+      "BUTTON.btn-ghost btn-small",
+      "DIV.small",
+      "SPAN."
+     ],
+     "taps": 47,
+     "tapsUnder44": 3,
+     "tapsUnder32": 3,
+     "under44Samples": [
+      "INPUT:Topic completed: C",
+      "A:Search YouTube for",
+      "A:CrashCourse"
+     ],
+     "inputsUnder16px": 0,
+     "tinyTextNodes": 0,
+     "bottomNavFixed": true
+    }
+   }
+  },
+  "Pixel 7 (412)": {
+   "screens": {
+    "dashboard": {
+     "overflowX": 0,
+     "wideEls": [],
+     "taps": 39,
+     "tapsUnder44": 2,
+     "tapsUnder32": 2,
+     "under44Samples": [
+      "INPUT:checkbox",
+      "INPUT:checkbox"
+     ],
+     "inputsUnder16px": 0,
+     "tinyTextNodes": 0,
+     "bottomNavFixed": true
+    },
+    "plan": {
+     "overflowX": 0,
+     "wideEls": [
+      "DIV.menu",
+      "BUTTON.btn-ghost btn-small",
+      "BUTTON.btn-ghost btn-small",
+      "DIV.small",
+      "SPAN."
+     ],
+     "taps": 51,
+     "tapsUnder44": 9,
+     "tapsUnder32": 9,
+     "under44Samples": [
+      "A:Privacy policy",
+      "INPUT:Upload files",
+      "INPUT:checkbox",
+      "INPUT:checkbox"
+     ],
+     "inputsUnder16px": 0,
+     "tinyTextNodes": 0,
+     "bottomNavFixed": true
+    },
+    "progress": {
+     "overflowX": 0,
+     "wideEls": [
+      "DIV.menu",
+      "BUTTON.btn-ghost btn-small",
+      "BUTTON.btn-ghost btn-small",
+      "DIV.small",
+      "SPAN."
+     ],
+     "taps": 13,
+     "tapsUnder44": 0,
+     "tapsUnder32": 0,
+     "under44Samples": [],
+     "inputsUnder16px": 0,
+     "tinyTextNodes": 0,
+     "bottomNavFixed": true
+    },
+    "settings": {
+     "overflowX": 0,
+     "wideEls": [
+      "DIV.menu",
+      "BUTTON.btn-ghost btn-small",
+      "BUTTON.btn-ghost btn-small",
+      "DIV.small",
+      "SPAN."
+     ],
+     "taps": 54,
+     "tapsUnder44": 5,
+     "tapsUnder32": 5,
+     "under44Samples": [
+      "INPUT:checkbox",
+      "INPUT:checkbox",
+      "A:Privacy policy",
+      "INPUT:checkbox"
+     ],
+     "inputsUnder16px": 0,
+     "tinyTextNodes": 0,
+     "bottomNavFixed": true
+    },
+    "subject-schedule": {
+     "overflowX": 0,
+     "wideEls": [
+      "DIV.menu",
+      "BUTTON.btn-ghost btn-small",
+      "BUTTON.btn-ghost btn-small",
+      "DIV.small",
+      "SPAN."
+     ],
+     "taps": 73,
+     "tapsUnder44": 14,
+     "tapsUnder32": 11,
+     "under44Samples": [
+      "INPUT:Topic completed: C",
+      "BUTTON:Cells",
+      "INPUT:Topic completed: M",
+      "INPUT:Recalled: Cells"
+     ],
+     "inputsUnder16px": 0,
+     "tinyTextNodes": 0,
+     "bottomNavFixed": true
+    },
+    "subject-flashcards": {
+     "overflowX": 0,
+     "wideEls": [
+      "DIV.menu",
+      "BUTTON.btn-ghost btn-small",
+      "BUTTON.btn-ghost btn-small",
+      "DIV.small",
+      "SPAN."
+     ],
+     "taps": 32,
+     "tapsUnder44": 0,
+     "tapsUnder32": 0,
+     "under44Samples": [],
+     "inputsUnder16px": 0,
+     "tinyTextNodes": 0,
+     "bottomNavFixed": true
+    },
+    "subject-quizzes": {
+     "overflowX": 0,
+     "wideEls": [
+      "DIV.menu",
+      "BUTTON.btn-ghost btn-small",
+      "BUTTON.btn-ghost btn-small",
+      "DIV.small",
+      "SPAN."
+     ],
+     "taps": 30,
+     "tapsUnder44": 0,
+     "tapsUnder32": 0,
+     "under44Samples": [],
+     "inputsUnder16px": 0,
+     "tinyTextNodes": 0,
+     "bottomNavFixed": true
+    },
+    "subject-materials": {
+     "overflowX": 0,
+     "wideEls": [
+      "DIV.menu",
+      "BUTTON.btn-ghost btn-small",
+      "BUTTON.btn-ghost btn-small",
+      "DIV.small",
+      "SPAN."
+     ],
+     "taps": 31,
+     "tapsUnder44": 0,
+     "tapsUnder32": 0,
+     "under44Samples": [],
+     "inputsUnder16px": 0,
+     "tinyTextNodes": 0,
+     "bottomNavFixed": true
+    },
+    "topic": {
+     "overflowX": 0,
+     "wideEls": [
+      "DIV.menu",
+      "BUTTON.btn-ghost btn-small",
+      "BUTTON.btn-ghost btn-small",
+      "DIV.small",
+      "SPAN."
+     ],
+     "taps": 47,
+     "tapsUnder44": 4,
+     "tapsUnder32": 4,
+     "under44Samples": [
+      "INPUT:Topic completed: C",
+      "A:Search YouTube for",
+      "A:Khan Academy",
+      "A:CrashCourse"
+     ],
+     "inputsUnder16px": 0,
+     "tinyTextNodes": 0,
+     "bottomNavFixed": true
+    }
+   }
+  },
+  "iPad (820)": {
+   "screens": {
+    "dashboard": {
+     "overflowX": 0,
+     "wideEls": [],
+     "taps": 39,
+     "tapsUnder44": 2,
+     "tapsUnder32": 2,
+     "under44Samples": [
+      "INPUT:checkbox",
+      "INPUT:checkbox"
+     ],
+     "inputsUnder16px": 0,
+     "tinyTextNodes": 0,
+     "bottomNavFixed": false
+    },
+    "plan": {
+     "overflowX": 0,
+     "wideEls": [],
+     "taps": 51,
+     "tapsUnder44": 9,
+     "tapsUnder32": 9,
+     "under44Samples": [
+      "A:Privacy policy",
+      "INPUT:Upload files",
+      "INPUT:checkbox",
+      "INPUT:checkbox"
+     ],
+     "inputsUnder16px": 0,
+     "tinyTextNodes": 0,
+     "bottomNavFixed": false
+    },
+    "progress": {
+     "overflowX": 0,
+     "wideEls": [],
+     "taps": 13,
+     "tapsUnder44": 0,
+     "tapsUnder32": 0,
+     "under44Samples": [],
+     "inputsUnder16px": 0,
+     "tinyTextNodes": 0,
+     "bottomNavFixed": false
+    },
+    "settings": {
+     "overflowX": 0,
+     "wideEls": [],
+     "taps": 54,
+     "tapsUnder44": 6,
+     "tapsUnder32": 6,
+     "under44Samples": [
+      "INPUT:checkbox",
+      "INPUT:checkbox",
+      "A:privacy policy and",
+      "A:Privacy policy"
+     ],
+     "inputsUnder16px": 0,
+     "tinyTextNodes": 0,
+     "bottomNavFixed": false
+    },
+    "subject-schedule": {
+     "overflowX": 0,
+     "wideEls": [],
+     "taps": 73,
+     "tapsUnder44": 14,
+     "tapsUnder32": 11,
+     "under44Samples": [
+      "INPUT:Topic completed: C",
+      "BUTTON:Cells",
+      "INPUT:Topic completed: M",
+      "INPUT:Recalled: Cells"
+     ],
+     "inputsUnder16px": 0,
+     "tinyTextNodes": 0,
+     "bottomNavFixed": false
+    },
+    "subject-flashcards": {
+     "overflowX": 0,
+     "wideEls": [],
+     "taps": 32,
+     "tapsUnder44": 0,
+     "tapsUnder32": 0,
+     "under44Samples": [],
+     "inputsUnder16px": 0,
+     "tinyTextNodes": 0,
+     "bottomNavFixed": false
+    },
+    "subject-quizzes": {
+     "overflowX": 0,
+     "wideEls": [],
+     "taps": 30,
+     "tapsUnder44": 0,
+     "tapsUnder32": 0,
+     "under44Samples": [],
+     "inputsUnder16px": 0,
+     "tinyTextNodes": 0,
+     "bottomNavFixed": false
+    },
+    "subject-materials": {
+     "overflowX": 0,
+     "wideEls": [],
+     "taps": 31,
+     "tapsUnder44": 0,
+     "tapsUnder32": 0,
+     "under44Samples": [],
+     "inputsUnder16px": 0,
+     "tinyTextNodes": 0,
+     "bottomNavFixed": false
+    },
+    "topic": {
+     "overflowX": 0,
+     "wideEls": [],
+     "taps": 47,
+     "tapsUnder44": 4,
+     "tapsUnder32": 4,
+     "under44Samples": [
+      "INPUT:Topic completed: C",
+      "A:Search YouTube for",
+      "A:Khan Academy",
+      "A:CrashCourse"
+     ],
+     "inputsUnder16px": 0,
+     "tinyTextNodes": 0,
+     "bottomNavFixed": false
+    }
+   }
+  },
+  "iPhone 13 landscape": {
+   "screens": {
+    "dashboard": {
+     "overflowX": 0,
+     "wideEls": [],
+     "taps": 39,
+     "tapsUnder44": 2,
+     "tapsUnder32": 2,
+     "under44Samples": [
+      "INPUT:checkbox",
+      "INPUT:checkbox"
+     ],
+     "inputsUnder16px": 0,
+     "tinyTextNodes": 0,
+     "bottomNavFixed": false
+    },
+    "plan": {
+     "overflowX": 0,
+     "wideEls": [],
+     "taps": 51,
+     "tapsUnder44": 9,
+     "tapsUnder32": 9,
+     "under44Samples": [
+      "A:Privacy policy",
+      "INPUT:Upload files",
+      "INPUT:checkbox",
+      "INPUT:checkbox"
+     ],
+     "inputsUnder16px": 0,
+     "tinyTextNodes": 0,
+     "bottomNavFixed": false
+    },
+    "progress": {
+     "overflowX": 0,
+     "wideEls": [],
+     "taps": 13,
+     "tapsUnder44": 0,
+     "tapsUnder32": 0,
+     "under44Samples": [],
+     "inputsUnder16px": 0,
+     "tinyTextNodes": 0,
+     "bottomNavFixed": false
+    },
+    "settings": {
+     "overflowX": 0,
+     "wideEls": [],
+     "taps": 54,
+     "tapsUnder44": 6,
+     "tapsUnder32": 6,
+     "under44Samples": [
+      "INPUT:checkbox",
+      "INPUT:checkbox",
+      "A:privacy policy and",
+      "A:Privacy policy"
+     ],
+     "inputsUnder16px": 0,
+     "tinyTextNodes": 0,
+     "bottomNavFixed": false
+    },
+    "subject-schedule": {
+     "overflowX": 0,
+     "wideEls": [],
+     "taps": 73,
+     "tapsUnder44": 14,
+     "tapsUnder32": 11,
+     "under44Samples": [
+      "INPUT:Topic completed: C",
+      "BUTTON:Cells",
+      "INPUT:Topic completed: M",
+      "INPUT:Recalled: Cells"
+     ],
+     "inputsUnder16px": 0,
+     "tinyTextNodes": 0,
+     "bottomNavFixed": false
+    },
+    "subject-flashcards": {
+     "overflowX": 0,
+     "wideEls": [],
+     "taps": 32,
+     "tapsUnder44": 0,
+     "tapsUnder32": 0,
+     "under44Samples": [],
+     "inputsUnder16px": 0,
+     "tinyTextNodes": 0,
+     "bottomNavFixed": false
+    },
+    "subject-quizzes": {
+     "overflowX": 0,
+     "wideEls": [],
+     "taps": 30,
+     "tapsUnder44": 0,
+     "tapsUnder32": 0,
+     "under44Samples": [],
+     "inputsUnder16px": 0,
+     "tinyTextNodes": 0,
+     "bottomNavFixed": false
+    },
+    "subject-materials": {
+     "overflowX": 0,
+     "wideEls": [],
+     "taps": 31,
+     "tapsUnder44": 0,
+     "tapsUnder32": 0,
+     "under44Samples": [],
+     "inputsUnder16px": 0,
+     "tinyTextNodes": 0,
+     "bottomNavFixed": false
+    },
+    "topic": {
+     "overflowX": 0,
+     "wideEls": [],
+     "taps": 47,
+     "tapsUnder44": 4,
+     "tapsUnder32": 4,
+     "under44Samples": [
+      "INPUT:Topic completed: C",
+      "A:Search YouTube for",
+      "A:Khan Academy",
+      "A:CrashCourse"
+     ],
+     "inputsUnder16px": 0,
+     "tinyTextNodes": 0,
+     "bottomNavFixed": false
+    }
+   }
+  }
+ },
+ "metrics": {
+  "domContentLoadedMs": 598,
+  "loadMs": 598,
+  "lcpMs": 608,
+  "scripts": 81,
+  "scriptBytes": 1975281,
+  "requests": 82,
+  "storagePersisted": false
+ },
+ "throttled": {
+  "fast (no throttle)": {
+   "firstRenderMs": 519
+  },
+  "Slow 4G (1.6 Mbps, 150 ms)": {
+   "firstRenderMs": 23221
+  },
+  "3G (0.4 Mbps, 400 ms)": {
+   "firstRenderMs": 74642
+  }
+ },
+ "flow": [
+  {
+   "step": "bottom nav has tabs",
+   "ok": true
+  },
+  {
+   "step": "go plan",
+   "ok": true
+  },
+  {
+   "step": "go progress",
+   "ok": true
+  },
+  {
+   "step": "go settings",
+   "ok": true
+  },
+  {
+   "step": "go dashboard",
+   "ok": true
+  },
+  {
+   "step": "tap a nav tab",
+   "ok": true
+  },
+  {
+   "step": "open subject, tap Flashcards tab",
+   "ok": true
+  },
+  {
+   "step": "tap stopwatch start then stop",
+   "ok": true
+  }
+ ],
+ "meta": {
+  "viewport": "width=device-width, initial-scale=1.0",
+  "viewportFitCover": false,
+  "appleCapable": false,
+  "appleStatusBar": false,
+  "appleTitle": false,
+  "themeColor": true,
+  "formatDetectionOff": false,
+  "manifest": {
+   "name": "StudyMeadow Smart Study Planner",
+   "short_name": "StudyMeadow",
+   "description": "Plan your study days, track time and practice what you are learning.",
+   "start_url": "./index.html",
+   "scope": "./",
+   "display": "standalone",
+   "background_color": "#121214",
+   "theme_color": "#121214",
+   "icons": [
+    {
+     "src": "icons/icon-192.png",
+     "sizes": "192x192",
+     "type": "image/png"
+    },
+    {
+     "src": "icons/icon-512.png",
+     "sizes": "512x512",
+     "type": "image/png"
+    },
+    {
+     "src": "icons/icon-maskable-512.png",
+     "sizes": "512x512",
+     "type": "image/png",
+     "purpose": "maskable"
+    }
+   ]
+  }
+ },
+ "errors": []
+}

@@ -45,3 +45,7 @@ One page. Start here when you do not know which doc holds the answer. Every Mark
 - **Turn the automation off:** set the repo variable `KNOWLEDGE_CHECK_ENABLED` to `false` (Settings, Secrets and variables, Actions, Variables), or delete `.github/workflows/knowledge-check.yml`. Nothing else depends on it.
 - `team/SUPERVISOR_REPORT.md`: independent supervisor findings on the other AI threads and recent PRs, newest pass first. Read when asked whether the AIs are following the rules.
 - `STUDYMEADOW_RENAME.md`: what the StudyMeadow rename changed and kept, Kyle's guide to buy studymeadow.app, and the plan for switching to it. Read before touching the domain, Worker origin or Firebase domains.
+
+## Mobile team
+- `team/mobile/README.md` and the lists next to it (`BUGS.md`, `UX_BACKLOG.md`, `FEATURE_ROADMAP.md`, `PERFORMANCE.md`, `COMPATIBILITY.md`, `RELEASES.md`, `DONE.md`, `RISKS.md`, `STORE_READINESS.md`): phone and tablet bugs, ranked work and benchmarks. Before changing anything for phones. Latest audit: `team/mobile/reports/`.
+- `team/threads/7-mobile.md`: the Mobile Development Lead charter.
