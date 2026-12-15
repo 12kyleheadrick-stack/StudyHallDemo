@@ -35,7 +35,7 @@ const KNOWN = new Set([]); const check = (n, c, d) => { if (!c && KNOWN.has(n)) 
   // ---- study days (flag `studyDays`, off by default): the planner never schedules on days off, but old plans are unchanged
   { const p = await qa.newPage('', Q.fullState());
     const gen = (body) => p.evaluate(body);
-    const same = await p.evaluate(() => { const mk = off => { const s = { id: 'x', name: 'X', topics: ['a1','a2','a3','a4','a5','a6'], schedule: {}, endDate: '' }; if (off) s.offDays = off; generateSchedule(s); return JSON.stringify(Object.keys(s.schedule).sort().map(d => [d, s.schedule[d].map(a => a.type + a.topic)])) + s.scheduleNote; }; return mk(null) === mk([6, 0, 3]); });
+    const same = await p.evaluate(() => { FLAG_DEFAULTS.studyDays = false; const mk = off => { const s = { id: 'x', name: 'X', topics: ['a1','a2','a3','a4','a5','a6'], schedule: {}, endDate: '' }; if (off) s.offDays = off; generateSchedule(s); return JSON.stringify(Object.keys(s.schedule).sort().map(d => [d, s.schedule[d].map(a => a.type + a.topic)])) + s.scheduleNote; }; return mk(null) === mk([6, 0, 3]); });
     check('days off: with the flag off, offDays is ignored and the schedule is identical', same);
     const wk = await p.evaluate(() => { FLAG_DEFAULTS.studyDays = true; const s = { id: 'y', name: 'Y', topics: Array.from({ length: 10 }, (_, i) => 'a' + i), schedule: {}, endDate: '', offDays: [6, 0] }; generateSchedule(s); const days = Object.keys(s.schedule); return { n: days.length, bad: days.filter(d => [0, 6].includes(new Date(d + 'T12:00:00Z').getUTCDay())).length }; });
     check('days off (flag on): no topic is planned on Saturday or Sunday', wk.n >= 8 && wk.bad === 0, JSON.stringify(wk));
