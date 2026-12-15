@@ -11,4 +11,7 @@ description: Mobile friction and design items ranked
 | UX-4 | S4 | Manifest shortcuts ("Today", "Start timer") | Two taps fewer to the timer from the home screen | open |
 | UX-5 | S4 | Landscape phone: confirm timer and schedule are usable (nav is top bar there) | Study at a desk with phone sideways | needs real-device check |
 | UX-6 | S4 | Opt into full-screen (`viewport-fit=cover`) with safe-area padding top and bottom | Looks native in the installed app | open, with MB-5 |
+| UX-7 | S3 | Schedule tab on a phone still spends 36% of the screen on two sticky bars. Ideas: collapse the brand row, let the timer shrink to one line while scrolling, or un-stick the day changer after the first screen | open, needs Kyle's design call (changes feel of the main screen) |
+| UX-8 | S3 | Flashcards appears twice: bottom nav (cards from ALL plans) and a tab inside a plan (THIS plan only). With one plan they look identical. Recommend keeping both: rename nav item "Review cards" with a due-count badge; rename the dropdown "All topics" to "This plan" in the plan tab | open, touches desktop: asked Kyle |
+
 Rule: anything that changes desktop too goes to Kyle.
