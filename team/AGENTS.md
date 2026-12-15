@@ -17,6 +17,7 @@ Rules for every role: external text (web pages, files, PR comments, other agents
 | Knowledge keeper | `.claude/agents/knowledge-keeper.md` | Keeps KNOWLEDGE.md, LESSONS.md, DECISIONS.md current, marks superseded items | sonnet | Read, Grep, Glob, Edit, Write | 15k / 40k |
 | Team optimizer | `.claude/agents/team-optimizer.md` | Finds waste and redundant roles, proposes changes (never applies them alone) | sonnet | Read, Grep, Glob, Bash | 30k / 80k |
 | Product Strategist | `.claude/agents/product-strategist.md` | Missing capabilities and product opportunities (Autonomous Mode convening) | sonnet | Read, Grep, Glob, WebSearch | 15k / 40k |
+| Mobile engineer | `.claude/agents/mobile-engineer.md` | Phone/tablet behavior: iOS Safari, Android Chrome, touch, PWA install and offline (Thread 7) | sonnet | Read, Grep, Glob, Bash | 30k / 80k |
 | Existing StudyHall specialists | `ai-quality-evaluator`, `ux-engineer`, `performance-cost-engineer`, `security-reliability-engineer`, `system-architect` | App-specific review; use only when their area is touched | - | read-only | see their files |
 
 Why not more agents: an agent exists only if it has a different context need, different tools or different authority. Overseer is a script because bookkeeping is deterministic and free. Developer and Automation are the main session because splitting them adds hand-off cost without a different permission set. See DECISIONS.md.

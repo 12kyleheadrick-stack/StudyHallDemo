@@ -7,6 +7,7 @@ Plain version. Design and reasons: ARCHITECTURE.md. Roles: AGENTS.md. Budgets: T
 3. **Approvals**: shows what waits on you as decision cards. Silence never approves.
 4. **Status**: ask "status?" for in progress, done, blocked, waiting.
 5. **Team optimization**: ask "review the team" to find waste. It proposes, you approve.
+6. **Autonomy** and 7. **Mobile**: Thread 6 runs Autonomous Development Mode; Thread 7 owns everything on phones and tablets (`team/mobile/`). Other threads route mobile issues there and pass a mobile check before merging UI changes.
 Charters (what each reads and may write): `team/threads/`. They share information only through the repo files and project memory, not by reading each other's chat.
 
 ## Commands (any thread, from the repo root)

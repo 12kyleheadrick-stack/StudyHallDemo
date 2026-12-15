@@ -133,7 +133,7 @@ const roles = JSON.parse(fs.readFileSync(path.join(repo, 'team/roles.json'), 'ut
 // the committed repo ledger itself must stay valid
 const real = spawnSync('node', [path.join(repo, 'team/ledger.mjs'), 'validate'], { encoding: 'utf8' }); t('repo ledger validates', real.status === 0, real.stdout + real.stderr);
 // agent files exist with the required front matter
-for (const n of ['prompt-engineer', 'researcher', 'qa-reviewer', 'knowledge-keeper', 'team-optimizer']) { const s = fs.readFileSync(path.join(repo, '.claude/agents', n + '.md'), 'utf8'); t('agent ' + n + ' front matter', new RegExp(`^---\\nname: ${n}\\ndescription: .+\\ntools: .+`, 'm').test(s)); }
+for (const n of ['prompt-engineer', 'researcher', 'qa-reviewer', 'knowledge-keeper', 'team-optimizer', 'mobile-engineer']) { const s = fs.readFileSync(path.join(repo, '.claude/agents', n + '.md'), 'utf8'); t('agent ' + n + ' front matter', new RegExp(`^---\\nname: ${n}\\ndescription: .+\\ntools: .+`, 'm').test(s)); }
 const qa = fs.readFileSync(path.join(repo, '.claude/agents/qa-reviewer.md'), 'utf8'); t('qa-reviewer has no write tools', !/tools:.*(Edit|Write)/.test(qa));
 fs.rmSync(tmp, { recursive: true, force: true });
 console.log(`${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);
