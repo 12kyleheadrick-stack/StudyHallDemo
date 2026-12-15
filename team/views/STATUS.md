@@ -1,4 +1,4 @@
-# Project status (generated 2026-12-14, do not edit by hand)
+# Project status (generated 2026-12-15, do not edit by hand)
 
 ### In progress (2)
 - **T-20261213-2pzd** [in_progress] Design and build AI team system (owner: developer)
@@ -11,7 +11,7 @@ _none_
 _none_
 ### Blocked (0)
 _none_
-### Proposed / approved, not started (11)
+### Proposed / approved, not started (12)
 - **T-20261213-albb** [proposed] Research Claude Pro/Code capabilities and multi-AI architecture (owner: researcher)
 - **T-20261213-nul5** [proposed] Impeccable design refresh behind flag design (reversible, per-area PRs) (owner: build)
 - **T-20261213-q3mb** [proposed] Stopwatch keeps time until 3 AM, then resets (owner: build)
@@ -23,6 +23,7 @@ _none_
 - **T-20261214-4bhy** [proposed] Replace custom color picker with ~20 fixed themes (light/dark/auto), flag themes (owner: build)
 - **T-20261214-arl2** [proposed] New research-inspired welcome page (flag welcome2) (owner: build)
 - **T-20261214-jgbv** [proposed] Duplicate stems across KB entries (21) and 'both/all of the above' ambiguity (20): add integrity checks (owner: developer)
+- **T-20261215-hpri** [proposed] Mobile Application Development Team (Thread 7) + first mobile audit (owner: coordinator)
 ### Done (6)
 - **T-20261213-m03y** [done] Fix top 6 simulated-student UX issues (tap targets, Today timer, nav, hours/day, empty practice, a11y name) (owner: build)
 - **T-20261214-01rl** [done] Print stylesheet for plan and schedule (CSS only) (owner: developer)
