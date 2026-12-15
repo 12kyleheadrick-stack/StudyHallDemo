@@ -778,6 +778,10 @@ return scaleMin(reviewMinutesFor(s.reviewAmount||'Moderate'),f)}
 function reestimate(s,t){const o=topicBlocks(s,t);['Watch','Practice','Vocab','Review'].forEach(k=>o[k].forEach(x=>{if(!x.a.done)x.a.durationMin=estimateFor(s,t,k)}))}
 /* Study days (flag `studyDays`, off until Kyle approves screenshots): optional s.offDays = weekday numbers (0=Sunday) the planner never schedules on. Students can still move a topic onto an off day by hand. */
 function studyDay(s,iso){if(!flag('studyDays')||!s||!Array.isArray(s.offDays)||!s.offDays.length||s.offDays.length>=7)return true;return s.offDays.indexOf(new Date(iso+'T12:00:00Z').getUTCDay())<0}
+function offDaysOn(s){return flag('studyDays')&&!!s&&Array.isArray(s.offDays)&&s.offDays.length>0&&s.offDays.length<7}
+function nextStudyDay(s,iso){let d=iso;for(let i=0;i<7&&!studyDay(s,d);i++)d=addDays(d,1);return d}
+/* gap between two days, counting only study days when days off are set (recall spacing) */
+function studyGap(s,a,b){if(!offDaysOn(s))return daysBetween(a,b);let n=0;for(let d=addDays(a,1),g=0;d<=b&&g<800;d=addDays(d,1),g++)if(studyDay(s,d))n++;return n}
 function generateSchedule(s){const t0=todayISO();const oldAll=s.schedule||{};const kept={},oldFuture={};Object.keys(oldAll).forEach(d=>{if(d<t0)kept[d]=oldAll[d];else oldFuture[d]=oldAll[d]});
 const usedT=new Set();Object.values(kept).forEach(l=>l.forEach(a=>{if(a.type==='Watch')usedT.add(baseTopic(a))}));
 const rank=t=>{const p=peekMeta(s,t).priority;return p==='High'?0:p==='Low'?2:1};
@@ -786,7 +790,7 @@ const goal=s.scheduleGoal||'Learn new topics in order';const vocabMix=vocabMixFo
 let perDay=s.topicsPerDay!=null?Math.min(10,Math.max(1,Number(s.topicsPerDay)||1)):(goal==='Cram before end date'?2:1);s.scheduleNote='';
 const hasEnd=/^\d{4}-\d{2}-\d{2}$/.test(s.endDate||'');const end=(hasEnd&&s.endDate>=start)?s.endDate:null;
 if(hasEnd&&!end)s.scheduleNote='That date has already passed, so topics are scheduled from today.';
-const offOn=flag('studyDays')&&Array.isArray(s.offDays)&&s.offDays.length>0&&s.offDays.length<7;
+const offOn=offDaysOn(s);
 if(end&&topics.length){let n=0;for(let d=start,g=0;d<=end&&g<400;d=addDays(d,1),g++)if(studyDay(s,d))n++;const need=Math.ceil(topics.length/Math.max(1,n));if(n===0)s.scheduleNote='None of your study days fall before '+shortDate(end)+', so topics are scheduled after it. Consider a later date.';else if(need>perDay){perDay=Math.min(10,need);s.scheduleNote=need>10?'There are more topics than days before '+shortDate(end)+', even at 10 topics a day, so some topics fall after it. Consider a later date.':'Pace raised to '+perDay+' topics per day so everything finishes by '+shortDate(end)+(offOn?' (study days only).':'.')}}
 let idx=0,day=start,guard=0,skips=0;
 while(idx<topics.length&&guard<400){if(!studyDay(s,day)&&skips<7){day=addDays(day,1);skips++;continue}skips=0;const dayList=[];for(let k=0;k<perDay&&idx<topics.length;k++){const topic=topics[idx];const lv=topicLevel(s,topic);const watch={id:uid(),type:'Watch',topic,durationMin:estimateFor(s,topic,'Watch'),done:false,savedVideo:''};const practice={id:uid(),type:'Practice',topic,durationMin:estimateFor(s,topic,'Practice'),done:false,practiceSet:0,started:false,drillCount:vocabMix.drill,wordCount:vocabMix.word,level:lv};const vm=estimateFor(s,topic,'Vocab');const vocab={id:uid(),type:'Vocab',topic:'Vocab: '+topic,durationMin:vm,done:false};const review={id:uid(),type:'Review',topic,durationMin:estimateFor(s,topic,'Review'),done:false};const b=[];if(goal==='Review weak topics first'){b.push(review,watch,practice)}else if(goal==='Mix new + review'){b.push(watch,review,practice)}else{b.push(watch,practice)}if(vm>0&&vocabTerms(s,topic).length)b.push(vocab);if(goal!=='Review weak topics first'&&goal!=='Mix new + review')b.push(review);dayList.push(...b);idx++}if(dayList.length)sched[day]=dayList;day=addDays(day,1);guard++}
@@ -831,7 +835,7 @@ const sched=s.schedule||{},info={};Object.keys(sched).sort().forEach(d=>(sched[d
 const me=info[t];if(!me)return r;
 const idx=b=>{const i=(s.topics||[]).indexOf(b);return i<0?1e9:i},ti=idx(t),ordered=ti<1e9;
 const fol=new Set(),pri=new Set();let mapF=d=>d,mapG=d=>d;
-if(ordered&&to>me.first){const delta=Math.max(0,dayGap(to,me.first<t0?t0:me.first));mapF=d=>{const n=addDays(d,delta);return n<to?to:n};Object.keys(info).forEach(b=>{if(b!==t&&idx(b)>ti)fol.add(b)});
+if(ordered&&to>me.first){const delta=Math.max(0,dayGap(to,me.first<t0?t0:me.first));mapF=d=>{const n=addDays(d,delta);return nextStudyDay(s,n<to?to:n)};Object.keys(info).forEach(b=>{if(b!==t&&idx(b)>ti)fol.add(b)});
 const end=/^\d{4}-\d{2}-\d{2}$/.test(s.endDate||'')&&s.endDate>=t0?s.endDate:null;
 if(end)for(const d of Object.keys(sched).sort())for(const a of (sched[d]||[])){const b=baseTopic(a);if(!a.done&&fol.has(b)&&d<=end&&mapF(d)>end){r.msg='That would push "'+b+'" past your test date ('+shortDate(end)+'), so nothing was moved. Pick an earlier day or change the date in Edit plan.';r.blocked=true;return r}}}
 else if(ordered&&to<me.first){Object.keys(info).forEach(b=>{if(b!==t&&idx(b)<ti)pri.add(b)});mapG=d=>d>to?to:d;
@@ -959,9 +963,9 @@ function topicsOnDay(s,d){const g=new Map();((s.schedule&&s.schedule[d])||[]).fo
 const RECALL_GAPS=[1,3,7,14,30],RECALL_WEAK_GAPS=[1,2,4,8,16,30],RECALL_MAX=3,RECALL_MIN=5;
 /* Which days after a topic's first day it comes back. Topics with missed questions come back sooner and more often. With an end date,
    a review only happens if its gap is at most 40% of the time left until then (so a 10-day plan reviews at 1 and 3 days, not 14 or 30). */
-function recallGaps(s,t,f){const weak=!!(peekMeta(s,t).missed&&Object.keys(peekMeta(s,t).missed).length);let g=weak?RECALL_WEAK_GAPS:RECALL_GAPS;const e=s.endDate;if(/^\d{4}-\d{2}-\d{2}$/.test(e||'')&&e>f){const lim=Math.max(1,Math.floor(daysBetween(f,e)*0.4));g=g.filter(x=>x<=lim)}return g}
+function recallGaps(s,t,f){const weak=!!(peekMeta(s,t).missed&&Object.keys(peekMeta(s,t).missed).length);let g=weak?RECALL_WEAK_GAPS:RECALL_GAPS;const e=s.endDate;if(/^\d{4}-\d{2}-\d{2}$/.test(e||'')&&e>f){const lim=Math.max(1,Math.floor(studyGap(s,f,e)*0.4));g=g.filter(x=>x<=lim)}return g}
 function daysBetween(a,b){return Math.round((Date.parse(b+'T12:00:00Z')-Date.parse(a+'T12:00:00Z'))/86400000)}
-function recallFor(s,d){const t0=todayISO();const on=new Set(topicsOnDay(s,d).map(x=>x.t));const out=[];(s.topics||[]).forEach(t=>{if(on.has(t))return;const f=firstDay(s,t);if(f>='9999'||f>=d)return;const gap=daysBetween(f,d);if(recallGaps(s,t,f).indexOf(gap)<0)return;
+function recallFor(s,d){const t0=todayISO();const on=new Set(topicsOnDay(s,d).map(x=>x.t));const out=[];(s.topics||[]).forEach(t=>{if(on.has(t))return;const f=firstDay(s,t);if(f>='9999'||f>=d)return;if(!studyDay(s,d))return;const gap=studyGap(s,f,d);if(recallGaps(s,t,f).indexOf(gap)<0)return;
 if(f<t0){const o=topicBlocks(s,t);if(![].concat(o.Watch,o.Practice,o.Vocab,o.Review).some(x=>x.a.done))return}
 const m=peekMeta(s,t);out.push({t,from:f,gap,missed:m.missed?Object.keys(m.missed).length:0,done:!!(s.recall&&s.recall[t+'|'+d])})});
 return out.sort((p,q)=>(q.missed>0)-(p.missed>0)||p.gap-q.gap).slice(0,RECALL_MAX)}
