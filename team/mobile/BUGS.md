@@ -12,3 +12,14 @@ description: Mobile bugs and defects with severity and status
 | MB-5 | S4 | iPhone | CSS uses `env(safe-area-inset-bottom)` but the page never opts in with `viewport-fit=cover`, so that padding is always 0 | `index.html:5`, `style.css:553` | open (safe only together with top padding; UX-6) |
 | MB-6 | S4 | iPhone Safari | `#tabpanel` padding uses `100vh`, which is taller than the visible area while the address bar shows | `style.css:246` | open |
 Not bugs (checked, fine; phone tap flow in `flow`: nav tabs, subject, flashcards tab, stopwatch start/stop all pass): no horizontal overflow on any screen at 320, 390, 412, 820 px or landscape; no text inputs under 16 px (no iOS focus zoom); no page errors; stopwatch uses timestamps, so backgrounding the app does not lose time; theme-color follows the chosen theme.
+
+## Found on a real iPhone (Kyle's screenshots, iPhone Safari, studymeadow.app, 2026-12-15)
+| ID | Sev | What | Status |
+|---|---|---|---|
+| MB-7 | S3 | Edit plan: due-date field wider than its card (iPhone only; not reproducible in Chromium emulation) | fixed in code (appearance reset, min-width 0); needs Kyle's phone to verify |
+| MB-8 | S3 | Round scroll-to-top button covered the last bottom-nav item (Settings) | fixed in code; emulation verified (button now 8 px above the bar) |
+| MB-9 | S3 | Day changer showed on Flashcards, Quizzes and Materials tabs and stayed sticky; timer bar plus day changer was 39% of a 664 px screen | fixed in code: hidden outside Schedule (Flashcards tab now 14%); Schedule still 36%, see UX-7 |
+| MB-10 | S4 | Tab row: last tab (Materials) ran to the screen edge | fixed in code; verified (ends 30 px inside) |
+| MB-11 | S4 | Play here and Open on YouTube buttons had different heights | fixed in code (same inline-flex 44 px); not checked live (needs the video proxy) |
+| MB-12 | S4 | Welcome text left one short line ("by when") | fixed in code (plain wrapping on those two lines); likely cause `text-wrap:pretty`; needs Kyle's phone to verify |
+| MB-13 | S4 | Day-changer date field looked like a plain text box | fixed in code (calendar icon, same field) |
