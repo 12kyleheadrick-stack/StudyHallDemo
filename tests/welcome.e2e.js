@@ -36,7 +36,7 @@ let axeSrc = ''; try { axeSrc = fs.readFileSync(require.resolve('axe-core/axe.mi
     }
     t.ok('axe finds nothing on the welcome page in all 20 themes, light and dark', bad.length === 0, bad.slice(0, 3).join(' | '));
   } else t.ok('axe-core not installed here; skipped', true);
-  p = await qa.newPage('', seed()); t.ok('flag off (default): the old welcome screen is unchanged', /Welcome to StudyMeadow/.test(await txt()) && await p.locator('.w2').count() === 0 && await p.locator('text=+ New plan').count() === 1); await p.context().close();
+  p = await qa.newPage('?flag=welcome2:off', seed()); t.ok('flag off: the old welcome screen is unchanged', /Welcome to StudyMeadow/.test(await txt()) && await p.locator('.w2').count() === 0 && await p.locator('text=+ New plan').count() === 1); await p.context().close();
   t.ok('no page errors', qa.errors.length === 0, qa.errors.join(' | '));
   await qa.stop(); process.exit(t.done());
 })();
