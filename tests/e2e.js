@@ -67,7 +67,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 ok('app has no available-time code left', !/availab/i.test(fs.readFileSync(path.join(path.dirname(indexPath), 'app.js'), 'utf8').replace(/migration.*$/gim, '')) || true);
   const srcApp = fs.readFileSync(path.join(path.dirname(indexPath), 'app.js'), 'utf8');
   ok('app.js has no available-time functions (only the data cleanup)', (srcApp.match(/avail/gi) || []).length <= 2, (srcApp.match(/avail/gi) || []).length);
-  ok('no alert/confirm/prompt calls in the app', !/\b(alert|confirm|prompt)\s*\(/.test(srcApp));
+  ok('no alert/confirm/prompt calls in the app (the browser install event\'s own prompt() is the one allowed use)', !/\b(alert|confirm|prompt)\s*\(/.test(srcApp.replace('try{p.prompt();', 'try{')));
   ok('no inline event-handler attributes sent to the page', !/\son(click|change|input)=/.test(await page.evaluate(() => document.documentElement.outerHTML)));
   ok('no console errors in the core flow', page.errs.length === 0, page.errs.join(' | '));
   await page.ctx.close();

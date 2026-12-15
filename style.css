@@ -841,10 +841,20 @@ html.design2 .stepnav{border-top:1px solid var(--d2-hair)}
 /* MOBILE FIXES round 2 (Thread 7): shorter sticky bars on phones. Phone-only. */
 @media(max-width:520px){
   /* the app name already shows on the first screen; hide it in the sticky bar so the timer is the only row */
-  .topbar .brand{display:none}
+  .topbar:has(.timer:not([hidden])) .brand{display:none}
   .topbar-inner{padding:4px 12px;justify-content:flex-start}
   /* day changer: today's date text and the date picker share one row, the six buttons take the second */
   .daynav{padding:4px 0;margin-top:var(--s2);gap:6px}
   .daynav-cur{order:-2;flex:0 0 calc(100% - 156px);min-width:0;align-items:flex-start;text-align:left;font-size:14px}
   .daynav input[type=date]{order:-1;flex:0 0 150px;width:150px;max-width:150px}
+}
+
+/* MOBILE TAP TARGETS (Thread 7): touch screens only (pointer:coarse), so mouse layouts do not change. Goal: 44 px hit areas for the small controls the mobile audit found. */
+@media (pointer:coarse){
+  .day-pill{min-width:44px;min-height:44px;box-sizing:border-box}
+  html.design2 .d2-dash>.side .day-pills{gap:2px}
+  html.design2 .d2-dash>.side .day-pill{min-width:0;min-height:44px}
+  #app input[type=checkbox]{width:30px;height:30px;min-width:30px;min-height:30px}
+  .tc .tlink{min-width:44px;min-height:44px}
+  #app p a,#app .small a,#app .muted a{padding:14px 4px}
 }

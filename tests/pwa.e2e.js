@@ -37,6 +37,20 @@ const Q = require('./lib/qa'); const fs = require('fs'); const path = require('p
   const left = await p.evaluate(async () => ({ regs: (await navigator.serviceWorker.getRegistrations()).length, caches: (await caches.keys()).filter(k => k.indexOf('studyhall-') === 0).length }));
   t.ok('flag off: the worker is unregistered and its caches deleted', left.regs === 0 && left.caches === 0, JSON.stringify(left));
   await p.evaluate(() => localStorage.removeItem('studyHallDemo_flags'));
+  // storage persistence request and the install hint (flag installHint, off by default). Neither may touch saved plans.
+  { const ph = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true };
+    const stub = () => { window.__persist = 0; try { Object.defineProperty(navigator, 'storage', { value: { persisted: () => Promise.resolve(false), persist: () => { window.__persist++; return Promise.resolve(true); } }, configurable: true }); } catch (e) {} };
+    let q = await qa.newPage('', Q.fullState(), ph); await q.addInitScript(stub); await q.reload(); await q.waitForFunction(() => typeof state !== 'undefined' && document.querySelector('#app').children.length > 0); await q.waitForTimeout(500);
+    t.ok('with plans, the browser is asked once to keep the data safe', await q.evaluate(() => window.__persist) >= 1);
+    t.ok('the install hint is off by default', await q.evaluate(() => !document.querySelector('[aria-label="Install the app"]')));
+    const before = await q.evaluate(() => JSON.stringify(state.subjects.map(x => [x.id, x.name, x.topics.length]))); await q.context().close();
+    q = await qa.newPage('?flag=installHint:on', Q.fullState(), ph); await q.waitForTimeout(300);
+    t.ok('flag on, on a phone in a browser tab: the hint shows with a Not now button', await q.evaluate(() => !!document.querySelector('[aria-label="Install the app"]') && /Not now/.test(document.querySelector('[aria-label="Install the app"]').innerText)));
+    await q.click('text=Not now'); await q.waitForTimeout(200);
+    t.ok('Not now hides it and it stays hidden after a reload', await q.evaluate(() => !document.querySelector('[aria-label="Install the app"]')) && (await q.reload(), await q.waitForFunction(() => typeof state !== 'undefined' && document.querySelector('#app').children.length > 0), await q.evaluate(() => !document.querySelector('[aria-label="Install the app"]'))));
+    t.ok('saved plans are untouched by either', await q.evaluate(() => JSON.stringify(state.subjects.map(x => [x.id, x.name, x.topics.length]))) === before); await q.context().close();
+    const d = await qa.newPage('?flag=installHint:on', Q.emptyState ? Q.fullState() : Q.fullState(), { viewport: { width: 1000, height: 800 } }); await d.waitForTimeout(300);
+    t.ok('flag on, on a desktop (mouse): no install hint', await d.evaluate(() => !document.querySelector('[aria-label="Install the app"]'))); await d.context().close(); }
   t.ok('no page errors', errs.length === 0, errs.join(' | '));
   await ctx.close(); await qa.stop(); process.exit(t.done());
 })();
