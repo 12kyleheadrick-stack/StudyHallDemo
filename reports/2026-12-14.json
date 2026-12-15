@@ -1,0 +1,111 @@
+{
+ "date": "2026-12-14",
+ "sessions": 15,
+ "attempted": 15,
+ "avgRating": 3.8,
+ "bugCount": 2,
+ "counts": {
+  "P0": 0,
+  "P1": 7,
+  "P2": 2,
+  "P3": 3
+ },
+ "issues": [
+  {
+   "key": "cannot-find|Start timer",
+   "kind": "cannot-find",
+   "title": "A student could not find a control by its name",
+   "p": "P1",
+   "count": 15,
+   "types": 13
+  },
+  {
+   "key": "cannot-find|Open plan",
+   "kind": "cannot-find",
+   "title": "A student could not find a control by its name",
+   "p": "P1",
+   "count": 9,
+   "types": 7
+  },
+  {
+   "key": "tap-target|look at today",
+   "kind": "tap-target",
+   "title": "Small tap targets on phones",
+   "p": "P1",
+   "count": 4,
+   "types": 4
+  },
+  {
+   "key": "tap-target|practice questions",
+   "kind": "tap-target",
+   "title": "Small tap targets on phones",
+   "p": "P1",
+   "count": 3,
+   "types": 3
+  },
+  {
+   "key": "no-feedback|practice questions",
+   "kind": "no-feedback",
+   "title": "No visible feedback after answering",
+   "p": "P1",
+   "count": 2,
+   "types": 2
+  },
+  {
+   "key": "click-failed|A task checkbox could not be ticked.",
+   "kind": "click-failed",
+   "title": "A button or checkbox could not be activated",
+   "p": "P1",
+   "count": 1,
+   "types": 1
+  },
+  {
+   "key": "step-failed|\"practice questions\": locator.click: Timeout #ms exceeded.",
+   "kind": "step-failed",
+   "title": "A step threw an error mid-journey",
+   "p": "P1",
+   "count": 1,
+   "types": 1
+  },
+  {
+   "key": "todo-first|quick to-do list",
+   "kind": "todo-first",
+   "title": "Some students only want a to-do list",
+   "p": "P2",
+   "count": 2,
+   "types": 2
+  },
+  {
+   "key": "no-hours|settings",
+   "kind": "no-hours",
+   "title": "Could not find where to set daily study hours",
+   "p": "P2",
+   "count": 2,
+   "types": 2
+  },
+  {
+   "key": "third-party-blocked|come back later",
+   "kind": "third-party-blocked",
+   "title": "Requests to another site failed during the test",
+   "p": "P3",
+   "count": 4,
+   "types": 4
+  },
+  {
+   "key": "third-party-blocked|export data",
+   "kind": "third-party-blocked",
+   "title": "Requests to another site failed during the test",
+   "p": "P3",
+   "count": 1,
+   "types": 1
+  },
+  {
+   "key": "third-party-blocked|exam date respected",
+   "kind": "third-party-blocked",
+   "title": "Requests to another site failed during the test",
+   "p": "P3",
+   "count": 1,
+   "types": 1
+  }
+ ]
+}

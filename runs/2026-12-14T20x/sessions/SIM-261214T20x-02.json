@@ -1,0 +1,172 @@
+{
+ "persona": {
+  "key": "returning-adult",
+  "label": "Adult returning to school after years away",
+  "age": 54,
+  "tech": 2,
+  "patience": 3,
+  "focus": "plan",
+  "device": "desktop",
+  "hours": 1.5,
+  "messy": 0.6,
+  "subjects": [
+   "Intro to Psychology",
+   "College Algebra"
+  ],
+  "rare": true,
+  "id": "SIM-261214T20x-02",
+  "name": "Owen",
+  "planName": "College Algebra",
+  "topicsText": "Domain and range\nSystems of equations \nFactoring",
+  "daysToDeadline": 56,
+  "seed": 139487985
+ },
+ "device": "desktop",
+ "steps": [
+  {
+   "name": "first impression",
+   "ok": true,
+   "ms": 403,
+   "clicks": 0,
+   "newFindings": 0
+  },
+  {
+   "name": "get a plan",
+   "ok": true,
+   "ms": 285,
+   "clicks": 1,
+   "newFindings": 0
+  },
+  {
+   "name": "look at today",
+   "ok": true,
+   "ms": 160,
+   "clicks": 1,
+   "newFindings": 0
+  },
+  {
+   "name": "practice questions",
+   "ok": true,
+   "ms": 2358,
+   "clicks": 6,
+   "newFindings": 1
+  },
+  {
+   "name": "stopwatch",
+   "ok": true,
+   "ms": 2104,
+   "clicks": 0,
+   "newFindings": 1
+  },
+  {
+   "name": "come back later",
+   "ok": true,
+   "ms": 523,
+   "clicks": 0,
+   "newFindings": 0
+  }
+ ],
+ "findings": [
+  {
+   "sev": "friction",
+   "kind": "no-feedback",
+   "area": "practice questions",
+   "text": "Submitting a practice answer gave no visible feedback."
+  },
+  {
+   "sev": "friction",
+   "kind": "cannot-find",
+   "area": "stopwatch",
+   "text": "Looked for \"Start timer\" and could not find it on this screen."
+  },
+  {
+   "sev": "env",
+   "kind": "third-party-blocked",
+   "area": "come back later",
+   "text": "1 request(s) to another site failed in this test run (e.g. console: Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED). Often a test-origin/CORS limit, not an app bug."
+  }
+ ],
+ "pageErrors": [
+  "console: Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED"
+ ],
+ "clicks": 8,
+ "gaveUp": false,
+ "probes": {
+  "first-screen": {
+   "horizontalOverflow": false,
+   "controls": 7,
+   "smallTargets": [],
+   "unnamedControls": [],
+   "inputsWithoutLabel": 0,
+   "imagesNoAlt": 0,
+   "lowContrast": [],
+   "minFontPx": 12,
+   "visibleTextChars": 786
+  },
+  "today": {
+   "horizontalOverflow": false,
+   "controls": 60,
+   "smallTargets": [],
+   "unnamedControls": [],
+   "inputsWithoutLabel": 0,
+   "imagesNoAlt": 0,
+   "lowContrast": [],
+   "minFontPx": 12,
+   "visibleTextChars": 2050
+  },
+  "practice": {
+   "horizontalOverflow": false,
+   "controls": 32,
+   "smallTargets": [],
+   "unnamedControls": [],
+   "inputsWithoutLabel": 0,
+   "imagesNoAlt": 0,
+   "lowContrast": [],
+   "minFontPx": 12,
+   "visibleTextChars": 1094
+  }
+ },
+ "loadMs": 297,
+ "firstScreenButtons": 5,
+ "tasksOnToday": 4,
+ "practiceAnswered": 3,
+ "misses": 1,
+ "totalMs": 5833,
+ "review": {
+  "label": "AI-GENERATED SIMULATED FEEDBACK — not a real student review",
+  "draft": false,
+  "rating": 4,
+  "short": "★★★★☆ ok so creating a plan was actually fine. But submitting a practice answer gave no visible feedback. Would use again.",
+  "favoriteFeature": "creating a plan",
+  "biggestFrustration": "Submitting a practice answer gave no visible feedback.",
+  "mostImportantSuggestion": "Show right/wrong immediately next to the field.",
+  "wouldContinue": "yes",
+  "answers": {
+   "1 liked most": "Creating a plan worked smoothly for me.",
+   "2 disliked": "Submitting a practice answer gave no visible feedback.",
+   "3 confused": "Submitting a practice answer gave no visible feedback. Looked for \"Start timer\" and could not find it on this screen.",
+   "4 unnecessary": "Nothing felt unnecessary in what I used.",
+   "5 hard to find": "I looked for \"Start timer\" and could not find it.",
+   "6 worked well": "creating a plan, the Today list, my plan still being there when I came back.",
+   "7 slow/frustrating": "the app threw errors in the background",
+   "8 expected but missing": "Nothing I expected was missing in the parts I tried.",
+   "9 use again if": "If this got fixed: Show right/wrong immediately next to the field.",
+   "10 stop using if": "The friction above keeps happening.",
+   "11 would change": "Show right/wrong immediately next to the field.",
+   "12 recommend": "Yes, to friends who want something simple."
+  },
+  "completedSteps": "6/6",
+  "liked": [
+   "Creating a plan worked smoothly."
+  ],
+  "disliked": [
+   "Submitting a practice answer gave no visible feedback.",
+   "Looked for \"Start timer\" and could not find it on this screen."
+  ],
+  "suggestions": [
+   "Show right/wrong immediately next to the field.",
+   "Use the plain word students expect and keep it near the related content.",
+   "Confirm on the deployed site; if real, show a calm fallback instead of failing."
+  ]
+ }
+}

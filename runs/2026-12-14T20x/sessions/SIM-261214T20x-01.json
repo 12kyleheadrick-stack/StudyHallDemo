@@ -1,0 +1,176 @@
+{
+ "persona": {
+  "key": "tiny-phone",
+  "label": "Uses an old small phone with a slow connection",
+  "age": 27,
+  "tech": 2,
+  "patience": 2,
+  "focus": "plan",
+  "device": "tiny",
+  "hours": 1,
+  "messy": 0.4,
+  "subjects": [
+   "Biology"
+  ],
+  "rare": true,
+  "id": "SIM-261214T20x-01",
+  "name": "Leila",
+  "planName": "Biology",
+  "topicsText": "Ecosystems, photosynthesis, cell membrane, Ecosystems,    ",
+  "daysToDeadline": 37,
+  "seed": 261245091
+ },
+ "device": "tiny",
+ "steps": [
+  {
+   "name": "first impression",
+   "ok": true,
+   "ms": 432,
+   "clicks": 0,
+   "newFindings": 0
+  },
+  {
+   "name": "get a plan",
+   "ok": true,
+   "ms": 299,
+   "clicks": 1,
+   "newFindings": 0
+  },
+  {
+   "name": "look at today",
+   "ok": true,
+   "ms": 3121,
+   "clicks": 0,
+   "newFindings": 2
+  },
+  {
+   "name": "practice questions",
+   "ok": false,
+   "error": "locator.click: Timeout 30000ms exceeded.",
+   "ms": 31959,
+   "clicks": 1,
+   "newFindings": 1
+  },
+  {
+   "name": "stopwatch",
+   "ok": true,
+   "ms": 2096,
+   "clicks": 0,
+   "newFindings": 1
+  },
+  {
+   "name": "come back later",
+   "ok": true,
+   "ms": 648,
+   "clicks": 0,
+   "newFindings": 0
+  }
+ ],
+ "findings": [
+  {
+   "sev": "friction",
+   "kind": "tap-target",
+   "area": "look at today",
+   "text": "Tiny tap targets on today (tiny): Topic completed: Factoring, Topic completed: Exponent Rule, Recalled: Factoring, Topic completed: Logs, Ln, & E, Recalled: Exponent Rules."
+  },
+  {
+   "sev": "bug",
+   "kind": "click-failed",
+   "area": "look at today",
+   "text": "A task checkbox could not be ticked."
+  },
+  {
+   "sev": "bug",
+   "kind": "step-failed",
+   "area": "practice questions",
+   "text": "While trying to \"practice questions\": locator.click: Timeout 30000ms exceeded."
+  },
+  {
+   "sev": "friction",
+   "kind": "cannot-find",
+   "area": "stopwatch",
+   "text": "Looked for \"Start timer\" and could not find it on this screen."
+  }
+ ],
+ "pageErrors": [],
+ "clicks": 2,
+ "gaveUp": false,
+ "probes": {
+  "first-screen": {
+   "horizontalOverflow": false,
+   "controls": 7,
+   "smallTargets": [],
+   "unnamedControls": [],
+   "inputsWithoutLabel": 0,
+   "imagesNoAlt": 0,
+   "lowContrast": [],
+   "minFontPx": 12,
+   "visibleTextChars": 786
+  },
+  "today": {
+   "horizontalOverflow": false,
+   "controls": 60,
+   "smallTargets": [
+    "Topic completed: Factoring",
+    "Topic completed: Exponent Rule",
+    "Recalled: Factoring",
+    "Topic completed: Logs, Ln, & E",
+    "Recalled: Exponent Rules",
+    "Topic completed: Quadratic For",
+    "Recalled: Logs, Ln, & Exponent",
+    "Recalled: Factoring"
+   ],
+   "unnamedControls": [],
+   "inputsWithoutLabel": 0,
+   "imagesNoAlt": 0,
+   "lowContrast": [],
+   "minFontPx": 12,
+   "visibleTextChars": 2050
+  }
+ },
+ "loadMs": 348,
+ "firstScreenButtons": 5,
+ "tasksOnToday": 4,
+ "misses": 1,
+ "totalMs": 38555,
+ "review": {
+  "label": "AI-GENERATED SIMULATED FEEDBACK — not a real student review",
+  "draft": false,
+  "rating": 1,
+  "short": "★☆☆☆☆ ok so creating a plan was actually fine. But a task checkbox could not be ticked. Probably not tbh.",
+  "favoriteFeature": "creating a plan",
+  "biggestFrustration": "A task checkbox could not be ticked.",
+  "mostImportantSuggestion": "Check overlays, z-index and disabled states on that control.",
+  "wouldContinue": "no",
+  "answers": {
+   "1 liked most": "Creating a plan worked smoothly for me.",
+   "2 disliked": "Tiny tap targets on today (tiny): Topic completed: Factoring, Topic completed: Exponent Rule, Recalled: Factoring, Topic completed: Logs, Ln, & E, Recalled: Exponent Rules.",
+   "3 confused": "Looked for \"Start timer\" and could not find it on this screen.",
+   "4 unnecessary": "Nothing felt unnecessary in what I used.",
+   "5 hard to find": "I looked for \"Start timer\" and could not find it.",
+   "6 worked well": "creating a plan, my plan still being there when I came back.",
+   "7 slow/frustrating": "practice questions took 32s; tiny tap targets on today (tiny): Topic completed: Factoring, Topic completed: Exponent Rule, Recalled: Factoring, Topic completed: Logs, Ln, & E, Recalled: Exponent Rules; a task checkbox could not be ticked",
+   "8 expected but missing": "Nothing I expected was missing in the parts I tried.",
+   "9 use again if": "If this got fixed: Check overlays, z-index and disabled states on that control.",
+   "10 stop using if": "It keeps breaking or loses my work.",
+   "11 would change": "Check overlays, z-index and disabled states on that control.",
+   "12 recommend": "Not yet, because of the problems above."
+  },
+  "completedSteps": "5/6",
+  "liked": [
+   "Creating a plan worked smoothly."
+  ],
+  "disliked": [
+   "Tiny tap targets on today (tiny): Topic completed: Factoring, Topic completed: Exponent Rule, Recalled: Factoring, Topic completed: Logs, Ln, & E, Recalled: Exponent Rules.",
+   "Looked for \"Start timer\" and could not find it on this screen.",
+   "A task checkbox could not be ticked.",
+   "While trying to \"practice questions\": locator.click: Timeout 30000ms exceeded."
+  ],
+  "suggestions": [
+   "Raise touch targets to about 44px.",
+   "Check overlays, z-index and disabled states on that control.",
+   "See the step name and error in the finding.",
+   "Use the plain word students expect and keep it near the related content."
+  ]
+ }
+}

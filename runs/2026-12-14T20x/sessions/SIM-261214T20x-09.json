@@ -1,0 +1,252 @@
+{
+ "persona": {
+  "key": "efficiency-pro",
+  "label": "Highly organized student who wants efficiency",
+  "age": 16,
+  "tech": 5,
+  "patience": 4,
+  "focus": "plan",
+  "device": "desktop",
+  "hours": 3,
+  "messy": 0.1,
+  "power": true,
+  "subjects": [
+   "Physics",
+   "Calculus",
+   "AP US History"
+  ],
+  "id": "SIM-261214T20x-09",
+  "name": "Caleb",
+  "planName": "Calculus",
+  "topicsText": "domain and range\nfactoring\nlinear equations\nexponents",
+  "daysToDeadline": 32,
+  "seed": 745548139
+ },
+ "device": "desktop",
+ "steps": [
+  {
+   "name": "first impression",
+   "ok": true,
+   "ms": 376,
+   "clicks": 0,
+   "newFindings": 0
+  },
+  {
+   "name": "get a plan",
+   "ok": true,
+   "ms": 4308,
+   "clicks": 5,
+   "newFindings": 0
+  },
+  {
+   "name": "look at today",
+   "ok": true,
+   "ms": 7,
+   "clicks": 0,
+   "newFindings": 0
+  },
+  {
+   "name": "practice questions",
+   "ok": true,
+   "ms": 2372,
+   "clicks": 6,
+   "newFindings": 0
+  },
+  {
+   "name": "flashcards",
+   "ok": true,
+   "ms": 3814,
+   "clicks": 6,
+   "newFindings": 1
+  },
+  {
+   "name": "settings",
+   "ok": true,
+   "ms": 214,
+   "clicks": 1,
+   "newFindings": 1
+  },
+  {
+   "name": "stress inputs",
+   "ok": true,
+   "ms": 1340,
+   "clicks": 4,
+   "newFindings": 0
+  },
+  {
+   "name": "stopwatch",
+   "ok": true,
+   "ms": 2082,
+   "clicks": 0,
+   "newFindings": 1
+  },
+  {
+   "name": "come back later",
+   "ok": true,
+   "ms": 497,
+   "clicks": 0,
+   "newFindings": 0
+  },
+  {
+   "name": "export data",
+   "ok": true,
+   "ms": 292,
+   "clicks": 2,
+   "newFindings": 0
+  }
+ ],
+ "findings": [
+  {
+   "sev": "friction",
+   "kind": "cannot-find",
+   "area": "flashcards",
+   "text": "Looked for \"Open plan\" and could not find it on this screen."
+  },
+  {
+   "sev": "friction",
+   "kind": "no-hours",
+   "area": "settings",
+   "text": "Could not find where to say how many hours per day are available."
+  },
+  {
+   "sev": "friction",
+   "kind": "cannot-find",
+   "area": "stopwatch",
+   "text": "Looked for \"Start timer\" and could not find it on this screen."
+  },
+  {
+   "sev": "env",
+   "kind": "third-party-blocked",
+   "area": "export data",
+   "text": "1 request(s) to another site failed in this test run (e.g. console: Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED). Often a test-origin/CORS limit, not an app bug."
+  }
+ ],
+ "pageErrors": [
+  "console: Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED"
+ ],
+ "clicks": 24,
+ "gaveUp": false,
+ "probes": {
+  "first-screen": {
+   "horizontalOverflow": false,
+   "controls": 7,
+   "smallTargets": [],
+   "unnamedControls": [],
+   "inputsWithoutLabel": 0,
+   "imagesNoAlt": 0,
+   "lowContrast": [],
+   "minFontPx": 12,
+   "visibleTextChars": 786
+  },
+  "plan-form": {
+   "horizontalOverflow": false,
+   "controls": 29,
+   "smallTargets": [],
+   "unnamedControls": [],
+   "inputsWithoutLabel": 0,
+   "imagesNoAlt": 0,
+   "lowContrast": [],
+   "minFontPx": 13,
+   "visibleTextChars": 1576
+  },
+  "today": {
+   "horizontalOverflow": false,
+   "controls": 28,
+   "smallTargets": [],
+   "unnamedControls": [],
+   "inputsWithoutLabel": 0,
+   "imagesNoAlt": 0,
+   "lowContrast": [],
+   "minFontPx": 12,
+   "visibleTextChars": 672
+  },
+  "practice": {
+   "horizontalOverflow": false,
+   "controls": 32,
+   "smallTargets": [],
+   "unnamedControls": [],
+   "inputsWithoutLabel": 0,
+   "imagesNoAlt": 0,
+   "lowContrast": [],
+   "minFontPx": 12,
+   "visibleTextChars": 1021
+  },
+  "flashcards": {
+   "horizontalOverflow": false,
+   "controls": 16,
+   "smallTargets": [],
+   "unnamedControls": [],
+   "inputsWithoutLabel": 0,
+   "imagesNoAlt": 0,
+   "lowContrast": [],
+   "minFontPx": 13,
+   "visibleTextChars": 471
+  },
+  "settings": {
+   "horizontalOverflow": false,
+   "controls": 50,
+   "smallTargets": [],
+   "unnamedControls": [],
+   "inputsWithoutLabel": 0,
+   "imagesNoAlt": 0,
+   "lowContrast": [],
+   "minFontPx": 13,
+   "visibleTextChars": 1582
+  },
+  "long-names": {
+   "horizontalOverflow": false,
+   "controls": 34,
+   "smallTargets": [],
+   "unnamedControls": [],
+   "inputsWithoutLabel": 0,
+   "imagesNoAlt": 0,
+   "lowContrast": [],
+   "minFontPx": 12,
+   "visibleTextChars": 1751
+  }
+ },
+ "loadMs": 299,
+ "firstScreenButtons": 5,
+ "tasksOnToday": 1,
+ "practiceAnswered": 3,
+ "misses": 2,
+ "totalMs": 15302,
+ "review": {
+  "label": "AI-GENERATED SIMULATED FEEDBACK — not a real student review",
+  "draft": false,
+  "rating": 4,
+  "short": "★★★★☆ I used it as highly organized student who wants efficiency. Creating a plan was the strongest part. My main issue: looked for \"Open plan\" and could not find it on this screen. Suggestion: use the plain word students expect and keep it near the related content. I would keep it in my rotation.",
+  "favoriteFeature": "creating a plan",
+  "biggestFrustration": "Looked for \"Open plan\" and could not find it on this screen.",
+  "mostImportantSuggestion": "Use the plain word students expect and keep it near the related content.",
+  "wouldContinue": "yes",
+  "answers": {
+   "1 liked most": "Creating a plan worked smoothly for me.",
+   "2 disliked": "Looked for \"Open plan\" and could not find it on this screen.",
+   "3 confused": "Looked for \"Open plan\" and could not find it on this screen. Looked for \"Start timer\" and could not find it on this screen.",
+   "4 unnecessary": "Nothing felt unnecessary in what I used.",
+   "5 hard to find": "I looked for \"Open plan\", \"Start timer\" and could not find it.",
+   "6 worked well": "creating a plan, the Today list, practice questions, my plan still being there when I came back, export.",
+   "7 slow/frustrating": "the app threw errors in the background",
+   "8 expected but missing": "Could not find where to say how many hours per day are available.",
+   "9 use again if": "If this got fixed: Use the plain word students expect and keep it near the related content.",
+   "10 stop using if": "The friction above keeps happening.",
+   "11 would change": "Use the plain word students expect and keep it near the related content.",
+   "12 recommend": "Yes, to friends who want something simple."
+  },
+  "completedSteps": "10/10",
+  "liked": [
+   "Creating a plan worked smoothly."
+  ],
+  "disliked": [
+   "Looked for \"Open plan\" and could not find it on this screen.",
+   "Could not find where to say how many hours per day are available.",
+   "Looked for \"Start timer\" and could not find it on this screen."
+  ],
+  "suggestions": [
+   "Use the plain word students expect and keep it near the related content.",
+   "Make hours discoverable from the plan or Today screen.",
+   "Confirm on the deployed site; if real, show a calm fallback instead of failing."
+  ]
+ }
+}
