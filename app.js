@@ -1000,7 +1000,7 @@ function startTopicTimer(sid,t){if(MAS){const s0=state.subjects.find(x=>x.id===s
 function nextDayAfter(iso,subs){let best=null;subs.forEach(s=>Object.keys(s.schedule||{}).forEach(d=>{if(d>iso&&(s.schedule[d]||[]).length&&(!best||d<best))best=d}));return best}
 function upNextHTML(subs,showSubject){const d=nextDayAfter(todayISO()>selectedDayISO&&subs.length===1?todayISO():selectedDayISO,subs);if(!d)return '';const items=[];subs.forEach(s=>topicsOnDay(s,d).forEach(x=>items.push({s,t:x.t})));if(!items.length)return '';return '<div class="group"><b>Up next · '+fmtDate(d)+'</b><ul class="upnext">'+items.map(x=>'<li><button class="tlink" onclick="openTopic(\''+x.s.id+'\',\''+jsq(x.t)+'\')">'+tn(x.t)+'</button>'+(showSubject?' <span class="small">'+esc(x.s.name)+'</span>':'')+'</li>').join('')+'</ul></div>'}
 /* New welcome page (flag `welcome2`, off until Kyle approves screenshots). Static markup only: no data read or stored; buttons call the same goAdd/addSamplePlan as the old screen. */
-// Meadow uses the existing default theme. The quieter working background has its own preview switch.
+// Meadow uses the existing default theme. The quieter working background can be disabled independently.
 function meadowOn(){return document.documentElement.classList.contains('meadow')}
 function meadowIcon(key){
   const paths={

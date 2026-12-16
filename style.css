@@ -992,6 +992,8 @@ html.meadow .md-fields{width:100%;left:0;right:auto}
     --haze:.36;
     --paper:color-mix(in srgb,var(--card) 81%,transparent);
   }
+  /* Keep secondary text legible even when it scrolls over the darkest hill. */
+  html.themes.meadow.meadow-backdrop[data-theme=studyhall][data-tone=light]{--muted:#355245}
   html.meadow-backdrop[data-tone=dark]{
     --haze:.19;
     --paper:color-mix(in srgb,var(--card) 87%,transparent);
