@@ -4,7 +4,7 @@
 
 **Decision being tested.** Can someone see where to begin, then find today's work without reading the whole page? Two real reports take priority over scripted ratings. One described a dull wall of words and wanted icons and visual direction. One wanted a recognizable green landscape and sparse clouds without losing other themes. Neither person has evaluated this preview yet.
 
-**Scope.** Local preview on codex/meadow-preview, base 8e1ed05, task T-20261216-yyyu. Kyle approved the screenshots in A-20261216-k5zy. Open index.html on the default theme for the approved design on web and installed mobile. Use ?flag=meadow:off for comparison and ?flag=meadow:default to reset. Independent QA is required before release. The logo asset, terminology and practice fix are separate from the visual switch. No payments, analytics, new accounts, migrations or scheduling changes.
+**Scope.** Local preview on codex/meadow-preview, base 8e1ed05, task T-20261216-yyyu. Kyle approved the screenshots in A-20261216-k5zy. Open index.html on the default theme for the approved design on web and installed mobile. Use ?flag=meadow:off for comparison and ?flag=meadow:default to reset. Independent QA is required before release. The logo asset, plan form labels and practice fix are independent of the visual switch. The dashboard heading changes with the theme. No payments, analytics, new accounts, migrations or scheduling changes.
 
 | Order | Work | How we decide |
 |---|---|---|
@@ -16,7 +16,7 @@
 
 ### What the simulations actually show
 
-Run node simtest/run.js --target index.html --count 14 --seed 2026-12-15T7 --out <fresh-directory> and repeat with --meadow. Fourteen distinct scripted personas ran in each of three passes, including six desktop, six phone, one small phone and one zoomed layout. All finished. Compare by task, not stars. The harness changed, so lower complaint counts cannot isolate the redesign's effect.
+Before activation we ran node simtest/run.js --target index.html --count 14 --seed 2026-12-15T7 --out <fresh-directory> and repeated with --meadow. Both now use Meadow. To reproduce the old layout, use --target index.html?flag=meadow:off. Fourteen distinct scripted personas ran in each of three passes, including six desktop, six phone, one small phone and one zoomed layout. All finished. Compare by task, not stars. The harness changed, so lower complaint counts cannot isolate the redesign's effect.
 
 | Signal | Baseline | Final | Interpretation |
 |---|---:|---:|---|
@@ -38,7 +38,7 @@ Run node simtest/run.js --target index.html --count 14 --seed 2026-12-15T7 --out
 
 ### Review checklist
 
-Check visible CTA at 320, 390, 820 and desktop widths, readable contrast in light and dark, long names, a 99+ card badge, a real offline reload, a switch away from StudyMeadow, and unchanged plan creation. Run node tests/run-all.js index.html with Chromium, Playwright and axe-core. Review screenshots before enabling the flag. Chromium emulation does not replace device testing.
+Check visible CTA at 320, 390, 820 and desktop widths, readable contrast in light and dark, long names, a 99+ card badge, a real offline reload, a switch away from StudyMeadow, and unchanged plan creation. Run node tests/run-all.js index.html with Chromium, Playwright and axe-core. Kyle approved the final screenshots. Chromium emulation does not replace device testing.
 
 ## Earlier roadmap
 

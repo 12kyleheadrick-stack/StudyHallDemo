@@ -859,7 +859,7 @@ html.design2 .stepnav{border-top:1px solid var(--d2-hair)}
   #app p a,#app .small a,#app .muted a{padding:14px 4px}
 }
 
-/* Meadow preview. Only the StudyMeadow swatch and default theme use these colors. */
+/* Meadow. Only the StudyMeadow swatch and default theme use these colors. */
 :is(html.themes.meadow,html.meadow .thm)[data-theme=studyhall][data-tone=light]{
   --bg:#f5f8ef;--card:#fffffc;--panel:#e6f2de;--border:#bad0bb;--input:#fff;
   --text:#183e31;--muted:#466256;--accent:#186642;--accent-strong:#13643f;--accent-light:#1b6348;
@@ -925,7 +925,7 @@ html.meadow .todo .md-secondary,html.meadow .d2-dash .main .btn,html.meadow .d2-
   background:var(--panel);border:1px solid var(--border);color:var(--accent-light)
 }
 html.meadow .d2-dash .side>.card:first-child{border-top:5px solid var(--accent-strong)}
-@media(min-width:521px) and (max-width:1060px){
+@media(min-width:521px) and (max-width:1120px){
   html.meadow-pilot .nav .pill{padding-inline:8px}
   html.meadow-pilot .topbar:has(.timer:not([hidden])) .nav .md-icon{display:none}
 }

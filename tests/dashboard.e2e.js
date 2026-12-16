@@ -9,6 +9,16 @@ const Q = require('./lib/qa'); const t = Q.counter();
   const card = (id, due) => Object.assign({ id, front: 'f' + id, back: 'b' + id }, due ? { due } : {});
   let p = await qa.newPage('', mk([card('a', iso(-2)), card('b', iso(0)), card('c', iso(5)), card('d'), card('e')]), { viewport: { width: 1000, height: 1000 } });
   t.ok('default dashboard groups plans under Your subjects', await p.locator('.main h2').first().innerText() === 'Your subjects');
+  await p.evaluate(() => openSubject(state.subjects[0].id));
+  await p.evaluate(() => document.fonts.ready);
+  for (const width of [1061, 1121, 1200]) {
+    await p.setViewportSize({width, height: 900});
+    t.ok('Meadow header fits the timer and navigation in one row at ' + width, await p.evaluate(() => {
+      const [brand, timer, nav] = ['.brand', '#timer', '.nav'].map(sel => document.querySelector(sel).getBoundingClientRect());
+      return timer.width > 0 && brand.right <= timer.left && timer.right <= nav.left && nav.right <= innerWidth;
+    }));
+  }
+  await p.evaluate(() => go('dashboard'));
   const txt = async () => (await p.evaluate(() => { const n = document.querySelector('[aria-label="Flashcards waiting"]'); return n ? n.innerText : ''; })).replace(/\s+/g, ' ');
   t.ok('Today shows how many cards are due for review (studied before, date reached)', /^2 cards due for review/.test(await txt()), await txt());
   await p.click('[aria-label="Flashcards waiting"] button'); await p.waitForTimeout(150);
