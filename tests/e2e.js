@@ -4,7 +4,7 @@
 const { chromium } = require('playwright'); const fs = require('fs'); const path = require('path'); const os = require('os');
 function copyTestSite(src, dest) {
   for (const f of ['app.js', 'sync.js', 'accounts.js', 'mastery.js', 'intake.js', 'intake-ui.js', 'style.css',
-    'icons/meadow-books.svg', 'vendor/poppins.woff2', 'vendor/nunito.woff2', 'catalog']) {
+    'icons', 'vendor/poppins.woff2', 'vendor/nunito.woff2', 'catalog']) {
     fs.cpSync(path.join(src, f), path.join(dest, f), { recursive: true });
   }
 }

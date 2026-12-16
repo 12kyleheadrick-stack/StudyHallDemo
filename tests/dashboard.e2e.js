@@ -64,7 +64,7 @@ const Q = require('./lib/qa'); const t = Q.counter();
     revealed && isolated && !(await hints.first().innerText()));
 
   await p.context().close();
-  for (const [width,tone] of [[390,'dark'], [820,'light'], [1366,'dark']]) {
+  for (const [width,tone] of [[390,'dark'], [390,'light'], [820,'light'], [820,'dark'], [1366,'dark'], [1366,'light']]) {
     const s = Q.fullState();
     s.settings.themeMode = tone;
     const tab = await qa.newPage('', s, {viewport:{width,height:844}});
@@ -94,6 +94,11 @@ const Q = require('./lib/qa'); const t = Q.counter();
       !getComputedStyle(document.body,'::before').backgroundImage.includes('meadow-hills.svg')));
     await tab.context().close();
   }
+  const fallback = await qa.newPage('?flag=meadowBackdrop:off', Q.fullState());
+  t.ok('background rollback leaves the Meadow theme in place', await fallback.evaluate(() =>
+    document.documentElement.classList.contains('meadow') &&
+    !getComputedStyle(document.body,'::before').backgroundImage.includes('meadow-hills.svg')));
+  await fallback.context().close();
   t.ok('no page errors', qa.errors.length === 0, qa.errors.join(' | '));
   await qa.stop(); process.exit(t.done());
 })();
