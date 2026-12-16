@@ -5,7 +5,7 @@ window.STUDYHALL_CONFIG=Object.assign({videoApi:((document.querySelector('meta[n
 /* Feature flags (no service, no cost). FLAG_DEFAULTS: name -> true | false | {percent:0-100}. A percent flag is on for that share of browsers,
    by a stable random bucket kept in studyHallDemo_bucket. Overrides for testing and rollback: ?flag=name:on|off in the URL (kept in localStorage
    key studyHallDemo_flags; ?flag=name:default clears it). Not part of saved study data. Unknown flags are off. */
-const FLAG_DEFAULTS={meadow:true,timeBox:false,studyDays:true,dueNudge:true,pwa:true,design2:true,accounts:true,intake:true,backupReminder:true,design:true,masterylock:true,themes:true,countdown:false,welcome2:true,persistStorage:true,installHint:false};
+const FLAG_DEFAULTS={meadow:true,meadowBackdrop:false,timeBox:false,studyDays:true,dueNudge:true,pwa:true,design2:true,accounts:true,intake:true,backupReminder:true,design:true,masterylock:true,themes:true,countdown:false,welcome2:true,persistStorage:true,installHint:false};
 let STORE=localStorage,STORE_KEY='studyHallDemo_v1';const ACC=(flag('accounts')&&window.StudyHallAccounts)?window.StudyHallAccounts:null;const MAS=(flag('masterylock')&&window.StudyHallMastery)?window.StudyHallMastery:null;if(ACC){const _s=ACC.storage();if(_s){STORE=_s.store;STORE_KEY=_s.key}}
 function flag(name){try{const qs=new URLSearchParams(location.search).getAll('flag');let o={};try{o=JSON.parse(localStorage.getItem('studyHallDemo_flags')||'{}')||{}}catch(e){o={}}
 if(qs.length){qs.forEach(q=>{const m=/^([\w-]+):(on|off|default)$/.exec(q);if(m){if(m[2]==='default')delete o[m[1]];else o[m[1]]=m[2]==='on'}});localStorage.setItem('studyHallDemo_flags',JSON.stringify(o))}
@@ -1000,7 +1000,7 @@ function startTopicTimer(sid,t){if(MAS){const s0=state.subjects.find(x=>x.id===s
 function nextDayAfter(iso,subs){let best=null;subs.forEach(s=>Object.keys(s.schedule||{}).forEach(d=>{if(d>iso&&(s.schedule[d]||[]).length&&(!best||d<best))best=d}));return best}
 function upNextHTML(subs,showSubject){const d=nextDayAfter(todayISO()>selectedDayISO&&subs.length===1?todayISO():selectedDayISO,subs);if(!d)return '';const items=[];subs.forEach(s=>topicsOnDay(s,d).forEach(x=>items.push({s,t:x.t})));if(!items.length)return '';return '<div class="group"><b>Up next · '+fmtDate(d)+'</b><ul class="upnext">'+items.map(x=>'<li><button class="tlink" onclick="openTopic(\''+x.s.id+'\',\''+jsq(x.t)+'\')">'+tn(x.t)+'</button>'+(showSubject?' <span class="small">'+esc(x.s.name)+'</span>':'')+'</li>').join('')+'</ul></div>'}
 /* New welcome page (flag `welcome2`, off until Kyle approves screenshots). Static markup only: no data read or stored; buttons call the same goAdd/addSamplePlan as the old screen. */
-// Meadow is an opt-in treatment of the default theme. No new settings or downloads.
+// Meadow uses the existing default theme. The quieter working background has its own preview switch.
 function meadowOn(){return document.documentElement.classList.contains('meadow')}
 function meadowIcon(key){
   const paths={
@@ -1017,6 +1017,7 @@ function meadowIcon(key){
   return '<svg class="md-icon md-'+key+'" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="'+paths[key]+'"/></svg>';
 }
 function meadowHeader(){
+  document.documentElement.classList.toggle('meadow-backdrop',meadowOn() && flag('meadowBackdrop') && !document.querySelector('#app .w2'));
   const on=document.documentElement.classList.contains('meadow-pilot');
   const brand=document.querySelector('.brand');
   if(brand&&on&&!brand.querySelector('img'))brand.insertAdjacentHTML('afterbegin','<img width="36" height="36" alt="" src="icons/meadow-books.svg">');
