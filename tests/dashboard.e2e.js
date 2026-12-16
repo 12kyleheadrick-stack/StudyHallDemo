@@ -21,6 +21,22 @@ const Q = require('./lib/qa'); const t = Q.counter();
   p = await qa.newPage('', mk([])); await p.evaluate(() => { state.view = 'settings'; render(); });
   t.ok('Settings links the privacy policy for guests too', await p.evaluate(() => !!document.querySelector('#app a[href="privacy.html"]')));
   await p.context().close();
+  p = await qa.newPage('?flag=meadow:on', Q.emptyState());
+  const id = await p.evaluate(() => {
+    goAdd(); draft.name = 'Algebra'; draft.topics = ['Factoring']; savePlan();
+    const s = state.subjects[0], a = topicBlocks(s,s.topics[0]).Practice[0].a;
+    openTopic(s.id,s.topics[0],'Practice'); startPractice(a.id);
+    return a.id;
+  });
+  const fields = p.locator('[id^="qa-"]'), hints = p.locator('[id^="qf-"]');
+  await fields.first().fill('idk'); await fields.first().press('Enter');
+  const answer = await p.evaluate(id => String(questionsFor(findBlock(id).a)[1].ans), id);
+  await fields.nth(1).fill(answer); await fields.nth(1).press('Enter');
+  t.ok('a correct answer preserves the hint on the earlier missed question',
+    /Not quite/.test(await hints.first().innerText()) && /Correct/.test(await hints.nth(1).innerText()));
+  await p.evaluate(id => retryPractice(id), id);
+  t.ok('retry clears both the hint and score', (await hints.allTextContents()).every(x => !x));
+  await p.context().close();
   t.ok('no page errors', qa.errors.length === 0, qa.errors.join(' | '));
   await qa.stop(); process.exit(t.done());
 })();

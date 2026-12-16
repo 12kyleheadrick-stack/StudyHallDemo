@@ -55,6 +55,7 @@ else assert.ok(!/connect-src https:\/\/[^ ;]*workers\.dev/.test(csp), 'connect-s
 for (const h of ['https://identitytoolkit.googleapis.com', 'https://securetoken.googleapis.com', 'https://firestore.googleapis.com']) assert.ok(csp.includes(h), 'CSP connect-src missing ' + h);
 const allowed = new Set([api.trim().replace(/\/+$/, ''), 'https://identitytoolkit.googleapis.com', 'https://securetoken.googleapis.com', 'https://firestore.googleapis.com', "'self'"].filter(Boolean)); /* 'self' = this site's own files: the scan reader loads its language data from vendor/tesseract */
 assert.ok(/script-src 'self' 'wasm-unsafe-eval';/.test(csp), "script-src must be exactly 'self' plus 'wasm-unsafe-eval' (needed by the scan reader; no unsafe-inline or unsafe-eval)");
+assert.ok(csp.includes("font-src 'self';"), 'Only bundled fonts are permitted');
 assert.ok(/manifest-src 'self';/.test(csp) && /img-src 'self' data: blob:/.test(csp), "CSP must allow the app's own manifest and icons (manifest-src 'self', img-src 'self')");
 const cs = (/connect-src ([^;]*)/.exec(csp) || [, ''])[1].split(/\s+/).filter(Boolean); for (const h of cs) assert.ok(allowed.has(h), 'unexpected connect-src host ' + h);
 const fb = JSON.parse((/<meta name="studyhall-firebase" content='([^']*)'>/.exec(html) || [, '{}'])[1]); assert.ok(fb.apiKey && fb.projectId, 'firebase meta missing');

@@ -205,7 +205,7 @@ const KINDS_NOTE = 'PDF, Word (.docx), PowerPoint (.pptx) or text files';
 function srcStatus(s) { return s.status === 'reading' ? '<span class="small" role="status">' + E(s.msg || 'Reading…') + '</span>' : s.status === 'ok' ? '<span class="ok small">✓ ' + E(s.msg) + '</span>' : '<span class="err small" role="alert">Could not read: ' + E(s.msg) + '</span>'; }
 function classHTML() {
   const k = ikDraft(); if (!k) return '';
-  return '<div class="ik-box"><h2 class="ik-h">About this class</h2><div class="row2"><div><div class="label">Subject <span class="opt">optional</span></div><input id="ik-subject" list="ik-subjects" value="' + E(k.subject) + '" oninput="draftIk(this)" data-k="subject" placeholder="e.g. Mathematics"><datalist id="ik-subjects"><option>Mathematics</option><option>Biology</option><option>Chemistry</option><option>Physics</option><option>History</option><option>English</option></datalist></div>'
+  return '<div class="ik-box"><h2 class="ik-h">About this class</h2><div class="row2"><div><div class="label">Subject area <span class="opt">optional</span></div><input id="ik-subject" list="ik-subjects" value="' + E(k.subject) + '" oninput="draftIk(this)" data-k="subject" placeholder="e.g. Mathematics"><datalist id="ik-subjects"><option>Mathematics</option><option>Biology</option><option>Chemistry</option><option>Physics</option><option>History</option><option>English</option></datalist></div>'
     + '<div><div class="label">Class or course <span class="opt">optional</span></div><input id="ik-course" value="' + E(k.course) + '" oninput="draftIk(this)" data-k="course" placeholder="e.g. Algebra II"></div></div>'
     + '<div class="small mt">StudyMeadow uses this to work out what a vague topic like \u201CEquations\u201D means in your class.</div></div>';
 }
@@ -271,7 +271,7 @@ function startReview() {
   const d = draft; if (!d) return; const k = ikDraft(); const edit = !!d.isEdit;
   const goodNow = k.sources.filter(s => s.status === 'ok');
   if (!(d.name || '').trim() && goodNow.length && !edit) { const f0 = goodNow.find(s => s.kind === 'file') || goodNow[0]; d.name = String(f0.name || 'My study plan').replace(/\.[a-z0-9]+$/i, '').replace(/[_-]+/g, ' ').trim().slice(0, 60) || 'My study plan'; const pn = document.getElementById('planName'); if (pn) pn.value = d.name; }
-  const name = (d.name || '').trim(); if (!name) { d.err = 'Give your plan a name.'; repaint(); const f = document.getElementById('planName'); if (f) f.focus(); return; }
+  const name = (d.name || '').trim(); if (!name) { d.err = 'Enter a subject name.'; repaint(); const f = document.getElementById('planName'); if (f) f.focus(); return; }
   const el = document.getElementById('topicsInput'); const typedText = edit ? (el ? el.value : '') : [(d.topics || []).join('\n'), el ? el.value : ''].join('\n');
   if (k.sources.some(s => s.status === 'reading')) { d.err = 'StudyMeadow is still reading your files. Wait a moment, then try again.'; repaint(); return; }
   const good = k.sources.filter(s => s.status === 'ok'); const bad = k.sources.filter(s => s.status === 'error');

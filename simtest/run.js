@@ -11,7 +11,8 @@ const { draftReview } = require('./review');
 
 const arg = (k, d) => { const i = process.argv.indexOf('--' + k); return i > 0 ? process.argv[i + 1] : d; };
 const target = arg('target', 'index.html');
-const url = /^https?:|^file:/.test(target) ? target : 'file://' + path.resolve(target);
+const entry = /^https?:|^file:/.test(target) ? target : 'file://' + path.resolve(target);
+const url = process.argv.includes('--meadow') ? entry + (entry.includes('?') ? '&' : '?') + 'flag=meadow:on' : entry;
 const nyHour = () => { const p = Object.fromEntries(new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', hourCycle: 'h23' }).formatToParts(new Date()).map(x => [x.type, x.value])); return `${p.year}-${p.month}-${p.day}T${p.hour}`; };
 const seed = arg('seed', nyHour()); // America/New_York date+hour, e.g. 2026-12-12T20
 const count = arg('count') ? +arg('count') : undefined;
@@ -60,7 +61,7 @@ async function simulate(browser, P) {
     if (p.lowContrast.length) find('a11y', 'contrast', `Low-contrast text on ${name}: ${p.lowContrast.slice(0, 3).join('; ')}.`);
     if (p.minFontPx < 11 && phone) find('friction', 'small-text', `Text as small as ${p.minFontPx}px on ${name} (${P.device}).`);
   } catch (e) { } };
-  const home = async () => { const l = page.locator('#navDash, .nav >> text=/dashboard|today/i').filter({ visible: true }).first(); if (await l.count()) { await l.click().catch(() => { }); await page.waitForTimeout(150); } };
+  const home = async () => { const l = page.locator('#navDash').filter({ visible: true }).first(); if (await l.count()) { await l.click().catch(() => { }); await page.waitForTimeout(150); } };
   async function step(name, fn) {
     curStep = name; const t0 = Date.now(), c0 = T.clicks, f0 = T.findings.length, s = { name, ok: true };
     try { await fn(); } catch (e) { s.ok = false; s.error = e.message.split('\n')[0].slice(0, 160); if (e.message !== 'gave-up') find('bug', 'step-failed', `While trying to "${name}": ${s.error}`); await shot('fail-' + name.replace(/\W+/g, '-')); }
@@ -114,6 +115,7 @@ async function simulate(browser, P) {
       await home();
       if (!await page.locator('button:has-text("Start practice")').count()) { if (!await click('Open plan', [text(/^open$/i), btn(/open/i)])) return; }
       if (!await page.locator('button:has-text("Start practice")').filter({ visible: true }).count()) { const row = page.getByRole('button', { name: /^Practice\b/ }).filter({ visible: true }).first(); if (await row.count()) { await row.click(); T.clicks++; await page.waitForTimeout(300); } } // current app: task rows expand on click
+      if (await page.locator('#noPractice').filter({ visible: true }).count()) { find('friction','self-check','No built-in set for this topic. The app offers a self-check.'); return; }
       const start = await look('Start practice', [btn(/start practice|practice/i)], { timeout: 1200 }); if (!start) return; await start.click(); T.clicks++;
       const inp = page.locator('input[id^="qa-"]').first(); if (!await inp.count()) { if (await page.locator('input[type=radio][name^="q-"]').count()) { await doProbe('practice'); return; } if (!/self-check|self check|check yourself|no generated|no built-in practice questions/i.test(await page.locator('body').innerText())) find('friction', 'no-questions', 'Pressing Start practice showed no question to answer.'); return; } // non-math topics legitimately show a self-check instead of typed questions
       await doProbe('practice');
@@ -129,7 +131,7 @@ async function simulate(browser, P) {
     });
 
     if (P.focus === 'flash' || P.tech >= 4) await step('flashcards', async () => {
-      if (!await page.locator('.tabs').count()) await click('Open plan', [text(/^open$/i)]);
+      if (!await page.locator('.tabs').count()) { await home(); if (!await click('Open plan', [btn(/^open plan/i), text(/^open$/i)])) return; }
       if (!await click('Flashcards tab', [page.locator('.tabs').getByText(/flashcards/i), btn(/flashcards/i), text(/flashcards/i)])) return;
       await doProbe('flashcards');
       const cards = [['Mitochondria?', 'Powerhouse of the cell'], ['hola', 'hello'], ["Newton's 2nd law", 'F = ma']];
@@ -167,13 +169,13 @@ async function simulate(browser, P) {
 
     await step('stopwatch', async () => {
       await home();
-      let s = await look('Start timer', [page.locator('.sw-bar').getByText(/start/i), btn(/^start$/i)], { timeout: 700, quiet: true });
+      let s = await look('Start timer', [btn(/^start timer for /i), page.locator('#swStart'), btn(/^start$/i)], { timeout: 700, quiet: true });
       if (!s) { // a student wondering where the timer is would open one of their plans
-        const open = page.getByRole('button', { name: /^open$/i }).filter({ visible: true }).first();
-        if (await open.count()) { await open.click(); T.clicks++; await page.waitForTimeout(200); s = await look('Start timer', [page.locator('.sw-bar').getByText(/start/i), btn(/^start$/i)], { timeout: 900 }); if (s) find('friction', 'buried-feature', 'The stopwatch is not on the Today screen; it only appears after opening a plan.'); }
+        const open = page.getByRole('button', { name: /^open(?: plan:.*)?$/i }).filter({ visible: true }).first();
+        if (await open.count()) { await open.click(); T.clicks++; await page.waitForTimeout(200); s = await look('Start timer', [btn(/^start timer for /i), page.locator('#swStart'), btn(/^start$/i)], { timeout: 900 }); if (s) find('friction', 'buried-feature', 'The stopwatch is not on the Today screen; it only appears after opening a plan.'); }
         else await look('Start timer', [btn(/^start$/i)], { timeout: 500 });
       }
-      if (s) { await s.click(); T.clicks++; await page.waitForTimeout(1500); }
+      if (s) { await s.click(); T.clicks++; await page.waitForTimeout(1500); if (!/pause/i.test(await page.locator('#swStart').innerText())) find('bug','timer-not-running','Start did not switch the timer to Pause.'); }
     });
 
     await step('come back later', async () => {

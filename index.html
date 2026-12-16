@@ -10,13 +10,13 @@
 <!-- ACCOUNTS (optional, behind the "accounts" flag): Firebase web config. These values are public identifiers, not secrets; the key is restricted to this site's origin
      in the Google Cloud console. The three googleapis hosts in connect-src below are for sign-in and sync. tests/proxy.test.mjs checks they agree. -->
 <meta name="studyhall-firebase" content='{"apiKey":"AIzaSyBximjfo7dO1ZjPhFoLDfzXiPOIxnrUaFM","projectId":"studyhall-app"}'>
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://i.ytimg.com; manifest-src 'self'; frame-src https://www.youtube-nocookie.com; connect-src https://studyhall-youtube-proxy.12kyleheadrick.workers.dev https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://i.ytimg.com; font-src 'self'; manifest-src 'self'; frame-src https://www.youtube-nocookie.com; connect-src https://studyhall-youtube-proxy.12kyleheadrick.workers.dev https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com 'self'; base-uri 'none'; form-action 'none'">
 <title>StudyMeadow – Smart Study Planner</title>
 <meta name="description" content="A private study planner that builds a daily schedule, practice problems, quizzes and flashcards. Everything stays in your browser.">
 <meta name="theme-color" content="#121214">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230F4A73'/%3E%3Cpath d='M9 8h14v16H9z' fill='none' stroke='%23fff' stroke-width='2'/%3E%3Cpath d='M12 13h8M12 17h8M12 21h5' stroke='%23fff' stroke-width='2'/%3E%3C/svg%3E">
+<link rel="icon" href="icons/meadow-books.svg" type="image/svg+xml">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>

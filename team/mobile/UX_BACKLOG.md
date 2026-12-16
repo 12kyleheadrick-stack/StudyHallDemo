@@ -14,4 +14,6 @@ description: Mobile friction and design items ranked
 | UX-7 | S3 | Schedule tab on a phone still spends 36% of the screen on two sticky bars. Ideas: collapse the brand row, let the timer shrink to one line while scrolling, or un-stick the day changer after the first screen | done 2026-12-15 (Kyle: shrink): brand hidden in the sticky bar on phones, date picker moved onto the date-text row. 390 px phone now 27% (was 39%), 412 px 21%; 320 px phone 49% because the timer wraps to two rows |
 | UX-8 | S3 | Flashcards appears twice: bottom nav (cards from ALL plans) and a tab inside a plan (THIS plan only). With one plan they look identical. Recommend keeping both: rename nav item "Review cards" with a due-count badge; rename the dropdown "All topics" to "This plan" in the plan tab | done 2026-12-15 (Kyle: yes): nav item and page heading are "Review cards" with a due-count badge; the dropdown says "This plan" in a plan and "All plans" on the Review cards page. Plan tab stays "Flashcards" |
 
+Thread 7 check for T-20261216-yyyu: verify the effective hit area of topic and recall checkboxes on a real touch screen. One of 14 simulated sessions still flagged them after label-aware measurement. Check 99+ badges and the new books icon on a home screen.
+
 Rule: anything that changes desktop too goes to Kyle.

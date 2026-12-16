@@ -37,6 +37,34 @@ let axeSrc = ''; try { axeSrc = fs.readFileSync(require.resolve('axe-core/axe.mi
     t.ok('axe finds nothing on the welcome page in all 20 themes, light and dark', bad.length === 0, bad.slice(0, 3).join(' | '));
   } else t.ok('axe-core not installed here; skipped', true);
   p = await qa.newPage('?flag=welcome2:off', seed()); t.ok('flag off: the old welcome screen is unchanged', /Welcome to StudyMeadow/.test(await txt()) && await p.locator('.w2').count() === 0 && await p.locator('text=+ New plan').count() === 1); await p.context().close();
+  for (const [width,height,tone] of [[320,568,'light'],[390,844,'dark'],[820,1024,'light'],[1280,900,'dark']]) {
+    p = await qa.newPage('?flag=meadow:on', seed('studyhall',tone), {viewport:{width,height},hasTouch:width<900});
+    const welcome = await p.evaluate(async () => {
+      await document.fonts.ready;
+      const fits = document.documentElement.scrollWidth <= innerWidth;
+      const cta = document.querySelector('.w2-main').getBoundingClientRect();
+      const limit = innerWidth <= 520 ? document.querySelector('.nav').getBoundingClientRect().top : innerHeight;
+      return fits && cta.bottom <= limit && document.querySelectorAll('.w2-trust li').length === 3 &&
+        !document.querySelector('.w2-lead') && document.querySelector('.md-books').naturalWidth > 0 &&
+        document.fonts.check('700 32px Poppins') && document.fonts.check('400 16px Nunito');
+    });
+    t.ok('Meadow fits and loads fonts and artwork at ' + width, welcome);
+    if (axeSrc) {
+      await p.evaluate(axeSrc);
+      const bad = await p.evaluate(async () => (await axe.run(document,{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21aa','wcag22aa']}})).violations.map(x=>x.id));
+      t.ok('Meadow axe ' + width, !bad.length, bad.join(', '));
+    }
+    await p.click('.w2-main');
+    t.ok('Subject and topic fields are separate at ' + width, await p.locator('label[for="planName"]').innerText() === 'Subject' && await p.locator('#topicsInput').count() === 1);
+    await p.context().close();
+  }
+  p = await qa.newPage('?flag=meadow:on', seed('studyhall','light'));
+  t.ok('other themes keep their palettes, icons do not duplicate', await p.evaluate(() => {
+    setTheme('ocean'); render();
+    return document.documentElement.dataset.theme === 'ocean' && !document.querySelector('.md-land') &&
+      document.querySelectorAll('#navDash svg').length === 1 && THEME_LIST.length === 20;
+  }));
+  await p.context().close();
   t.ok('no page errors', qa.errors.length === 0, qa.errors.join(' | '));
   await qa.stop(); process.exit(t.done());
 })();
