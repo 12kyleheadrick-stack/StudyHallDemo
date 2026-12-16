@@ -36,6 +36,22 @@ const Q = require('./lib/qa'); const t = Q.counter();
     /Not quite/.test(await hints.first().innerText()) && /Correct/.test(await hints.nth(1).innerText()));
   await p.evaluate(id => retryPractice(id), id);
   t.ok('retry clears both the hint and score', (await hints.allTextContents()).every(x => !x));
+  await fields.first().fill('idk');
+  await fields.first().press('Enter'); await fields.first().press('Enter');
+  const revealed = /The answer is/.test(await hints.first().innerText());
+  const isolated = await p.evaluate(id => {
+    const count = missCount(id+'-0',{q:'A different question',ans:42});
+    const key = id+'-0';
+    const first = {q:'Choose the larger number',ans:0,opts:['4','2']};
+    miss(key,null,first);
+    const separate = missCount(key,first) === 1 &&
+      missCount(key,{...first,opts:['6','3']}) === 0;
+    newSet(id);
+    return count === 0 && separate && missCount(key,first) === 0;
+  }, id);
+  t.ok('a different question or new set cannot inherit a revealed answer',
+    revealed && isolated && !(await hints.first().innerText()));
+
   await p.context().close();
   t.ok('no page errors', qa.errors.length === 0, qa.errors.join(' | '));
   await qa.stop(); process.exit(t.done());

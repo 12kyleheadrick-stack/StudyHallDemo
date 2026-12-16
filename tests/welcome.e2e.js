@@ -2,7 +2,7 @@
 // New welcome page (flag `welcome2`): copy, buttons, no overflow on desktop/tablet/phone, axe in all 20 themes light and dark, flag off = old screen.
 // Run: NODE_PATH=$(npm root -g) node tests/welcome.e2e.js [index.html]
 const fs = require('fs'); const Q = require('./lib/qa'); const t = Q.counter();
-let axeSrc = ''; try { axeSrc = fs.readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8'); } catch (e) {}
+const axeSrc = fs.readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8');
 (async () => {
   const qa = await Q.start(process.argv[2]); const seed = (th, tone) => { const s = Q.emptyState(); if (th) { s.settings.theme = th; s.settings.themeMode = tone; } return s; };
   let p = await qa.newPage('?flag=welcome2:on', seed());

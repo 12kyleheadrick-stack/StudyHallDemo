@@ -871,10 +871,10 @@ html.design2 .stepnav{border-top:1px solid var(--d2-hair)}
   --d2-nav:#092c23;--d2-nav-muted:#c5e5d5;--sky:#122d41;--horizon:#24453f;
 }
 html.meadow.design2{--d2-page:var(--bg);--d2-r:12px;--d2-r-lg:18px}
-html.meadow .md-icon{vertical-align:middle;flex:none;margin-right:7px}
+html.meadow-pilot .md-icon{vertical-align:middle;flex:none;margin-right:7px}
 html.meadow .nav .pill.active::after{background:#c6eda6}
-html.meadow .nav .pill[hidden]{display:none}
-html.meadow .brand{font:700 21px Poppins,system-ui,sans-serif}
+html.meadow-pilot .nav .pill[hidden]{display:none}
+html.meadow-pilot .brand{font:700 21px Poppins,system-ui,sans-serif}
 html.meadow .w2{padding:0}
 html.meadow .w2-hero{
   position:relative;isolation:isolate;border-radius:26px;overflow:hidden;
@@ -925,8 +925,8 @@ html.meadow .todo .md-secondary,html.meadow .d2-dash .main .btn,html.meadow .d2-
 }
 html.meadow .d2-dash .side>.card:first-child{border-top:5px solid var(--accent-strong)}
 @media(min-width:521px) and (max-width:1060px){
-  html.meadow .nav .pill{padding-inline:8px}
-  html.meadow .topbar:has(.timer:not([hidden])) .nav .md-icon{display:none}
+  html.meadow-pilot .nav .pill{padding-inline:8px}
+  html.meadow-pilot .topbar:has(.timer:not([hidden])) .nav .md-icon{display:none}
 }
 @media(max-width:900px){
   html.meadow .w2-hero{padding-inline:4%;gap:18px}
@@ -951,9 +951,9 @@ html.meadow .d2-dash .side>.card:first-child{border-top:5px solid var(--accent-s
   html.meadow .d2-dash .todo .trow2{gap:8px}
 }
 @media(max-width:520px){
-  html.meadow .nav .pill{flex-direction:column;gap:3px;font-size:clamp(11px,3.2vw,12.5px);line-height:1.2}
-  html.meadow .nav .md-icon{margin:0;width:18px;height:18px}
-  html.meadow .nav-badge{position:absolute;top:3px;left:55%;padding:1px 4px;font-size:10px}
+  html.meadow-pilot .nav .pill{flex-direction:column;gap:3px;font-size:clamp(11px,3.2vw,12.5px);line-height:1.2}
+  html.meadow-pilot .nav .md-icon{margin:0;width:18px;height:18px}
+  html.meadow-pilot .nav-badge{position:absolute;top:3px;left:55%;padding:1px 4px;font-size:10px}
   html.meadow .wrap:has(.w2){padding-top:14px}
 }
 @media(max-width:365px){
