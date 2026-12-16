@@ -74,16 +74,56 @@ const cr = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + .0
     const q = await mk('?flag=themes:on&flag=design2:' + d2 + '&flag=design:' + d2, baseState({}, true));
     const ids = await q.evaluate(() => THEME_LIST.map(t => t[0])); ok(`contrast/${d2}: 20 themes listed`, ids.length === 20);
     for (const id of ids) for (const tone of ['light', 'dark']) {
-      const v = await q.evaluate(([id, tone]) => { state.settings.theme = id; state.settings.themeMode = tone; applyTheme(); const cs = getComputedStyle(document.documentElement); const g = n => cs.getPropertyValue(n).trim(); const o = {}; ['--bg', '--card', '--panel', '--input', '--text', '--muted', '--danger', '--accent-light', '--accent-strong', '--d2-nav', '--d2-nav-muted'].forEach(n => o[n] = g(n)); o.page = getComputedStyle(document.body).backgroundColor; o.btn = (() => { const e = document.createElement('button'); e.className = 'btn'; document.body.appendChild(e); const c = getComputedStyle(e).backgroundColor; e.remove(); return c; })(); o.tone = document.documentElement.dataset.tone; return o; }, [id, tone]);
+      const v = await q.evaluate(([id, tone]) => { state.settings.theme = id; state.settings.themeMode = tone; render(); const cs = getComputedStyle(document.documentElement); const g = n => cs.getPropertyValue(n).trim(); const o = {}; ['--bg', '--card', '--panel', '--input', '--text', '--muted', '--danger', '--accent-light', '--accent-strong', '--d2-nav', '--d2-nav-muted'].forEach(n => o[n] = g(n)); o.page = getComputedStyle(document.body).backgroundColor;
+        const scene = getComputedStyle(document.body,'::before');
+        o.haze = scene.backgroundImage.includes('meadow-hills.svg') ? Number(scene.opacity) : 0; o.btn = (() => { const e = document.createElement('button'); e.className = 'btn'; document.body.appendChild(e); const c = getComputedStyle(e).backgroundColor; e.remove(); return c; })(); o.tone = document.documentElement.dataset.tone; return o; }, [id, tone]);
       const surf = [v['--bg'], v['--card'], v['--panel'], v['--input']].map(x => x.startsWith('#') ? hex(x) : rgb(x)); surf.push(rgb(v.page));
       const bad = []; const need = (label, fg, bgs, min) => bgs.forEach((bg, i) => { const r = cr(fg, bg); if (r < min) bad.push(`${label} on surface ${i} = ${r.toFixed(2)}`); });
       const fg = n => hex(v[n]);
+      if (d2 === 'on') {
+        // Conservative bounds from the darkest tree/hill channels and the white cloud.
+        const ink = tone === 'light' ? [51,114,84] : [255,255,255];
+        const composite = rgb(v.page).map((c,i) => c*(1-v.haze) + ink[i]*v.haze);
+        need('muted over landscape', fg('--muted'), [composite], 4.5);
+        need('text over landscape', fg('--text'), [composite], 7);
+        ok('landscape visible and readable: '+id+' '+tone, v.haze > 0 && !bad.length, bad.join(', '));
+      }
       need('text', fg('--text'), surf, 7); need('muted', fg('--muted'), surf, 4.5); need('danger', fg('--danger'), surf, 4.5); need('accent-light', fg('--accent-light'), surf, 4.5);
       need('white on accent-strong', [255, 255, 255], [fg('--accent-strong')], 4.5); need('white on button', [255, 255, 255], [rgb(v.btn)], 4.5);
       if (d2 === 'on') { need('nav text', [255, 255, 255], [fg('--d2-nav')], 4.5); need('nav muted', fg('--d2-nav-muted'), [fg('--d2-nav')], 4.5); }
       ok(`contrast/${d2}: ${id} ${tone} passes WCAG AA`, bad.length === 0 && v.tone === tone, bad.join('; '));
     }
     await q.close();
+  }
+
+  // At narrow widths the Today date sits over the sky. Test the most transparent
+  // end of the shared Today and schedule overlay, against the brightest and darkest art.
+  for (const width of [390,820]) {
+    const page = await mk('',baseState({},true),{viewport:{width,height:844}});
+    const samples = await page.evaluate(() => {
+      const result = [];
+      for (const [id] of THEME_LIST) for (const tone of ['light','dark']) {
+        Object.assign(state.settings,{theme:id,themeMode:tone});
+        render();
+        const card = document.querySelector('.d2-dash>.side>.card:first-child');
+        const cs = getComputedStyle(card);
+        const probe = document.createElement('span');
+        probe.style.backgroundColor = 'var(--paper)';
+        card.appendChild(probe);
+        const paper = getComputedStyle(probe).backgroundColor;
+        result.push({id,tone,paper,muted:cs.getPropertyValue('--muted').trim(),
+          card:cs.getPropertyValue('--card').trim(),sky:cs.backgroundImage.includes('meadow-sky.svg')});
+      }
+      return result;
+    });
+    const failures = samples.filter(({tone,paper,muted,card,sky}) => {
+      const alpha = Number(paper.match(/(?:\/|,)\s*([\d.]+)\)$/)?.[1]);
+      const art = tone === 'dark' ? [255,255,255] : [51,114,84];
+      const surface = hex(card).map((c,i) => alpha*c+(1-alpha)*art[i]);
+      return !sky || !(alpha > 0 && alpha <= 1 && cr(hex(muted),surface) >= 4.5);
+    });
+    ok('Today card date contrast across all palettes at '+width, samples.length === 40 && failures.length === 0, JSON.stringify(failures.slice(0,2)));
+    await page.close();
   }
 
   // ---- layout and tap targets
