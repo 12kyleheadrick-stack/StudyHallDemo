@@ -1,6 +1,6 @@
 # StudyMeadow: project context
 
-Official logo and typography are recorded in DECISIONS.md. The meadow preview flag defaults off. The studyhall theme ID stays stable, with no settings migration. Local WOFF2 files and licenses live under vendor, and sw.js caches both fonts, the SVG master and installed icons. The Subject label maps to the existing plan name. Topics stay in subject.topics. Practice feedback now uses the session attempt counts when rendering again.
+Official logo and typography are recorded in DECISIONS.md. The approved meadow flag defaults on for the website and installed PWA. Set ?flag=meadow:off for local rollback. The studyhall theme ID stays stable, with no settings migration. Local WOFF2 files and licenses live under vendor, and sw.js caches both fonts, the SVG master and installed icons. The Subject label maps to the existing plan name. Topics stay in subject.topics. Practice feedback now uses the session attempt counts when rendering again.
 
 A static study planner for GitHub Pages. No build step, no framework, no runtime dependencies. All data stays in the visitor's browser.
 

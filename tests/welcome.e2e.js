@@ -9,7 +9,7 @@ const axeSrc = fs.readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8');
   const txt = async () => (await p.evaluate(() => document.querySelector('#app').innerText)).replace(/\s+/g, ' ');
   const T = await txt();
   t.ok('headline and Kyle\'s subline are shown', /StudyMeadow/.test(T) && /A day-by-day study plan made by us for you/.test(T));
-  t.ok('trust line is shown', /Free\. No account needed\. Your data stays in your browser\./.test(T));
+  t.ok('three benefits are shown by default', (await p.locator('.w2-trust li').allTextContents()).join('|') === 'Free schedule maker|No account needed|Data stays in your browser');
   t.ok('three short step cards and a "How it works" link', await p.locator('.w2-card').count() === 3 && await p.locator('details.w2-more summary').count() === 1);
   t.ok('the full 7-step how-to is still there behind "How it works"', await p.locator('.w2-more .steps li').count() === 7);
   t.ok('the Today preview is marked as an example and has no controls', await p.locator('.w2-mock button, .w2-mock input, .w2-mock a').count() === 0 && /Example/.test(await p.locator('.w2-mock').innerText()));
@@ -38,7 +38,7 @@ const axeSrc = fs.readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8');
   } else t.ok('axe-core not installed here; skipped', true);
   p = await qa.newPage('?flag=welcome2:off', seed()); t.ok('flag off: the old welcome screen is unchanged', /Welcome to StudyMeadow/.test(await txt()) && await p.locator('.w2').count() === 0 && await p.locator('text=+ New plan').count() === 1); await p.context().close();
   for (const [width,height,tone] of [[320,568,'light'],[390,844,'dark'],[820,1024,'light'],[1280,900,'dark']]) {
-    p = await qa.newPage('?flag=meadow:on', seed('studyhall',tone), {viewport:{width,height},hasTouch:width<900});
+    p = await qa.newPage('', seed('studyhall',tone), {viewport:{width,height},hasTouch:width<900});
     const welcome = await p.evaluate(async () => {
       await document.fonts.ready;
       const fits = document.documentElement.scrollWidth <= innerWidth;
@@ -66,7 +66,10 @@ const axeSrc = fs.readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8');
     t.ok('Subject and topic fields are separate at ' + width, await p.locator('label[for="planName"]').innerText() === 'Subject' && await p.locator('#topicsInput').count() === 1);
     await p.context().close();
   }
-  p = await qa.newPage('?flag=meadow:on', seed('studyhall','light'));
+  p = await qa.newPage('?flag=meadow:off', seed('studyhall','light'));
+  t.ok('Meadow rollback restores the previous welcome', !await p.locator('.md-land').count() && /Free\. No account needed\. Your data stays in your browser\./.test(await txt()));
+  await p.context().close();
+  p = await qa.newPage('', seed('studyhall','light'));
   t.ok('other themes keep their palettes, icons do not duplicate', await p.evaluate(() => {
     setTheme('ocean'); render();
     return document.documentElement.dataset.theme === 'ocean' && !document.querySelector('.md-land') &&

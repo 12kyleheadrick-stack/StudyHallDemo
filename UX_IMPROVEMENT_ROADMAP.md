@@ -4,7 +4,7 @@
 
 **Decision being tested.** Can someone see where to begin, then find today's work without reading the whole page? Two real reports take priority over scripted ratings. One described a dull wall of words and wanted icons and visual direction. One wanted a recognizable green landscape and sparse clouds without losing other themes. Neither person has evaluated this preview yet.
 
-**Scope.** Local preview on codex/meadow-preview, base 8e1ed05, task T-20261216-yyyu. Open index.html?flag=meadow:on on the default theme. Use ?flag=meadow:default to reset. The visual default stays off until the screenshot decision A-20261216-k5zy and independent QA. The logo asset, terminology and practice fix are separate from the visual switch. No payments, analytics, new accounts, migrations or scheduling changes.
+**Scope.** Local preview on codex/meadow-preview, base 8e1ed05, task T-20261216-yyyu. Kyle approved the screenshots in A-20261216-k5zy. Open index.html on the default theme for the approved design on web and installed mobile. Use ?flag=meadow:off for comparison and ?flag=meadow:default to reset. Independent QA is required before release. The logo asset, terminology and practice fix are separate from the visual switch. No payments, analytics, new accounts, migrations or scheduling changes.
 
 | Order | Work | How we decide |
 |---|---|---|
