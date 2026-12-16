@@ -998,6 +998,7 @@ html.meadow .md-fields{width:100%;left:0;right:auto}
     --haze:.19;
     --paper:color-mix(in srgb,var(--card) 87%,transparent);
   }
+  html.meadow-backdrop #planErr:not(:empty){background-color:var(--card)}
   html.meadow-backdrop body::before{
     content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:var(--haze);
     background:var(--field) center bottom/100% clamp(138px,27vh,320px) no-repeat,
