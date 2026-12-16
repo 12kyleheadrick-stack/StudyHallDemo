@@ -28,6 +28,19 @@ const Q = require('./lib/qa'); const fs = require('fs'); const path = require('p
       return !!document.querySelector('.md-books') && logo && logo.naturalWidth > 0 &&
         ['Poppins','Nunito'].every(name => [...document.fonts].some(f => f.family === name && f.status === 'loaded'));
     }));
+    t.ok('welcome keeps its own landscape', await tab.evaluate(() =>
+      !getComputedStyle(document.body,'::before').backgroundImage.includes('meadow-hills.svg')));
+    await tab.getByText('Try a sample plan',{exact:true}).click();
+    await tab.locator('.d2-hero').getByRole('button',{name:'Edit',exact:true}).click();
+    t.ok('both background images decode offline on Edit plan', await tab.evaluate(async () => {
+      const bg = getComputedStyle(document.body,'::before').backgroundImage;
+      return (await Promise.all(['meadow-hills.svg','meadow-sky.svg'].map(async file => {
+        const image = new Image();
+        image.src = 'icons/' + file;
+        await image.decode();
+        return bg.includes(file) && image.naturalWidth > 0;
+      }))).every(Boolean);
+    }));
     await mobile.close();
   }
   // ONE online visit is enough: go offline right after the worker is ready (no second online load) and the app still opens

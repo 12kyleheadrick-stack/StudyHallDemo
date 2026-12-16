@@ -1,5 +1,9 @@
 # Decision and knowledge log
 
+## Working background | 16 December 2026
+
+Kyle approved the Meadow background for the website and installed app, explicitly including Edit plan. Keep the approved welcome artwork separate and respect alternative themes.
+
 ## Meadow default | 15 December 2026
 
 Kyle approved the final screenshots at a0ab8f7 for the website and installable mobile app. Enable Meadow by default, preserve existing theme choices and keep the flag for rollback. This approves the visuals only.
