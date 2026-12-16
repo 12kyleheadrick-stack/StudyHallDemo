@@ -1030,7 +1030,7 @@ function meadowHeader(){
   }
 }
 function meadowScene(){
-  // The lower strip scales independently of the copy so the path stays below the actions.
+  // Keep the foreground at a fixed aspect ratio as the hills stretch across the screen.
   return `<div class="md-land" aria-hidden="true">
     <svg class="md-sky" viewBox="0 0 1080 165" preserveAspectRatio="xMaxYMin meet" focusable="false">
       <circle cx="962" cy="81" r="62" fill="#ffdb82"/><circle cx="962" cy="81" r="74" fill="#ffe7a7" opacity=".32"/>
@@ -1054,11 +1054,35 @@ function meadowScene(){
       <path fill="#5a9b50" d="M0 90Q138 83 388 152H0ZM668 152Q944 90 1080 81V152Z"/>
       <path fill="#367e4e" d="M0 105Q74 137 221 152H0ZM879 152Q984 115 1080 104V152Z"/>
       <g transform="translate(105 74) scale(.72)"><use href="#md-oak"/><use href="#md-pine" x="-42" y="2"/></g>
-      <g transform="translate(965 87) scale(.88)"><use href="#md-pine" x="-38" y="4"/><use href="#md-oak"/><use href="#md-pine" x="41" y="-8"/></g>
-      ${[18,34,67,108,129,177,215,254,294,824,857,902,959,987,1017,1034,1067].map((x,i)=>'<use href="#md-flower" transform="translate('+x+' '+(151-i*13%23)+') scale('+(0.55+i*7%9/12)+')"/>').join('')}
-      <path fill="none" stroke="#ffe080" stroke-width="5" stroke-linecap="round" stroke-dasharray=".1 21" d="M0 101q100 0 282 34m476-1q190-25 320-44"/>
+      <g transform="translate(782 88) scale(.83)"><use href="#md-pine" x="-38" y="4"/><use href="#md-oak"/><use href="#md-pine" x="41" y="-8"/></g>
+      ${[18,34,67,108,129,177,215,254,294,750,786,831,864,906].map((x,i)=>'<use href="#md-flower" transform="translate('+x+' '+(151-i*13%23)+') scale('+(0.55+i*7%9/12)+')"/>').join('')}
+      <path fill="none" stroke="#ffe080" stroke-width="5" stroke-linecap="round" stroke-dasharray=".1 21" d="M0 101q100 0 282 34m435-1q103-14 195-24"/>
     </svg>
-    <img class="md-books" src="icons/meadow-books.svg" alt="">
+    <svg class="md-books" viewBox="0 0 160 110" focusable="false">
+      <defs>
+        <g id="md-volume">
+          <path fill="currentColor" d="M8 16 49 0l102 5v18l-42 17L8 34C-2 33-2 18 8 16Z"/>
+          <path fill="#133c37" opacity=".20" d="M8 16l101 6v18L8 34C-2 33-2 18 8 16Z"/>
+          <path fill="#fff3ce" d="M109 25l40-16v12l-40 16q-4-5 0-12"/>
+          <path fill="#e7d7aa" d="M108 32l38-14-38 16Z"/>
+          <path fill="#fff6ce" opacity=".42" d="M18 17l4 .2q-6 9 0 17.6l-4-.2q-6-9 0-17.6m7 .5 2 .1q-6 9 0 17.6l-2-.1q-6-9 0-17.6"/>
+        </g>
+      </defs>
+      <g class="md-stack">
+        <ellipse cx="85" cy="99" rx="83" ry="10" fill="#1a583b" opacity=".58"/>
+        <use href="#md-volume" x="10" y="61" color="#efaa48"/>
+        <use href="#md-volume" x="4" y="43" color="#52a777"/>
+        <use href="#md-volume" x="14" y="25" color="#5393bc"/>
+        <use href="#md-volume" x="6" y="7" color="#e97a61"/>
+        <path fill="#ffb48b" d="M41 18 57 12l55 3-16 6Z"/>
+        <path fill="#ad4239" d="M126 34l11-4q5 15 1 36l-6-4-6 9q5-22 0-37Z"/>
+      </g>
+      <g class="md-grass">
+        <path fill="#367e4e" d="M0 110V97q16 1 30 5l-9-15q14 5 18 14l2-21q7 8 6 21l13-12-4 12 43 5-4-15 13 11 7-18 1 15q16-11 44-14v25Z"/>
+        <use href="#md-flower" transform="translate(18 105) rotate(-12) scale(1.25)"/>
+        <path fill="#77b657" d="M4 110l-4-15 13 10 2-12 8 17Zm68 0-5-11 12 7 7-10-2 14Zm51 0-4-15 12 9 11-16-3 16 21-10v16Z"/>
+      </g>
+    </svg>
   </div>`;
 }
 function welcome2HTML(){const md=meadowOn();const ic=d=>'<svg class="w2-ic" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+d+'</svg>';const cards=[[ic('<path d="M4 5h16v14H4z"/><path d="M8 9h8M8 13h5"/>'),'Tell us what you’re learning','A class, a test, or any skill. Type your topics or add a file or link.'],[ic('<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/>'),'Get a plan for every day','Your topics are spread over the days you have, with a time estimate for each.'],[ic('<path d="M5 12l4 4 10-10"/>'),'Study and tick it off','Each topic has a video, practice, vocabulary and review. Progress updates as you go.']];if(md){

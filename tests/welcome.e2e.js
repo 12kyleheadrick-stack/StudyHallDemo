@@ -42,10 +42,18 @@ const axeSrc = fs.readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8');
     const welcome = await p.evaluate(async () => {
       await document.fonts.ready;
       const fits = document.documentElement.scrollWidth <= innerWidth;
+      const books = document.querySelector('.md-books').getBoundingClientRect();
+      const hero = document.querySelector('.w2-hero');
+      const field = hero.getBoundingClientRect();
+      const shapes = [...hero.querySelectorAll('.md-books use')];
+      const painted = shapes.length === 5 && shapes.every(shape => shape.getBBox().width > 0);
       const cta = document.querySelector('.w2-main').getBoundingClientRect();
       const limit = innerWidth <= 520 ? document.querySelector('.nav').getBoundingClientRect().top : innerHeight;
       return fits && cta.bottom <= limit && document.querySelectorAll('.w2-trust li').length === 3 &&
-        !document.querySelector('.w2-lead') && document.querySelector('.md-books').naturalWidth > 0 &&
+        !document.querySelector('.w2-lead') && painted && getComputedStyle(hero).overflow === 'hidden' &&
+        books.width > 0 && books.right > field.right && books.bottom > field.bottom &&
+        books.left > field.left + field.width * .75 && books.top > field.top &&
+        books.right - field.right < books.width * .15 &&
         document.fonts.check('700 32px Poppins') && document.fonts.check('400 16px Nunito');
     });
     t.ok('Meadow fits and loads fonts and artwork at ' + width, welcome);

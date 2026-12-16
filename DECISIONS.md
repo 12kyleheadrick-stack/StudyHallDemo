@@ -1,8 +1,12 @@
 # Decision and knowledge log
 
+## Welcome illustration | 15 December 2026
+
+Kyle requested that the scene use a separate, outline-free drawing of the books among foreground grass, cropped at the lower right. The official app logo stays unchanged. Preview pending visual approval.
+
 ## StudyMeadow identity | 15 December 2026
 
-Kyle designated the four stacked books and daisy as the official app logo. Use icons/meadow-books.svg as the master for header, favicon, install icons, and welcome illustration. Keep the red book and bookmark, blue, green and orange books, cream pages and daisy. The leaf mark is retired. Use Poppins Bold headings and Nunito Regular body text with system fallback. A subject is the area studied, a plan schedules it and topics are its individual units. Preserve other themes. The meadow welcome uses pine and oak trees, clouds, grass and the books. No house, path or corner lines. Visual activation is pending screenshot approval.
+Kyle designated the four stacked books and daisy as the official app logo. Use icons/meadow-books.svg as the master for the header, favicon and install icons. Keep the red book and bookmark, blue, green and orange books, cream pages and daisy. The leaf mark is retired. Use Poppins Bold headings and Nunito Regular body text with system fallback. A subject is the area studied, a plan schedules it and topics are its individual units. Preserve other themes. The meadow welcome uses pine and oak trees, clouds, grass and the books. No house, path or corner lines. Visual activation is pending screenshot approval.
 
 Read this before recommending anything. Do not re-propose a rejected or deferred idea unless there is new evidence, and say what the new evidence is. Add an entry whenever a decision is made, an approach fails, or a recommendation is declined. Newest first. Status: **Done**, **Proposed** (waiting for Kyle), **Deferred**, **Rejected**, **Failed**.
 
