@@ -67,7 +67,7 @@ const Q = require('./lib/qa'); const t = Q.counter();
   for (const [width,tone] of [[390,'dark'], [820,'light'], [1366,'dark']]) {
     const s = Q.fullState();
     s.settings.themeMode = tone;
-    const tab = await qa.newPage('?flag=meadowBackdrop:on', s, {viewport:{width,height:844}});
+    const tab = await qa.newPage('', s, {viewport:{width,height:844}});
     await qa.prime(tab);
     const scene = selector => tab.evaluate(sel => {
       const bg = getComputedStyle(document.body,'::before');
@@ -79,6 +79,16 @@ const Q = require('./lib/qa'); const t = Q.counter();
     t.ok('quiet Meadow dashboard at '+width, await scene('.d2-dash>.side>.card:first-child'));
     await tab.evaluate(() => openSubject(state.subjects[0].id));
     t.ok('quiet Meadow schedule at '+width, await scene('.d2-hero'));
+    await tab.locator('.d2-hero').getByRole('button', {name:'Edit',exact:true}).click();
+    t.ok('Edit plan keeps the background outside the form at '+width, await tab.evaluate(() => {
+      const bg = getComputedStyle(document.body,'::before');
+      return document.querySelector('h1').innerText === 'Edit plan' &&
+        document.querySelector('#planName').value === state.subjects[0].name &&
+        bg.pointerEvents === 'none' && bg.backgroundImage.includes('meadow-sky.svg') &&
+        bg.backgroundImage.includes('meadow-hills.svg') &&
+        getComputedStyle(document.querySelector('.card.form')).backgroundImage === 'none' &&
+        document.documentElement.scrollWidth <= innerWidth;
+    }));
     await tab.evaluate(() => setTheme('ocean'));
     t.ok('custom theme removes scenery at '+width, await tab.evaluate(() =>
       !getComputedStyle(document.body,'::before').backgroundImage.includes('meadow-hills.svg')));
