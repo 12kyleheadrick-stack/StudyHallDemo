@@ -1,0 +1,172 @@
+{
+ "persona": {
+  "key": "procrastinator",
+  "label": "Procrastinator who needs motivation",
+  "age": 17,
+  "tech": 3,
+  "patience": 2,
+  "focus": "plan",
+  "device": "phone",
+  "hours": 1,
+  "messy": 0.4,
+  "lateStart": true,
+  "subjects": [
+   "Chemistry",
+   "English Lit"
+  ],
+  "id": "SIM-261215T20x-07",
+  "name": "Beatriz",
+  "planName": "English Lit",
+  "topicsText": "causes of WWI\nReconstruction\nthe Cold War",
+  "daysToDeadline": 46,
+  "seed": 862591548
+ },
+ "device": "phone",
+ "steps": [
+  {
+   "name": "first impression",
+   "ok": true,
+   "ms": 8789,
+   "clicks": 0,
+   "newFindings": 0
+  },
+  {
+   "name": "get a plan",
+   "ok": true,
+   "ms": 4417,
+   "clicks": 5,
+   "newFindings": 0
+  },
+  {
+   "name": "look at today",
+   "ok": true,
+   "ms": 8,
+   "clicks": 0,
+   "newFindings": 0
+  },
+  {
+   "name": "practice questions",
+   "ok": true,
+   "ms": 3477,
+   "clicks": 2,
+   "newFindings": 1
+  },
+  {
+   "name": "stopwatch",
+   "ok": true,
+   "ms": 2073,
+   "clicks": 0,
+   "newFindings": 1
+  },
+  {
+   "name": "come back later",
+   "ok": true,
+   "ms": 726,
+   "clicks": 0,
+   "newFindings": 0
+  }
+ ],
+ "findings": [
+  {
+   "sev": "friction",
+   "kind": "cannot-find",
+   "area": "practice questions",
+   "text": "Looked for \"Start practice\" and could not find it on this screen."
+  },
+  {
+   "sev": "friction",
+   "kind": "cannot-find",
+   "area": "stopwatch",
+   "text": "Looked for \"Start timer\" and could not find it on this screen."
+  },
+  {
+   "sev": "env",
+   "kind": "third-party-blocked",
+   "area": "come back later",
+   "text": "1 request(s) to another site failed in this test run (e.g. console: Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED). Often a test-origin/CORS limit, not an app bug."
+  }
+ ],
+ "pageErrors": [
+  "console: Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED"
+ ],
+ "clicks": 7,
+ "gaveUp": false,
+ "probes": {
+  "first-screen": {
+   "horizontalOverflow": false,
+   "controls": 7,
+   "smallTargets": [],
+   "unnamedControls": [],
+   "inputsWithoutLabel": 0,
+   "imagesNoAlt": 0,
+   "lowContrast": [],
+   "minFontPx": 12,
+   "visibleTextChars": 786
+  },
+  "plan-form": {
+   "horizontalOverflow": false,
+   "controls": 29,
+   "smallTargets": [
+    "Upload files"
+   ],
+   "unnamedControls": [],
+   "inputsWithoutLabel": 0,
+   "imagesNoAlt": 0,
+   "lowContrast": [],
+   "minFontPx": 12.5,
+   "visibleTextChars": 1564
+  },
+  "today": {
+   "horizontalOverflow": false,
+   "controls": 14,
+   "smallTargets": [],
+   "unnamedControls": [],
+   "inputsWithoutLabel": 0,
+   "imagesNoAlt": 0,
+   "lowContrast": [],
+   "minFontPx": 12.5,
+   "visibleTextChars": 695
+  }
+ },
+ "loadMs": 8720,
+ "firstScreenButtons": 5,
+ "tasksOnToday": 1,
+ "misses": 2,
+ "totalMs": 19490,
+ "review": {
+  "label": "AI-GENERATED SIMULATED FEEDBACK — not a real student review",
+  "draft": false,
+  "rating": 4,
+  "short": "★★★★☆ Looked for \"Start practice\" and could not find it on this screen. That's the problem. Creating a plan was fine. I will keep it.",
+  "favoriteFeature": "creating a plan",
+  "biggestFrustration": "Looked for \"Start practice\" and could not find it on this screen.",
+  "mostImportantSuggestion": "Use the plain word students expect and keep it near the related content.",
+  "wouldContinue": "yes",
+  "answers": {
+   "1 liked most": "Creating a plan worked smoothly for me.",
+   "2 disliked": "Looked for \"Start practice\" and could not find it on this screen.",
+   "3 confused": "Looked for \"Start practice\" and could not find it on this screen. Looked for \"Start timer\" and could not find it on this screen.",
+   "4 unnecessary": "Nothing felt unnecessary in what I used.",
+   "5 hard to find": "I looked for \"Start practice\", \"Start timer\" and could not find it.",
+   "6 worked well": "creating a plan, the Today list, my plan still being there when I came back.",
+   "7 slow/frustrating": "first impression took 9s; the app threw errors in the background",
+   "8 expected but missing": "Nothing I expected was missing in the parts I tried.",
+   "9 use again if": "If this got fixed: Use the plain word students expect and keep it near the related content.",
+   "10 stop using if": "The friction above keeps happening.",
+   "11 would change": "Use the plain word students expect and keep it near the related content.",
+   "12 recommend": "Yes, to friends who want something simple."
+  },
+  "completedSteps": "6/6",
+  "liked": [
+   "Creating a plan worked smoothly."
+  ],
+  "disliked": [
+   "Looked for \"Start practice\" and could not find it on this screen.",
+   "Looked for \"Start timer\" and could not find it on this screen."
+  ],
+  "suggestions": [
+   "Use the plain word students expect and keep it near the related content.",
+   "Confirm on the deployed site; if real, show a calm fallback instead of failing."
+  ]
+ }
+}

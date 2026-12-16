@@ -1,0 +1,171 @@
+{
+ "persona": {
+  "key": "esl",
+  "label": "English-language learner reading slowly",
+  "age": 29,
+  "tech": 2,
+  "patience": 3,
+  "focus": "flash",
+  "device": "phone",
+  "hours": 2,
+  "messy": 0.4,
+  "subjects": [
+   "English Vocabulary",
+   "Algebra"
+  ],
+  "rare": true,
+  "id": "SIM-261215T20x-01",
+  "name": "Ethan",
+  "planName": "English Vocabulary",
+  "topicsText": "reconstruction\nthe Cold War\nrhetorical devices\nCauses of WWI\nthesis statements",
+  "daysToDeadline": 44,
+  "seed": 229113820
+ },
+ "device": "phone",
+ "steps": [
+  {
+   "name": "first impression",
+   "ok": true,
+   "ms": 11945,
+   "clicks": 0,
+   "newFindings": 0
+  },
+  {
+   "name": "get a plan",
+   "ok": true,
+   "ms": 284,
+   "clicks": 1,
+   "newFindings": 0
+  },
+  {
+   "name": "look at today",
+   "ok": true,
+   "ms": 130,
+   "clicks": 1,
+   "newFindings": 1
+  },
+  {
+   "name": "flashcards",
+   "ok": true,
+   "ms": 1251,
+   "clicks": 12,
+   "newFindings": 0
+  },
+  {
+   "name": "stopwatch",
+   "ok": true,
+   "ms": 2101,
+   "clicks": 0,
+   "newFindings": 1
+  },
+  {
+   "name": "come back later",
+   "ok": true,
+   "ms": 536,
+   "clicks": 0,
+   "newFindings": 0
+  }
+ ],
+ "findings": [
+  {
+   "sev": "friction",
+   "kind": "tap-target",
+   "area": "look at today",
+   "text": "Tiny tap targets on today (phone): Topic completed: Factoring, Topic completed: Exponent Rule, Recalled: Factoring, Topic completed: Logs, Ln, & E, Recalled: Exponent Rules."
+  },
+  {
+   "sev": "friction",
+   "kind": "cannot-find",
+   "area": "stopwatch",
+   "text": "Looked for \"Start timer\" and could not find it on this screen."
+  }
+ ],
+ "pageErrors": [],
+ "clicks": 14,
+ "gaveUp": false,
+ "probes": {
+  "first-screen": {
+   "horizontalOverflow": false,
+   "controls": 7,
+   "smallTargets": [],
+   "unnamedControls": [],
+   "inputsWithoutLabel": 0,
+   "imagesNoAlt": 0,
+   "lowContrast": [],
+   "minFontPx": 12,
+   "visibleTextChars": 786
+  },
+  "today": {
+   "horizontalOverflow": false,
+   "controls": 60,
+   "smallTargets": [
+    "Topic completed: Factoring",
+    "Topic completed: Exponent Rule",
+    "Recalled: Factoring",
+    "Topic completed: Logs, Ln, & E",
+    "Recalled: Exponent Rules",
+    "Topic completed: Quadratic For",
+    "Recalled: Logs, Ln, & Exponent",
+    "Recalled: Factoring"
+   ],
+   "unnamedControls": [],
+   "inputsWithoutLabel": 0,
+   "imagesNoAlt": 0,
+   "lowContrast": [],
+   "minFontPx": 12,
+   "visibleTextChars": 2012
+  },
+  "flashcards": {
+   "horizontalOverflow": false,
+   "controls": 24,
+   "smallTargets": [],
+   "unnamedControls": [],
+   "inputsWithoutLabel": 0,
+   "imagesNoAlt": 0,
+   "lowContrast": [],
+   "minFontPx": 12.5,
+   "visibleTextChars": 722
+  }
+ },
+ "loadMs": 11847,
+ "firstScreenButtons": 5,
+ "tasksOnToday": 4,
+ "misses": 1,
+ "totalMs": 16247,
+ "review": {
+  "label": "AI-GENERATED SIMULATED FEEDBACK — not a real student review",
+  "draft": false,
+  "rating": 4,
+  "short": "★★★★☆ ok so flashcards was actually fine. But tiny tap targets on today (phone): Topic completed: Factoring, Topic completed: Exponent Rule, Recalled: Factoring, Topic completed: Logs, Ln, & E, Recalled: Exponent Rules. Would use again.",
+  "favoriteFeature": "flashcards",
+  "biggestFrustration": "Tiny tap targets on today (phone): Topic completed: Factoring, Topic completed: Exponent Rule, Recalled: Factoring, Topic completed: Logs, Ln, & E, Recalled: Exponent Rules.",
+  "mostImportantSuggestion": "Raise touch targets to about 44px.",
+  "wouldContinue": "yes",
+  "answers": {
+   "1 liked most": "Flashcards worked smoothly for me.",
+   "2 disliked": "Tiny tap targets on today (phone): Topic completed: Factoring, Topic completed: Exponent Rule, Recalled: Factoring, Topic completed: Logs, Ln, & E, Recalled: Exponent Rules.",
+   "3 confused": "Looked for \"Start timer\" and could not find it on this screen.",
+   "4 unnecessary": "Nothing felt unnecessary in what I used.",
+   "5 hard to find": "I looked for \"Start timer\" and could not find it.",
+   "6 worked well": "creating a plan, flashcards, my plan still being there when I came back.",
+   "7 slow/frustrating": "first impression took 12s; tiny tap targets on today (phone): Topic completed: Factoring, Topic completed: Exponent Rule, Recalled: Factoring, Topic completed: Logs, Ln, & E, Recalled: Exponent Rules",
+   "8 expected but missing": "Nothing I expected was missing in the parts I tried.",
+   "9 use again if": "If this got fixed: Raise touch targets to about 44px.",
+   "10 stop using if": "The friction above keeps happening.",
+   "11 would change": "Raise touch targets to about 44px.",
+   "12 recommend": "Yes, to friends who want something simple."
+  },
+  "completedSteps": "6/6",
+  "liked": [
+   "Flashcards worked smoothly."
+  ],
+  "disliked": [
+   "Tiny tap targets on today (phone): Topic completed: Factoring, Topic completed: Exponent Rule, Recalled: Factoring, Topic completed: Logs, Ln, & E, Recalled: Exponent Rules.",
+   "Looked for \"Start timer\" and could not find it on this screen."
+  ],
+  "suggestions": [
+   "Raise touch targets to about 44px.",
+   "Use the plain word students expect and keep it near the related content."
+  ]
+ }
+}

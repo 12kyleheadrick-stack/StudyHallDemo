@@ -1,0 +1,1844 @@
+{
+ "seed": "2026-12-15T20x",
+ "target": "https://12kyleheadrick-stack.github.io/StudyHallDemo/",
+ "generatedAt": "2026-12-16T01:17:15.708Z",
+ "status": "complete",
+ "count": 10,
+ "traces": [
+  {
+   "persona": {
+    "key": "esl",
+    "label": "English-language learner reading slowly",
+    "age": 29,
+    "tech": 2,
+    "patience": 3,
+    "focus": "flash",
+    "device": "phone",
+    "hours": 2,
+    "messy": 0.4,
+    "subjects": [
+     "English Vocabulary",
+     "Algebra"
+    ],
+    "rare": true,
+    "id": "SIM-261215T20x-01",
+    "name": "Ethan",
+    "planName": "English Vocabulary",
+    "topicsText": "reconstruction\nthe Cold War\nrhetorical devices\nCauses of WWI\nthesis statements",
+    "daysToDeadline": 44,
+    "seed": 229113820
+   },
+   "device": "phone",
+   "steps": [
+    {
+     "name": "first impression",
+     "ok": true,
+     "ms": 11945,
+     "clicks": 0,
+     "newFindings": 0
+    },
+    {
+     "name": "get a plan",
+     "ok": true,
+     "ms": 284,
+     "clicks": 1,
+     "newFindings": 0
+    },
+    {
+     "name": "look at today",
+     "ok": true,
+     "ms": 130,
+     "clicks": 1,
+     "newFindings": 1
+    },
+    {
+     "name": "flashcards",
+     "ok": true,
+     "ms": 1251,
+     "clicks": 12,
+     "newFindings": 0
+    },
+    {
+     "name": "stopwatch",
+     "ok": true,
+     "ms": 2101,
+     "clicks": 0,
+     "newFindings": 1
+    },
+    {
+     "name": "come back later",
+     "ok": true,
+     "ms": 536,
+     "clicks": 0,
+     "newFindings": 0
+    }
+   ],
+   "findings": [
+    {
+     "sev": "friction",
+     "kind": "tap-target",
+     "area": "look at today",
+     "text": "Tiny tap targets on today (phone): Topic completed: Factoring, Topic completed: Exponent Rule, Recalled: Factoring, Topic completed: Logs, Ln, & E, Recalled: Exponent Rules."
+    },
+    {
+     "sev": "friction",
+     "kind": "cannot-find",
+     "area": "stopwatch",
+     "text": "Looked for \"Start timer\" and could not find it on this screen."
+    }
+   ],
+   "pageErrors": [],
+   "clicks": 14,
+   "gaveUp": false,
+   "probes": {
+    "first-screen": {
+     "horizontalOverflow": false,
+     "controls": 7,
+     "smallTargets": [],
+     "unnamedControls": [],
+     "inputsWithoutLabel": 0,
+     "imagesNoAlt": 0,
+     "lowContrast": [],
+     "minFontPx": 12,
+     "visibleTextChars": 786
+    },
+    "today": {
+     "horizontalOverflow": false,
+     "controls": 60,
+     "smallTargets": [
+      "Topic completed: Factoring",
+      "Topic completed: Exponent Rule",
+      "Recalled: Factoring",
+      "Topic completed: Logs, Ln, & E",
+      "Recalled: Exponent Rules",
+      "Topic completed: Quadratic For",
+      "Recalled: Logs, Ln, & Exponent",
+      "Recalled: Factoring"
+     ],
+     "unnamedControls": [],
+     "inputsWithoutLabel": 0,
+     "imagesNoAlt": 0,
+     "lowContrast": [],
+     "minFontPx": 12,
+     "visibleTextChars": 2012
+    },
+    "flashcards": {
+     "horizontalOverflow": false,
+     "controls": 24,
+     "smallTargets": [],
+     "unnamedControls": [],
+     "inputsWithoutLabel": 0,
+     "imagesNoAlt": 0,
+     "lowContrast": [],
+     "minFontPx": 12.5,
+     "visibleTextChars": 722
+    }
+   },
+   "loadMs": 11847,
+   "firstScreenButtons": 5,
+   "tasksOnToday": 4,
+   "misses": 1,
+   "totalMs": 16247,
+   "review": {
+    "label": "AI-GENERATED SIMULATED FEEDBACK — not a real student review",
+    "draft": false,
+    "rating": 4,
+    "short": "★★★★☆ ok so flashcards was actually fine. But tiny tap targets on today (phone): Topic completed: Factoring, Topic completed: Exponent Rule, Recalled: Factoring, Topic completed: Logs, Ln, & E, Recalled: Exponent Rules. Would use again.",
+    "favoriteFeature": "flashcards",
+    "biggestFrustration": "Tiny tap targets on today (phone): Topic completed: Factoring, Topic completed: Exponent Rule, Recalled: Factoring, Topic completed: Logs, Ln, & E, Recalled: Exponent Rules.",
+    "mostImportantSuggestion": "Raise touch targets to about 44px.",
+    "wouldContinue": "yes",
+    "answers": {
+     "1 liked most": "Flashcards worked smoothly for me.",
+     "2 disliked": "Tiny tap targets on today (phone): Topic completed: Factoring, Topic completed: Exponent Rule, Recalled: Factoring, Topic completed: Logs, Ln, & E, Recalled: Exponent Rules.",
+     "3 confused": "Looked for \"Start timer\" and could not find it on this screen.",
+     "4 unnecessary": "Nothing felt unnecessary in what I used.",
+     "5 hard to find": "I looked for \"Start timer\" and could not find it.",
+     "6 worked well": "creating a plan, flashcards, my plan still being there when I came back.",
+     "7 slow/frustrating": "first impression took 12s; tiny tap targets on today (phone): Topic completed: Factoring, Topic completed: Exponent Rule, Recalled: Factoring, Topic completed: Logs, Ln, & E, Recalled: Exponent Rules",
+     "8 expected but missing": "Nothing I expected was missing in the parts I tried.",
+     "9 use again if": "If this got fixed: Raise touch targets to about 44px.",
+     "10 stop using if": "The friction above keeps happening.",
+     "11 would change": "Raise touch targets to about 44px.",
+     "12 recommend": "Yes, to friends who want something simple."
+    },
+    "completedSteps": "6/6",
+    "liked": [
+     "Flashcards worked smoothly."
+    ],
+    "disliked": [
+     "Tiny tap targets on today (phone): Topic completed: Factoring, Topic completed: Exponent Rule, Recalled: Factoring, Topic completed: Logs, Ln, & E, Recalled: Exponent Rules.",
+     "Looked for \"Start timer\" and could not find it on this screen."
+    ],
+    "suggestions": [
+     "Raise touch targets to about 44px.",
+     "Use the plain word students expect and keep it near the related content."
+    ]
+   }
+  },
+  {
+   "persona": {
+    "key": "forgetful",
+    "label": "Student who frequently forgets assignments",
+    "age": 15,
+    "tech": 3,
+    "patience": 3,
+    "focus": "todo",
+    "device": "phone",
+    "hours": 1.5,
+    "messy": 0.5,
+    "revisitsOften": true,
+    "subjects": [
+     "Geometry",
+     "Spanish"
+    ],
+    "id": "SIM-261215T20x-02",
+    "name": "Jordan",
+    "planName": "Spanish",
+    "topicsText": "lecture 3 notes, Chapter 1 review, Key vocabulary, past papers, Practice test",
+    "daysToDeadline": 61,
+    "seed": 486316385
+   },
+   "device": "phone",
+   "steps": [
+    {
+     "name": "first impression",
+     "ok": true,
+     "ms": 7785,
+     "clicks": 0,
+     "newFindings": 0
+    },
+    {
+     "name": "get a plan",
+     "ok": true,
+     "ms": 4417,
+     "clicks": 5,
+     "newFindings": 0
+    },
+    {
+     "name": "look at today",
+     "ok": true,
+     "ms": 6,
+     "clicks": 0,
+     "newFindings": 0
+    },
+    {
+     "name": "quick to-do list",
+     "ok": true,
+     "ms": 238,
+     "clicks": 3,
+     "newFindings": 1
+    },
+    {
+     "name": "stopwatch",
+     "ok": true,
+     "ms": 2097,
+     "clicks": 0,
+     "newFindings": 1
+    },
+    {
+     "name": "come back later",
+     "ok": true,
+     "ms": 546,
+     "clicks": 0,
+     "newFindings": 0
+    }
+   ],
+   "findings": [
+    {
+     "sev": "idea",
+     "kind": "todo-first",
+     "area": "quick to-do list",
+     "text": "Jordan only wanted a to-do list; the study-plan machinery around it is more than they need."
+    },
+    {
+     "sev": "friction",
+     "kind": "cannot-find",
+     "area": "stopwatch",
+     "text": "Looked for \"Start timer\" and could not find it on this screen."
+    }
+   ],
+   "pageErrors": [],
+   "clicks": 8,
+   "gaveUp": false,
+   "probes": {
+    "first-screen": {
+     "horizontalOverflow": false,
+     "controls": 7,
+     "smallTargets": [],
+     "unnamedControls": [],
+     "inputsWithoutLabel": 0,
+     "imagesNoAlt": 0,
+     "lowContrast": [],
+     "minFontPx": 12,
+     "visibleTextChars": 786
+    },
+    "plan-form": {
+     "horizontalOverflow": false,
+     "controls": 29,
+     "smallTargets": [
+      "Upload files"
+     ],
+     "unnamedControls": [],
+     "inputsWithoutLabel": 0,
+     "imagesNoAlt": 0,
+     "lowContrast": [],
+     "minFontPx": 12.5,
+     "visibleTextChars": 1564
+    },
+    "today": {
+     "horizontalOverflow": false,
+     "controls": 14,
+     "smallTargets": [],
+     "unnamedControls": [],
+     "inputsWithoutLabel": 0,
+     "imagesNoAlt": 0,
+     "lowContrast": [],
+     "minFontPx": 12.5,
+     "visibleTextChars": 677
+    }
+   },
+   "loadMs": 7716,
+   "firstScreenButtons": 5,
+   "tasksOnToday": 1,
+   "misses": 1,
+   "totalMs": 15089,
+   "review": {
+    "label": "AI-GENERATED SIMULATED FEEDBACK — not a real student review",
+    "draft": false,
+    "rating": 5,
+    "short": "★★★★★ ok so creating a plan was actually fine. But looked for \"Start timer\" and could not find it on this screen. Would use again.",
+    "favoriteFeature": "creating a plan",
+    "biggestFrustration": "Looked for \"Start timer\" and could not find it on this screen.",
+    "mostImportantSuggestion": "Use the plain word students expect and keep it near the related content.",
+    "wouldContinue": "yes",
+    "answers": {
+     "1 liked most": "Creating a plan worked smoothly for me.",
+     "2 disliked": "Looked for \"Start timer\" and could not find it on this screen.",
+     "3 confused": "Looked for \"Start timer\" and could not find it on this screen.",
+     "4 unnecessary": "The planning features were more than I needed; I only wanted a list.",
+     "5 hard to find": "I looked for \"Start timer\" and could not find it.",
+     "6 worked well": "creating a plan, the Today list, my plan still being there when I came back.",
+     "7 slow/frustrating": "Nothing felt slow.",
+     "8 expected but missing": "Nothing I expected was missing in the parts I tried.",
+     "9 use again if": "If this got fixed: Use the plain word students expect and keep it near the related content.",
+     "10 stop using if": "The friction above keeps happening.",
+     "11 would change": "Use the plain word students expect and keep it near the related content.",
+     "12 recommend": "Yes, to friends who want something simple."
+    },
+    "completedSteps": "6/6",
+    "liked": [
+     "Creating a plan worked smoothly."
+    ],
+    "disliked": [
+     "Looked for \"Start timer\" and could not find it on this screen."
+    ],
+    "suggestions": [
+     "Make the quick to-do list prominent on Today instead of creating a new mode.",
+     "Use the plain word students expect and keep it near the related content."
+    ]
+   }
+  },
+  {
+   "persona": {
+    "key": "busy",
+    "label": "Student with limited time and a busy schedule",
+    "age": 24,
+    "tech": 3,
+    "patience": 2,
+    "focus": "plan",
+    "device": "phone",
+    "hours": 0.5,
+    "messy": 0.3,
+    "tinyHours": true,
+    "subjects": [
+     "Nursing Pharmacology",
+     "Accounting"
+    ],
+    "id": "SIM-261215T20x-03",
+    "name": "Aiko",
+    "planName": "Accounting",
+    "topicsText": "chapter 1 review, key vocabulary, Practice test, chapter 1 review,    ",
+    "daysToDeadline": 61,
+    "seed": 627576517
+   },
+   "device": "phone",
+   "steps": [
+    {
+     "name": "first impression",
+     "ok": true,
+     "ms": 8549,
+     "clicks": 0,
+     "newFindings": 0
+    },
+    {
+     "name": "get a plan",
+     "ok": true,
+     "ms": 4377,
+     "clicks": 5,
+     "newFindings": 0
+    },
+    {
+     "name": "look at today",
+     "ok": true,
+     "ms": 7,
+     "clicks": 0,
+     "newFindings": 0
+    },
+    {
+     "name": "practice questions",
+     "ok": true,
+     "ms": 3455,
+     "clicks": 2,
+     "newFindings": 1
+    },
+    {
+     "name": "settings",
+     "ok": true,
+     "ms": 193,
+     "clicks": 1,
+     "newFindings": 2
+    },
+    {
+     "name": "stopwatch",
+     "ok": true,
+     "ms": 2088,
+     "clicks": 0,
+     "newFindings": 1
+    },
+    {
+     "name": "come back later",
+     "ok": true,
+     "ms": 619,
+     "clicks": 0,
+     "newFindings": 0
+    }
+   ],
+   "findings": [
+    {
+     "sev": "friction",
+     "kind": "cannot-find",
+     "area": "practice questions",
+     "text": "Looked for \"Start practice\" and could not find it on this screen."
+    },
+    {
+     "sev": "friction",
+     "kind": "tap-target",
+     "area": "settings",
+     "text": "Tiny tap targets on settings (phone): acctShared, acctAge, importChk, clearChk."
+    },
+    {
+     "sev": "friction",
+     "kind": "no-hours",
+     "area": "settings",
+     "text": "Could not find where to say how many hours per day are available."
+    },
+    {
+     "sev": "friction",
+     "kind": "cannot-find",
+     "area": "stopwatch",
+     "text": "Looked for \"Start timer\" and could not find it on this screen."
+    },
+    {
+     "sev": "env",
+     "kind": "third-party-blocked",
+     "area": "come back later",
+     "text": "1 request(s) to another site failed in this test run (e.g. console: Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED). Often a test-origin/CORS limit, not an app bug."
+    }
+   ],
+   "pageErrors": [
+    "console: Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED"
+   ],
+   "clicks": 8,
+   "gaveUp": false,
+   "probes": {
+    "first-screen": {
+     "horizontalOverflow": false,
+     "controls": 7,
+     "smallTargets": [],
+     "unnamedControls": [],
+     "inputsWithoutLabel": 0,
+     "imagesNoAlt": 0,
+     "lowContrast": [],
+     "minFontPx": 12,
+     "visibleTextChars": 786
+    },
+    "plan-form": {
+     "horizontalOverflow": false,
+     "controls": 29,
+     "smallTargets": [
+      "Upload files"
+     ],
+     "unnamedControls": [],
+     "inputsWithoutLabel": 0,
+     "imagesNoAlt": 0,
+     "lowContrast": [],
+     "minFontPx": 12.5,
+     "visibleTextChars": 1564
+    },
+    "today": {
+     "horizontalOverflow": false,
+     "controls": 20,
+     "smallTargets": [],
+     "unnamedControls": [],
+     "inputsWithoutLabel": 0,
+     "imagesNoAlt": 0,
+     "lowContrast": [],
+     "minFontPx": 12,
+     "visibleTextChars": 634
+    },
+    "settings": {
+     "horizontalOverflow": false,
+     "controls": 51,
+     "smallTargets": [
+      "acctShared",
+      "acctAge",
+      "importChk",
+      "clearChk"
+     ],
+     "unnamedControls": [],
+     "inputsWithoutLabel": 0,
+     "imagesNoAlt": 0,
+     "lowContrast": [],
+     "minFontPx": 12.5,
+     "visibleTextChars": 1592
+    }
+   },
+   "loadMs": 8465,
+   "firstScreenButtons": 5,
+   "tasksOnToday": 1,
+   "misses": 2,
+   "totalMs": 19288,
+   "review": {
+    "label": "AI-GENERATED SIMULATED FEEDBACK — not a real student review",
+    "draft": false,
+    "rating": 3,
+    "short": "★★★☆☆ Looked for \"Start practice\" and could not find it on this screen. That's the problem. Creating a plan was fine. I do not have time to fight an app.",
+    "favoriteFeature": "creating a plan",
+    "biggestFrustration": "Looked for \"Start practice\" and could not find it on this screen.",
+    "mostImportantSuggestion": "Use the plain word students expect and keep it near the related content.",
+    "wouldContinue": "maybe",
+    "answers": {
+     "1 liked most": "Creating a plan worked smoothly for me.",
+     "2 disliked": "Looked for \"Start practice\" and could not find it on this screen.",
+     "3 confused": "Looked for \"Start practice\" and could not find it on this screen. Looked for \"Start timer\" and could not find it on this screen.",
+     "4 unnecessary": "Nothing felt unnecessary in what I used.",
+     "5 hard to find": "I looked for \"Start practice\", \"Start timer\" and could not find it.",
+     "6 worked well": "creating a plan, the Today list, my plan still being there when I came back.",
+     "7 slow/frustrating": "first impression took 9s; the app threw errors in the background; tiny tap targets on settings (phone): acctShared, acctAge, importChk, clearChk",
+     "8 expected but missing": "Could not find where to say how many hours per day are available.",
+     "9 use again if": "If this got fixed: Use the plain word students expect and keep it near the related content.",
+     "10 stop using if": "The friction above keeps happening.",
+     "11 would change": "Use the plain word students expect and keep it near the related content.",
+     "12 recommend": "Maybe, once the rough spots are smoothed out."
+    },
+    "completedSteps": "7/7",
+    "liked": [
+     "Creating a plan worked smoothly."
+    ],
+    "disliked": [
+     "Looked for \"Start practice\" and could not find it on this screen.",
+     "Tiny tap targets on settings (phone): acctShared, acctAge, importChk, clearChk.",
+     "Could not find where to say how many hours per day are available.",
+     "Looked for \"Start timer\" and could not find it on this screen."
+    ],
+    "suggestions": [
+     "Use the plain word students expect and keep it near the related content.",
+     "Raise touch targets to about 44px.",
+     "Make hours discoverable from the plan or Today screen.",
+     "Confirm on the deployed site; if real, show a calm fallback instead of failing."
+    ]
+   }
+  },
+  {
+   "persona": {
+    "key": "visual",
+    "label": "Visual learner",
+    "age": 15,
+    "tech": 3,
+    "patience": 3,
+    "focus": "video",
+    "device": "desktop",
+    "hours": 2,
+    "messy": 0.3,
+    "wantsVisuals": true,
+    "subjects": [
+     "Geometry",
+     "Anatomy"
+    ],
+    "id": "SIM-261215T20x-04",
+    "name": "Kofi",
+    "planName": "Anatomy",
+    "topicsText": "DNA replication, mitosis, Ecosystems, cell membrane",
+    "daysToDeadline": 70,
+    "seed": 894535371
+   },
+   "device": "desktop",
+   "steps": [
+    {
+     "name": "first impression",
+     "ok": true,
+     "ms": 7926,
+     "clicks": 0,
+     "newFindings": 0
+    },
+    {
+     "name": "get a plan",
+     "ok": true,
+     "ms": 4318,
+     "clicks": 5,
+     "newFindings": 0
+    },
+    {
+     "name": "look at today",
+     "ok": true,
+     "ms": 7,
+     "clicks": 0,
+     "newFindings": 0
+    },
+    {
+     "name": "stopwatch",
+     "ok": true,
+     "ms": 2090,
+     "clicks": 0,
+     "newFindings": 1
+    },
+    {
+     "name": "come back later",
+     "ok": true,
+     "ms": 646,
+     "clicks": 0,
+     "newFindings": 0
+    }
+   ],
+   "findings": [
+    {
+     "sev": "friction",
+     "kind": "cannot-find",
+     "area": "stopwatch",
+     "text": "Looked for \"Start timer\" and could not find it on this screen."
+    }
+   ],
+   "pageErrors": [],
+   "clicks": 5,
+   "gaveUp": false,
+   "probes": {
+    "first-screen": {
+     "horizontalOverflow": false,
+     "controls": 7,
+     "smallTargets": [],
+     "unnamedControls": [],
+     "inputsWithoutLabel": 0,
+     "imagesNoAlt": 0,
+     "lowContrast": [],
+     "minFontPx": 12,
+     "visibleTextChars": 786
+    },
+    "plan-form": {
+     "horizontalOverflow": false,
+     "controls": 29,
+     "smallTargets": [],
+     "unnamedControls": [],
+     "inputsWithoutLabel": 0,
+     "imagesNoAlt": 0,
+     "lowContrast": [],
+     "minFontPx": 13,
+     "visibleTextChars": 1576
+    },
+    "today": {
+     "horizontalOverflow": false,
+     "controls": 28,
+     "smallTargets": [],
+     "unnamedControls": [],
+     "inputsWithoutLabel": 0,
+     "imagesNoAlt": 0,
+     "lowContrast": [],
+     "minFontPx": 12,
+     "visibleTextChars": 661
+    }
+   },
+   "loadMs": 7857,
+   "firstScreenButtons": 5,
+   "tasksOnToday": 1,
+   "misses": 1,
+   "totalMs": 14987,
+   "review": {
+    "label": "AI-GENERATED SIMULATED FEEDBACK — not a real student review",
+    "draft": false,
+    "rating": 5,
+    "short": "★★★★★ Really like the idea! Creating a plan is my favorite part. Only complaint: looked for \"Start timer\" and could not find it on this screen. Definitely coming back.",
+    "favoriteFeature": "creating a plan",
+    "biggestFrustration": "Looked for \"Start timer\" and could not find it on this screen.",
+    "mostImportantSuggestion": "Use the plain word students expect and keep it near the related content.",
+    "wouldContinue": "yes",
+    "answers": {
+     "1 liked most": "Creating a plan worked smoothly for me.",
+     "2 disliked": "Looked for \"Start timer\" and could not find it on this screen.",
+     "3 confused": "Looked for \"Start timer\" and could not find it on this screen.",
+     "4 unnecessary": "Nothing felt unnecessary in what I used.",
+     "5 hard to find": "I looked for \"Start timer\" and could not find it.",
+     "6 worked well": "creating a plan, the Today list, my plan still being there when I came back.",
+     "7 slow/frustrating": "Nothing felt slow.",
+     "8 expected but missing": "Nothing I expected was missing in the parts I tried.",
+     "9 use again if": "If this got fixed: Use the plain word students expect and keep it near the related content.",
+     "10 stop using if": "The friction above keeps happening.",
+     "11 would change": "Use the plain word students expect and keep it near the related content.",
+     "12 recommend": "Yes, to friends who want something simple."
+    },
+    "completedSteps": "5/5",
+    "liked": [
+     "Creating a plan worked smoothly."
+    ],
+    "disliked": [
+     "Looked for \"Start timer\" and could not find it on this screen."
+    ],
+    "suggestions": [
+     "Use the plain word students expect and keep it near the related content."
+    ]
+   }
+  },
+  {
+   "persona": {
+    "key": "flashcard-heavy",
+    "label": "Relies heavily on flashcards",
+    "age": 22,
+    "tech": 3,
+    "patience": 4,
+    "focus": "flash",
+    "device": "phone",
+    "hours": 2,
+    "messy": 0.3,
+    "subjects": [
+     "Spanish Vocabulary",
+     "Biology Terms",
+     "Anatomy"
+    ],
+    "id": "SIM-261215T20x-05",
+    "name": "Sam",
+    "planName": "Anatomy",
+    "topicsText": "ecosystems\ncell membrane\nmitosis",
+    "daysToDeadline": 25,
+    "seed": 90525695
+   },
+   "device": "phone",
+   "steps": [
+    {
+     "name": "first impression",
+     "ok": true,
+     "ms": 11744,
+     "clicks": 0,
+     "newFindings": 0
+    },
+    {
+     "name": "get a plan",
+     "ok": true,
+     "ms": 4293,
+     "clicks": 5,
+     "newFindings": 0
+    },
+    {
+     "name": "look at today",
+     "ok": true,
+     "ms": 5,
+     "clicks": 0,
+     "newFindings": 0
+    },
+    {
+     "name": "flashcards",
+     "ok": true,
+     "ms": 6002,
+     "clicks": 0,
+     "newFindings": 2
+    },
+    {
+     "name": "stopwatch",
+     "ok": true,
+     "ms": 2083,
+     "clicks": 0,
+     "newFindings": 1
+    },
+    {
+     "name": "come back later",
+     "ok": true,
+     "ms": 553,
+     "clicks": 0,
+     "newFindings": 0
+    }
+   ],
+   "findings": [
+    {
+     "sev": "friction",
+     "kind": "cannot-find",
+     "area": "flashcards",
+     "text": "Looked for \"Open plan\" and could not find it on this screen."
+    },
+    {
+     "sev": "friction",
+     "kind": "cannot-find",
+     "area": "flashcards",
+     "text": "Looked for \"Flashcards tab\" and could not find it on this screen."
+    },
+    {
+     "sev": "friction",
+     "kind": "cannot-find",
+     "area": "stopwatch",
+     "text": "Looked for \"Start timer\" and could not find it on this screen."
+    }
+   ],
+   "pageErrors": [],
+   "clicks": 5,
+   "gaveUp": false,
+   "probes": {
+    "first-screen": {
+     "horizontalOverflow": false,
+     "controls": 7,
+     "smallTargets": [],
+     "unnamedControls": [],
+     "inputsWithoutLabel": 0,
+     "imagesNoAlt": 0,
+     "lowContrast": [],
+     "minFontPx": 12,
+     "visibleTextChars": 786
+    },
+    "plan-form": {
+     "horizontalOverflow": false,
+     "controls": 29,
+     "smallTargets": [
+      "Upload files"
+     ],
+     "unnamedControls": [],
+     "inputsWithoutLabel": 0,
+     "imagesNoAlt": 0,
+     "lowContrast": [],
+     "minFontPx": 12.5,
+     "visibleTextChars": 1564
+    },
+    "today": {
+     "horizontalOverflow": false,
+     "controls": 14,
+     "smallTargets": [],
+     "unnamedControls": [],
+     "inputsWithoutLabel": 0,
+     "imagesNoAlt": 0,
+     "lowContrast": [],
+     "minFontPx": 12.5,
+     "visibleTextChars": 662
+    }
+   },
+   "loadMs": 11672,
+   "firstScreenButtons": 5,
+   "tasksOnToday": 1,
+   "misses": 3,
+   "totalMs": 24680,
+   "review": {
+    "label": "AI-GENERATED SIMULATED FEEDBACK — not a real student review",
+    "draft": false,
+    "rating": 4,
+    "short": "★★★★☆ ok so creating a plan was actually fine. But looked for \"Open plan\" and could not find it on this screen. Would use again.",
+    "favoriteFeature": "creating a plan",
+    "biggestFrustration": "Looked for \"Open plan\" and could not find it on this screen.",
+    "mostImportantSuggestion": "Use the plain word students expect and keep it near the related content.",
+    "wouldContinue": "yes",
+    "answers": {
+     "1 liked most": "Creating a plan worked smoothly for me.",
+     "2 disliked": "Looked for \"Open plan\" and could not find it on this screen.",
+     "3 confused": "Looked for \"Open plan\" and could not find it on this screen. Looked for \"Flashcards tab\" and could not find it on this screen.",
+     "4 unnecessary": "Nothing felt unnecessary in what I used.",
+     "5 hard to find": "I looked for \"Open plan\", \"Flashcards tab\", \"Start timer\" and could not find it.",
+     "6 worked well": "creating a plan, the Today list, my plan still being there when I came back.",
+     "7 slow/frustrating": "first impression took 12s",
+     "8 expected but missing": "Nothing I expected was missing in the parts I tried.",
+     "9 use again if": "If this got fixed: Use the plain word students expect and keep it near the related content.",
+     "10 stop using if": "The friction above keeps happening.",
+     "11 would change": "Use the plain word students expect and keep it near the related content.",
+     "12 recommend": "Yes, to friends who want something simple."
+    },
+    "completedSteps": "6/6",
+    "liked": [
+     "Creating a plan worked smoothly."
+    ],
+    "disliked": [
+     "Looked for \"Open plan\" and could not find it on this screen.",
+     "Looked for \"Flashcards tab\" and could not find it on this screen.",
+     "Looked for \"Start timer\" and could not find it on this screen."
+    ],
+    "suggestions": [
+     "Use the plain word students expect and keep it near the related content."
+    ]
+   }
+  },
+  {
+   "persona": {
+    "key": "efficiency-pro",
+    "label": "Highly organized student who wants efficiency",
+    "age": 21,
+    "tech": 4,
+    "patience": 4,
+    "focus": "plan",
+    "device": "desktop",
+    "hours": 3,
+    "messy": 0.1,
+    "power": true,
+    "subjects": [
+     "Physics",
+     "Calculus",
+     "AP US History"
+    ],
+    "id": "SIM-261215T20x-06",
+    "name": "Ava",
+    "planName": "Calculus",
+    "topicsText": "quadratic formula\nfactoring\ninequalities",
+    "daysToDeadline": 59,
+    "seed": 949325768
+   },
+   "device": "desktop",
+   "steps": [
+    {
+     "name": "first impression",
+     "ok": true,
+     "ms": 8348,
+     "clicks": 0,
+     "newFindings": 0
+    },
+    {
+     "name": "get a plan",
+     "ok": true,
+     "ms": 4299,
+     "clicks": 5,
+     "newFindings": 0
+    },
+    {
+     "name": "look at today",
+     "ok": true,
+     "ms": 6,
+     "clicks": 0,
+     "newFindings": 0
+    },
+    {
+     "name": "practice questions",
+     "ok": true,
+     "ms": 2341,
+     "clicks": 6,
+     "newFindings": 1
+    },
+    {
+     "name": "flashcards",
+     "ok": true,
+     "ms": 6001,
+     "clicks": 0,
+     "newFindings": 2
+    },
+    {
+     "name": "settings",
+     "ok": true,
+     "ms": 217,
+     "clicks": 1,
+     "newFindings": 1
+    },
+    {
+     "name": "stress inputs",
+     "ok": true,
+     "ms": 1388,
+     "clicks": 4,
+     "newFindings": 0
+    },
+    {
+     "name": "stopwatch",
+     "ok": true,
+     "ms": 2081,
+     "clicks": 0,
+     "newFindings": 1
+    },
+    {
+     "name": "come back later",
+     "ok": true,
+     "ms": 752,
+     "clicks": 0,
+     "newFindings": 0
+    },
+    {
+     "name": "export data",
+     "ok": true,
+     "ms": 290,
+     "clicks": 2,
+     "newFindings": 0
+    }
+   ],
+   "findings": [
+    {
+     "sev": "friction",
+     "kind": "no-feedback",
+     "area": "practice questions",
+     "text": "Submitting a practice answer gave no visible feedback."
+    },
+    {
+     "sev": "friction",
+     "kind": "cannot-find",
+     "area": "flashcards",
+     "text": "Looked for \"Open plan\" and could not find it on this screen."
+    },
+    {
+     "sev": "friction",
+     "kind": "cannot-find",
+     "area": "flashcards",
+     "text": "Looked for \"Flashcards tab\" and could not find it on this screen."
+    },
+    {
+     "sev": "friction",
+     "kind": "no-hours",
+     "area": "settings",
+     "text": "Could not find where to say how many hours per day are available."
+    },
+    {
+     "sev": "friction",
+     "kind": "cannot-find",
+     "area": "stopwatch",
+     "text": "Looked for \"Start timer\" and could not find it on this screen."
+    },
+    {
+     "sev": "env",
+     "kind": "third-party-blocked",
+     "area": "export data",
+     "text": "1 request(s) to another site failed in this test run (e.g. console: Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED). Often a test-origin/CORS limit, not an app bug."
+    }
+   ],
+   "pageErrors": [
+    "console: Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED"
+   ],
+   "clicks": 18,
+   "gaveUp": false,
+   "probes": {
+    "first-screen": {
+     "horizontalOverflow": false,
+     "controls": 7,
+     "smallTargets": [],
+     "unnamedControls": [],
+     "inputsWithoutLabel": 0,
+     "imagesNoAlt": 0,
+     "lowContrast": [],
+     "minFontPx": 12,
+     "visibleTextChars": 786
+    },
+    "plan-form": {
+     "horizontalOverflow": false,
+     "controls": 29,
+     "smallTargets": [],
+     "unnamedControls": [],
+     "inputsWithoutLabel": 0,
+     "imagesNoAlt": 0,
+     "lowContrast": [],
+     "minFontPx": 13,
+     "visibleTextChars": 1576
+    },
+    "today": {
+     "horizontalOverflow": false,
+     "controls": 28,
+     "smallTargets": [],
+     "unnamedControls": [],
+     "inputsWithoutLabel": 0,
+     "imagesNoAlt": 0,
+     "lowContrast": [],
+     "minFontPx": 12,
+     "visibleTextChars": 676
+    },
+    "practice": {
+     "horizontalOverflow": false,
+     "controls": 32,
+     "smallTargets": [],
+     "unnamedControls": [],
+     "inputsWithoutLabel": 0,
+     "imagesNoAlt": 0,
+     "lowContrast": [],
+     "minFontPx": 12,
+     "visibleTextChars": 1007
+    },
+    "settings": {
+     "horizontalOverflow": false,
+     "controls": 50,
+     "smallTargets": [],
+     "unnamedControls": [],
+     "inputsWithoutLabel": 0,
+     "imagesNoAlt": 0,
+     "lowContrast": [],
+     "minFontPx": 13,
+     "visibleTextChars": 1578
+    },
+    "long-names": {
+     "horizontalOverflow": false,
+     "controls": 34,
+     "smallTargets": [],
+     "unnamedControls": [],
+     "inputsWithoutLabel": 0,
+     "imagesNoAlt": 0,
+     "lowContrast": [],
+     "minFontPx": 12,
+     "visibleTextChars": 1755
+    }
+   },
+   "loadMs": 8285,
+   "firstScreenButtons": 5,
+   "tasksOnToday": 1,
+   "practiceAnswered": 3,
+   "misses": 3,
+   "totalMs": 25723,
+   "review": {
+    "label": "AI-GENERATED SIMULATED FEEDBACK — not a real student review",
+    "draft": false,
+    "rating": 3,
+    "short": "★★★☆☆ I used it as highly organized student who wants efficiency. Creating a plan was the strongest part. My main issue: submitting a practice answer gave no visible feedback. Suggestion: show right/wrong immediately next to the field. I am undecided until that is addressed.",
+    "favoriteFeature": "creating a plan",
+    "biggestFrustration": "Submitting a practice answer gave no visible feedback.",
+    "mostImportantSuggestion": "Show right/wrong immediately next to the field.",
+    "wouldContinue": "maybe",
+    "answers": {
+     "1 liked most": "Creating a plan worked smoothly for me.",
+     "2 disliked": "Submitting a practice answer gave no visible feedback.",
+     "3 confused": "Submitting a practice answer gave no visible feedback. Looked for \"Open plan\" and could not find it on this screen.",
+     "4 unnecessary": "Nothing felt unnecessary in what I used.",
+     "5 hard to find": "I looked for \"Open plan\", \"Flashcards tab\", \"Start timer\" and could not find it.",
+     "6 worked well": "creating a plan, the Today list, my plan still being there when I came back, export.",
+     "7 slow/frustrating": "first impression took 8s; the app threw errors in the background",
+     "8 expected but missing": "Could not find where to say how many hours per day are available.",
+     "9 use again if": "If this got fixed: Show right/wrong immediately next to the field.",
+     "10 stop using if": "The friction above keeps happening.",
+     "11 would change": "Show right/wrong immediately next to the field.",
+     "12 recommend": "Maybe, once the rough spots are smoothed out."
+    },
+    "completedSteps": "10/10",
+    "liked": [
+     "Creating a plan worked smoothly."
+    ],
+    "disliked": [
+     "Submitting a practice answer gave no visible feedback.",
+     "Looked for \"Open plan\" and could not find it on this screen.",
+     "Looked for \"Flashcards tab\" and could not find it on this screen.",
+     "Could not find where to say how many hours per day are available.",
+     "Looked for \"Start timer\" and could not find it on this screen."
+    ],
+    "suggestions": [
+     "Show right/wrong immediately next to the field.",
+     "Use the plain word students expect and keep it near the related content.",
+     "Make hours discoverable from the plan or Today screen.",
+     "Confirm on the deployed site; if real, show a calm fallback instead of failing."
+    ]
+   }
+  },
+  {
+   "persona": {
+    "key": "procrastinator",
+    "label": "Procrastinator who needs motivation",
+    "age": 17,
+    "tech": 3,
+    "patience": 2,
+    "focus": "plan",
+    "device": "phone",
+    "hours": 1,
+    "messy": 0.4,
+    "lateStart": true,
+    "subjects": [
+     "Chemistry",
+     "English Lit"
+    ],
+    "id": "SIM-261215T20x-07",
+    "name": "Beatriz",
+    "planName": "English Lit",
+    "topicsText": "causes of WWI\nReconstruction\nthe Cold War",
+    "daysToDeadline": 46,
+    "seed": 862591548
+   },
+   "device": "phone",
+   "steps": [
+    {
+     "name": "first impression",
+     "ok": true,
+     "ms": 8789,
+     "clicks": 0,
+     "newFindings": 0
+    },
+    {
+     "name": "get a plan",
+     "ok": true,
+     "ms": 4417,
+     "clicks": 5,
+     "newFindings": 0
+    },
+    {
+     "name": "look at today",
+     "ok": true,
+     "ms": 8,
+     "clicks": 0,
+     "newFindings": 0
+    },
+    {
+     "name": "practice questions",
+     "ok": true,
+     "ms": 3477,
+     "clicks": 2,
+     "newFindings": 1
+    },
+    {
+     "name": "stopwatch",
+     "ok": true,
+     "ms": 2073,
+     "clicks": 0,
+     "newFindings": 1
+    },
+    {
+     "name": "come back later",
+     "ok": true,
+     "ms": 726,
+     "clicks": 0,
+     "newFindings": 0
+    }
+   ],
+   "findings": [
+    {
+     "sev": "friction",
+     "kind": "cannot-find",
+     "area": "practice questions",
+     "text": "Looked for \"Start practice\" and could not find it on this screen."
+    },
+    {
+     "sev": "friction",
+     "kind": "cannot-find",
+     "area": "stopwatch",
+     "text": "Looked for \"Start timer\" and could not find it on this screen."
+    },
+    {
+     "sev": "env",
+     "kind": "third-party-blocked",
+     "area": "come back later",
+     "text": "1 request(s) to another site failed in this test run (e.g. console: Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED). Often a test-origin/CORS limit, not an app bug."
+    }
+   ],
+   "pageErrors": [
+    "console: Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED"
+   ],
+   "clicks": 7,
+   "gaveUp": false,
+   "probes": {
+    "first-screen": {
+     "horizontalOverflow": false,
+     "controls": 7,
+     "smallTargets": [],
+     "unnamedControls": [],
+     "inputsWithoutLabel": 0,
+     "imagesNoAlt": 0,
+     "lowContrast": [],
+     "minFontPx": 12,
+     "visibleTextChars": 786
+    },
+    "plan-form": {
+     "horizontalOverflow": false,
+     "controls": 29,
+     "smallTargets": [
+      "Upload files"
+     ],
+     "unnamedControls": [],
+     "inputsWithoutLabel": 0,
+     "imagesNoAlt": 0,
+     "lowContrast": [],
+     "minFontPx": 12.5,
+     "visibleTextChars": 1564
+    },
+    "today": {
+     "horizontalOverflow": false,
+     "controls": 14,
+     "smallTargets": [],
+     "unnamedControls": [],
+     "inputsWithoutLabel": 0,
+     "imagesNoAlt": 0,
+     "lowContrast": [],
+     "minFontPx": 12.5,
+     "visibleTextChars": 695
+    }
+   },
+   "loadMs": 8720,
+   "firstScreenButtons": 5,
+   "tasksOnToday": 1,
+   "misses": 2,
+   "totalMs": 19490,
+   "review": {
+    "label": "AI-GENERATED SIMULATED FEEDBACK — not a real student review",
+    "draft": false,
+    "rating": 4,
+    "short": "★★★★☆ Looked for \"Start practice\" and could not find it on this screen. That's the problem. Creating a plan was fine. I will keep it.",
+    "favoriteFeature": "creating a plan",
+    "biggestFrustration": "Looked for \"Start practice\" and could not find it on this screen.",
+    "mostImportantSuggestion": "Use the plain word students expect and keep it near the related content.",
+    "wouldContinue": "yes",
+    "answers": {
+     "1 liked most": "Creating a plan worked smoothly for me.",
+     "2 disliked": "Looked for \"Start practice\" and could not find it on this screen.",
+     "3 confused": "Looked for \"Start practice\" and could not find it on this screen. Looked for \"Start timer\" and could not find it on this screen.",
+     "4 unnecessary": "Nothing felt unnecessary in what I used.",
+     "5 hard to find": "I looked for \"Start practice\", \"Start timer\" and could not find it.",
+     "6 worked well": "creating a plan, the Today list, my plan still being there when I came back.",
+     "7 slow/frustrating": "first impression took 9s; the app threw errors in the background",
+     "8 expected but missing": "Nothing I expected was missing in the parts I tried.",
+     "9 use again if": "If this got fixed: Use the plain word students expect and keep it near the related content.",
+     "10 stop using if": "The friction above keeps happening.",
+     "11 would change": "Use the plain word students expect and keep it near the related content.",
+     "12 recommend": "Yes, to friends who want something simple."
+    },
+    "completedSteps": "6/6",
+    "liked": [
+     "Creating a plan worked smoothly."
+    ],
+    "disliked": [
+     "Looked for \"Start practice\" and could not find it on this screen.",
+     "Looked for \"Start timer\" and could not find it on this screen."
+    ],
+    "suggestions": [
+     "Use the plain word students expect and keep it near the related content.",
+     "Confirm on the deployed site; if real, show a calm fallback instead of failing."
+    ]
+   }
+  },
+  {
+   "persona": {
+    "key": "exam-crunch",
+    "label": "Student preparing for an important exam",
+    "age": 20,
+    "tech": 2,
+    "patience": 4,
+    "focus": "practice",
+    "device": "desktop",
+    "hours": 5,
+    "messy": 0.2,
+    "examSoon": true,
+    "subjects": [
+     "SAT Math",
+     "MCAT Biology",
+     "Bar Exam Torts"
+    ],
+    "id": "SIM-261215T20x-08",
+    "name": "Theo",
+    "planName": "MCAT Biology",
+    "topicsText": "DNA replication, photosynthesis, Cell membrane, Mitosis",
+    "daysToDeadline": 10,
+    "seed": 649911071
+   },
+   "device": "desktop",
+   "steps": [
+    {
+     "name": "first impression",
+     "ok": true,
+     "ms": 8498,
+     "clicks": 0,
+     "newFindings": 0
+    },
+    {
+     "name": "get a plan",
+     "ok": true,
+     "ms": 4280,
+     "clicks": 5,
+     "newFindings": 0
+    },
+    {
+     "name": "look at today",
+     "ok": true,
+     "ms": 6,
+     "clicks": 0,
+     "newFindings": 0
+    },
+    {
+     "name": "practice questions",
+     "ok": true,
+     "ms": 2293,
+     "clicks": 3,
+     "newFindings": 0
+    },
+    {
+     "name": "stopwatch",
+     "ok": true,
+     "ms": 2095,
+     "clicks": 0,
+     "newFindings": 1
+    },
+    {
+     "name": "come back later",
+     "ok": true,
+     "ms": 557,
+     "clicks": 0,
+     "newFindings": 0
+    },
+    {
+     "name": "exam date respected",
+     "ok": true,
+     "ms": 1,
+     "clicks": 0,
+     "newFindings": 0
+    }
+   ],
+   "findings": [
+    {
+     "sev": "friction",
+     "kind": "cannot-find",
+     "area": "stopwatch",
+     "text": "Looked for \"Start timer\" and could not find it on this screen."
+    },
+    {
+     "sev": "env",
+     "kind": "third-party-blocked",
+     "area": "exam date respected",
+     "text": "1 request(s) to another site failed in this test run (e.g. console: Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED). Often a test-origin/CORS limit, not an app bug."
+    }
+   ],
+   "pageErrors": [
+    "console: Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED"
+   ],
+   "clicks": 8,
+   "gaveUp": false,
+   "probes": {
+    "first-screen": {
+     "horizontalOverflow": false,
+     "controls": 7,
+     "smallTargets": [],
+     "unnamedControls": [],
+     "inputsWithoutLabel": 0,
+     "imagesNoAlt": 0,
+     "lowContrast": [],
+     "minFontPx": 12,
+     "visibleTextChars": 786
+    },
+    "plan-form": {
+     "horizontalOverflow": false,
+     "controls": 29,
+     "smallTargets": [],
+     "unnamedControls": [],
+     "inputsWithoutLabel": 0,
+     "imagesNoAlt": 0,
+     "lowContrast": [],
+     "minFontPx": 13,
+     "visibleTextChars": 1576
+    },
+    "today": {
+     "horizontalOverflow": false,
+     "controls": 28,
+     "smallTargets": [],
+     "unnamedControls": [],
+     "inputsWithoutLabel": 0,
+     "imagesNoAlt": 0,
+     "lowContrast": [],
+     "minFontPx": 12,
+     "visibleTextChars": 688
+    },
+    "practice": {
+     "horizontalOverflow": false,
+     "controls": 44,
+     "smallTargets": [],
+     "unnamedControls": [],
+     "inputsWithoutLabel": 0,
+     "imagesNoAlt": 0,
+     "lowContrast": [],
+     "minFontPx": 12,
+     "visibleTextChars": 1498
+    }
+   },
+   "loadMs": 8420,
+   "firstScreenButtons": 5,
+   "tasksOnToday": 1,
+   "misses": 1,
+   "daysPastDeadline": 0,
+   "totalMs": 17730,
+   "review": {
+    "label": "AI-GENERATED SIMULATED FEEDBACK — not a real student review",
+    "draft": false,
+    "rating": 5,
+    "short": "★★★★★ Looked for \"Start timer\" and could not find it on this screen. That's the problem. Practice questions was fine. I will keep it.",
+    "favoriteFeature": "practice questions",
+    "biggestFrustration": "Looked for \"Start timer\" and could not find it on this screen.",
+    "mostImportantSuggestion": "Use the plain word students expect and keep it near the related content.",
+    "wouldContinue": "yes",
+    "answers": {
+     "1 liked most": "Practice questions worked smoothly for me.",
+     "2 disliked": "Looked for \"Start timer\" and could not find it on this screen.",
+     "3 confused": "Looked for \"Start timer\" and could not find it on this screen.",
+     "4 unnecessary": "Nothing felt unnecessary in what I used.",
+     "5 hard to find": "I looked for \"Start timer\" and could not find it.",
+     "6 worked well": "creating a plan, the Today list, practice questions, my plan still being there when I came back.",
+     "7 slow/frustrating": "first impression took 8s; the app threw errors in the background",
+     "8 expected but missing": "Nothing I expected was missing in the parts I tried.",
+     "9 use again if": "If this got fixed: Use the plain word students expect and keep it near the related content.",
+     "10 stop using if": "The friction above keeps happening.",
+     "11 would change": "Use the plain word students expect and keep it near the related content.",
+     "12 recommend": "Yes, to friends who want something simple."
+    },
+    "completedSteps": "7/7",
+    "liked": [
+     "Practice questions worked smoothly."
+    ],
+    "disliked": [
+     "Looked for \"Start timer\" and could not find it on this screen."
+    ],
+    "suggestions": [
+     "Use the plain word students expect and keep it near the related content.",
+     "Confirm on the deployed site; if real, show a calm fallback instead of failing."
+    ]
+   }
+  },
+  {
+   "persona": {
+    "key": "overwhelmed",
+    "label": "Student who gets overwhelmed by too many features",
+    "age": 19,
+    "tech": 2,
+    "patience": 2,
+    "focus": "todo",
+    "device": "phone",
+    "hours": 1,
+    "messy": 0.5,
+    "subjects": [
+     "Pre-Algebra"
+    ],
+    "id": "SIM-261215T20x-09",
+    "name": "Diego",
+    "planName": "Pre-Algebra",
+    "topicsText": "Systems of equations , Exponents, Linear equations , quadratic formula, factoring",
+    "daysToDeadline": 49,
+    "seed": 314202140
+   },
+   "device": "phone",
+   "steps": [
+    {
+     "name": "first impression",
+     "ok": true,
+     "ms": 8084,
+     "clicks": 0,
+     "newFindings": 0
+    },
+    {
+     "name": "get a plan",
+     "ok": true,
+     "ms": 263,
+     "clicks": 1,
+     "newFindings": 0
+    },
+    {
+     "name": "look at today",
+     "ok": true,
+     "ms": 246,
+     "clicks": 2,
+     "newFindings": 1
+    },
+    {
+     "name": "quick to-do list",
+     "ok": true,
+     "ms": 238,
+     "clicks": 3,
+     "newFindings": 1
+    },
+    {
+     "name": "stopwatch",
+     "ok": true,
+     "ms": 2097,
+     "clicks": 0,
+     "newFindings": 1
+    },
+    {
+     "name": "come back later",
+     "ok": true,
+     "ms": 445,
+     "clicks": 0,
+     "newFindings": 0
+    }
+   ],
+   "findings": [
+    {
+     "sev": "friction",
+     "kind": "tap-target",
+     "area": "look at today",
+     "text": "Tiny tap targets on today (phone): Topic completed: Factoring, Topic completed: Exponent Rule, Recalled: Factoring, Topic completed: Logs, Ln, & E, Recalled: Exponent Rules."
+    },
+    {
+     "sev": "idea",
+     "kind": "todo-first",
+     "area": "quick to-do list",
+     "text": "Diego only wanted a to-do list; the study-plan machinery around it is more than they need."
+    },
+    {
+     "sev": "friction",
+     "kind": "cannot-find",
+     "area": "stopwatch",
+     "text": "Looked for \"Start timer\" and could not find it on this screen."
+    }
+   ],
+   "pageErrors": [],
+   "clicks": 6,
+   "gaveUp": false,
+   "probes": {
+    "first-screen": {
+     "horizontalOverflow": false,
+     "controls": 7,
+     "smallTargets": [],
+     "unnamedControls": [],
+     "inputsWithoutLabel": 0,
+     "imagesNoAlt": 0,
+     "lowContrast": [],
+     "minFontPx": 12,
+     "visibleTextChars": 786
+    },
+    "today": {
+     "horizontalOverflow": false,
+     "controls": 60,
+     "smallTargets": [
+      "Topic completed: Factoring",
+      "Topic completed: Exponent Rule",
+      "Recalled: Factoring",
+      "Topic completed: Logs, Ln, & E",
+      "Recalled: Exponent Rules",
+      "Topic completed: Quadratic For",
+      "Recalled: Logs, Ln, & Exponent",
+      "Recalled: Factoring"
+     ],
+     "unnamedControls": [],
+     "inputsWithoutLabel": 0,
+     "imagesNoAlt": 0,
+     "lowContrast": [],
+     "minFontPx": 12,
+     "visibleTextChars": 2012
+    }
+   },
+   "loadMs": 8017,
+   "firstScreenButtons": 5,
+   "tasksOnToday": 4,
+   "misses": 1,
+   "totalMs": 11373,
+   "review": {
+    "label": "AI-GENERATED SIMULATED FEEDBACK — not a real student review",
+    "draft": false,
+    "rating": 4,
+    "short": "★★★★☆ I liked creating a plan; it was simple. I got stuck: tiny tap targets on today (phone): Topic completed: Factoring, Topic completed: Exponent Rule, Recalled: Factoring, Topic completed: Logs, Ln, & E, Recalled: Exponent Rules. I would keep using it.",
+    "favoriteFeature": "creating a plan",
+    "biggestFrustration": "Tiny tap targets on today (phone): Topic completed: Factoring, Topic completed: Exponent Rule, Recalled: Factoring, Topic completed: Logs, Ln, & E, Recalled: Exponent Rules.",
+    "mostImportantSuggestion": "Raise touch targets to about 44px.",
+    "wouldContinue": "yes",
+    "answers": {
+     "1 liked most": "Creating a plan worked smoothly for me.",
+     "2 disliked": "Tiny tap targets on today (phone): Topic completed: Factoring, Topic completed: Exponent Rule, Recalled: Factoring, Topic completed: Logs, Ln, & E, Recalled: Exponent Rules.",
+     "3 confused": "Looked for \"Start timer\" and could not find it on this screen.",
+     "4 unnecessary": "The planning features were more than I needed; I only wanted a list.",
+     "5 hard to find": "I looked for \"Start timer\" and could not find it.",
+     "6 worked well": "creating a plan, my plan still being there when I came back.",
+     "7 slow/frustrating": "first impression took 8s; tiny tap targets on today (phone): Topic completed: Factoring, Topic completed: Exponent Rule, Recalled: Factoring, Topic completed: Logs, Ln, & E, Recalled: Exponent Rules",
+     "8 expected but missing": "Nothing I expected was missing in the parts I tried.",
+     "9 use again if": "If this got fixed: Raise touch targets to about 44px.",
+     "10 stop using if": "The friction above keeps happening.",
+     "11 would change": "Raise touch targets to about 44px.",
+     "12 recommend": "Yes, to friends who want something simple."
+    },
+    "completedSteps": "6/6",
+    "liked": [
+     "Creating a plan worked smoothly."
+    ],
+    "disliked": [
+     "Tiny tap targets on today (phone): Topic completed: Factoring, Topic completed: Exponent Rule, Recalled: Factoring, Topic completed: Logs, Ln, & E, Recalled: Exponent Rules.",
+     "Looked for \"Start timer\" and could not find it on this screen."
+    ],
+    "suggestions": [
+     "Raise touch targets to about 44px.",
+     "Make the quick to-do list prominent on Today instead of creating a new mode.",
+     "Use the plain word students expect and keep it near the related content."
+    ]
+   }
+  },
+  {
+   "persona": {
+    "key": "college-overloaded",
+    "label": "College student juggling several hard classes",
+    "age": 18,
+    "tech": 4,
+    "patience": 3,
+    "focus": "plan",
+    "device": "desktop",
+    "hours": 4,
+    "messy": 0.2,
+    "multiPlan": true,
+    "subjects": [
+     "Organic Chemistry",
+     "Calculus II",
+     "Microeconomics",
+     "Statistics"
+    ],
+    "id": "SIM-261215T20x-10",
+    "name": "Zara",
+    "planName": "Microeconomics",
+    "topicsText": "chapter 1 review, key vocabulary, past papers, Practice test ,    ",
+    "daysToDeadline": 64,
+    "seed": 853088154
+   },
+   "device": "desktop",
+   "steps": [
+    {
+     "name": "first impression",
+     "ok": true,
+     "ms": 8305,
+     "clicks": 0,
+     "newFindings": 0
+    },
+    {
+     "name": "get a plan",
+     "ok": true,
+     "ms": 4378,
+     "clicks": 5,
+     "newFindings": 0
+    },
+    {
+     "name": "look at today",
+     "ok": true,
+     "ms": 6,
+     "clicks": 0,
+     "newFindings": 0
+    },
+    {
+     "name": "practice questions",
+     "ok": true,
+     "ms": 3442,
+     "clicks": 2,
+     "newFindings": 1
+    },
+    {
+     "name": "flashcards",
+     "ok": true,
+     "ms": 3835,
+     "clicks": 6,
+     "newFindings": 1
+    },
+    {
+     "name": "stopwatch",
+     "ok": true,
+     "ms": 2096,
+     "clicks": 0,
+     "newFindings": 1
+    },
+    {
+     "name": "come back later",
+     "ok": true,
+     "ms": 635,
+     "clicks": 0,
+     "newFindings": 0
+    }
+   ],
+   "findings": [
+    {
+     "sev": "friction",
+     "kind": "cannot-find",
+     "area": "practice questions",
+     "text": "Looked for \"Start practice\" and could not find it on this screen."
+    },
+    {
+     "sev": "friction",
+     "kind": "cannot-find",
+     "area": "flashcards",
+     "text": "Looked for \"Open plan\" and could not find it on this screen."
+    },
+    {
+     "sev": "friction",
+     "kind": "cannot-find",
+     "area": "stopwatch",
+     "text": "Looked for \"Start timer\" and could not find it on this screen."
+    },
+    {
+     "sev": "env",
+     "kind": "third-party-blocked",
+     "area": "come back later",
+     "text": "1 request(s) to another site failed in this test run (e.g. console: Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED). Often a test-origin/CORS limit, not an app bug."
+    }
+   ],
+   "pageErrors": [
+    "console: Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED"
+   ],
+   "clicks": 13,
+   "gaveUp": false,
+   "probes": {
+    "first-screen": {
+     "horizontalOverflow": false,
+     "controls": 7,
+     "smallTargets": [],
+     "unnamedControls": [],
+     "inputsWithoutLabel": 0,
+     "imagesNoAlt": 0,
+     "lowContrast": [],
+     "minFontPx": 12,
+     "visibleTextChars": 786
+    },
+    "plan-form": {
+     "horizontalOverflow": false,
+     "controls": 29,
+     "smallTargets": [],
+     "unnamedControls": [],
+     "inputsWithoutLabel": 0,
+     "imagesNoAlt": 0,
+     "lowContrast": [],
+     "minFontPx": 13,
+     "visibleTextChars": 1576
+    },
+    "today": {
+     "horizontalOverflow": false,
+     "controls": 28,
+     "smallTargets": [],
+     "unnamedControls": [],
+     "inputsWithoutLabel": 0,
+     "imagesNoAlt": 0,
+     "lowContrast": [],
+     "minFontPx": 12,
+     "visibleTextChars": 705
+    },
+    "flashcards": {
+     "horizontalOverflow": false,
+     "controls": 27,
+     "smallTargets": [],
+     "unnamedControls": [],
+     "inputsWithoutLabel": 0,
+     "imagesNoAlt": 0,
+     "lowContrast": [],
+     "minFontPx": 13,
+     "visibleTextChars": 705
+    }
+   },
+   "loadMs": 8230,
+   "firstScreenButtons": 5,
+   "tasksOnToday": 1,
+   "misses": 3,
+   "totalMs": 22697,
+   "review": {
+    "label": "AI-GENERATED SIMULATED FEEDBACK — not a real student review",
+    "draft": false,
+    "rating": 4,
+    "short": "★★★★☆ I used it as college student juggling several hard classes. Creating a plan was the strongest part. My main issue: looked for \"Start practice\" and could not find it on this screen. Suggestion: use the plain word students expect and keep it near the related content. I would keep it in my rotation.",
+    "favoriteFeature": "creating a plan",
+    "biggestFrustration": "Looked for \"Start practice\" and could not find it on this screen.",
+    "mostImportantSuggestion": "Use the plain word students expect and keep it near the related content.",
+    "wouldContinue": "yes",
+    "answers": {
+     "1 liked most": "Creating a plan worked smoothly for me.",
+     "2 disliked": "Looked for \"Start practice\" and could not find it on this screen.",
+     "3 confused": "Looked for \"Start practice\" and could not find it on this screen. Looked for \"Open plan\" and could not find it on this screen.",
+     "4 unnecessary": "Nothing felt unnecessary in what I used.",
+     "5 hard to find": "I looked for \"Start practice\", \"Open plan\", \"Start timer\" and could not find it.",
+     "6 worked well": "creating a plan, the Today list, my plan still being there when I came back.",
+     "7 slow/frustrating": "first impression took 8s; the app threw errors in the background",
+     "8 expected but missing": "Nothing I expected was missing in the parts I tried.",
+     "9 use again if": "If this got fixed: Use the plain word students expect and keep it near the related content.",
+     "10 stop using if": "The friction above keeps happening.",
+     "11 would change": "Use the plain word students expect and keep it near the related content.",
+     "12 recommend": "Yes, to friends who want something simple."
+    },
+    "completedSteps": "7/7",
+    "liked": [
+     "Creating a plan worked smoothly."
+    ],
+    "disliked": [
+     "Looked for \"Start practice\" and could not find it on this screen.",
+     "Looked for \"Open plan\" and could not find it on this screen.",
+     "Looked for \"Start timer\" and could not find it on this screen."
+    ],
+    "suggestions": [
+     "Use the plain word students expect and keep it near the related content.",
+     "Confirm on the deployed site; if real, show a calm fallback instead of failing."
+    ]
+   }
+  }
+ ]
+}

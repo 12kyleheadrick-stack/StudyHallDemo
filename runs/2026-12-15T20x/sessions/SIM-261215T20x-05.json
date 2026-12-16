@@ -1,0 +1,170 @@
+{
+ "persona": {
+  "key": "flashcard-heavy",
+  "label": "Relies heavily on flashcards",
+  "age": 22,
+  "tech": 3,
+  "patience": 4,
+  "focus": "flash",
+  "device": "phone",
+  "hours": 2,
+  "messy": 0.3,
+  "subjects": [
+   "Spanish Vocabulary",
+   "Biology Terms",
+   "Anatomy"
+  ],
+  "id": "SIM-261215T20x-05",
+  "name": "Sam",
+  "planName": "Anatomy",
+  "topicsText": "ecosystems\ncell membrane\nmitosis",
+  "daysToDeadline": 25,
+  "seed": 90525695
+ },
+ "device": "phone",
+ "steps": [
+  {
+   "name": "first impression",
+   "ok": true,
+   "ms": 11744,
+   "clicks": 0,
+   "newFindings": 0
+  },
+  {
+   "name": "get a plan",
+   "ok": true,
+   "ms": 4293,
+   "clicks": 5,
+   "newFindings": 0
+  },
+  {
+   "name": "look at today",
+   "ok": true,
+   "ms": 5,
+   "clicks": 0,
+   "newFindings": 0
+  },
+  {
+   "name": "flashcards",
+   "ok": true,
+   "ms": 6002,
+   "clicks": 0,
+   "newFindings": 2
+  },
+  {
+   "name": "stopwatch",
+   "ok": true,
+   "ms": 2083,
+   "clicks": 0,
+   "newFindings": 1
+  },
+  {
+   "name": "come back later",
+   "ok": true,
+   "ms": 553,
+   "clicks": 0,
+   "newFindings": 0
+  }
+ ],
+ "findings": [
+  {
+   "sev": "friction",
+   "kind": "cannot-find",
+   "area": "flashcards",
+   "text": "Looked for \"Open plan\" and could not find it on this screen."
+  },
+  {
+   "sev": "friction",
+   "kind": "cannot-find",
+   "area": "flashcards",
+   "text": "Looked for \"Flashcards tab\" and could not find it on this screen."
+  },
+  {
+   "sev": "friction",
+   "kind": "cannot-find",
+   "area": "stopwatch",
+   "text": "Looked for \"Start timer\" and could not find it on this screen."
+  }
+ ],
+ "pageErrors": [],
+ "clicks": 5,
+ "gaveUp": false,
+ "probes": {
+  "first-screen": {
+   "horizontalOverflow": false,
+   "controls": 7,
+   "smallTargets": [],
+   "unnamedControls": [],
+   "inputsWithoutLabel": 0,
+   "imagesNoAlt": 0,
+   "lowContrast": [],
+   "minFontPx": 12,
+   "visibleTextChars": 786
+  },
+  "plan-form": {
+   "horizontalOverflow": false,
+   "controls": 29,
+   "smallTargets": [
+    "Upload files"
+   ],
+   "unnamedControls": [],
+   "inputsWithoutLabel": 0,
+   "imagesNoAlt": 0,
+   "lowContrast": [],
+   "minFontPx": 12.5,
+   "visibleTextChars": 1564
+  },
+  "today": {
+   "horizontalOverflow": false,
+   "controls": 14,
+   "smallTargets": [],
+   "unnamedControls": [],
+   "inputsWithoutLabel": 0,
+   "imagesNoAlt": 0,
+   "lowContrast": [],
+   "minFontPx": 12.5,
+   "visibleTextChars": 662
+  }
+ },
+ "loadMs": 11672,
+ "firstScreenButtons": 5,
+ "tasksOnToday": 1,
+ "misses": 3,
+ "totalMs": 24680,
+ "review": {
+  "label": "AI-GENERATED SIMULATED FEEDBACK — not a real student review",
+  "draft": false,
+  "rating": 4,
+  "short": "★★★★☆ ok so creating a plan was actually fine. But looked for \"Open plan\" and could not find it on this screen. Would use again.",
+  "favoriteFeature": "creating a plan",
+  "biggestFrustration": "Looked for \"Open plan\" and could not find it on this screen.",
+  "mostImportantSuggestion": "Use the plain word students expect and keep it near the related content.",
+  "wouldContinue": "yes",
+  "answers": {
+   "1 liked most": "Creating a plan worked smoothly for me.",
+   "2 disliked": "Looked for \"Open plan\" and could not find it on this screen.",
+   "3 confused": "Looked for \"Open plan\" and could not find it on this screen. Looked for \"Flashcards tab\" and could not find it on this screen.",
+   "4 unnecessary": "Nothing felt unnecessary in what I used.",
+   "5 hard to find": "I looked for \"Open plan\", \"Flashcards tab\", \"Start timer\" and could not find it.",
+   "6 worked well": "creating a plan, the Today list, my plan still being there when I came back.",
+   "7 slow/frustrating": "first impression took 12s",
+   "8 expected but missing": "Nothing I expected was missing in the parts I tried.",
+   "9 use again if": "If this got fixed: Use the plain word students expect and keep it near the related content.",
+   "10 stop using if": "The friction above keeps happening.",
+   "11 would change": "Use the plain word students expect and keep it near the related content.",
+   "12 recommend": "Yes, to friends who want something simple."
+  },
+  "completedSteps": "6/6",
+  "liked": [
+   "Creating a plan worked smoothly."
+  ],
+  "disliked": [
+   "Looked for \"Open plan\" and could not find it on this screen.",
+   "Looked for \"Flashcards tab\" and could not find it on this screen.",
+   "Looked for \"Start timer\" and could not find it on this screen."
+  ],
+  "suggestions": [
+   "Use the plain word students expect and keep it near the related content."
+  ]
+ }
+}
