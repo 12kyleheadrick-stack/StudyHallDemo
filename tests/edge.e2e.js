@@ -29,7 +29,17 @@ const KNOWN = new Set([]); const check = (n, c, d) => { if (!c && KNOWN.has(n)) 
   // ---- progress empty state, readable chart label, finished-plan wording, flashcard side label
   { const p = await qa.newPage('', Q.fullState());
     check('progress shows an empty-state message (no 0-of-0 tiles) when there are no plans', await p.evaluate(() => { const keep = state.subjects; state.subjects = []; go('progress'); render(); const ok = !!document.querySelector('.empty') && !document.querySelector('.tile'); state.subjects = keep; return ok; }));
-    check('progress bar chart label lists the per-day counts for screen readers', await p.evaluate(() => { go('progress'); render(); const l = document.querySelector('.bars').getAttribute('aria-label'); return /Sessions completed per day, last 7 days: /.test(l) && /\d/.test(l); }));
+    check('progress bar chart label lists the daily study times for screen readers', await p.evaluate(() => { go('progress'); render(); const l = document.querySelector('.bars').getAttribute('aria-label'); return /Time studied per day, last 7 days: /.test(l) && /\d/.test(l); }));
+    check('study time uses the two largest clock units or days, hours and minutes', await p.evaluate(() =>
+      [0,59,60,3599,3600,86399,86400,93784].map(fmtStudied).join('|') === '0s|59s|1m 0s|59m 59s|1h 0m|23h 59m|1d 0h 0m|1d 2h 3m'));
+    check('Progress includes older time in the total and only recent time in the bars', await p.evaluate(() => {
+      state.activity = { [todayISO()]: {sec:65}, [addDays(todayISO(),-8)]: {sec:86400} };
+      state.stopwatch.running = false;
+      render();
+      return document.querySelector('#studyTotal').textContent === '1d 0h 1m' && document.querySelector('.bar:last-child .study-label').textContent === '1m 5s' && document.querySelector('#studyChart').textContent.includes('This week: 1m 5s');
+    }));
+    check('exponents are raised and markup in a question stays escaped', await p.evaluate(() =>
+      mathHTML('x^12 + 10^-3 + e^(2x) <b>') === 'x<sup>12</sup> + 10<sup>-3</sup> + e<sup>2x</sup> &lt;b&gt;'));
     check('a finished plan says complete instead of "about 0 min left"', await p.evaluate(() => { const s = state.subjects[0]; const keep = JSON.stringify(s.schedule); Object.values(s.schedule || {}).forEach(l => l.forEach(a => { a.done = true; })); go('progress'); render(); const txt = document.body.innerText; s.schedule = JSON.parse(keep); return !/about 0 min left/.test(txt); }));
     await p.context().close(); }
   // ---- study days (flag `studyDays`, off by default): the planner never schedules on days off, but old plans are unchanged

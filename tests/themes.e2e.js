@@ -87,8 +87,18 @@ const cr = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + .0
   }
 
   // ---- layout and tap targets
-  for (const [w, h] of [[390, 800], [1200, 900]]) {
-    const q = await mk('?flag=themes:on', baseState({}, true), { viewport: { width: w, height: h } }); await q.evaluate(() => go('settings'));
+  for (const [w, h] of [[390, 800], [820, 1000], [1200, 900]]) {
+    const q = await mk('?flag=themes:on&flag=themePicker:on', baseState({}, true), { viewport: { width: w, height: h } }); await q.evaluate(() => go('settings'));
+    await q.locator('.thm[data-theme=ocean]').click();
+    const meadow = q.locator('.thm[data-theme=studyhall]');
+    ok(`StudyMeadow stays green after selecting Ocean at ${w}px`, await meadow.locator('path:last-child').evaluate(e => getComputedStyle(e).fill === 'rgb(37, 106, 73)') && await meadow.getAttribute('aria-pressed') === 'false');
+    if (w === 390) {
+      await q.emulateMedia({ colorScheme: 'dark' });
+      await q.locator('.seg button').first().click();
+      await q.emulateMedia({ colorScheme: 'light' });
+      await q.waitForSelector('.thm[data-tone=light]');
+      ok('Auto refreshes all previews in place', await q.locator('.thm[data-tone=light]').count() === 20);
+    }
     ok(`layout: no sideways scroll on settings at ${w}px`, await q.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1));
     const small = await q.evaluate(() => [...document.querySelectorAll('.seg button,.thm')].filter(e => e.getBoundingClientRect().height < 43.5).length); ok(`layout: theme cards and switch are at least 44px tall at ${w}px`, small === 0);
     await q.close();
