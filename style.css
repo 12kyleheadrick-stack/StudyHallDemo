@@ -1004,7 +1004,7 @@ html.meadow .md-fields{width:100%;left:0;right:auto}
   html.meadow .md-fields{width:100%;left:0}
 }
 
-/* One non-interactive field across working views. Leave the welcome illustration alone. */
+/* Shared scenery. Palettes without custom sky colors use their own page background. */
 @media screen and (forced-colors:none){
   html.meadow-backdrop{
     --field:url("icons/meadow-hills.svg");
@@ -1023,12 +1023,12 @@ html.meadow .md-fields{width:100%;left:0;right:auto}
     content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:var(--haze);
     background:var(--field) center bottom/100% clamp(138px,27vh,320px) no-repeat,
       var(--page-sky,var(--daylight)) right 60px/min(78vw,826px) auto no-repeat,
-      linear-gradient(var(--sky),var(--horizon) 65%,var(--panel));
+      linear-gradient(var(--sky,var(--bg)),var(--horizon,var(--bg)) 65%,var(--panel));
   }
   html.meadow-backdrop .d2-hero,
   html.meadow-backdrop .d2-dash>.side>.card:first-child{
     background-image:linear-gradient(105deg,var(--card) 10%,var(--paper) 90%),
-      var(--field),var(--card-sky,none),linear-gradient(var(--sky),var(--horizon));
+      var(--field),var(--card-sky,none),linear-gradient(var(--sky,var(--bg)),var(--horizon,var(--bg)));
     background-position:center,right bottom,right top,center;
     background-size:cover,590px 108px,auto 82px,cover;
     background-repeat:no-repeat;

@@ -217,3 +217,6 @@ A measured 390 px audit listed controls under 44 px (`.xbtn`, `.tlink`, `.btn-sm
 - Match the active navigation button and aria-current to the actual view. Keep the existing Dashboard return action inside plans.
 - Preserve all 20 palettes and saved IDs. Keep the StudyMeadow thumbnail green even when another palette is active and refresh previews when Auto changes tone. The new Appearance layout and copy are enabled with `themePicker` after Kyle’s approval. Set it false to restore the earlier layout.
 - Progress uses actual timer seconds for the total and seven-day chart. Math questions show superscripts without changing answer checking or saved data.
+
+## Landscape across themes (2026-12-16)
+- Keep the existing sky and hills across all preset palettes and app views. Use each palette background where no custom sky colors are defined. The illustrated welcome keeps its own scene. The meadowBackdrop override still turns off the shared scenery.

@@ -90,8 +90,25 @@ const Q = require('./lib/qa'); const t = Q.counter();
         document.documentElement.scrollWidth <= innerWidth;
     }));
     await tab.evaluate(() => setTheme('ocean'));
-    t.ok('custom theme removes scenery at '+width, await tab.evaluate(() =>
-      !getComputedStyle(document.body,'::before').backgroundImage.includes('meadow-hills.svg')));
+    t.ok('Ocean keeps the landscape in Edit plan at '+width, await tab.evaluate(() =>
+      getComputedStyle(document.body,'::before').backgroundImage.includes('meadow-hills.svg')));
+    t.ok('Nord keeps scenery across pages and subject tabs at '+width+' '+tone, await tab.evaluate(() => {
+      setTheme('nord');
+      const visible = () => document.documentElement.dataset.theme === 'nord' &&
+        getComputedStyle(document.body,'::before').backgroundImage.includes('meadow-hills.svg');
+      for (const page of ['dashboard','flash','progress','settings']) {
+        go(page);
+        if (!visible()) return false;
+      }
+      const subject = state.subjects[0];
+      openSubject(subject.id);
+      for (const id of ['schedule','flashcards','quizzes','materials']) {
+        document.getElementById('tab-'+id).click();
+        if (!visible() || document.getElementById('tab-'+id).getAttribute('aria-selected') !== 'true') return false;
+      }
+      openTopic(subject.id,subject.topics[0],'Practice');
+      return visible();
+    }));
     await tab.context().close();
   }
   const fallback = await qa.newPage('?flag=meadowBackdrop:off', Q.fullState());

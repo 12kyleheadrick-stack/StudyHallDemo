@@ -1063,8 +1063,10 @@ function meadowIcon(key){
   return '<svg class="md-icon md-'+key+'" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="'+paths[key]+'"/></svg>';
 }
 function meadowHeader(){
-  document.documentElement.classList.toggle('meadow-backdrop',meadowOn() && flag('meadowBackdrop') && !document.querySelector('#app .w2'));
   const on=document.documentElement.classList.contains('meadow-pilot');
+  // All preset palettes share the landscape. The illustrated welcome already has one.
+  document.documentElement.classList.toggle('meadow-backdrop',
+    on && flag('themes') && flag('meadowBackdrop') && !document.querySelector('#app .md-land'));
   const brand=document.querySelector('.brand');
   if(brand&&on&&!brand.querySelector('img'))brand.insertAdjacentHTML('afterbegin','<img width="36" height="36" alt="" src="icons/meadow-books.svg">');
   if(!on)brand?.querySelector('img')?.remove();
