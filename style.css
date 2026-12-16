@@ -1009,7 +1009,7 @@ html.meadow .md-fields{width:100%;left:0;right:auto}
   html.meadow-backdrop{
     --field:url("icons/meadow-hills.svg");
     --daylight:url("icons/meadow-sky.svg");
-    --haze:.36;
+    --haze:.30;
     --paper:color-mix(in srgb,var(--card) 81%,transparent);
   }
   /* Keep secondary text legible even when it scrolls over the darkest hill. */
@@ -1018,6 +1018,9 @@ html.meadow .md-fields{width:100%;left:0;right:auto}
     --haze:.19;
     --paper:color-mix(in srgb,var(--card) 87%,transparent);
   }
+  /* Limit contrast loss where small text scrolls over trees or white clouds. */
+  html.meadow-backdrop:not(.meadow)[data-tone=light]{--haze:.20}
+  html.meadow-backdrop:not(.meadow)[data-tone=dark]{--haze:.12}
   html.meadow-backdrop #planErr:not(:empty){background-color:var(--card)}
   html.meadow-backdrop body::before{
     content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:var(--haze);
