@@ -3,6 +3,7 @@
 // Usage: NODE_PATH=$(npm root -g) node tests/intake.e2e.js [index.html]
 const { chromium } = require('playwright'); const fs = require('fs'); const path = require('path'); const http = require('http');
 const F = require('./lib/fixtures.js');
+const screenshots = fs.mkdtempSync(path.join(require('os').tmpdir(), 'meadow-intake-'));
 const root = path.dirname(path.resolve(process.argv[2] || path.join(__dirname, '..', 'index.html')));
 const R = []; const ok = (n, c, d) => { R.push((c ? 'PASS ' : 'FAIL ') + n + (d !== undefined && !c ? '  [' + String(d).slice(0, 300) + ']' : '')); };
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css' };
@@ -257,8 +258,8 @@ const goalFound = 'Create a schedule that teaches me the foundational algebraic 
   // ===== layout =====
   for (const [label, vp] of [['desktop', { width: 1200, height: 900 }], ['phone 390px', { width: 390, height: 844 }]]) {
     p = await mk({ viewport: vp, deviceScaleFactor: 1 }); await newPlan(p, 'Layout', { course: 'Calculus I', goal: goalFound, typed: 'Equations, Derivatives' }); await upload(p, 'worksheet.pdf', calcPdf, 'application/pdf');
-    const o1 = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth); await p.screenshot({ path: '/tmp/claude-0/ik-form-' + label.split(' ')[0] + '.png', fullPage: true });
-    await review(p); const o2 = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth); await p.screenshot({ path: '/tmp/claude-0/ik-review-' + label.split(' ')[0] + '.png', fullPage: true });
+    const o1 = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth); await p.screenshot({ path: path.join(screenshots, 'ik-form-' + label.split(' ')[0] + '.png'), fullPage: true });
+    await review(p); const o2 = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth); await p.screenshot({ path: path.join(screenshots, 'ik-review-' + label.split(' ')[0] + '.png'), fullPage: true });
     ok('layout (' + label + '): the form and the review screen do not scroll sideways', o1 <= 0 && o2 <= 0, o1 + ' / ' + o2);
     ok('layout (' + label + '): the Build button and every control are reachable (no page errors)', await p.locator('#ik-build').isVisible() && p.errs.length === 0, p.errs.join(' | ')); await p.ctx.close();
   }

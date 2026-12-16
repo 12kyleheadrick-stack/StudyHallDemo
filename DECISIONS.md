@@ -1,5 +1,17 @@
 # Decision and knowledge log
 
+## Meadow default | 15 December 2026
+
+Kyle approved the final screenshots at a0ab8f7 for the website and installable mobile app. Enable Meadow by default, preserve existing theme choices and keep the flag for rollback. This approves the visuals only.
+
+## Welcome illustration | 15 December 2026
+
+Kyle requested that the scene use a separate, outline-free drawing of the books among foreground grass, cropped at the lower right. The official app logo stays unchanged.
+
+## StudyMeadow identity | 15 December 2026
+
+Kyle designated the four stacked books and daisy as the official app logo. Use icons/meadow-books.svg as the master for the header, favicon and install icons. Keep the red book and bookmark, blue, green and orange books, cream pages and daisy. The leaf mark is retired. Use Poppins Bold headings and Nunito Regular body text with system fallback. A subject is the area studied, a plan schedules it and topics are its individual units. Preserve other themes. The meadow welcome uses pine and oak trees, clouds, grass and the books. No house, path or corner lines.
+
 Read this before recommending anything. Do not re-propose a rejected or deferred idea unless there is new evidence, and say what the new evidence is. Add an entry whenever a decision is made, an approach fails, or a recommendation is declined. Newest first. Status: **Done**, **Proposed** (waiting for Kyle), **Deferred**, **Rejected**, **Failed**.
 
 | Date | Topic | Status | What and why |

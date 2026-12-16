@@ -8,6 +8,17 @@ const Q = require('./lib/qa'); const t = Q.counter();
   const today = new Date(); const iso = d => { const x = new Date(today.getTime() + d * 86400000); return x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0'); };
   const card = (id, due) => Object.assign({ id, front: 'f' + id, back: 'b' + id }, due ? { due } : {});
   let p = await qa.newPage('', mk([card('a', iso(-2)), card('b', iso(0)), card('c', iso(5)), card('d'), card('e')]), { viewport: { width: 1000, height: 1000 } });
+  t.ok('default dashboard groups plans under Your subjects', await p.locator('.main h2').first().innerText() === 'Your subjects');
+  await p.evaluate(() => openSubject(state.subjects[0].id));
+  await p.evaluate(() => document.fonts.ready);
+  for (const width of [1061, 1121, 1200]) {
+    await p.setViewportSize({width, height: 900});
+    t.ok('Meadow header fits the timer and navigation in one row at ' + width, await p.evaluate(() => {
+      const [brand, timer, nav] = ['.brand', '#timer', '.nav'].map(sel => document.querySelector(sel).getBoundingClientRect());
+      return timer.width > 0 && brand.right <= timer.left && timer.right <= nav.left && nav.right <= innerWidth;
+    }));
+  }
+  await p.evaluate(() => go('dashboard'));
   const txt = async () => (await p.evaluate(() => { const n = document.querySelector('[aria-label="Flashcards waiting"]'); return n ? n.innerText : ''; })).replace(/\s+/g, ' ');
   t.ok('Today shows how many cards are due for review (studied before, date reached)', /^2 cards due for review/.test(await txt()), await txt());
   await p.click('[aria-label="Flashcards waiting"] button'); await p.waitForTimeout(150);
@@ -20,6 +31,38 @@ const Q = require('./lib/qa'); const t = Q.counter();
   p = await qa.newPage('?flag=dueNudge:off', mk([card('a', iso(-1))])); t.ok('flag off: the nudge is gone', (await txt()) === ''); await p.context().close();
   p = await qa.newPage('', mk([])); await p.evaluate(() => { state.view = 'settings'; render(); });
   t.ok('Settings links the privacy policy for guests too', await p.evaluate(() => !!document.querySelector('#app a[href="privacy.html"]')));
+  await p.context().close();
+  p = await qa.newPage('?flag=meadow:on', Q.emptyState());
+  const id = await p.evaluate(() => {
+    goAdd(); draft.name = 'Algebra'; draft.topics = ['Factoring']; savePlan();
+    const s = state.subjects[0], a = topicBlocks(s,s.topics[0]).Practice[0].a;
+    openTopic(s.id,s.topics[0],'Practice'); startPractice(a.id);
+    return a.id;
+  });
+  const fields = p.locator('[id^="qa-"]'), hints = p.locator('[id^="qf-"]');
+  await fields.first().fill('idk'); await fields.first().press('Enter');
+  const answer = await p.evaluate(id => String(questionsFor(findBlock(id).a)[1].ans), id);
+  await fields.nth(1).fill(answer); await fields.nth(1).press('Enter');
+  t.ok('a correct answer preserves the hint on the earlier missed question',
+    /Not quite/.test(await hints.first().innerText()) && /Correct/.test(await hints.nth(1).innerText()));
+  await p.evaluate(id => retryPractice(id), id);
+  t.ok('retry clears both the hint and score', (await hints.allTextContents()).every(x => !x));
+  await fields.first().fill('idk');
+  await fields.first().press('Enter'); await fields.first().press('Enter');
+  const revealed = /The answer is/.test(await hints.first().innerText());
+  const isolated = await p.evaluate(id => {
+    const count = missCount(id+'-0',{q:'A different question',ans:42});
+    const key = id+'-0';
+    const first = {q:'Choose the larger number',ans:0,opts:['4','2']};
+    miss(key,null,first);
+    const separate = missCount(key,first) === 1 &&
+      missCount(key,{...first,opts:['6','3']}) === 0;
+    newSet(id);
+    return count === 0 && separate && missCount(key,first) === 0;
+  }, id);
+  t.ok('a different question or new set cannot inherit a revealed answer',
+    revealed && isolated && !(await hints.first().innerText()));
+
   await p.context().close();
   t.ok('no page errors', qa.errors.length === 0, qa.errors.join(' | '));
   await qa.stop(); process.exit(t.done());

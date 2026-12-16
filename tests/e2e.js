@@ -2,13 +2,19 @@
 // Usage: NODE_PATH=$(npm root -g) node tests/e2e.js [path/to/index.html]
 // Prints PASS/FAIL lines and exits 1 if anything failed.
 const { chromium } = require('playwright'); const fs = require('fs'); const path = require('path'); const os = require('os');
+function copyTestSite(src, dest) {
+  for (const f of ['app.js', 'sync.js', 'accounts.js', 'mastery.js', 'intake.js', 'intake-ui.js', 'style.css',
+    'icons/meadow-books.svg', 'vendor/poppins.woff2', 'vendor/nunito.woff2', 'catalog']) {
+    fs.cpSync(path.join(src, f), path.join(dest, f), { recursive: true });
+  }
+}
 let indexPath = path.resolve(process.argv[2] || 'index.html'); let url = 'file://' + indexPath;
 // The shipped page may have a live video proxy configured. The suite tests the "off" state and a mocked service,
 // so run it against a temporary copy with the proxy URL and its connect-src removed (never calls the real proxy).
 { const o = fs.readFileSync(indexPath, 'utf8');
   const n = o.replace(/(<meta name="studyhall-video-api" content=")[^"]*(">)/, '$1$2').replace(/(Content-Security-Policy" content="[^"]*?) connect-src [^;"]*;/, '$1');
   if (n !== o) { const d = fs.mkdtempSync(path.join(os.tmpdir(), 'sh-off-')); const src = path.dirname(indexPath);
-    ['app.js', 'sync.js', 'accounts.js', 'mastery.js', 'intake.js', 'intake-ui.js', 'style.css'].forEach(f => fs.copyFileSync(path.join(src, f), path.join(d, f))); fs.cpSync(path.join(src, 'catalog'), path.join(d, 'catalog'), { recursive: true });
+    copyTestSite(src, d);
     fs.writeFileSync(path.join(d, 'index.html'), n); indexPath = path.join(d, 'index.html'); url = 'file://' + indexPath; } }
 const R = []; const ok = (n, c, d) => R.push((c ? 'PASS ' : 'FAIL ') + n + (d !== undefined && !c ? '  [' + d + ']' : ''));
 const LS = p => p.evaluate(() => JSON.parse(localStorage.getItem('studyHallDemo_v1')));
@@ -418,7 +424,7 @@ ok('app has no available-time code left', !/availab/i.test(fs.readFileSync(path.
   await page.ctx.close();
   // with a configured service (mocked), CSP copy that allows the mock origin
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'sh-')); const srcDir = path.dirname(indexPath);
-  ['app.js', 'sync.js', 'accounts.js', 'mastery.js', 'intake.js', 'intake-ui.js', 'style.css'].forEach(f => fs.copyFileSync(path.join(srcDir, f), path.join(tmp, f))); fs.cpSync(path.join(srcDir, 'catalog'), path.join(tmp, 'catalog'), { recursive: true });
+  copyTestSite(srcDir, tmp);
   fs.writeFileSync(path.join(tmp, 'index.html'), fs.readFileSync(indexPath, 'utf8').replace("base-uri 'none'", "connect-src https://videos.test; base-uri 'none'"));
   const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64');
   const vids = [{ id: 'dQw4w9WgXcQ', title: 'Mitosis: Cell Division Explained', channel: 'Amoeba Sisters', thumb: 'https://i.ytimg.com/vi/dQw4w9WgXcQ/hq.jpg', durationSec: 18 * 60 + 5, description: 'Phases of mitosis.', embeddable: true },

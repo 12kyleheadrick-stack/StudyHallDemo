@@ -858,3 +858,128 @@ html.design2 .stepnav{border-top:1px solid var(--d2-hair)}
   .tc .tlink{min-width:44px;min-height:44px}
   #app p a,#app .small a,#app .muted a{padding:14px 4px}
 }
+
+/* Meadow. Only the StudyMeadow swatch and default theme use these colors. */
+:is(html.themes.meadow,html.meadow .thm)[data-theme=studyhall][data-tone=light]{
+  --bg:#f5f8ef;--card:#fffffc;--panel:#e6f2de;--border:#bad0bb;--input:#fff;
+  --text:#183e31;--muted:#466256;--accent:#186642;--accent-strong:#13643f;--accent-light:#1b6348;
+  --d2-nav:#123f33;--d2-nav-muted:#d4eadd;--sky:#d9effa;--horizon:#fff9de;
+}
+:is(html.themes.meadow,html.meadow .thm)[data-theme=studyhall][data-tone=dark]{
+  --bg:#10231f;--card:#19362e;--panel:#214539;--border:#47735b;--input:#0d241e;
+  --text:#f4f8ec;--muted:#c0d8ca;--accent:#256a49;--accent-strong:#24724e;--accent-light:#a5ebba;
+  --d2-nav:#092c23;--d2-nav-muted:#c5e5d5;--sky:#122d41;--horizon:#24453f;
+}
+html.meadow.design2{--d2-page:var(--bg);--d2-r:12px;--d2-r-lg:18px}
+html.meadow-pilot .md-icon{vertical-align:middle;flex:none;margin-right:7px}
+html.meadow .nav .pill.active::after{background:#c6eda6}
+html.meadow-pilot .nav .pill[hidden]{display:none}
+html.meadow-pilot .brand{font:700 21px Poppins,system-ui,sans-serif}
+html.meadow .w2{padding:0}
+html.meadow .w2-hero{
+  position:relative;isolation:isolate;border-radius:26px;overflow:hidden;
+  background:linear-gradient(170deg,var(--sky),var(--horizon) 86%);
+  padding:68px 5% 142px;gap:5%;grid-template-columns:1.18fr 1fr;
+}
+.md-land,.md-sky,.md-fields{position:absolute;left:0;width:100%;pointer-events:none}
+.md-land{inset:0;z-index:-1}
+.md-fields{bottom:0;height:138px}
+.md-sky{top:0;height:110px}
+html.meadow[data-tone=dark] .md-stack{filter:brightness(.76) saturate(.78)}
+html.meadow[data-tone=dark] :is(.md-fields,.md-grass){filter:brightness(.68) saturate(.78) hue-rotate(27deg)}
+html.meadow[data-tone=dark] .md-sky circle{fill:#fff3c9}
+html.meadow[data-tone=dark] .md-sky g{opacity:.35}
+html.meadow .w2-copy h1{font:700 clamp(38px,5.1vw,67px)/1.03 Poppins,system-ui,sans-serif;letter-spacing:-.055em;margin-bottom:16px}
+html.meadow .w2-sub{font-size:clamp(19px,2vw,24px);font-weight:650;line-height:1.28;max-width:28ch;margin-bottom:10px}
+html.meadow .w2-lead{max-width:36ch;margin-bottom:20px}
+html.meadow .w2-cta{gap:10px}
+html.meadow .w2-cta button{font-size:15px;padding:12px 16px;min-height:48px;border-radius:12px}
+html.meadow .w2-main{box-shadow:0 4px 10px #124b3326}
+html.meadow .md-arrow{margin:0 0 0 10px}
+html.meadow .w2-cta .btn-ghost{border-color:var(--muted);color:var(--text)}
+html.meadow .w2-trust{font-size:13px;margin-top:14px}
+html.meadow .w2-mock{border:1px solid var(--border);border-radius:20px;padding:24px;box-shadow:0 12px 28px #15432a19}
+html.meadow .w2-mock-tag{right:18px;top:21px;font-weight:600;border:0;padding:4px 10px;color:var(--accent-light)}
+html.meadow .w2-mock-h{display:block;margin-bottom:14px;font-size:21px}
+html.meadow .w2-mock-h span{display:block;margin-top:4px}
+html.meadow .w2-row{padding:13px 0}
+html.meadow .w2-box{display:grid;place-items:center;border-color:var(--muted)}
+html.meadow .w2-box.on{border-color:var(--accent-strong)}
+html.meadow .md-check{width:15px;height:15px;stroke-width:3;margin:0;color:white}
+html.meadow .w2-card{padding:20px;border-radius:18px}
+html.meadow .w2-n{gap:12px}
+html.meadow .w2-n span{font-weight:650;letter-spacing:.04em}
+html.meadow .w2-ic{box-sizing:content-box;padding:10px;border-radius:14px;background:#d9f2de;color:#166140}
+html.meadow .w2-card:nth-child(2) .w2-ic{background:#dceefc;color:#235d91}
+html.meadow .w2-card:nth-child(3) .w2-ic{background:#fff0c9;color:#885114}
+html.meadow .w2-card b{font-size:18px}
+html.meadow .w2-more{margin-top:18px}
+html.meadow .d2-dash h1 .md-icon,html.meadow .d2-dash h2 .md-icon{width:26px;height:26px;color:var(--accent-light);vertical-align:-2px}
+html.meadow .todo .subj{display:block;font-size:13px;font-weight:500;color:var(--muted)}
+html.meadow .todo .tlink{display:block;font-weight:700;text-align:left}
+html.meadow .d2-dash .nav-row button{flex-shrink:0;white-space:nowrap}
+html.meadow .d2-dash .nav-row{flex-wrap:wrap}
+html.meadow .todo .btn{min-height:44px;display:inline-flex;align-items:center;flex:none}
+html.meadow .md-play{width:14px;fill:currentColor;margin-right:5px}
+html.meadow .todo .md-secondary,html.meadow .d2-dash .main .btn,html.meadow .d2-dash .group:not(.todo) .btn{
+  background:var(--panel);border:1px solid var(--border);color:var(--accent-light)
+}
+html.meadow .d2-dash .side>.card:first-child{border-top:5px solid var(--accent-strong)}
+@media(min-width:521px) and (max-width:1120px){
+  html.meadow-pilot .nav .pill{padding-inline:8px}
+  html.meadow-pilot .topbar:has(.timer:not([hidden])) .nav .md-icon{display:none}
+}
+@media(max-width:900px){
+  html.meadow .w2-hero{padding-inline:4%;gap:18px}
+  html.meadow .w2-mock{padding:18px}
+  html.meadow .w2-cta button{padding-inline:12px;font-size:14px}
+  html.meadow .w2-mock-tag{top:16px}
+}
+@media(max-width:759px){
+  html.meadow .w2-hero{grid-template-columns:minmax(0,1fr);padding:48px 5% 96px;border-radius:20px}
+  html.meadow .w2-copy h1{font-size:clamp(33px,9.4vw,50px);margin-bottom:9px}
+  html.meadow .w2-cta{gap:6px}
+  html.meadow .w2-cta button{font-size:14px;min-height:44px;padding:10px 12px}
+  html.meadow .w2-lead{font-size:15px;line-height:1.4;margin-bottom:14px}
+  html.meadow .w2-trust{margin-top:10px}
+  html.meadow .w2-row{font-size:14px;padding:9px 0;gap:8px}
+  html.meadow .w2-mock{padding:15px}
+  html.meadow .w2-mock-tag{right:12px}
+  html.meadow .w2-mock-h{font-size:18px}
+  html.meadow .md-fields{width:600px;left:auto;right:-40px;height:90px}
+  html.meadow .md-sky{width:570px;height:58px;left:auto;right:0}
+  html.meadow .w2-card{padding:14px}
+  html.meadow .d2-dash .todo .trow2{gap:8px}
+}
+@media(max-width:520px){
+  html.meadow-pilot .nav .pill{flex-direction:column;gap:3px;font-size:clamp(11px,3.2vw,12.5px);line-height:1.2}
+  html.meadow-pilot .nav .md-icon{margin:0;width:18px;height:18px}
+  html.meadow-pilot .nav-badge{position:absolute;top:3px;left:55%;padding:1px 4px;font-size:10px}
+  html.meadow .wrap:has(.w2){padding-top:14px}
+}
+@media(max-width:365px){
+  html.meadow .w2-cta button{width:100%}
+  html.meadow .todo .md-play{display:none}
+}
+@media print,(forced-colors:active){.md-land{display:none}}
+
+@font-face{font-family:Poppins;src:url("vendor/poppins.woff2") format("woff2");font-weight:700;font-display:swap}
+@font-face{font-family:Nunito;src:url("vendor/nunito.woff2") format("woff2");font-weight:400;font-display:swap}
+html.meadow-pilot body{--d-font:Nunito,system-ui,sans-serif;--d-font-display:Poppins,system-ui,sans-serif;font-family:var(--d-font)}
+html.meadow-pilot :is(h1,h2,h3,.brand,.plan-title,.w2-card b,.w2-mock-h b){font-family:Poppins,system-ui,sans-serif;font-weight:700}
+html.meadow-pilot .brand img{vertical-align:middle;margin-right:7px}
+html.meadow .w2-sub{text-wrap:balance;max-width:25ch;margin-bottom:22px}
+html.meadow .w2-trust{padding-left:20px;font-size:15px;line-height:1.55}
+html.meadow .w2-trust li::marker{color:var(--accent-light)}
+html.meadow .md-books{position:absolute;right:-10px;bottom:-4px;width:14%;max-width:144px;height:auto}
+html.meadow .w2-copy h1{font-size:clamp(34px,4.55vw,56px);letter-spacing:-.045em}
+html.meadow .w2-copy{min-width:0}
+html.meadow .md-sky{height:155px}
+html.meadow .md-fields{width:100%;left:0;right:auto}
+@media(max-width:759px){
+  html.meadow .w2-copy h1{font-size:clamp(27px,8.3vw,45px)}
+  html.meadow .md-sky{height:85px;width:540px;left:auto;right:-8px}
+  html.meadow .md-books{width:22%;max-width:98px;right:-6px;bottom:-3px}
+  html.meadow .w2-trust{font-size:14px}
+  html.meadow .md-fields{width:100%;left:0}
+}

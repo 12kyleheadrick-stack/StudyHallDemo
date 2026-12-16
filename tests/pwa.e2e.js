@@ -12,6 +12,24 @@ const Q = require('./lib/qa'); const fs = require('fs'); const path = require('p
   t.ok('a maskable icon and an apple touch icon exist', mf.icons.some(i => i.purpose === 'maskable') && !!pngSize('icons/apple-touch-icon.png'));
   const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8'); const dep = fs.readFileSync(path.join(root, '.github/workflows/deploy.yml'), 'utf8');
   t.ok('index.html links the manifest and the deploy step copies sw.js, the manifest and icons', /rel="manifest" href="manifest\.webmanifest"/.test(html) && ['sw.js', 'manifest.webmanifest', 'icons'].every(f => dep.includes(f)));
+  // Use the actual install URL without a preview flag or a pre-existing plan.
+  {
+    const mobile = await qa.browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+    const tab = await mobile.newPage();
+    await tab.route(/workers\.dev|youtube|googleapis|firebase|gstatic/, r => r.abort());
+    const start = new URL(mf.start_url, qa.url).href;
+    await tab.goto(start);
+    await tab.evaluate(() => navigator.serviceWorker.ready);
+    await mobile.setOffline(true);
+    await tab.reload();
+    t.ok('installed start URL shows the default Meadow artwork, logo and fonts offline', await tab.evaluate(async () => {
+      await document.fonts.ready;
+      const logo = document.querySelector('.brand img');
+      return !!document.querySelector('.md-books') && logo && logo.naturalWidth > 0 &&
+        ['Poppins','Nunito'].every(name => [...document.fonts].some(f => f.family === name && f.status === 'loaded'));
+    }));
+    await mobile.close();
+  }
   // ONE online visit is enough: go offline right after the worker is ready (no second online load) and the app still opens
   { const c1 = await qa.browser.newContext({ viewport: { width: 800, height: 900 } }); const q = await c1.newPage();
     await q.route(/workers\.dev|youtube|googleapis|firebase|gstatic/, r => r.abort());

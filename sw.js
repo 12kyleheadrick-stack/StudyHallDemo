@@ -7,7 +7,8 @@ const CACHE = 'studyhall-v1';
 async function precache() {
   const c = await caches.open(CACHE); const r = await fetch('index.html', { cache: 'reload' }); if (!r.ok) return;
   await c.put('index.html', r.clone()); const html = await r.text();
-  const urls = [...html.matchAll(/(?:src|href)="([^":#?]+\.(?:js|css|webmanifest|png|html))"/g)].map(m => m[1]).filter(u => !/^(https?:)?\/\//.test(u) && !/vendor\/tesseract\//.test(u));
+  const urls = [...html.matchAll(/(?:src|href)="([^":#?]+\.(?:js|css|webmanifest|png|svg|html))"/g)].map(m => m[1]).filter(u => !/^(https?:)?\/\//.test(u) && !/vendor\/tesseract\//.test(u));
+  urls.push('vendor/poppins.woff2','vendor/nunito.woff2','icons/icon-192.png','icons/icon-512.png','icons/icon-maskable-512.png');
   await Promise.all(urls.map(u => c.add(new Request(u, { cache: 'reload' })).catch(() => {})));
 }
 self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(precache().catch(() => {})); });
