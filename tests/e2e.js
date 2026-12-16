@@ -108,6 +108,7 @@ ok('app has no available-time code left', !/availab/i.test(fs.readFileSync(path.
   page = await mk();
   await addPlan(page, 'Algebra', ['Factoring', 'Exponent Rules', 'Quadratic Formula', 'Logs', 'Limits', 'Trig', 'Domain', 'Systems', 'Inequalities', 'Fractions', 'Geometry', 'Slope'], { topicsPerDay: 6 });
   await page.evaluate(() => { openSubject(state.subjects[0].id); });
+  ok('inside a subject Dashboard is a destination only', await page.locator('#navDash:not(.active):not([aria-current])').count() === 1);
   const geo = await page.evaluate(() => { const r = id => document.querySelector(id).getBoundingClientRect(); const b = r('.brand'), t = r('#timer'), n = r('.nav'); return { bR: b.right, tL: t.left, tR: t.right, nL: n.left, top: t.top } });
   ok('timer sits between the StudyMeadow title and the Dashboard button', geo.bR <= geo.tL + 1 && geo.tR <= geo.nL + 1, JSON.stringify(geo));
   ok('page height lets us scroll', await page.evaluate(() => document.documentElement.scrollHeight) > 1500);

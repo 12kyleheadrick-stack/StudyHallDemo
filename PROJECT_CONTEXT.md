@@ -46,6 +46,8 @@ Practice with no built-in questions (`hasPractice` false): the block `#noPractic
 
 Daily pace: there is no hours-per-day setting. The pace is the plan's existing `topicsPerDay`. Settings ("Daily pace" card, one row per plan) and the plan screen ("Change daily pace") both call `editPace(id)`, which opens the plan editor with Customize open. No new saved field.
 
+Main navigation marks only the exact destination current. Dashboard stays available inside plans.
+
 Top bar: the Flashcards pill shows once at least one plan exists; the Flashcards page starts with "Back to plan" (the plan you came from, or the only plan; otherwise "Back to dashboard"). The dashboard's plan button is labelled "Open plan".
 
 Plan tabs: Schedule, Flashcards, Quizzes, Materials (there is no Topics tab and no "Today's work" block; the Schedule tab's topic cards carry the topic checkbox, Move, and the Video / Practice / Vocabulary / Review links that open the topic page). Clicking a topic row on the Dashboard calls `openInSchedule(sid, topic)`: it opens that plan's Schedule tab on the selected day (or the topic's first day), scrolls to the card and highlights it briefly (`.tc-flash`). Back from a topic page returns to its card the same way. Module descriptions are no longer editable in the UI (stored data is kept).
@@ -54,12 +56,15 @@ Fallback dashboard layout: wide left column = Your plans, Coming up, Quick tasks
 
 ## 6. Timer
 
+Progress totals recorded activity seconds plus the running segment. The chart covers the last seven days.
+
 Today screen: every unfinished topic row has a **Start** button (`startTopicTimer`). It opens the topic page and starts the one existing timer tied to that topic; if the timer is already running for the same topic it is left running; if it is running for a different topic it moves to the new topic and the old topic keeps the time it earned up to that moment. There is no second timer and no new saved data.
 In the sticky top bar between the brand and nav. Start / Pause / Resume, Break (5 min), Reset (clears the display, the time stays in today's total), More: Pomodoro (25 min), 10-minute quick start. On phones the brand shortens to "Study Planner". Starting from a topic page logs time to that topic.
 
 **3 AM reset (stopwatch only).** `swRollover()` (called on load, on every timer click and every second) clears the stopwatch display, any break and any Pomodoro/quick-start countdown when the most recent local 3 AM is newer than `stopwatch.resetAt` (new field, set by the function). A timer running across 3 AM has its time up to 3 AM credited to the previous day's `activity`, then keeps running from zero. Recorded time, progress and streaks still roll over at midnight as before. Tests: e2e section S6.
 
 ## 7. Vocabulary, practice, flashcards
+- Practice and quiz text uses `mathHTML` for superscripts. Answers and stored question keys keep caret notation.
 - **Offline library `KB`** (top of `app.js`): hand-written entries for 63 topics (Biology, Chemistry, Physics, History, English, Math), 258 terms, each with definition, plain-language explanation and sometimes a multiple-choice question with a `why`. Topics not in the library get **no invented vocabulary**; the page says so and the student can add terms. This is not AI generation.
 - `subjectKind` / `kbFor` decide the subject. Math problem generators (`QLIB`) only run for math or unknown plans, so History or Biology never get equations.
 - **Extra math generators `catalog/qlib-math.js`** (`window.QLIB_EXTRA`, added 2026-12-14): 92 more QLIB entries covering 157 of the 165 math catalog topics that had no practice (arithmetic, ratios, statistics, probability, calculus, sequences, geometry, sets, graph theory, linear algebra and more). `app.js` appends them after the older entries so older matches keep priority. They have no `info` panel (no invented vocabulary). Every answer is a number or fraction. Left without practice on purpose: proofs, constructions, topology, complex analysis, history of math, test prep. `tests/qlib.test.js` checks every generator over 99,540 runs, that each math topic is covered, and that the regexes never take over a non-math topic or one with hand-written questions. When adding an entry, anchor its regex to the catalog topic name (a loose word like `polar` or `logic` would hit chemistry or CS topics).
@@ -120,6 +125,7 @@ New plans start from the form (subject, class, typed topics, files, links, goal)
 
 ## 9h. Themes (flag `themes`, ON by default since 2026-12-14 after Kyle approved the screenshots; `FLAG_DEFAULTS.themes=false` or `?flag=themes:off` rolls back to the old picker)
 - Settings > Appearance shows 20 theme cards and an Auto / Light / Dark switch instead of the color picker. Colors: the THEMES block at the end of `style.css` (`:is(html.themes,.thm)[data-theme=id][data-tone=light|dark]`); names: `THEME_LIST` in `app.js`.
+- The revised Appearance card (`themePicker`, on) uses the same palette tokens for landscape previews. Auto updates previews when the device switches tone. Use `?flag=themePicker:off` to restore the earlier layout.
 - Code: `applyTheme()` dispatches: flag on -> `applyThemeNew()` (sets `data-theme`, `data-tone`, class `themes`, removes old inline color variables); flag off -> `applyThemeClassic()` (the old color math, unchanged). `ensureTheme()` migrates people who have no theme yet. `setTheme(id)`, `setThemeMode(m)`, `themesCard()`.
 - Saved fields (optional, additive): `settings.theme`, `settings.themeMode`. `settings.themeColor` and `autoAccent` stay saved untouched and still drive the old look when the flag is off.
 - Auto follows `prefers-color-scheme` and updates live; with no preference it is dark. Works with both `design` and `design2` (theme rules are more specific than the design token rules). `?flag=` may now be repeated (`?flag=a:on&flag=b:off`). Older design/e2e tests pin `themes:off` because they exercise the old picker. Tests: `tests/themes.e2e.js` (includes WCAG AA for all 40 theme/tone combinations). Rationale and inspirations: DECISIONS.md.

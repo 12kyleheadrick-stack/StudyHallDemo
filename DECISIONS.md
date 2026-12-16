@@ -211,3 +211,9 @@ A measured 390 px audit listed controls under 44 px (`.xbtn`, `.tlink`, `.btn-sm
 - 2026-12-15: days-off part (a) only: planner, pace math, editor. Move shifting by study days and recall gaps (spec part b) are deliberately deferred; do them before turning `studyDays` on. QA found and we fixed: skip counter leaking after many days off, false "finishes by" note when no study day is in range, stray select tag.
 - 2026-12-15: days-off part (b) done: moving later shifts followers to the next study day, recall spacing counts study days and skips days off. Flag `studyDays` still off until Kyle approves screenshots of the editor row.
 - 2026-12-15: Kyle approved the Study days screenshots ("i want it to turn on"); `FLAG_DEFAULTS.studyDays=true`. Rollback: set it false.
+
+
+## Navigation and theme previews (2026-12-16)
+- Match the active navigation button and aria-current to the actual view. Keep the existing Dashboard return action inside plans.
+- Preserve all 20 palettes and saved IDs. Keep the StudyMeadow thumbnail green even when another palette is active and refresh previews when Auto changes tone. The new Appearance layout and copy are enabled with `themePicker` after Kyle’s approval. Set it false to restore the earlier layout.
+- Progress uses actual timer seconds for the total and seven-day chart. Math questions show superscripts without changing answer checking or saved data.

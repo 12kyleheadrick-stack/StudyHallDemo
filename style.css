@@ -58,6 +58,11 @@ button:disabled{opacity:.5;cursor:default}
 .tile{border-top:1px solid var(--border);padding-top:var(--s2)}
 .tile .big{font-size:22px;font-weight:650}
 .bars{display:flex;gap:var(--s2);align-items:flex-end;height:110px;margin-top:var(--s3)}
+.study-bars .bar{min-width:0}
+.study-track{width:100%;flex:1;display:flex;align-items:flex-end;justify-content:center}
+.study-bars .study-label{height:3.6em;line-height:1.2;text-align:center;font-variant-numeric:tabular-nums}
+html .bars.study-bars{height:164px;gap:4px}
+#studyTotal{font-size:.82em;overflow-wrap:anywhere}
 .bar{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:2px}
 .barfill{width:100%;max-width:34px;min-height:2px;background:var(--accent-strong);border-radius:3px 3px 0 0}
 .notice{border:1px solid var(--border);border-left:3px solid var(--accent-light);border-radius:var(--r);padding:var(--s3);margin-top:var(--s3);font-size:14px}
@@ -718,6 +723,21 @@ html.design2 .stepnav{border-top:1px solid var(--d2-hair)}
 .thm .thm-dot{display:inline-block;height:12px;width:12px;border-radius:50%;background:var(--accent-light);margin-left:6px;vertical-align:top}
 .thm[aria-pressed=true] .thm-name::after{content:' \2713'}
 .thm .thm-name{display:block;padding:6px 10px 8px;font-size:13px;font-weight:600;background:var(--card);color:var(--text);border-top:1px solid var(--border)}
+/* Keep the palette accent visible even without the selection ring. */
+.thm[data-theme=studyhall] .thm-line{background:var(--accent-light)}
+.thm[data-theme=studyhall] .thm-btn{width:55%}
+.theme-picker .seg{display:flex;padding:4px;gap:4px;background:var(--panel);border-radius:14px}
+.theme-picker .seg button{flex:1;border:0;border-radius:10px;padding:8px}
+.theme-picker .seg button:focus-visible{outline-offset:-3px}
+.theme-picker .label{font-size:15px;font-weight:650;margin-top:20px}
+.theme-picker .small{margin:8px 0 12px}
+.theme-picker .tgrid{grid-template-columns:repeat(auto-fit,minmax(min(136px,100%),1fr));gap:12px}
+.theme-picker .thm{border-radius:12px}
+.theme-picker .meadow-preview{display:block;width:100%;height:46px;background:var(--panel)}
+.theme-picker .thm-name{border:0;padding:10px 8px;text-align:center}
+.theme-picker .thm[aria-pressed=true] .thm-name::after{content:none}
+.theme-picker .thm[aria-pressed=true]{position:relative}
+.theme-picker .thm[aria-pressed=true]::before{content:'\2713';position:absolute;top:6px;left:6px;background:var(--accent);color:white;border:1px solid white;border-radius:50%;width:20px;line-height:20px;text-align:center;font-weight:700}
 
 /* ======================================================================================================
    THEMES (flag "themes"). Applies only when <html class="themes" data-theme="..." data-tone="light|dark">.
@@ -860,12 +880,12 @@ html.design2 .stepnav{border-top:1px solid var(--d2-hair)}
 }
 
 /* Meadow. Only the StudyMeadow swatch and default theme use these colors. */
-:is(html.themes.meadow,html.meadow .thm)[data-theme=studyhall][data-tone=light]{
+:is(html.themes.meadow,html.meadow-pilot .thm)[data-theme=studyhall][data-tone=light]{
   --bg:#f5f8ef;--card:#fffffc;--panel:#e6f2de;--border:#bad0bb;--input:#fff;
   --text:#183e31;--muted:#466256;--accent:#186642;--accent-strong:#13643f;--accent-light:#1b6348;
   --d2-nav:#123f33;--d2-nav-muted:#d4eadd;--sky:#d9effa;--horizon:#fff9de;
 }
-:is(html.themes.meadow,html.meadow .thm)[data-theme=studyhall][data-tone=dark]{
+:is(html.themes.meadow,html.meadow-pilot .thm)[data-theme=studyhall][data-tone=dark]{
   --bg:#10231f;--card:#19362e;--panel:#214539;--border:#47735b;--input:#0d241e;
   --text:#f4f8ec;--muted:#c0d8ca;--accent:#256a49;--accent-strong:#24724e;--accent-light:#a5ebba;
   --d2-nav:#092c23;--d2-nav-muted:#c5e5d5;--sky:#122d41;--horizon:#24453f;
