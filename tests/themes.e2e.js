@@ -96,6 +96,36 @@ const cr = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + .0
     await q.close();
   }
 
+  // At narrow widths the Today date sits over the sky. Test the most transparent
+  // end of the shared Today and schedule overlay, against the brightest and darkest art.
+  for (const width of [390,820]) {
+    const page = await mk('',baseState({},true),{viewport:{width,height:844}});
+    const samples = await page.evaluate(() => {
+      const result = [];
+      for (const [id] of THEME_LIST) for (const tone of ['light','dark']) {
+        Object.assign(state.settings,{theme:id,themeMode:tone});
+        render();
+        const card = document.querySelector('.d2-dash>.side>.card:first-child');
+        const cs = getComputedStyle(card);
+        const probe = document.createElement('span');
+        probe.style.backgroundColor = 'var(--paper)';
+        card.appendChild(probe);
+        const paper = getComputedStyle(probe).backgroundColor;
+        result.push({id,tone,paper,muted:cs.getPropertyValue('--muted').trim(),
+          card:cs.getPropertyValue('--card').trim(),sky:cs.backgroundImage.includes('meadow-sky.svg')});
+      }
+      return result;
+    });
+    const failures = samples.filter(({tone,paper,muted,card,sky}) => {
+      const alpha = Number(paper.match(/(?:\/|,)\s*([\d.]+)\)$/)?.[1]);
+      const art = tone === 'dark' ? [255,255,255] : [51,114,84];
+      const surface = hex(card).map((c,i) => alpha*c+(1-alpha)*art[i]);
+      return !sky || !(alpha > 0 && alpha <= 1 && cr(hex(muted),surface) >= 4.5);
+    });
+    ok('Today card date contrast across all palettes at '+width, samples.length === 40 && failures.length === 0, JSON.stringify(failures.slice(0,2)));
+    await page.close();
+  }
+
   // ---- layout and tap targets
   for (const [w, h] of [[390, 800], [820, 1000], [1200, 900]]) {
     const q = await mk('?flag=themes:on&flag=themePicker:on', baseState({}, true), { viewport: { width: w, height: h } }); await q.evaluate(() => go('settings'));

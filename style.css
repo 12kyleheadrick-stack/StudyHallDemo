@@ -1010,17 +1010,18 @@ html.meadow .md-fields{width:100%;left:0;right:auto}
     --field:url("icons/meadow-hills.svg");
     --daylight:url("icons/meadow-sky.svg");
     --haze:.30;
-    --paper:color-mix(in srgb,var(--card) 81%,transparent);
+    --paper:color-mix(in srgb,var(--card) 87%,transparent);
   }
   /* Keep secondary text legible even when it scrolls over the darkest hill. */
   html.themes.meadow.meadow-backdrop[data-theme=studyhall][data-tone=light]{--muted:#355245}
   html.meadow-backdrop[data-tone=dark]{
     --haze:.19;
-    --paper:color-mix(in srgb,var(--card) 87%,transparent);
+    --paper:color-mix(in srgb,var(--card) 94%,transparent);
   }
   /* Limit contrast loss where small text scrolls over trees or white clouds. */
   html.meadow-backdrop:not(.meadow)[data-tone=light]{--haze:.20}
   html.meadow-backdrop:not(.meadow)[data-tone=dark]{--haze:.12}
+  html.meadow-backdrop .w2-sub{color:var(--text)}
   html.meadow-backdrop #planErr:not(:empty){background-color:var(--card)}
   html.meadow-backdrop body::before{
     content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:var(--haze);
