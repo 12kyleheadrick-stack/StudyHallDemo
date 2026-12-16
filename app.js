@@ -1056,7 +1056,7 @@ function meadowScene(){
       <g transform="translate(105 74) scale(.72)"><use href="#md-oak"/><use href="#md-pine" x="-42" y="2"/></g>
       <g transform="translate(782 88) scale(.83)"><use href="#md-pine" x="-38" y="4"/><use href="#md-oak"/><use href="#md-pine" x="41" y="-8"/></g>
       ${[18,34,67,108,129,177,215,254,294,750,786,831,864,906].map((x,i)=>'<use href="#md-flower" transform="translate('+x+' '+(151-i*13%23)+') scale('+(0.55+i*7%9/12)+')"/>').join('')}
-      <path fill="none" stroke="#ffe080" stroke-width="5" stroke-linecap="round" stroke-dasharray=".1 21" d="M0 101q100 0 282 34m435-1q103-14 195-24"/>
+      <path fill="none" stroke="#ffe080" stroke-width="5" stroke-linecap="round" stroke-dasharray=".1 21" d="M717 134q103-14 195-24"/>
     </svg>
     <svg class="md-books" viewBox="0 0 160 110" focusable="false">
       <defs>
