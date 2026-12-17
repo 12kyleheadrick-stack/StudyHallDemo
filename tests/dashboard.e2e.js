@@ -153,8 +153,14 @@ const Q = require('./lib/qa'); const t = Q.counter();
       const typingY=await scroll();
       await view.keyboard.type('Practice only');
       check('typing keeps editor scroll',typingY>0 && Math.abs(await scroll()-typingY)<2);
+      const pending={planModule:'Cell biology',matName:'Class notes',webLabel:'Sample resources',webLink:'https://example.org/notes'};
+      await view.evaluate(fields=>{
+        for(const [id,value] of Object.entries(fields))document.getElementById(id).value=value;
+      },pending);
       await view.locator('#navSet').click();
       await view.locator('.tf-back').click();
+      check('unsaved module, material and link fields survive Settings',await view.evaluate(fields=>
+        Object.entries(fields).every(([id,value])=>document.getElementById(id).value===value),pending));
       check('Settings preserves unadded topic text without saving it',await field.inputValue()==='Practice only' &&
         Math.abs(await scroll()-typingY)<2 && await view.evaluate(()=>!JSON.stringify(state).includes('Practice only')));
       await view.getByRole('button',{name:'Cancel',exact:true}).click();
@@ -245,6 +251,27 @@ const Q = require('./lib/qa'); const t = Q.counter();
       }));
       await view.evaluate(()=>{go('dashboard');setDay(addDays(todayISO(),1))});
       check('another day has exactly one heading',await view.locator('#app h1').count()===1);
+      // Simulate a remote deletion in memory. No real account or network access.
+      for(const source of ['plan','review','save']){
+        check('missing subject closes '+source+' without recreating it',await view.evaluate(source=>{
+          const original=state.subjects;
+          goEdit('qa1');
+          if(source==='review')state.view='review';
+          if(source!=='save')go('settings');
+          state.subjects=original.filter(s=>s.id!=='qa1');
+          if(source==='save')savePlan();else closeSettings();
+          const safe=state.view==='dashboard' && !draft && !settingsOrigin && !planOrigin &&
+            !state.subjects.some(s=>s.id==='qa1') && !document.getElementById('topicsInput');
+          state.subjects=original;render();
+          return safe;
+        },source));
+      }
+      await view.evaluate(()=>{goEdit('qa1');document.getElementById('topicsInput').value='Discard me';go('settings')});
+      await view.locator('#clearChk').check();
+      await view.getByRole('button',{name:'Clear all data',exact:true}).click();
+      await view.locator('#cbOk').click();
+      check('Clear all data forgets the editor and both return points',await view.evaluate(()=>
+        !draft && !planOrigin && !settingsOrigin && !state.subjects.length && !document.querySelector('.tf-back')));
       const url=new URL(view.url());
       url.search='?flag=topicFirst:default';
       await view.goto(url.href);await qa.prime(view);

@@ -383,7 +383,20 @@ function enterForm(){
   if(h){h.tabIndex=-1;h.focus({preventScroll:true})}
   window.scrollTo(0,0);
 }
+function discardEditor(){
+  draft=null;
+  settingsOrigin=planOrigin=null;
+}
+// The plan can disappear in another tab or during sync while the editor is away.
+function editorAvailable(){
+  if(draft && (!draft.isEdit || state.subjects.some(s=>s.id===draft.id)))return true;
+  discardEditor();
+  go('dashboard');
+  toast('This plan is no longer available.');
+  return false;
+}
 function returnTo(origin){
+  if(['plan','review'].includes(origin?.view) && !editorAvailable())return;
   const subject=origin&&state.subjects.find(s=>s.id===origin.sid);
   if(!origin || (['subject','topic'].includes(origin.view)&&!subject)){
     go('dashboard');return;
@@ -404,9 +417,10 @@ function returnTo(origin){
   }
   jumpOnRender=false;
   render();
-  if(origin.view==='plan' && origin.pendingTopics){
-    const input=document.getElementById('topicsInput');
-    if(input){input.value=origin.pendingTopics;topicHint(input)}
+  if(origin.view==='plan' && origin.pendingFields){
+    restoreInputs({m:origin.pendingFields});
+    const topics=document.getElementById('topicsInput');
+    if(topics?.value)topicHint(topics);
   }
   restoreFocus(origin.focus);
   if(origin.nav)document.getElementById(origin.nav)?.focus({preventScroll:true});
@@ -418,8 +432,12 @@ function go(v){
   if(topicFirst()&&v==='settings'){
     if(state.view!=='settings'){
       settingsOrigin=viewOrigin();
-      // Keep unadded text out of saved plans, including when the user cancels.
-      if(state.view==='plan')settingsOrigin.pendingTopics=document.getElementById('topicsInput')?.value;
+      // Retain only unadded editor fields in memory, never account inputs.
+      if(state.view==='plan'){
+        const fields=snapInputs().m;
+        const ids=['topicsInput','planModule','matName','webLabel','webLink'];
+        settingsOrigin.pendingFields=Object.fromEntries(ids.filter(id=>id in fields).map(id=>[id,fields[id]]));
+      }
     }
     state.view=v;save();enterForm();return;
   }
@@ -958,7 +976,7 @@ function addTopicsFromInput(){const el=document.getElementById('topicsInput');if
 function topicHint(el){const h=document.getElementById('topicHint');if(!h)return;const n=parseTopicText(el.value).length;h.textContent=n?n+' topic'+(n===1?'':'s')+' typed. They are added when you press Enter, click Add topics, or save the plan.':''}
 function applyOffDays(s){if(!flag('studyDays'))return;const o=[...new Set((draft.offDays||[]).map(Number).filter(n=>n>=0&&n<=6))].sort();if(o.length&&o.length<7)s.offDays=o;else delete s.offDays}
 function toggleOffDay(d){const n=Number(d);const o=draft.offDays||[];draft.offDays=o.indexOf(n)<0?o.concat(n):o.filter(x=>x!==n);render()}
-function savePlan(){const el=document.getElementById('topicsInput');let typed=null;if(el&&el.value.trim()){if(flag('intake')&&window.StudyHallIntakeUI?.tooLong(el.value))return;typed=mergeTopics(el.value);el.value=''}const name=(draft.name||'').trim();if(!name){draft.err='Enter a subject name.';render();const f=document.getElementById('planName');if(f)f.focus();return}if(!draft.topics.length){draft.err='Add at least one topic so StudyMeadow can build your schedule.';render();const f=document.getElementById('topicsInput');if(f)f.focus();return}draft.err='';if(flag('studyDays')&&(draft.offDays||[]).length>=7){draft.err='Leave at least one study day ticked.';render();return}let saved;
+function savePlan(){if(topicFirst()&&!editorAvailable())return;const el=document.getElementById('topicsInput');let typed=null;if(el&&el.value.trim()){if(flag('intake')&&window.StudyHallIntakeUI?.tooLong(el.value))return;typed=mergeTopics(el.value);el.value=''}const name=(draft.name||'').trim();if(!name){draft.err='Enter a subject name.';render();const f=document.getElementById('planName');if(f)f.focus();return}if(!draft.topics.length){draft.err='Add at least one topic so StudyMeadow can build your schedule.';render();const f=document.getElementById('topicsInput');if(f)f.focus();return}draft.err='';if(flag('studyDays')&&(draft.offDays||[]).length>=7){draft.err='Leave at least one study day ticked.';render();return}let saved;
 if(draft.isEdit){const s=state.subjects.find(x=>x.id===draft.id);saved=s;s.name=name;s.mode=draft.mode;s.endDate=draft.endDate;s.difficulty=draft.difficulty;s.topics=[...draft.topics];const keepIds=new Set(draft.materials.map(m=>m.id));(s.materials||[]).forEach(m=>{if(m.stored&&!keepIds.has(m.id))idbDel(m.id)});s.materials=[...draft.materials];s.scheduleGoal=draft.scheduleGoal;s.reviewAmount=draft.reviewAmount;s.learnBalance=draft.learnBalance;s.vocabBalance=draft.vocabBalance;s.topicsPerDay=Math.min(10,Math.max(1,Number(draft.topicsPerDay)||1));applyOffDays(s);generateSchedule(s)}
 else{const s={id:uid(),name,mode:draft.mode,endDate:draft.endDate,difficulty:draft.difficulty,topics:[...draft.topics],materials:[...draft.materials],cards:[],schedule:{},scheduleGoal:draft.scheduleGoal,reviewAmount:draft.reviewAmount,learnBalance:draft.learnBalance,vocabBalance:draft.vocabBalance,topicsPerDay:Math.min(10,Math.max(1,Number(draft.topicsPerDay)||1))};saved=s;applyOffDays(s);generateSchedule(s);state.subjects.push(s)}
 Object.keys(draft.mods||{}).forEach(t=>{if(saved.topics.includes(t)&&!peekMeta(saved,t).module)metaOf(saved,t).module=draft.mods[t]});ensureVocab(saved);const n=saved.topics.length;save();
@@ -968,7 +986,7 @@ toast('Plan saved with '+n+' topic'+(n===1?'':'s')+(typed&&typed.added.length?' 
 function doDelete(id){const gone=state.subjects.find(s=>s.id===id);if(gone)(gone.materials||[]).forEach(m=>{if(m.stored)idbDel(m.id)});state.subjects=state.subjects.filter(s=>s.id!==id);if(state.currentSubjectId===id)state.currentSubjectId=null;state.view='dashboard';save();render();toast('Plan deleted')}
 function deleteSubject(id){const s=state.subjects.find(x=>x.id===id);if(!s)return;askConfirm('Delete "'+s.name+'" and all of its progress? This cannot be undone.','Delete plan',()=>doDelete(id))}
 function askConfirm(msg,okLabel,fn){const el=document.getElementById('confirmBox');const prev=document.activeElement;el.innerHTML='<div class="cb" role="alertdialog" aria-modal="true" aria-labelledby="cbMsg"><p id="cbMsg" style="margin:0 0 14px">'+esc(msg)+'</p><div class="flex"><button class="btn" id="cbOk">'+esc(okLabel)+'</button><button class="btn-ghost" id="cbNo">Cancel</button></div></div>';el.classList.add('show');const close=()=>{el.classList.remove('show');el.innerHTML='';if(prev&&prev.focus)try{prev.focus()}catch(e){}};document.getElementById('cbOk').onclick=()=>{close();fn()};document.getElementById('cbNo').onclick=close;document.getElementById('cbNo').focus()}
-function clearAll(){const chk=document.getElementById('clearChk');if(!chk.checked){toast('Tick the box to confirm first.');return}askConfirm('Clear all StudyMeadow data on this device? This cannot be undone.','Clear everything',()=>{idbClear();const keep=state.settings;state={subjects:[],quickTasks:[],settings:keep,logged:{},stopwatch:{elapsed:0,loggedToday:0,running:false,lastStart:0}};normalizeState();save();render()})}
+function clearAll(){const chk=document.getElementById('clearChk');if(!chk.checked){toast('Tick the box to confirm first.');return}askConfirm('Clear all StudyMeadow data on this device? This cannot be undone.','Clear everything',()=>{discardEditor();idbClear();const keep=state.settings;state={subjects:[],quickTasks:[],settings:keep,logged:{},stopwatch:{elapsed:0,loggedToday:0,running:false,lastStart:0}};normalizeState();save();render()})}
 /* ===== topic completion: ONE checkbox per topic ===== */
 function topicDone(s,t){return !!peekMeta(s,t).complete}
 function setTopicComplete(s,t,v){metaOf(s,t).complete=!!v;const o=topicBlocks(s,t);[].concat(o.Watch,o.Practice,o.Vocab,o.Review).forEach(x=>{if(v){if(!x.a.done)setDone(x.a,true)}else setDone(x.a,false)})}
@@ -1373,7 +1391,7 @@ function dispatchAction(attr,e){for(let el=e.target;el&&el.nodeType===1;el=el.pa
 document.addEventListener('error',e=>{const t=e.target;if(t&&t.classList&&t.classList.contains('vthumb'))t.style.display='none'},true);
 bindGlobalDrop();
 if(MAS)MAS.init({state:()=>state,save,render:()=>render(),toast,esc,jsq,hx,metaOf,peekMeta,topicBlocks,videoOf,hasPractice,baseTopic,curSubject,topicTop:()=>topicTop,playing:()=>playingVideo,done:topicDone});
-if(ACC)ACC.init({getState:()=>state,esc,render:()=>render(),adopt(m){Object.keys(m).forEach(k=>{state[k]=m[k]});normalizeState();save();render()},switchStore(st,key,local){if(st!==STORE||key!==STORE_KEY){window.StudyHallIntakeUI?.leaveStore();draft=null;settingsOrigin=planOrigin=null}STORE=st;STORE_KEY=key;state=local===false?null:(local||load());normalizeState();state.view='settings';try{if(!loadCorrupt)save()}catch(e){}}});
+if(ACC)ACC.init({getState:()=>state,esc,render:()=>render(),adopt(m){Object.keys(m).forEach(k=>{state[k]=m[k]});normalizeState();save();render()},switchStore(st,key,local){if(st!==STORE||key!==STORE_KEY){window.StudyHallIntakeUI?.leaveStore();discardEditor()}STORE=st;STORE_KEY=key;state=local===false?null:(local||load());normalizeState();state.view='settings';try{if(!loadCorrupt)save()}catch(e){}}});
 state.view=(ACC&&ACC.wantsSettings&&ACC.wantsSettings())?'settings':'dashboard';
 if(!loadCorrupt&&state.subjects.length){try{save()}catch(e){}}
 render();
