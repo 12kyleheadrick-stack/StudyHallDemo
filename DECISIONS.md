@@ -1,5 +1,9 @@
 # Decision and knowledge log
 
+## 2026-12-17 Enable Topic first
+
+Kyle approved the integrated Phase 3 preview with Review.html open (T-20261217-fol1, A-20261217-1kcq). Enable topicFirst by default with design2 and retain the previous dashboard behind the off override. Use the usual independent QA and PR checks. No data migration, new services or spending. The old sidebar test still covers rollback. The default layout test checks Today, the plan grid and both follow-up cards.
+
 ## 2026-12-17 Topic first design implementation
 
 Kyle approved the Phase 2 prototype for implementation (T-20261217-6s8r, A-20261217-sh45). Use the Topic first dashboard, form return navigation, compact timer, date controls and accessible plan tabs. Retain the current landscape and real scheduling behavior. Keep topicFirst off by default pending review of the integrated screenshots and independent QA. This approval does not authorize a release or any spend.

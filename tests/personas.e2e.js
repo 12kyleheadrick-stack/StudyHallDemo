@@ -56,7 +56,7 @@ const noScroll = p => p.evaluate(() => document.documentElement.scrollWidth - wi
   // mobile dashboard: every card is as wide as the page column (a flex-start bug once made cards different widths)
   for (const w of [320, 390, 430]) {
     p = await qa.newPage('', Q.fullState(), { viewport: { width: w, height: 900 } }); await qa.prime(p);
-    const edges = await p.evaluate(() => [...document.querySelectorAll('#app .d2-dash > .main, #app .d2-dash > .side > *')].filter(e => e.getBoundingClientRect().height > 20).map(e => Math.round(e.getBoundingClientRect().right)));
+    const edges = await p.evaluate(() => [...document.querySelectorAll('#app .d2-dash > .main, #app .d2-dash > .side > *, #app .d2-dash > .card')].filter(e => e.getBoundingClientRect().height > 20).map(e => Math.round(e.getBoundingClientRect().right)));
     const main = await p.evaluate(() => Math.round(document.querySelector('#app .d2-dash').getBoundingClientRect().right));
     check('mobile dashboard at ' + w + ' px: all cards share the same right edge', edges.length > 3 && edges.every(x => Math.abs(x - main) <= 1), edges.join(',') + ' vs ' + main);
     await p.context().close();

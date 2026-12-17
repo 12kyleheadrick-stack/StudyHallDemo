@@ -20,4 +20,4 @@ Rule: anything that changes desktop too goes to Kyle.
 
 ### Thread 7 · 2026-12-17 implementation preview
 
-T-20261217-6s8r covers MB-14 and follow-up work for UX-1, UX-2, UX-5 and UX-7 behind topicFirst. Check Edit and Settings from a scrolled dashboard, full topic labels, Materials visibility, completion targets, and week navigation from the date menu. Compare 320 × 568, 390 × 844, 820 × 1180 and 844 × 390 with the flag off and on. The default remains unchanged. Real-device confirmation and independent review remain open.
+T-20261217-6s8r covers MB-14 and follow-up work for UX-1, UX-2, UX-5 and UX-7 behind topicFirst. Check Edit and Settings from a scrolled dashboard, full topic labels, Materials visibility, completion targets, and week navigation from the date menu. Compare 320 × 568, 390 × 844, 820 × 1180 and 844 × 390 with the flag off and on. The preview passed independent QA at 4f373f7. Kyle approved default activation in A-20261217-1kcq. T-20261217-fol1 covers the rollout, including the old layout override and card alignment at 320, 390 and 430 px. Physical devices and Safari remain unverified.

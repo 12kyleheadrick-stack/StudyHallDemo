@@ -1,5 +1,11 @@
 # Topic first · Phase 3
 
+## Default activation · 2026-12-17
+
+Kyle approved the integrated screenshots (T-20261217-fol1, A-20261217-1kcq). With design2 active, show the reviewed layout on a fresh visit with no flag parameters. Keep the preview criteria below except the initial default-off requirement. Preserve the older dashboard with `?flag=topicFirst:off`, including after a new visit. Reset the override with `?flag=topicFirst:default`. Preserve the design2 rollback, data formats, sync and offline support. Require the full suite, independent review and PR checks. No additional spend.
+
+## Initial preview criteria
+
 Kyle approved implementing the Phase 2 Topic first prototype on December 17, 2026. T-20261217-6s8r and A-20261217-sh45 cover implementation. Default activation and release remain separate.
 
 - Show the plan label, unabridged topic, estimate and Start action before the week strip. Keep the current Meadow scenery, theme system, real timer and full plan controls.

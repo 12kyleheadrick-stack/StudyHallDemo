@@ -115,15 +115,15 @@ const Q = require('./lib/qa'); const t = Q.counter();
   t.ok('background rollback leaves the Meadow theme in place', await fallback.evaluate(() =>
     document.documentElement.classList.contains('meadow') &&
     !getComputedStyle(document.body,'::before').backgroundImage.includes('meadow-hills.svg')));
-  // Topic first is opt-in. Exercise actual delegated actions and scrolling, not just screen markup.
-  t.ok('topic first rolls back to the existing dashboard by default', !await fallback.locator('html.topic-first').count());
+  // Topic first is the default. Exercise actual delegated actions and scrolling, not just screen markup.
+  t.ok('Topic first stays on when only the backdrop is off', await fallback.locator('html.topic-first').count()===1);
   await fallback.context().close();
   for (const [width,height] of [[320,568],[390,844],[820,1180],[844,390],[1366,768]]) {
     const seed = Q.fullState();
     if(width===390)seed.subjects[0].topics.push('Enzymes','DNA','RNA','Ecology','Biomes');
     seed.settings.themeMode = width === 390 ? 'dark' : 'light';
     seed.subjects[0].name = 'Advanced Biology and Environmental Systems';
-    const view = await qa.newPage('?flag=topicFirst:on',seed,{
+    const view = await qa.newPage('',seed,{
       viewport:{width,height}, isMobile:width<1000, hasTouch:width<1000, reducedMotion:'reduce'
     });
     view.setDefaultTimeout(5000);
@@ -273,13 +273,18 @@ const Q = require('./lib/qa'); const t = Q.counter();
       check('Clear all data forgets the editor and both return points',await view.evaluate(()=>
         !draft && !planOrigin && !settingsOrigin && !state.subjects.length && !document.querySelector('.tf-back')));
       const url=new URL(view.url());
-      url.search='?flag=topicFirst:default';
+      url.search='?flag=topicFirst:off';
       await view.goto(url.href);await qa.prime(view);
       const rolledBack=()=>view.evaluate(()=>!topicFirst() && !document.documentElement.classList.contains('topic-first'));
-      check('default clears the preview',await rolledBack());
+      check('off restores the previous layout',await rolledBack());
       url.search='';
       await view.goto(url.href);await qa.prime(view);
-      check('preview stays off without query overrides',await rolledBack());
+      check('rollback persists without query overrides',await rolledBack());
+      url.search='?flag=topicFirst:default';
+      await view.goto(url.href);await qa.prime(view);
+      check('default clears the override and restores Topic first',await view.evaluate(()=>
+        topicFirst() && document.documentElement.classList.contains('topic-first') &&
+        !('topicFirst' in JSON.parse(localStorage.getItem('studyHallDemo_flags')||'{}'))));
     }
     await view.context().close();
   }
