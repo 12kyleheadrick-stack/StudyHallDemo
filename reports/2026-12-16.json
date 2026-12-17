@@ -1,0 +1,55 @@
+{
+ "date": "2026-12-16",
+ "sessions": 22,
+ "attempted": 22,
+ "avgRating": 4.818181818181818,
+ "bugCount": 0,
+ "counts": {
+  "P0": 0,
+  "P1": 1,
+  "P2": 3,
+  "P3": 1
+ },
+ "issues": [
+  {
+   "key": "no-hours|settings",
+   "kind": "no-hours",
+   "title": "Could not find where to set daily study hours",
+   "p": "P1",
+   "count": 6,
+   "types": 4
+  },
+  {
+   "key": "todo-first|quick to-do list",
+   "kind": "todo-first",
+   "title": "Some students only want a to-do list",
+   "p": "P2",
+   "count": 5,
+   "types": 2
+  },
+  {
+   "key": "tap-target|look at today",
+   "kind": "tap-target",
+   "title": "Small tap targets on phones",
+   "p": "P2",
+   "count": 3,
+   "types": 2
+  },
+  {
+   "key": "buried-feature|stopwatch",
+   "kind": "buried-feature",
+   "title": "A tool is only reachable from inside a plan",
+   "p": "P2",
+   "count": 3,
+   "types": 2
+  },
+  {
+   "key": "self-check|practice questions",
+   "kind": "self-check",
+   "title": "Other finding",
+   "p": "P3",
+   "count": 1,
+   "types": 1
+  }
+ ]
+}
