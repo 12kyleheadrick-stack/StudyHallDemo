@@ -25,7 +25,7 @@ Visitor -> GitHub Pages (index.html, app.js, style.css)
 Topic intake (intake.js, intake-ui.js, catalog/*.js topic files, vendor/pdfjs) runs in the browser; the Worker also has a `/link` route that fetches one public page for it. There is no database for study data and **no AI model calls**. Vocabulary and practice come from the hand-written library `KB`/`QLIB`. `STUDYHALL_CONFIG.vocabApi` is an unused hook whose contract was never tested against a real service.
 
 ## Feature flags and experiments
-`flag(name)` in `app.js`: defaults in `FLAG_DEFAULTS`, per-browser override with `?flag=name:on|off|default`, percent rollout by a stable browser bucket. Stored under separate keys (`studyHallDemo_flags`, `studyHallDemo_bucket`), never in study data. No flag is in use yet.
+`flag(name)` in `app.js`: defaults in `FLAG_DEFAULTS`, per-browser override with `?flag=name:on|off|default`, percent rollout by a stable browser bucket. Stored under separate keys (`studyHallDemo_flags`, `studyHallDemo_bucket`), never in study data. The default Topic first dashboard requires both `design2` and `topicFirst`. The latter can be disabled independently to restore the previous dashboard and date controls.
 
 ## Deploy and safety
 - Push to `main` -> `deploy.yml` publishes only the three site files. PRs run `tests.yml`.

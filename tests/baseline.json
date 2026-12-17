@@ -5,7 +5,7 @@
   "kbTerms": 3668,
   "kbQuestions": 2563,
   "syncPassed": 27,
-  "accountsPassed": 45,
+  "accountsPassed": 46,
   "intakePassed": 56,
   "intakeE2ePassed": 265,
   "linkPassed": 9,
@@ -18,7 +18,7 @@
   "designPassed": 46,
   "masteryPassed": 68,
   "movePassed": 54,
-  "design2Passed": 101,
+  "design2Passed": 102,
   "themesPassed": 172,
   "qaPassed": 106,
   "a11yPassed": 3,
@@ -26,7 +26,7 @@
   "edgePassed": 50,
   "qlibPassed": 8,
   "pwaPassed": 19,
-  "dashboardPassed": 45,
+  "dashboardPassed": 130,
   "autonomyPassed": 90,
   "welcomePassed": 33
 }

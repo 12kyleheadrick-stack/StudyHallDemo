@@ -83,9 +83,18 @@ const contrast = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y
   { const q0 = await mk('?flag=design2:off'); await seed(q0);
     const o = await q0.evaluate(() => ({ grid: !!document.querySelector('.plan-grid'), d2: !!document.querySelector('.d2-dash'), cu: !!document.querySelector('.layout>.main')?.textContent.includes('Coming up') }));
     ok('dashboard/off: old layout (no plan grid, Coming up stays in the wide column)', !o.grid && !o.d2 && o.cu, JSON.stringify(o));
+    const previous = await mk('?flag=design2:on&flag=topicFirst:off'); await seed(previous);
+    const m = await previous.evaluate(() => ({ grid: !!document.querySelector('.main .plan-grid .plan'), sideHas: ['Today', 'Coming up', 'Quick tasks'].map(t => !!document.querySelector('.d2-dash>.side')?.textContent.includes(t)), mainHas: !!document.querySelector('.d2-dash>.main')?.textContent.includes('Your plans'), cards: document.querySelectorAll('.d2-dash>.side>.card').length }));
+    ok('dashboard/rollback: plans in a card grid, Today, Coming up and Quick tasks in the side column', m.grid && m.sideHas.every(Boolean) && m.mainHas && m.cards === 3, JSON.stringify(m));
+    await previous.close();
     const q = await mk('?flag=design2:on'); await seed(q);
-    const m = await q.evaluate(() => ({ grid: !!document.querySelector('.main .plan-grid .plan'), sideHas: ['Today', 'Coming up', 'Quick tasks'].map(t => !!document.querySelector('.d2-dash>.side')?.textContent.includes(t)), mainHas: !!document.querySelector('.d2-dash>.main')?.textContent.includes('Your plans'), cards: document.querySelectorAll('.d2-dash>.side>.card').length }));
-    ok('dashboard/on: plans in a card grid, Today, Coming up and Quick tasks in the side column', m.grid && m.sideHas.every(Boolean) && m.mainHas && m.cards === 3, JSON.stringify(m));
+    ok('dashboard/default: Today before the plan grid, then Coming up and Quick tasks',await q.evaluate(()=>{
+      const cards=[...document.querySelectorAll('.d2-dash > *')];
+      return cards.length===4 && cards[0].matches('.side') && cards[0].textContent.includes('Today') &&
+        !!cards[1].querySelector('.plan-grid .plan') && cards[1].textContent.includes('Your plans') &&
+        cards[2].textContent.includes('Coming up') && cards[3].textContent.includes('Quick tasks') &&
+        cards[0].getBoundingClientRect().left < cards[1].getBoundingClientRect().left;
+    }));
     await q.fill('#quickInput', 'Read ch 3'); await q.click('button[data-click="addQuick"], button[onclick*="addQuick"]'); await q.waitForTimeout(150);
     ok('dashboard/on: quick tasks still work', await q.evaluate(() => (state.quickTasks || []).some(t => t.text === 'Read ch 3')));
     await q.click('.plan-grid .plan .btn:has-text("Open plan")'); await q.waitForTimeout(150);

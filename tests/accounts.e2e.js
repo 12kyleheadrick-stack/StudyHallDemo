@@ -108,6 +108,18 @@ const guestState = (name, id = 'g1') => ({ subjects: [subj(id, name)], quickTask
   const D = await open(browser, srv); await settings(D); await D.fill('#acctEmail', 'ann@example.com'); await D.fill('#acctPw', 'nope'); await D.click('button:text-is("Sign in")'); await D.waitForSelector('text=Wrong email or password');
   ok('wrong password: plain message, nothing stored', !(await D.evaluate(() => localStorage.getItem('studyHallDemo_session'))));
   // 7. shared computer
+  // A signed-in student on a shared machine must never inherit the guest editor.
+  {
+    const guest=await open(browser,srv,{query:'?flag=topicFirst:on',seed:guestState('Guest plan','guest-edit')});
+    await guest.evaluate(()=>{goEdit('guest-edit');document.getElementById('topicsInput').value='Private guest topic'});
+    await settings(guest);
+    const pending=await guest.evaluate(()=>!!draft && !!planOrigin && settingsOrigin?.pendingFields?.topicsInput==='Private guest topic');
+    await signIn(guest,'ann@example.com',{shared:true});
+    await guest.waitForSelector('text=Sync now');
+    ok('shared sign-in clears the guest draft and both return points',pending && !guest.errs.length &&
+      await guest.evaluate(()=>!draft && !settingsOrigin && !planOrigin));
+    await guest.context().close();
+  }
   const E = await open(browser, srv, { seed: guestState('Owner private', 'g3') }); await settings(E); await signIn(E, 'ann@example.com', { shared: true }); await E.waitForSelector('text=Sync now');
   const leak = await E.evaluate(() => ({ ls: Object.keys(localStorage).filter(k => /acct|session/.test(k)), ss: Object.keys(sessionStorage).filter(k => /acct|session/.test(k)) }));
   ok('shared computer: nothing of the account is kept in localStorage', leak.ls.length === 0 && leak.ss.length >= 2);
