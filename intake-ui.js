@@ -432,7 +432,7 @@ const gapsOn = () => { try { return localStorage.getItem(GAPS_KEY) === '1'; } ca
 function ikGaps() { try { localStorage.setItem(GAPS_KEY, gapsOn() ? '0' : '1'); } catch (e) {} }
 function gapsHTML(rv) {
   const n = gapNames(rv).length; if (!n || !linkBase()) return '';
-  return '<label class="small ik-gaps" style="display:flex;gap:8px;align-items:flex-start;margin-top:10px"><input type="checkbox" id="ik-gaps" onclick="ikGaps()"' + (gapsOn() ? ' checked' : '') + ' style="margin-top:3px"><span>Help improve StudyMeadow: share the names of ' + n + ' topic' + (n === 1 ? '' : 's') + ' it did not recognise, so they can be added for everyone. Only the topic names are sent, never your files, links, goal or account.</span></label><div class="small" style="margin-left:26px"><a href="privacy.html" target="_blank" rel="noopener">How StudyMeadow handles this (privacy policy)</a></div>';
+  return '<label class="small ik-gaps" style="display:flex;gap:8px;align-items:flex-start;margin-top:10px"><input type="checkbox" id="ik-gaps" onclick="ikGaps()"' + (gapsOn() ? ' checked' : '') + ' style="margin-top:3px"><span><b>StudyMeadow did not recognise ' + n + ' topic' + (n === 1 ? '' : 's') + ' you typed.</b> Tick this to help us add ' + (n === 1 ? 'it' : 'them') + ' for everyone: we send just the topic name' + (n === 1 ? '' : 's') + ' and nothing else. Only the topic names are sent, never your files, links, goal or account.</span></label><div class="small" style="margin-left:26px"><a href="privacy.html" target="_blank" rel="noopener">How StudyMeadow handles this (privacy policy)</a></div>';
 }
 function sendGaps(rv) {
   try { if (!gapsOn()) return; const names = gapNames(rv).slice(0, 12); const base = linkBase(); if (!names.length || !base) return;

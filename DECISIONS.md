@@ -220,3 +220,5 @@ A measured 390 px audit listed controls under 44 px (`.xbtn`, `.tlink`, `.btn-sm
 
 ## Landscape across themes (2026-12-16)
 - Keep the existing sky and hills across all preset palettes and app views. Use each palette background where no custom sky colors are defined. The illustrated welcome keeps its own scene. The meadowBackdrop override still turns off the shared scenery.
+
+- 2026-12-17: The unrecognised-topics list (KV `GAPS`) was empty, so no catalog topics were added. Made the opt-in on the review screen clearer (still off by default, anonymous, names only). Rejected: a live counter in the weekly QA report, because reading KV from GitHub Actions needs a Cloudflare API token stored as a secret (or a new authenticated Worker route); the QA issue instead carries a one-line reminder of how to check. Revert: revert the PR.
