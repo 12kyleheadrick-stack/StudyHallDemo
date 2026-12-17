@@ -1,0 +1,171 @@
+{
+ "persona": {
+  "key": "newbie",
+  "label": "Unfamiliar with study-planning apps",
+  "age": 17,
+  "tech": 1,
+  "patience": 2,
+  "focus": "plan",
+  "device": "phone",
+  "hours": 1,
+  "messy": 0.7,
+  "subjects": [
+   "Math"
+  ],
+  "id": "SIM-0261217T00-05",
+  "name": "Marcus",
+  "planName": "Math",
+  "topicsText": "factoring, Linear equations, Systems of equations , exponents, Quadratic formula",
+  "daysToDeadline": 15,
+  "seed": 867156603
+ },
+ "device": "phone",
+ "steps": [
+  {
+   "name": "first impression",
+   "ok": true,
+   "ms": 6159,
+   "clicks": 0,
+   "newFindings": 0
+  },
+  {
+   "name": "get a plan",
+   "ok": true,
+   "ms": 234,
+   "clicks": 1,
+   "newFindings": 0
+  },
+  {
+   "name": "look at today",
+   "ok": true,
+   "ms": 140,
+   "clicks": 1,
+   "newFindings": 1
+  },
+  {
+   "name": "practice questions",
+   "ok": true,
+   "ms": 2325,
+   "clicks": 6,
+   "newFindings": 0
+  },
+  {
+   "name": "stopwatch",
+   "ok": true,
+   "ms": 4938,
+   "clicks": 2,
+   "newFindings": 1
+  },
+  {
+   "name": "come back later",
+   "ok": true,
+   "ms": 489,
+   "clicks": 0,
+   "newFindings": 0
+  }
+ ],
+ "findings": [
+  {
+   "sev": "friction",
+   "kind": "tap-target",
+   "area": "look at today",
+   "text": "Tiny tap targets on today (phone): Topic completed: Factoring, Topic completed: Exponent Rule, Recalled: Factoring, Topic completed: Logs, Ln, & E, Recalled: Exponent Rules."
+  },
+  {
+   "sev": "friction",
+   "kind": "buried-feature",
+   "area": "stopwatch",
+   "text": "The stopwatch is not on the Today screen; it only appears after opening a plan."
+  }
+ ],
+ "pageErrors": [],
+ "clicks": 10,
+ "gaveUp": false,
+ "probes": {
+  "first-screen": {
+   "horizontalOverflow": false,
+   "controls": 7,
+   "smallTargets": [],
+   "unnamedControls": [],
+   "inputsWithoutLabel": 0,
+   "imagesNoAlt": 0,
+   "lowContrast": [],
+   "minFontPx": 12,
+   "visibleTextChars": 513
+  },
+  "today": {
+   "horizontalOverflow": false,
+   "controls": 60,
+   "smallTargets": [
+    "Topic completed: Factoring",
+    "Topic completed: Exponent Rule",
+    "Recalled: Factoring",
+    "Topic completed: Logs, Ln, & E",
+    "Recalled: Exponent Rules",
+    "Topic completed: Quadratic For",
+    "Recalled: Logs, Ln, & Exponent",
+    "Recalled: Factoring"
+   ],
+   "unnamedControls": [],
+   "inputsWithoutLabel": 0,
+   "imagesNoAlt": 0,
+   "lowContrast": [],
+   "minFontPx": 12,
+   "visibleTextChars": 2006
+  },
+  "practice": {
+   "horizontalOverflow": false,
+   "controls": 32,
+   "smallTargets": [
+    "Topic completed: Factoring"
+   ],
+   "unnamedControls": [],
+   "inputsWithoutLabel": 0,
+   "imagesNoAlt": 0,
+   "lowContrast": [],
+   "minFontPx": 12,
+   "visibleTextChars": 1081
+  }
+ },
+ "loadMs": 6082,
+ "firstScreenButtons": 5,
+ "tasksOnToday": 4,
+ "practiceAnswered": 3,
+ "totalMs": 14285,
+ "review": {
+  "label": "AI-GENERATED SIMULATED FEEDBACK — not a real student review",
+  "draft": false,
+  "rating": 4,
+  "short": "★★★★☆ I liked creating a plan; it was simple. I got stuck: tiny tap targets on today (phone): Topic completed: Factoring, Topic completed: Exponent Rule, Recalled: Factoring, Topic completed: Logs, Ln, & E, Recalled: Exponent Rules. I would keep using it.",
+  "favoriteFeature": "creating a plan",
+  "biggestFrustration": "Tiny tap targets on today (phone): Topic completed: Factoring, Topic completed: Exponent Rule, Recalled: Factoring, Topic completed: Logs, Ln, & E, Recalled: Exponent Rules.",
+  "mostImportantSuggestion": "Raise touch targets to about 44px.",
+  "wouldContinue": "yes",
+  "answers": {
+   "1 liked most": "Creating a plan worked smoothly for me.",
+   "2 disliked": "Tiny tap targets on today (phone): Topic completed: Factoring, Topic completed: Exponent Rule, Recalled: Factoring, Topic completed: Logs, Ln, & E, Recalled: Exponent Rules.",
+   "3 confused": "Nothing confused me in the parts I tried.",
+   "4 unnecessary": "Nothing felt unnecessary in what I used.",
+   "5 hard to find": "Everything I looked for was findable.",
+   "6 worked well": "creating a plan, practice questions, my plan still being there when I came back.",
+   "7 slow/frustrating": "tiny tap targets on today (phone): Topic completed: Factoring, Topic completed: Exponent Rule, Recalled: Factoring, Topic completed: Logs, Ln, & E, Recalled: Exponent Rules",
+   "8 expected but missing": "Nothing I expected was missing in the parts I tried.",
+   "9 use again if": "If this got fixed: Raise touch targets to about 44px.",
+   "10 stop using if": "The friction above keeps happening.",
+   "11 would change": "Raise touch targets to about 44px.",
+   "12 recommend": "Yes, to friends who want something simple."
+  },
+  "completedSteps": "6/6",
+  "liked": [
+   "Creating a plan worked smoothly."
+  ],
+  "disliked": [
+   "Tiny tap targets on today (phone): Topic completed: Factoring, Topic completed: Exponent Rule, Recalled: Factoring, Topic completed: Logs, Ln, & E, Recalled: Exponent Rules.",
+   "The stopwatch is not on the Today screen; it only appears after opening a plan."
+  ],
+  "suggestions": [
+   "Raise touch targets to about 44px.",
+   "Make the existing stopwatch reachable from Today (reuse it, do not add a second timer)."
+  ]
+ }
+}
