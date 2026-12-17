@@ -145,6 +145,18 @@ const Q = require('./lib/qa'); const t = Q.counter();
     check('Edit opens at first field',await scroll()===0 && await view.locator('#planName').evaluate(e=>e.getBoundingClientRect().bottom<=innerHeight));
     await view.locator('.tf-back').click();
     check('Back restores dashboard scroll and focus',Math.abs(await scroll()-before)<2 && await edit.evaluate(e=>e===document.activeElement));
+    if(width===390){
+      await edit.click();
+      const field=view.locator('#topicsInput');
+      await field.evaluate(e=>e.scrollIntoView({block:'center'}));
+      await field.focus();
+      const typingY=await scroll();
+      await view.keyboard.type('Practice only');
+      check('typing keeps editor scroll',typingY>0 && Math.abs(await scroll()-typingY)<2);
+      await view.getByRole('button',{name:'Cancel',exact:true}).click();
+      check('Cancel restores dashboard without saving',Math.abs(await scroll()-before)<2 &&
+        await edit.evaluate(e=>e===document.activeElement && !state.subjects[0].topics.includes('Practice only')));
+    }
     await view.locator('#navSet').click();
     check('Settings starts at heading',await scroll()===0 && await view.locator('h1').first().innerText()==='Settings');
     await view.locator('.tf-back').click();
@@ -162,12 +174,20 @@ const Q = require('./lib/qa'); const t = Q.counter();
     await view.locator('#tab-schedule').click();
     await view.locator('.daynav-cur').click();
     await view.waitForFunction(()=>document.querySelector('.tf-picker').getBoundingClientRect().bottom<=innerHeight);
-    check('week and date actions reachable',await view.locator('.tf-picker input').isVisible() && await view.locator('.tf-picker button').count()===2);
+    check('week and date actions reachable',await view.locator('.tf-picker input').isVisible() && await view.locator('.tf-picker button[data-step]').count()===2 && await view.locator('.tf-jump button').isVisible());
     await view.keyboard.press('Escape');
     await view.locator('.daynav [data-step="1"]').click();
     check('next day updates the date and closes the popup',await view.evaluate(()=>!document.querySelector('.tf-date details').open && selectedDayISO===addDays(todayISO(),1)));
+    if(width===390){
+      await view.locator('#swStart').click();
+      check('timer starts',await view.locator('#swStart').innerText()==='Pause');
+    }
     await view.locator('.tmenu summary').click();
     check('timer reset available inside More',await view.locator('.tmenu [data-a=reset]').isVisible());
+    if(width===390){
+      await view.locator('.tmenu [data-a=reset]').click();
+      check('More resets a running timer',await view.locator('#swStart').innerText()==='Start' && await view.locator('#swTime').innerText()==='00:00:00');
+    }
     await view.keyboard.press('Escape');
     const box=view.locator('label.tf-hit').first();
     check('completion has 44px hit area',await box.evaluate(e=>e.offsetWidth>=44 && e.offsetHeight>=44));
@@ -184,8 +204,19 @@ const Q = require('./lib/qa'); const t = Q.counter();
       await view.locator('.tf-picker [data-step="7"]').click();
       check('week jump advances seven days within bounds',await view.evaluate(()=>selectedDayISO)===nextWeek);
       await summary.click();
-      await view.locator('.tf-picker input').fill(await view.evaluate(()=>todayISO()));
+      const date=view.locator('.tf-picker input');
+      await date.focus();
+      await view.keyboard.press('ArrowRight');
+      await view.keyboard.press('ArrowDown');
+      await view.keyboard.press('1');
+      check('partial keyboard date retains focus without jumping',await date.evaluate(e=>e===document.activeElement && e.closest('details').open) && await view.evaluate(()=>selectedDayISO)===nextWeek);
+      await date.fill(await view.evaluate(()=>todayISO()));
+      await date.press('Enter');
       check('date input selects today and returns keyboard focus',await view.evaluate(()=>selectedDayISO===todayISO() && document.activeElement.matches('.tf-date summary')));
+      await summary.click();
+      await date.fill(await view.evaluate(()=>addDays(todayISO(),1)));
+      await view.locator('.tf-jump button').click();
+      check('Go applies the date and closes the picker',await view.evaluate(()=>selectedDayISO===addDays(todayISO(),1) && !document.querySelector('.tf-date details').open));
       check('saving a shorter plan clamps the day and week together',await view.evaluate(()=>{
         const sub=curSubject();
         goDay(addDays(todayISO(),7));
@@ -203,6 +234,11 @@ const Q = require('./lib/qa'); const t = Q.counter();
           return state.view===source && document.querySelector('h1').textContent===title;
         },source));
       }
+      check('Back from Settings skips a removed topic',await view.evaluate(()=>{
+        openTopic('qa1','Cells');go('settings');editPace('qa1');
+        removeTopic(draft.topics.indexOf('Cells'));savePlan();closeSettings();
+        return state.view==='subject' && subjectTab==='schedule' && curSubject().id==='qa1' && !curSubject().topics.includes('Cells');
+      }));
       await view.evaluate(()=>{go('dashboard');setDay(addDays(todayISO(),1))});
       check('another day has exactly one heading',await view.locator('#app h1').count()===1);
     }

@@ -384,8 +384,15 @@ function enterForm(){
   window.scrollTo(0,0);
 }
 function returnTo(origin){
-  if(!origin || (['subject','topic'].includes(origin.view)&&!state.subjects.some(s=>s.id===origin.sid))){
+  const subject=origin&&state.subjects.find(s=>s.id===origin.sid);
+  if(!origin || (['subject','topic'].includes(origin.view)&&!subject)){
     go('dashboard');return;
+  }
+  // The pace editor in Settings can remove the topic that opened Settings.
+  if(origin.view==='topic'&&!subject.topics?.includes(topicTop)){
+    selectedDayISO=clampDay(origin.day,subject);
+    weekOffset=weekIdx(selectedDayISO,{min:todayISO()})-1;
+    openSubject(origin.sid);return;
   }
   state.view=origin.view;
   if(['subject','topic'].includes(origin.view)){state.currentSubjectId=origin.sid;subjectTab=origin.tab}
@@ -702,15 +709,23 @@ function topicDayNav(sel,b,t,dis){
     +step(-1,'&lsaquo;','Previous day')
     +'<details><summary class="daynav-cur"><span class="sr-only">Choose date: </span><b class="daynav-day">'+esc(compactDay(sel))+'</b><span aria-hidden="true">&#9662;</span></summary>'
     +'<div class="tf-picker"><span class="daynav-week small">'+weekText(sel,b)+'</span>'
-    +'<input type="date" value="'+sel+'"'+(b?' min="'+b.min+'" max="'+b.max+'"':' disabled')+' aria-label="Jump to a date" onchange="pickDay(this.value)">'
+    +'<form class="tf-jump"><input type="date" required value="'+sel+'"'+(b?' min="'+b.min+'" max="'+b.max+'"':' disabled')+' aria-label="Jump to a date">'
+    +'<button type="submit" class="btn btn-small"'+(b?'':' disabled')+'>Go</button></form>'
     +'<div class="flex">'+step(-7,'&lsaquo; Week','Previous week')+step(7,'Week &rsaquo;','Next week')+'</div></div></details>'
     +'<span id="dayLive" class="sr-only" aria-live="polite"></span>'+step(1,'&rsaquo;','Next day')
     +'<button class="btn btn-small" data-today="1" onclick="goToday()"'+(!b||clampDay(t,curSubject())===sel?' disabled':'')+'>Today</button></div>';
 }
+// Date fields emit change for individual segments. Wait for Go or Enter.
+document.addEventListener('submit',e=>{
+  if(!e.target.matches('.tf-jump'))return;
+  e.preventDefault();
+  pickDay(e.target.querySelector('input').value);
+});
 // Keep the date picker clear of both sticky bars even if opened near the fold.
 document.addEventListener('toggle',e=>{
-  if(!e.target.matches('.tf-date details[open]'))return;
+  if(!e.target.matches('.tf-date details'))return;
   const menu=e.target.querySelector('.tf-picker');
+  if(!e.target.open){menu.querySelector('input').value=selectedDayISO;return}
   const top=document.querySelector('.topbar').getBoundingClientRect().bottom;
   const nav=document.querySelector('.nav');
   const bottom=getComputedStyle(nav).position==='fixed'?nav.getBoundingClientRect().top:innerHeight;

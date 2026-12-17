@@ -167,7 +167,7 @@ Score history: the first sample (files without the `h2-` prefix) scored 88%; aft
 
 ## Topic first preview (topicFirst, off by default)
 
-With design2 enabled, use `?flag=topicFirst:on` in an isolated test browser. Remove the override with `?flag=topicFirst:default`. The existing guest dashboard, timer and subject routes supply the data. The Today list separates the full plan label, topic and estimated time. The week strip follows the topics. The timer Reset action moves into More. The Schedule date opens a date input and week controls. Other plan tabs omit the day picker. A 44 px label surrounds each completion or recall checkbox.
+With design2 enabled, use `?flag=topicFirst:on` in an isolated test browser. Remove the override with `?flag=topicFirst:default`. The existing guest dashboard, timer and subject routes supply the data. The Today list separates the full plan label, topic and estimated time. The week strip follows the topics. The timer Reset action moves into More. The Schedule date opens a date input and week controls. Enter or Go applies a valid date. Back returns to the subject schedule if the original topic was removed in Settings. Other plan tabs omit the day picker. A 44 px label surrounds each completion or recall checkbox.
 
 Edit and Settings have transient return points for the originating view, selected day, subject tab, focus and scroll. These are local UI variables only. Opening a form starts at the heading. Existing deliberate schedule jumps and ordinary rerenders keep their own behavior. No stored plan fields, timers, sync logic or service worker assets are added.
 

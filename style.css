@@ -1095,7 +1095,8 @@ html.topic-first .tf-picker{position:absolute;top:100%;left:50%;transform:transl
   width:min(280px,100%);display:grid;gap:10px;border:1px solid var(--border);border-radius:12px;
   background:var(--card);box-shadow:var(--d-shadow-2);max-height:55vh;overflow:auto}
 html.topic-first .tf-picker .daynav-week{display:block}
-html.topic-first .tf-picker input[type=date]{width:100%;max-width:none;min-height:44px;order:0}
+html.topic-first .tf-jump{display:flex;gap:8px;margin:0}
+html.topic-first .tf-picker input[type=date]{flex:1;min-width:0;width:100%;max-width:none;min-height:44px;order:0}
 html.topic-first .tf-picker .flex{justify-content:space-between}
 html.topic-first .timer .menu{max-height:60vh;overflow:auto}
 html.topic-first .timer .menu .btn-ghost{border-color:var(--border);color:var(--text);background:var(--panel);min-height:44px}
