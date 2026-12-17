@@ -115,7 +115,99 @@ const Q = require('./lib/qa'); const t = Q.counter();
   t.ok('background rollback leaves the Meadow theme in place', await fallback.evaluate(() =>
     document.documentElement.classList.contains('meadow') &&
     !getComputedStyle(document.body,'::before').backgroundImage.includes('meadow-hills.svg')));
+  // Topic first is opt-in. Exercise actual delegated actions and scrolling, not just screen markup.
+  t.ok('topic first rolls back to the existing dashboard by default', !await fallback.locator('html.topic-first').count());
   await fallback.context().close();
+  for (const [width,height] of [[320,568],[390,844],[820,1180],[844,390],[1366,768]]) {
+    const seed = Q.fullState();
+    if(width===390)seed.subjects[0].topics.push('Enzymes','DNA','RNA','Ecology','Biomes');
+    seed.settings.themeMode = width === 390 ? 'dark' : 'light';
+    seed.subjects[0].name = 'Advanced Biology and Environmental Systems';
+    const view = await qa.newPage('?flag=topicFirst:on',seed,{
+      viewport:{width,height}, isMobile:width<1000, hasTouch:width<1000, reducedMotion:'reduce'
+    });
+    view.setDefaultTimeout(5000);
+    await qa.prime(view);
+    await view.evaluate(()=>document.fonts.ready);
+    const check = (label,ok)=>t.ok('Topic first '+width+' '+label,ok);
+    check('plan label, topic, estimate and Start fit above week strip',await view.evaluate(()=>{
+      const r=sel=>document.querySelector(sel).getBoundingClientRect();
+      return r('.todo .subj').bottom<=r('.todo strong').top+1 &&
+        r('.todo strong').bottom<=r('.todo .est').top+1 &&
+        r('.todo .btn').right<=innerWidth && r('.todo').bottom<=r('.day-pills').top &&
+        document.documentElement.scrollWidth<=innerWidth;
+    }));
+    const edit=view.locator('.plan [data-click=goEdit]').first();
+    await edit.evaluate(e=>e.scrollIntoView({block:'center',behavior:'instant'}));
+    const scroll=()=>view.evaluate(()=>scrollY);
+    const before=await scroll();
+    await edit.click();
+    check('Edit opens at first field',await scroll()===0 && await view.locator('#planName').evaluate(e=>e.getBoundingClientRect().bottom<=innerHeight));
+    await view.locator('.tf-back').click();
+    check('Back restores dashboard scroll and focus',Math.abs(await scroll()-before)<2 && await edit.evaluate(e=>e===document.activeElement));
+    await view.locator('#navSet').click();
+    check('Settings starts at heading',await scroll()===0 && await view.locator('h1').first().innerText()==='Settings');
+    await view.locator('.tf-back').click();
+    check('Settings returns to same spot',Math.abs(await scroll()-before)<2);
+    await view.locator('.plan [data-click=openSubject]').first().click();
+    check('tabs fit and pinned controls leave reading space',await view.evaluate(()=>{
+      const tabs=document.querySelector('.tabs');
+      const h=sel=>document.querySelector(sel).offsetHeight;
+      const available=innerHeight-h('.topbar')-h('.daynav')-(getComputedStyle(document.querySelector('.nav')).position==='fixed'?h('.nav'):0);
+      return tabs.children.length===4 && tabs.scrollWidth<=tabs.clientWidth+1 &&
+        document.documentElement.scrollWidth<=innerWidth && available>=(innerWidth===320?400:250);
+    }));
+    await view.locator('#tab-materials').click();
+    check('Materials hides schedule controls',await view.locator('.daynav').count()===0);
+    await view.locator('#tab-schedule').click();
+    await view.locator('.daynav-cur').click();
+    await view.waitForFunction(()=>document.querySelector('.tf-picker').getBoundingClientRect().bottom<=innerHeight);
+    check('week and date actions reachable',await view.locator('.tf-picker input').isVisible() && await view.locator('.tf-picker button').count()===2);
+    await view.keyboard.press('Escape');
+    await view.locator('.daynav [data-step="1"]').click();
+    check('next day updates the date and closes the popup',await view.evaluate(()=>!document.querySelector('.tf-date details').open && selectedDayISO===addDays(todayISO(),1)));
+    await view.locator('.tmenu summary').click();
+    check('timer reset available inside More',await view.locator('.tmenu [data-a=reset]').isVisible());
+    await view.keyboard.press('Escape');
+    const box=view.locator('label.tf-hit').first();
+    check('completion has 44px hit area',await box.evaluate(e=>e.offsetWidth>=44 && e.offsetHeight>=44));
+    await box.click({position:{x:3,y:12}});
+    check('edge tap completes without opening topic',await view.evaluate(()=>state.view==='subject' && document.querySelector('label.tf-hit input').checked));
+    if (width===390) {
+      check('completion remains labeled after rerender',await view.evaluate(()=>{
+        const inputs=[...document.querySelectorAll('.tc-h input.tc-chk,.recall input[type=checkbox]')];
+        return inputs.length>1 && !document.querySelector('label label') && inputs.every(el=>el.labels.length===1 && el.labels[0].offsetHeight>=44);
+      }));
+      const summary=view.locator('.tf-date summary');
+      await summary.click();
+      const nextWeek=await view.evaluate(()=>clampDay(addDays(selectedDayISO,7),curSubject()));
+      await view.locator('.tf-picker [data-step="7"]').click();
+      check('week jump advances seven days within bounds',await view.evaluate(()=>selectedDayISO)===nextWeek);
+      await summary.click();
+      await view.locator('.tf-picker input').fill(await view.evaluate(()=>todayISO()));
+      check('date input selects today and returns keyboard focus',await view.evaluate(()=>selectedDayISO===todayISO() && document.activeElement.matches('.tf-date summary')));
+      check('saving a shorter plan clamps the day and week together',await view.evaluate(()=>{
+        const sub=curSubject();
+        goDay(addDays(todayISO(),7));
+        if(weekOffset!==1)return false;
+        goEdit(sub.id);
+        draft.endDate=todayISO();
+        savePlan();
+        return state.view==='subject' && selectedDayISO===todayISO() && weekOffset===0;
+      }));
+      for (const source of ['topic','flash','progress']) {
+        check('Settings returns to '+source,await view.evaluate(source=>{
+          if(source==='topic')openTopic('qa1','Cells');else go(source);
+          const title=document.querySelector('h1').textContent;
+          go('settings');closeSettings();
+          return state.view===source && document.querySelector('h1').textContent===title;
+        },source));
+      }
+      await view.evaluate(()=>{go('dashboard');setDay(addDays(todayISO(),1))});
+      check('another day has exactly one heading',await view.locator('#app h1').count()===1);
+    }
+    await view.context().close();
+  }
   t.ok('no page errors', qa.errors.length === 0, qa.errors.join(' | '));
   await qa.stop(); process.exit(t.done());
 })();

@@ -17,3 +17,7 @@ description: Mobile friction and design items ranked
 Thread 7 check for T-20261216-yyyu: verify the effective hit area of topic and recall checkboxes on a real touch screen. One of 14 simulated sessions still flagged them after label-aware measurement. Check 99+ badges and the new books icon on a home screen.
 
 Rule: anything that changes desktop too goes to Kyle.
+
+### Thread 7 · 2026-12-17 implementation preview
+
+T-20261217-6s8r covers MB-14 and follow-up work for UX-1, UX-2, UX-5 and UX-7 behind topicFirst. Check Edit and Settings from a scrolled dashboard, full topic labels, Materials visibility, completion targets, and week navigation from the date menu. Compare 320 × 568, 390 × 844, 820 × 1180 and 844 × 390 with the flag off and on. The default remains unchanged. Real-device confirmation and independent review remain open.

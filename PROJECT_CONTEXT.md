@@ -164,3 +164,11 @@ Score history: the first sample (files without the `h2-` prefix) scored 88%; aft
 - Built (all behind the flag): 1 tokens, 2 dark global header; on phones (max 520px) the four main pages become a fixed bottom tab bar and `.wrap` gets extra bottom padding; 3 dashboard plans as a card grid (`.plan-grid`), side column of three cards (`.d2-dash`: Today + week strip, Coming up, Quick tasks); 4 plan header card (`.d2-hero`, wrapper only added when the flag is on), flat divided lesson rows, left edge in the topic color; 5 flat accordion for topic sections; 6 flat flashcard and quiz rows with 48px answer rows; 7 progress sections as cards and settings in two columns (`.d2-settings` wrapper, CSS columns).
 - JS changes are only these flag-gated wrappers (`renderDashboard`, `renderSubject`, `renderSettings`, `applyTheme`). The sticky header/day changer measurements (`--tbh`, `--dnh`, scroll spy) are unchanged, so the header stays at the top on every width.
 - Sizes on a phone: every button/input/tab is at least 44px tall (`pointer:coarse` or max 520px).
+
+## Topic first preview (topicFirst, off by default)
+
+With design2 enabled, use `?flag=topicFirst:on` in an isolated test browser. Remove the override with `?flag=topicFirst:default`. The existing guest dashboard, timer and subject routes supply the data. The Today list separates the full plan label, topic and estimated time. The week strip follows the topics. The timer Reset action moves into More. The Schedule date opens a date input and week controls. Other plan tabs omit the day picker. A 44 px label surrounds each completion or recall checkbox.
+
+Edit and Settings have transient return points for the originating view, selected day, subject tab, focus and scroll. These are local UI variables only. Opening a form starts at the heading. Existing deliberate schedule jumps and ordinary rerenders keep their own behavior. No stored plan fields, timers, sync logic or service worker assets are added.
+
+Scope and acceptance criteria are in team/specs/topic-first.md. Test with `node tests/dashboard.e2e.js index.html` and `node tests/run-all.js index.html`. Physical-device and Safari checks are outstanding.
