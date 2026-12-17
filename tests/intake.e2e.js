@@ -6,7 +6,7 @@ const F = require('./lib/fixtures.js');
 const screenshots = fs.mkdtempSync(path.join(require('os').tmpdir(), 'meadow-intake-'));
 const root = path.dirname(path.resolve(process.argv[2] || path.join(__dirname, '..', 'index.html')));
 const R = []; const ok = (n, c, d) => { R.push((c ? 'PASS ' : 'FAIL ') + n + (d !== undefined && !c ? '  [' + String(d).slice(0, 300) + ']' : '')); };
-const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css' };
+const MIME = { '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css' };
 const server = http.createServer((q, s) => { const f = path.join(root, decodeURIComponent(q.url.split('?')[0]).replace(/^\/$/, '/index.html')); if (!f.startsWith(root) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { s.writeHead(404); return s.end(); } s.writeHead(200, { 'Content-Type': MIME[path.extname(f)] || 'application/octet-stream' }); s.end(fs.readFileSync(f)); });
 const WORKER = 'https://studyhall-youtube-proxy.12kyleheadrick.workers.dev';
 const calcLines = ['Calculus Worksheet: Review Packet', 'Limits', '1. Find lim x->2 of (x^2-4)/(x-2).', '2. Find the limit as x approaches 3 of 2x+1.', 'Derivatives', '3. Find d/dx of x^3 + 2x using the power rule.', '4. Differentiate f(x)=sin(3x^2) using the chain rule.', 'Applications', '5. A ladder slides down a wall. Use related rates to find how fast the top moves.', '6. Maximize the area of a rectangle with perimeter 100 (optimization).', '7. Find the critical points of f(x)=x^3-3x.', '8. Simplify (x^2-1)/(x+1) and evaluate f(3).'];
@@ -15,7 +15,7 @@ const goalFound = 'Create a schedule that teaches me the foundational algebraic 
 (async () => {
   await new Promise(r => server.listen(0, r)); const base = 'http://localhost:' + server.address().port + '/index.html';
   const b = await chromium.launch(); const all = [];
-  const mk = async (opts = {}, qs = '', routes) => {
+  const openPage = async (opts = {}, qs = '', routes) => {
     const ctx = await b.newContext(Object.assign({ viewport: { width: 1200, height: 1000 } }, opts)); const p = await ctx.newPage(); p.errs = [];
     p.on('pageerror', e => p.errs.push('pageerror: ' + e.message)); p.on('console', m => { const t = m.text(); if ((m.type() === 'error' || m.type() === 'warning') && !/^Warning: /.test(t) && !/standardFontDataUrl|favicon/.test(t)) p.errs.push(m.type() + ': ' + t.slice(0, 200)); });
     p.on('dialog', d => { p.errs.push('browser dialog'); d.dismiss(); }); p.ctx = ctx; all.push(p);
@@ -34,6 +34,12 @@ const goalFound = 'Create a schedule that teaches me the foundational algebraic 
   const state_len = s => Object.keys(s.schedule).length >= s.topics.length * 0.5;
   const firstDay = (s, t) => { const d = Object.keys(s.schedule).sort().find(d => s.schedule[d].some(a => a.type === 'Watch' && a.topic === t)); return d; };
 
+  // Run the original flows twice. Rollback retains the previous wording and
+  // alias collapsing. The default preserves objectives and separates opt-ins.
+  for (const classic of [true, false]) {
+  const mk = (opts, qs = '', routes) => openPage(opts, classic ? qs + (qs ? '&' : '?') + 'flag=coverage:off' : qs, routes);
+  const draftKey = classic ? 'studyHallDemo_intake_v1' : 'studyHallDemo_intake_v1_coverage_studyHallDemo_v1';
+  const ordered = classic ? 'Limits|Continuity|Derivatives|Chain rule|Related rates' : '1. Limits|2. Continuity|Derivatives|Chain rule|3) Related rates';
   // ===== A. typed topics =====
   let p = await mk();
   await newPlan(p, 'Calc typed', { typed: '1. Limits\n2. Continuity, Derivatives\n- Chain rule\n3) Related rates' });
@@ -41,15 +47,15 @@ const goalFound = 'Create a schedule that teaches me the foundational algebraic 
   ok('A: the goal prompt shows its question and six examples', /What would you like this study plan to help you learn/.test(await p.innerText('#app')) && await p.locator('.ik-chip').count() === 6);
   await review(p);
   let it = await items(p);
-  ok('A: pasted list is split into topics (numbers, bullets, commas)', it.map(x => x.name).join('|') === 'Limits|Continuity|Derivatives|Chain rule|Related rates', it.map(x => x.name).join('|'));
+  ok('A: pasted list is split into topics (numbers, bullets, commas)', it.map(x => x.name).join('|') === ordered, it.map(x => x.name).join('|'));
   ok('A: review is mandatory: nothing is saved and no schedule exists yet', (await st(p)).subjects.length === 0);
   ok('A: typed topics are labelled as typed by the student', it.every(x => /You typed this/.test(x.badge)), JSON.stringify(it.map(x => x.badge)));
   await build(p); let s = (await st(p)).subjects[0];
-  ok('A: plan is saved with the topics in the typed order and a schedule', s.topics.join('|') === 'Limits|Continuity|Derivatives|Chain rule|Related rates' && Object.keys(s.schedule).length === 5, JSON.stringify(s.topics));
+  ok('A: plan is saved with the topics in the typed order and a schedule', s.topics.join('|') === ordered && Object.keys(s.schedule).length === 5, JSON.stringify(s.topics));
   ok('A: every topic got the four study activities like a hand-made plan', s.topics.every(t => ['Watch', 'Practice', 'Review'].every(ty => Object.values(s.schedule).flat().some(a => a.topic === t && a.type === ty))));
   await p.reload(); s = (await st(p)).subjects[0];
   ok('A: the plan is still there after a refresh', s && s.topics.length === 5 && /Calc typed/.test(await p.innerText('#app')));
-  ok('A: no saved review is left over after building', await p.evaluate(() => localStorage.getItem('studyHallDemo_intake_v1')) === null);
+  ok('A: no saved review is left over after building', await p.evaluate(key => localStorage.getItem(key), draftKey) === null);
   await p.ctx.close();
 
   // ===== B. vague topics, using the subject and class =====
@@ -61,7 +67,7 @@ const goalFound = 'Create a schedule that teaches me the foundational algebraic 
   ok('B: nothing is pre-ticked when no material narrows it down', await p.locator('.ik-attn .ik-opt input:checked').count() === 0 && await p.locator('button:has-text("Use the ticked topics")').isDisabled());
   ok('B: "Chapter 4 Review Packet" is a resource, not a topic, and says so', /Looks like a title/.test(txt) && /not<\/b> scheduled|not scheduled/.test(txt.replace(/\n/g, ' ')));
   it = await items(p);
-  ok('B: a valid topic keeps the student\'s wording; a question is reworded with a visible note', it.some(x => x.name === 'Factoring' && !/Reworded/.test(x.badge)) && it.some(x => x.name === 'Slope and rate of change' && /Reworded/.test(x.badge) && /You wrote/.test(x.info)), JSON.stringify(it));
+  ok('B: a valid topic keeps the student\'s wording; question interpretation has a visible note', it.some(x => x.name === 'Factoring' && !/Reworded/.test(x.badge)) && it.some(x => classic ? x.name === 'Slope and rate of change' && /Reworded/.test(x.badge) && /You wrote/.test(x.info) : x.name === 'What is the slope?' && x.on && /Check the wording/.test(x.info)), JSON.stringify(it));
   await p.locator('.ik-attn .ik-opt').nth(1).locator('input').check(); await p.locator('.ik-attn .ik-opt').nth(2).locator('input').check(); await p.click('button:has-text("Use the ticked topics")');
   it = await items(p);
   ok('B: the broad entry is replaced by the chosen topics, labelled as interpreted', it.some(x => x.name === 'Quadratic equations' && /Reworded/.test(x.badge)) && it.some(x => x.name === 'Systems of equations') && !it.some(x => x.name === 'Equations'), JSON.stringify(it.map(x => x.name)));
@@ -94,7 +100,7 @@ const goalFound = 'Create a schedule that teaches me the foundational algebraic 
   await upload(p, 'bio-notes-copy.docx', dupDoc, 'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
   ok('D: the same material added twice is detected and skipped', /already added this same content/.test(await p.innerText('#ik-sources')));
   await review(p); it = await items(p); nm = it.map(x => x.name);
-  ok('D: repeated headings and overlapping concepts become single topics', nm.filter(x => /respiration/i.test(x)).length === 1 && nm.filter(x => /photosynth/i.test(x)).length === 1 && !nm.some(x => /practice problems/i.test(x)), nm.join('|'));
+  ok('D: exact repeats merge and practice headings stay out of the plan', nm.filter(x => /respiration/i.test(x)).length === 1 && (classic ? nm.filter(x => /photosynth/i.test(x)).length === 1 && !nm.some(x => /practice problems/i.test(x)) : ['Photosynthesis','The Photosynthesis Process'].every(t=>nm.includes(t)) && !it.some(x=>x.on && /practice problems/i.test(x.name))), nm.join('|'));
   ok('D: a heading the library does not know is kept as-is but says so', it.some(x => /Cell Membrane Transport|Membrane transport/i.test(x.name)), nm.join('|'));
   ok('D: ATP and glycolysis, mentioned only in a sentence, are found with that sentence as evidence', it.some(x => x.name === 'Glycolysis' && /Glycolysis happens/.test(x.info)) && it.some(x => /ATP/.test(x.name)));
   await p.ctx.close();
@@ -102,7 +108,7 @@ const goalFound = 'Create a schedule that teaches me the foundational algebraic 
   await upload(p, 'unit1.pptx', F.pptx([{ title: 'Newton\'s Laws', body: ['Net force and acceleration', 'Free-body diagrams'] }, { title: 'Work and Energy', body: ['Kinetic energy and potential energy'] }]), 'application/vnd.openxmlformats-officedocument.presentationml.presentation');
   await upload(p, 'extra.txt', Buffer.from('Momentum and collisions\n\nImpulse changes momentum.'), 'text/plain');
   await review(p); nm = (await items(p)).map(x => x.name);
-  ok('D: PowerPoint slides and plain text files are read and combined', ['Newton\'s laws of motion', 'Work and energy', 'Momentum and collisions'].every(x => nm.includes(x)), nm.join('|'));
+  ok('D: PowerPoint slides and plain text files are read and combined', ['Newton\'s laws of motion', classic ? 'Work and energy' : 'Work and Energy', 'Momentum and collisions'].every(x => nm.includes(x)), nm.join('|'));
   await p.ctx.close();
 
   // ===== U. upload only: no plan name, no typed topics =====
@@ -121,12 +127,12 @@ const goalFound = 'Create a schedule that teaches me the foundational algebraic 
   const idx = n => nm.indexOf(n);
   ok('E: relevant foundations are added and ticked, labelled as suggested, each with a reason', ['Order of operations', 'Working with fractions', 'Simplifying expressions', 'Solving linear equations', 'Factoring', 'Understanding functions'].every(x => it.some(y => y.name === x && /Suggested prerequisite/.test(y.badge) && /Suggested because/.test(y.info) && y.cb === true)), JSON.stringify(it.map(x => [x.name, x.badge.slice(0, 8), x.cb])));
   ok('E: foundations come before the calculus in the proposed order', idx('Order of operations') < idx('Solving linear equations') && idx('Solving linear equations') < idx('Factoring') && idx('Factoring') < idx('Limits') && idx('Limits') < idx('Understanding derivatives') && idx('Understanding derivatives') < idx('Chain rule') && idx('Chain rule') < idx('Related rates'), nm.join('|'));
-  ok('E: not every algebra topic is added (no logarithms, quadratic formula, probability)', !nm.some(x => /logarithm|quadratic formula|probability|completing/i.test(x)) && nm.length < 34, nm.length);
+  ok('E: not every algebra topic is added (no logarithms, quadratic formula, probability)', !nm.some(x => /logarithm|quadratic formula|probability|completing/i.test(x)) && it.filter(x=>x.on).length < 34, nm.length);
   ok('E: the goal asks to complete the problems, so a practice-on-your-file step is added last', nm[nm.length - 1].startsWith('Apply it: worksheet') && /Practice on your file/.test(it[it.length - 1].badge));
   ok('E: no order warning is shown', await p.locator('text=Order check').count() === 0);
   await build(p); s = (await st(p)).subjects[0];
   const dayOf = t => firstDay(s, t);
-  ok('E: the built schedule teaches prerequisites on earlier days than what depends on them', dayOf('Order of operations') < dayOf('Solving linear equations') && dayOf('Factoring') < dayOf('Limits') && dayOf('Limits') < dayOf('Understanding derivatives') && dayOf('Understanding derivatives') < dayOf('Chain rule') && dayOf('Chain rule') < dayOf('Related rates'), JSON.stringify(s.topics.map(t => [t, dayOf(t)])));
+  ok('E: the built schedule teaches prerequisites on earlier days than what depends on them', dayOf('Order of operations') < dayOf('Solving linear equations') && dayOf('Factoring') < dayOf('Limits') && dayOf('Limits') < dayOf(classic ? 'Understanding derivatives' : 'Derivatives') && dayOf(classic ? 'Understanding derivatives' : 'Derivatives') < dayOf('Chain rule') && dayOf('Chain rule') < dayOf('Related rates'), JSON.stringify(s.topics.map(t => [t, dayOf(t)])));
   ok('E: the plan remembers the goal, why each suggestion exists, and where each topic came from', s.goal && s.goal.direction === 'foundations' && s.topicMeta['Order of operations'].src === 'prereq' && /Suggested because/.test(s.topicMeta['Order of operations'].why) && s.topicMeta['Chain rule'].src === 'material' && /chain rule/i.test(s.topicMeta['Chain rule'].from[0].quote));
   ok('E: the goal changed the schedule settings and says so (more watching for foundations)', s.learnBalance === 'More Videos' && s.goal.tweaks.length === 1);
   ok('E: the uploaded file is kept in the plan\'s course materials', await p.waitForFunction(() => JSON.parse(localStorage.getItem('studyHallDemo_v1')).subjects[0].materials.some(m => /worksheet\.pdf/.test(m.name)), null, { timeout: 8000 }).then(() => true, () => false));
@@ -149,7 +155,7 @@ const goalFound = 'Create a schedule that teaches me the foundational algebraic 
   txt = await p.innerText('#ik-sources');
   ok('G: private, sign-in, missing and unreachable links each get a clear reason', /private or needs a sign-in/.test(txt) && /sends visitors to a sign-in page/.test(txt) && /not found/.test(txt) && /could not reach that site/.test(txt), txt);
   await review(p); it = await items(p); nm = it.map(x => x.name);
-  ok('F: topics come from the page text (limits, derivatives, product/quotient rule), not from the grading policy', ['Limits', 'Continuity', 'Understanding derivatives', 'Product rule', 'Quotient rule', 'Chain rule'].every(x => nm.includes(x)) && !nm.some(x => /grading|homework|policy/i.test(x)), nm.join('|'));
+  ok('F: topics come from the page text (limits, derivatives, product/quotient rule), not from the grading policy', ['Limits', 'Continuity', 'Understanding derivatives', 'Product rule', 'Quotient rule', 'Chain rule'].every(x => nm.includes(x)) && !it.some(x => x.on && /grading|homework|policy/i.test(x.name)), nm.join('|'));
   ok('F: link topics show which link they came from', it.find(x => x.name === 'Limits').info.includes('Calc I Syllabus'));
   ok('G: failed links are reported on the review screen as not read', /2 files? or links? could not be read|4 files? or links? could not be read|could not be read/.test(await p.innerText('#app')) && /not read:/.test(await p.innerText('.ik-goalbox')));
   await p.ctx.close();
@@ -223,7 +229,7 @@ const goalFound = 'Create a schedule that teaches me the foundational algebraic 
   await p.click('nav button:has-text("Dashboard")'); ok('H: an unfinished review is offered on the dashboard, not scheduled', /unfinished plan/.test(await p.innerText('#app')) && (await st(p)).subjects.length === 0);
   await p.reload(); ok('H: it is still offered after a refresh', /Unfinished/.test(await p.innerText('#app')) && /Resume review/.test(await p.innerText('#app')));
   await p.click('button:has-text("Resume review")'); await p.waitForSelector('h1:has-text("Review your topics")'); nm = (await items(p)).map(x => x.name); ok('H: resuming restores the proposed topics', nm.join('|') === 'Limits|Derivatives', nm.join('|'));
-  await p.click('nav button:has-text("Dashboard")'); await p.click('button:has-text("Discard")'); ok('H: discarding removes it', !/unfinished plan/.test(await p.innerText('#app')) && await p.evaluate(() => localStorage.getItem('studyHallDemo_intake_v1')) === null);
+  await p.click('nav button:has-text("Dashboard")'); await p.click('button:has-text("Discard")'); ok('H: discarding removes it', !/unfinished plan/.test(await p.innerText('#app')) && await p.evaluate(key => localStorage.getItem(key), draftKey) === null);
   await p.ctx.close();
 
   // ===== existing flows =====
@@ -249,7 +255,7 @@ const goalFound = 'Create a schedule that teaches me the foundational algebraic 
   await p.evaluate(() => { draft.ik.sources = []; }); await upload(p, 'worksheet.pdf', calcPdf, 'application/pdf'); await p.click('button:has-text("Review new topics")'); await p.waitForSelector('h1:has-text("Review your topics")');
   txt = await p.innerText('#app'); it = await items(p); nm = it.map(x => x.name);
   ok('edit: existing topics are shown as already in the plan and cannot be removed or renamed here', it.filter(x => /Already in your plan/.test(x.badge)).length === 2 && await p.locator('.ik-locked').count() === 2 && await p.locator('.ik-item:has(.ik-locked) .xbtn').count() === 0);
-  ok('edit: new topics from the file are proposed next to them without duplicating Limits or Derivatives', nm.filter(x => x === 'Limits').length === 1 && nm.includes('Chain rule') && nm.includes('Related rates') && nm.filter(x => /deriv/i.test(x)).length === 1, nm.join('|'));
+  ok('edit: new topics from the file are proposed next to them without duplicating Limits or Derivatives', nm.filter(x => x === 'Limits').length === 1 && nm.includes('Chain rule') && nm.includes('Related rates') && it.filter(x => x.on && /deriv/i.test(x.name)).length === 1, nm.join('|'));
   ok('edit: the button says Update my plan', await p.locator('#ik-build:has-text("Update my plan")').count() === 1);
   await p.click('#ik-build'); await p.waitForFunction(() => !document.querySelector('h1') || !/Review your topics/.test(document.querySelector('h1').innerText)); s = (await st(p)).subjects[0];
   ok('edit: existing topics, their progress and schedule are kept; new topics are added', s.topics[0] === 'Limits' && s.topics[1] === 'Derivatives' && s.topics.includes('Chain rule') && s.topicMeta.Limits.complete === true && state_len(s) && s.course === 'Calculus I', JSON.stringify(s.topics));
@@ -302,6 +308,256 @@ const goalFound = 'Create a schedule that teaches me the foundational algebraic 
     await p.click('button:has-text("Cancel")').catch(() => {}); await p.waitForTimeout(200);
     await newPlan(p, 'Mem D', { typed: 'Calculus' }); await review(p);
     ok('M: the renamed wording is used next time', /Calculus 1 midterm limits/.test(await p.evaluate(() => [...document.querySelectorAll('.ik-name')].map(e => e.value || e.innerText).join('|'))));
+  }
+  }
+  const mk = openPage;
+  // Full catalog matters here. Unit tests alone miss shared alias collisions.
+  const bio = ['C3','C4','CAM'].map(x => 'Photosynthesis in ' + x + ' plants');
+  for (const width of [390, 820]) {
+    const q = await mk({viewport:{width,height:900}});
+    const scenery = () => q.evaluate(() => {
+      const bg = getComputedStyle(document.body,'::before').backgroundImage;
+      return bg.includes('meadow-hills.svg') && bg.includes('meadow-sky.svg') && document.documentElement.scrollWidth <= innerWidth;
+    });
+    await newPlan(q, 'Biology', {course:'Biology', typed:bio.join('\n')});
+    await review(q);
+    const card = q.locator('.ik-coverage');
+    ok('default '+width+': landscape behind schedule preview', await scenery() && await card.locator('.ik-preview-label').isVisible());
+    ok('coverage ' + width + ': all three specific topics selected', JSON.stringify((await items(q)).filter(x=>x.on).map(x=>x.name)) === JSON.stringify(bio));
+    await q.addStyleTag({content:'.ik-coverage, .ik-coverage * {font-size:24px!important}'});
+    ok('coverage ' + width + ': enlarged review fits', await card.isVisible() && await q.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    await build(q);
+    const savedBio = await st(q);
+    ok('default '+width+': no stale resume card immediately after build', await q.locator('.ik-resume').count()===0);
+    await q.evaluate(()=>openSubject(state.subjects[0].id));
+    ok('default '+width+': landscape and coverage on saved schedule', await scenery() && await card.isVisible());
+    ok('coverage ' + width + ': three distinct saved objectives', JSON.stringify(savedBio.subjects[0].topics) === JSON.stringify(bio));
+    await q.evaluate(() => goEdit(state.subjects[0].id));
+    await q.fill('#topicsInput', 'Photosynthesis in aquatic plants');
+    await q.click('button:has-text("Review new topics")');
+    ok('coverage ' + width + ': editing previews without writes', (await card.innerText()).includes('4 of 4') && JSON.stringify((await st(q)).subjects) === JSON.stringify(savedBio.subjects));
+    await q.goto(base.replace('index.html','privacy.html'));
+    ok('default '+width+': privacy has the shared landscape and no scripts', await scenery() && await q.locator('script').count()===0);
+    await q.ctx.close();
+  }
+  {
+    const q = await mk({viewport:{width:390,height:844}}, '?flag=coverage:on');
+    const names = Array.from({length:50},(_,i) => 'Zorvian belmora vesk ' + (i+1));
+    await newPlan(q, 'Linguistics');
+    await q.evaluate(() => {draft.endDate=addDays(todayISO(),2);});
+    await upload(q,'outline.md',Buffer.from(names.map(t=>'## '+t).join('\n')),'text/markdown');
+    await upload(q,'bad.mp4',Buffer.from('bad'),'video/mp4');
+    await review(q);
+    const card = q.locator('.ik-coverage');
+    const summary = await card.innerText();
+    ok('coverage: recovered 50 headings, showing actual deadline and practice counts', /30 of 50/.test(summary) && /20 late/.test(summary) && /0 with practice/.test(summary), summary);
+    ok('coverage: failed source remains visible', /could not be read/.test(await q.innerText('#app')));
+    const toggle = card.locator('summary').first();
+    await toggle.focus(); await q.keyboard.press('Enter');
+    ok('coverage: keyboard can inspect the 20 late names', (await card.locator('details[open] li').count()) === 20);
+    await q.locator('.ik-cb').first().click();
+    ok('coverage: deselecting updates counts and retains focus', /30 of 49/.test(await card.innerText()) && await q.locator('.ik-cb').first().evaluate(el=>el===document.activeElement));
+    await q.locator('.ik-cb').first().click();
+    await build(q);
+    const actual = await q.evaluate(() => {
+      const plan = state.subjects[0];
+      return [plan.topics.length, Object.entries(plan.schedule).filter(([d])=>d>plan.endDate)
+        .flatMap(([,xs])=>xs.filter(a=>a.type==='Watch')).length, scheduleTab(plan).includes('30 of 50')];
+    });
+    ok('coverage: saved schedule matches preview', JSON.stringify(actual)==='[50,20,true]',actual);
+    await q.ctx.close();
+  }
+  {
+    const q = await mk({}, '?flag=coverage:on');
+    await newPlan(q, 'Math', {typed:'Calculus, Mitosis'});
+    await review(q);
+    const card = q.locator('.ik-coverage');
+    ok('coverage: require an explicit decision before saving', await q.locator('#ik-build').isDisabled());
+    ok('coverage: pending broad items are separate from selected topics', /1 of 1/.test(await card.innerText()) && /1 pending/.test(await card.innerText()));
+    await q.locator('.ik-attn button').filter({hasText:/as written/}).first().click();
+    ok('coverage: keeping the broad topic updates the preview', await q.locator('#ik-build').isEnabled() && /2 of 2/.test(await card.innerText()));
+    await q.ctx.close();
+  }
+  {
+    const q = await mk({}, '?flag=coverage:on');
+    await newPlan(q, 'Final', {course:'Biology',typed:'Chromosomes, Reproduction, Cellular transport'});
+    await review(q);
+    ok('coverage: preview includes course-specific resources', /3 with practice/.test(await q.locator('.ik-coverage').innerText()));
+    await q.ctx.close();
+  }
+  {
+    const q = await mk({}, '?flag=coverage:on');
+    await newPlan(q, 'Biology', {typed:'Mitosis '.repeat(18)});
+    await q.evaluate(() => addTopicsFromInput());
+    ok('coverage: overlong inputs stay editable with a warning', /120/.test(await q.innerText('#planErr')) && (await q.inputValue('#topicsInput')).length>120);
+    const prefix='Mitosis '.repeat(11);
+    await q.fill('#topicsInput',prefix+'in A\n'+prefix+'in B');
+    await q.evaluate(() => addTopicsFromInput());
+    ok('coverage: the Add action preserves distinguishing suffixes', await q.evaluate(()=>draft.topics.length===2 && draft.topics[1].endsWith('in B')));
+    await q.ctx.close();
+  }
+  {
+    const q = await mk({}, '?flag=coverage:on');
+    await newPlan(q, 'Biology', {typed:'Mitosis, Meiosis'});
+    await q.evaluate(() => {draft.endDate=todayISO(); draft.offDays=[new Date(todayISO()+'T12:00:00Z').getUTCDay()];});
+    await review(q);
+    const card = q.locator('.ik-coverage');
+    ok('coverage: a rest day on the only available date leaves both topics late', /2 late/.test(await card.innerText()));
+    await q.locator('.ik-mod .ik-item .xbtn').first().press('Space');
+    ok('coverage: keyboard removal moves to the remaining objective', await q.evaluate(()=>document.activeElement.classList.contains('ik-name')) && /1 late/.test(await card.innerText()));
+    await q.ctx.close();
+  }
+  {
+    const q = await mk({}, '?flag=coverage:on');
+    const titles = ['C','R','\u5149\u5408\u4f5c\u7528','Mitosis'];
+    await newPlan(q, 'Titles', {typed:titles.join(', ')});
+    await q.evaluate(() => addTopicsFromInput());
+    await review(q);
+    const originals = await q.evaluate(()=>StudyHallIntakeUI._IK.rv.all.map(i=>i.orig));
+    ok('coverage: Add and review keep short and non-Latin names visible', titles.every(t=>originals.includes(t)),originals);
+    await q.ctx.close();
+  }
+  {
+    const q = await mk({}, '?flag=coverage:on');
+    await newPlan(q, 'Math', {typed:'Calculus, Tricky limits'});
+    await review(q);
+    await q.getByRole('button',{name:'Use the ticked topics'}).click();
+    const expected = ['Limits','Tricky limits'];
+    ok('coverage: choosing a general topic alongside a specific one keeps both', JSON.stringify((await items(q)).filter(x=>x.on).map(x=>x.name).sort())===JSON.stringify(expected));
+    await build(q);
+    const prior = (await st(q)).subjects;
+    await q.evaluate(()=>goEdit(state.subjects[0].id));
+    const long = ['in A','in B'].map(x=>'Mitosis '.repeat(15)+x).join('\n');
+    await q.fill('#topicsInput',long);
+    await q.getByRole('button',{name:'Save plan',exact:true}).click();
+    ok('coverage: Save plan refuses long entries without merging or clearing them', await q.inputValue('#topicsInput') === long && /120/.test(await q.innerText('#planErr')) && JSON.stringify((await st(q)).subjects)===JSON.stringify(prior));
+    const nonLatin = ['\u7532','\u4e59'].map(suffix=>'\u5149'.repeat(125)+suffix).join('\n');
+    await q.fill('#topicsInput',nonLatin);
+    await q.getByRole('button',{name:'Save plan',exact:true}).click();
+    ok('coverage: non-Latin edit titles cannot bypass length checks', await q.inputValue('#topicsInput')===nonLatin && /120/.test(await q.innerText('#planErr')) && JSON.stringify((await st(q)).subjects)===JSON.stringify(prior));
+    await q.ctx.close();
+  }
+  {
+    const q = await mk({}, '?flag=coverage:on');
+    await newPlan(q,'Partial',{typed:'Mitosis'});
+    await q.evaluate(()=>{draft.ik.sources.push({kind:'file',status:'ok',name:'Outline.pdf',msg:'250 pages read (the first 250 of 260)',lines:[{t:'Cells',h:2}]});});
+    await review(q);
+    ok('coverage: partial reading is explicit before build', (await q.innerText('#app')).includes('Outline.pdf was only partly read'));
+    await q.ctx.close();
+  }
+  {
+    const q = await mk({}, '?flag=coverage:on');
+    await newPlan(q, 'Biology',{course:'Biology',typed:'Photosynthesis in C4 plants'});
+    const text = '## Photosynthesis\n'.repeat(5)+'The Calvin cycle fixes carbon dioxide in the stroma.';
+    await upload(q,'Guide.md',Buffer.from(text),'text/markdown');
+    await review(q);
+    const rows = await items(q);
+    ok('coverage: full catalog aliases in prose leave repeated headings optional', rows.filter(i=>i.on).length===1 && rows.some(i=>i.on && i.name==='Photosynthesis in C4 plants') && rows.some(i=>!i.on && i.name==='Photosynthesis'),rows.map(i=>i.name+' '+i.on));
+    await q.ctx.close();
+  }
+  {
+    const q = await mk({}, '?flag=coverage:on');
+    await newPlan(q,'Biology',{course:'Biology'});
+    const text = '## Meiosis and zorvian belmora\n'.repeat(5)+'Meiosis produces four haploid cells.\nMeiosis and zorvian belmora is on Friday.';
+    await upload(q,'Guide.md',Buffer.from(text),'text/markdown');
+    await review(q);
+    const rows = await items(q);
+    ok('coverage: an unfamiliar running header leaves the real body topic selected', rows.some(i=>i.on && i.name==='Meiosis') && rows.some(i=>!i.on && i.name==='Meiosis and zorvian belmora'), rows.map(i=>i.name+' '+i.on));
+    await q.ctx.close();
+  }
+  {
+    const q = await mk({}, '?flag=coverage:on');
+    await newPlan(q,'Biology',{course:'Biology'});
+    const text = '## What is meiosis?\nSee the diagram on this slide.\n'.repeat(4);
+    await upload(q,'Slides.md',Buffer.from(text),'text/markdown');
+    await review(q);
+    const choice = q.getByRole('checkbox',{name:'Include What is meiosis?',exact:true});
+    ok('coverage: a repeated slide question remains available on its own', await choice.isVisible() && !(await choice.isChecked()));
+    await choice.check({timeout:2500});
+    await build(q);
+    ok('coverage: the student can schedule a recovered slide title', (await st(q)).subjects[0].topics.includes('What is meiosis?'));
+    await q.ctx.close();
+  }
+  {
+    const q = await mk({}, '?flag=coverage:on');
+    await newPlan(q,'Biology',{course:'Biology',typed:'Meiosis in plants'});
+    const titles = ['What is meiosis?', 'What is zorvian belmora?', 'Overview of zorvian belmora', 'Zorvian belmora notes'];
+    await upload(q,'Notes.md',Buffer.from(titles.map(t=>'## '+t+'\n').join('')),'text/markdown');
+    await review(q);
+    const rows = await items(q);
+    ok('coverage: single-slide questions and unfamiliar resource titles remain optional', titles.every(t=>rows.some(i=>i.name===t && !i.on)) && rows.some(i=>i.name==='Meiosis in plants' && i.on),rows.map(i=>i.name+' '+i.on));
+    await q.ctx.close();
+  }
+  {
+    const q = await mk({}, '?flag=coverage:on');
+    await newPlan(q,'Class notes');
+    const dense = Array.from({length:6},()=>({t:'A substantial paragraph of readable text on this page.'}));
+    const pdf = F.pdf([dense,dense,...Array.from({length:8},()=>[{t:' '}])]);
+    await upload(q,'Mixed.pdf',pdf,'application/pdf');
+    await upload(q,'Slides.pptx',F.pptx([{title:'IV medications'},{title:''},{title:'Medications'},{title:'X-rays'}]));
+    const msg = await q.innerText('#ik-sources');
+    ok('coverage: a mixed PDF reports pages with no text before review', msg.includes('pages 3-10') && !msg.includes('10 pages read'),msg);
+    await review(q);
+    const page = await q.innerText('#app');
+    ok('coverage: missing pages and slides are identified by file at review', /Mixed\.pdf was only partly read[^]*?pages 3-10/.test(page) && /Slides\.pptx was only partly read[^]*?slide 2/.test(page),page.slice(0,900));
+    const rows = await items(q);
+    ok('coverage: Roman letters and hyphens in topic names survive extraction', ['IV medications','Medications','X-rays'].every(t=>rows.some(i=>i.on && i.name===t)),rows.map(i=>i.name));
+    await q.ctx.close();
+  }
+  {
+    const q = await mk({}, '?flag=coverage:on');
+    await newPlan(q,'Course');
+    const dense = [{t:'IV medications',size:22},...Array.from({length:6},()=>({t:'A substantial paragraph of readable text on this page.'}))];
+    await upload(q,'Workbook.pdf',F.pdf([dense,dense,...Array.from({length:25},()=>[{t:' '}])]),'application/pdf');
+    const labs = Array.from({length:50},(_,i)=>(i+1)+'. Lab session');
+    await upload(q,'Lab.pptx',F.pptx(labs.map(title=>({title})).concat([{title:'V. cholerae'},{title:'X. laevis'},{title:'53'}])));
+    await review(q);
+    const msg = await q.innerText('#app'), rows = await items(q);
+    ok('coverage: two dense pages survive 25 unreadable PDF pages', msg.includes('Workbook.pdf was only partly read') && msg.includes('pages 3-27') && rows.some(i=>i.name==='IV medications'));
+    ok('coverage: all 50 numbered slide titles and scientific names survive review', labs.concat(['V. cholerae','X. laevis']).every(t=>rows.some(i=>i.name===t)) && msg.includes('slide 53'));
+    await q.ctx.close();
+  }
+  {
+    const q = await mk({}, '?flag=coverage:on');
+    const labs = Array.from({length:50},(_,i)=>(i+1)+'. Lab session');
+    await newPlan(q,'Lab course',{typed:labs[0]});
+    await q.evaluate(()=>addTopicsFromInput());
+    await q.fill('#topicsInput',labs[1]);
+    await q.evaluate(()=>addTopicsFromInput());
+    ok('coverage: Add keeps a later numbered sibling', JSON.stringify(await q.evaluate(()=>draft.topics))===JSON.stringify(labs.slice(0,2)));
+    await q.fill('#topicsInput',labs.slice(2,46).join('\n'));
+    await review(q);
+    const selected = (await items(q)).filter(i=>i.on).map(i=>i.name);
+    ok('coverage: review preserves numbered batches alongside earlier Add entries', labs.slice(0,46).every(t=>selected.includes(t)),selected);
+    const input = q.locator('.ik-mod input[id^="ik-add-"]').first();
+    for (const t of labs.slice(46,48)) { await input.fill(t); await input.press('Enter'); }
+    const added = (await items(q)).filter(i=>i.on).map(i=>i.name);
+    ok('coverage: module Add keeps two new numbered siblings', labs.slice(46,48).every(t=>added.includes(t)),added);
+    await build(q);
+    await q.evaluate(()=>goEdit(state.subjects[0].id));
+    await q.fill('#topicsInput',labs.slice(48).join('\n'));
+    await q.getByRole('button',{name:'Save plan',exact:true}).click();
+    const saved = (await st(q)).subjects[0].topics;
+    ok('coverage: direct Save plan retains all 50 numbered lab sessions', labs.every(t=>saved.includes(t)),saved);
+    await q.ctx.close();
+  }
+  {
+    const q = await mk({}, '?flag=coverage:on');
+    const treaty = '1. Treaty of Paris (1783) terms';
+    await newPlan(q,'Survey',{typed:treaty});
+    await review(q);
+    await build(q);
+    await q.evaluate(()=>goEdit(state.subjects[0].id));
+    await q.fill('#topicsInput','- 1. Mitosis 2. Meiosis 3. Cytokinesis');
+    await q.getByRole('button',{name:'Save plan',exact:true}).click();
+    const saved = (await st(q)).subjects[0].topics;
+    ok('coverage: dates stay intact and Save plan separates a bulleted inline list', saved.length===4 && [treaty,'1. Mitosis','2. Meiosis','3. Cytokinesis'].every(t=>saved.includes(t)),saved);
+    await q.evaluate(()=>goEdit(state.subjects[0].id));
+    await q.fill('#topicsInput','\u2013 1. DNA 2. RNA\n\u2014 3. Cells 4. Proteins\n\u2192 5. Genes 6. Alleles');
+    await q.getByRole('button',{name:'Save plan',exact:true}).click();
+    const edited = (await st(q)).subjects[0].topics;
+    ok('coverage: saving pasted lists adds six objectives without stray bullet topics', edited.length===10 && ['1. DNA','2. RNA','3. Cells','4. Proteins','5. Genes','6. Alleles'].every(t=>edited.includes(t)),edited);
+    await q.ctx.close();
   }
   ok('no page errors or CSP violations in any session', all.every(x => x.errs.length === 0), all.map(x => x.errs.join(',')).filter(Boolean).join(' || '));
   await b.close(); server.close(); console.log(R.join('\n')); const f = R.filter(x => x.startsWith('FAIL')).length; console.log((R.length - f) + ' passed, ' + f + ' failed'); process.exit(f ? 1 : 0);

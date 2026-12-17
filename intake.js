@@ -228,18 +228,30 @@ function hash(str) { let h = 5381; const s = String(str); for (let i = 0; i < s.
 
 /* ---------------- Typed lists ---------------- */
 /* Handles commas, semicolons, line breaks, "1." / "1)" / "a)" numbering, bullets and "Topics: ..." prefixes. */
-function parseList(text) {
+function parseList(text, options = {}) {
   let t = String(text || '').replace(/\r/g, '\n').replace(/[•●◦▪‣⁃∙·]/g, '\n');
   t = t.replace(/^\s*(topics?|list|to study|study)\s*:\s*/i, '');
-  const numbered = (t.match(/(^|\s)\(?\d{1,2}[.)]\s+\S/g) || []).length;
-  if (numbered >= 2) t = t.replace(/(^|\s)\(?\d{1,2}[.)]\s+/g, '\n');
+  // Keep list markers in coverage reviews. Look for at least two on the
+  // same line, so a separate entry or a four-digit year cannot start a list.
+  const bullet = /^[-*>\u2013\u2014\u2192]+\s+/;
+  function splitNumbered(line) {
+    if (options.coverage) line = line.trim().replace(bullet, '');
+    const numbered = (line.match(/(^|\s)\(?\d{1,2}[.)]\s+\S/g) || []).length;
+    if (numbered < 2) return line;
+    return line.replace(/(^|\s)(\(?\d{1,2}[.)]\s+)/g, options.coverage ? '\n$2' : '\n');
+  }
+  t = options.coverage ? t.split('\n').map(splitNumbered).join('\n') : splitNumbered(t);
   const out = []; const seen = new Set();
   const parts = []; { let cur = '', depth = 0; for (const ch of t) { if (ch === '(') depth++; else if (ch === ')') depth = Math.max(0, depth - 1); if (ch === '\n' || ch === ';' || (ch === ',' && depth === 0)) { parts.push(cur); cur = ''; if (ch === '\n') depth = 0; } else cur += ch; } parts.push(cur); }
   parts.forEach(raw => {
-    let x = clean1(raw).replace(/^[-*>–—→]+\s*/, '').replace(/^\(?[a-z]\)\s+/i, '').replace(/^\(?\d{1,2}[.)]\s+/, '').replace(/^[-*]+\s*/, '');
-    x = x.replace(/^["'“‘]+|["'”’]+$/g, '').replace(/[.:;]+$/, '').trim();
-    if (!x || x.length < 2 || !/[A-Za-z]/.test(x)) return;
-    x = x.slice(0, 120); const k = x.toLowerCase(); if (seen.has(k)) return; seen.add(k); out.push(cap(x));
+    let x = clean1(raw);
+    if (!options.coverage) {
+      x = x.replace(/^[-*>–—→]+\s*/, '').replace(/^\(?[a-z]\)\s+/i, '').replace(/^\(?\d{1,2}[.)]\s+/, '').replace(/^[-*]+\s*/, '');
+      x = x.replace(/^["'“‘]+|["'”’]+$/g, '').replace(/[.:;]+$/, '').trim();
+    } else x = x.replace(bullet, '');
+    if (!x || (!options.coverage && (x.length < 2 || !/[A-Za-z]/.test(x)))) return;
+    if (x.length > 120 && options.onLong) options.onLong(x);
+    x = x.slice(0, 120); const k = x.toLowerCase(); if (seen.has(k) && !options.keepDuplicates) return; seen.add(k); out.push(options.coverage ? x : cap(x));
   });
   return out;
 }
@@ -389,7 +401,13 @@ function cleanHeading(t) { return cap(clean1(t).replace(/^((chapter|unit|section
 
 /* lines: [{t:text, h:0..3}] ; returns {found:[node hits], heads:[heading topics], modules:[...]} */
 function analyzeLines(lines, srcName, ctx, opts) {
-  ctx = ctx || {}; opts = opts || {}; const text = lines.map(l => l.t).join('\n').slice(0, 700000);
+  ctx = ctx || {}; opts = opts || {};
+  const counts = Object.create(null);
+  lines.forEach(l => { const k = l.t.toLowerCase(); counts[k] = (counts[k] || 0) + 1; });
+  // Page furniture must not vote for a subject, count as body evidence or
+  // exhaust the match limit before the real passage. Keep it for review below.
+  const evidenceLines = opts.coverage ? lines.filter(l => !l.h || counts[l.t.toLowerCase()] <= 3) : lines;
+  const text = evidenceLines.map(l => l.t).join('\n').slice(0, 700000);
   let kinds = kindsFor(ctx.kind || 'other', ctx.hscope);
   /* One cheap pass over the whole text first: only topics whose wording appears somewhere are looked at line by line (the catalog has thousands) */
   const words = wordSet(text);
@@ -399,26 +417,45 @@ function analyzeLines(lines, srcName, ctx, opts) {
     const top = Object.keys(tally).sort((a, b) => tally[b] - tally[a])[0]; if (top) { ctx = Object.assign({}, ctx, { kind: top }); kinds = kindsFor(top, ctx.hscope); }
   }
   const found = []; const inKinds = present.filter(n => !kinds || (kinds.has(n.kind) && scopeOk(n, kinds)));
-  const headLines = lines.filter(l => l.h);
+  const headLines = evidenceLines.filter(l => l.h);
   inKinds.forEach(n => {
-    const re = rxG(n); let count = 0, first = null; const quotes = [];
-    for (const l of lines) { if (n.w && ADMIN.test(l.t) && !l.h) continue; re.lastIndex = 0; const c = (l.t.match(re) || []).length; if (c) { count += c; if (quotes.length < 2) quotes.push(l.t.slice(0, 140)); if (!first) first = l; } if (count > 500) break; }
+    const re = rxG(n); let count = 0, first = null; const quotes = [], body = [];
+    for (const l of evidenceLines) { if (n.w && ADMIN.test(l.t) && !l.h) continue; re.lastIndex = 0; const c = (l.t.match(re) || []).length; if (c) { if (opts.coverage && !l.h && body.length < 2) body.push(l); count += c; if (quotes.length < 2) quotes.push(l.t.slice(0, 140)); if (!first) first = l; } if (count > 500) break; }
     const rx = rxOf(n); const inHeading = headLines.some(l => rx.test(l.t));
-    const scale = Math.min(4, 1 + Math.floor(lines.length / 120)); if (count >= (inHeading ? 1 : Math.max(scale, n.min || 0, n.w ? 2 : 1))) found.push({ id: n.id, count, quotes, inHeading, src: srcName });
+    const scale = Math.min(4, 1 + Math.floor(evidenceLines.length / 120)); if (count >= (inHeading ? 1 : Math.max(scale, n.min || 0, n.w ? 2 : 1))) found.push({ id: n.id, count, quotes, body, inHeading, src: srcName });
   });
   /* Headings that the graph does not know: keep as topics only when they look like topic names */
   const nodeMatched = l => inKinds.some(n => rxOf(n).test(l.t));
-  const counts = {}; lines.forEach(l => { const k = l.t.toLowerCase(); counts[k] = (counts[k] || 0) + 1; });
   const heads = []; let curMod = null;
+  // The heading filter controls automatic picks, not what a student may review.
+  // Keep usable titles even when no catalog entry exists or repeats are rare.
+  let skippedTitles = 0;
+  function recoverTitle(l) {
+    if (!opts.coverage) return;
+    const name = clean1(l.t);
+    if (!name) return;
+    if (name.length > 120 || /https?:|@/i.test(name) || !/\p{L}/u.test(name) || BAD_HEADING.test(name)) {
+      skippedTitles++;
+      return;
+    }
+    heads.push({ name, mod: curMod, src: srcName, filtered: true, quote: l.t.slice(0, 140) });
+  }
   const hasH1 = lines.some(l => l.h === 1 && headingScore(l)); const hasSub = lines.some(l => l.h >= 2 && headingScore(l));
   lines.forEach(l => {
-    if (!l.h || !headingScore(l)) return; const name = cleanHeading(l.t); if (!name || BAD_HEADING.test(name)) return;
-    if (counts[l.t.toLowerCase()] > 3) return; /* a heading that repeats on every page is a running header */
-    if (hasH1 && hasSub && l.h === 1) { curMod = name; return; }
-    if (nodeMatched(l)) return;
-    if (opts.strictHeads && found.length >= 4) return; /* long web pages: headings are page structure once the known topics were found */
-    heads.push({ name, mod: curMod, src: srcName, quote: l.t.slice(0, 140) });
+    if (!l.h) return;
+    if (!headingScore(l)) return recoverTitle(l);
+    // Preserve the entire label. A number can distinguish repeated labs and
+    // the initial in a scientific name can look like a Roman numeral.
+    const name = opts.coverage ? clean1(l.t) : cleanHeading(l.t);
+    if (!name || BAD_HEADING.test(name)) return recoverTitle(l);
+    if (!opts.coverage && counts[l.t.toLowerCase()] > 3) return; /* a heading that repeats on every page is a running header */
+    if (hasH1 && hasSub && l.h === 1) { recoverTitle(l); curMod = name; return; }
+    if (!opts.coverage && nodeMatched(l)) return;
+    if (!opts.coverage && opts.strictHeads && found.length >= 4) return; /* long web pages: headings are page structure once the known topics were found */
+    heads.push({ name, mod: curMod, src: srcName, repeated: counts[l.t.toLowerCase()] > 3, quote: l.t.slice(0, 140) });
   });
+  // In a coverage review the proposal reconciles exact headings across sources.
+  if (opts.coverage) return { found, heads, skippedTitles, kind: ctx.kind || 'other', lineCount: lines.length };
   /* merge duplicates and near-duplicates */
   const merged = []; heads.forEach(h => { const e = merged.find(x => sameTopic(x.name, h.name)); if (e) { e.count++; } else merged.push(Object.assign({ count: 1 }, h)); });
   return { found, heads: merged, kind: ctx.kind || 'other', lineCount: lines.length };
@@ -428,44 +465,140 @@ function analyzeLines(lines, srcName, ctx, opts) {
 let seq = 0; const nid = () => 'i' + (++seq) + Math.random().toString(36).slice(2, 5);
 /* input = {typed:[strings], sources:[{name,kind,lines|error}], goal:'', course:'', subject:'', planName:''} -> {items, mods, goal, notes, warnings} */
 function buildProposal(input) {
+  const coverage = input.coverage === true;
   const ctxText = [input.course, input.subject, input.planName].filter(Boolean).join(' '); let ctxKind = kindOf(ctxText);
   const level = courseLevel(input.course || '') || courseLevel(input.planName || '');
   const baseCtx = { kind: ctxKind, level, course: clean1(input.course), hscope: histScope(ctxText) };
   const ok = (input.sources || []).filter(s => s.lines && s.lines.length);
-  const analyses = ok.map(s => analyzeLines(s.lines, s.name, baseCtx, { strictHeads: s.kind === 'link' }));
+  const analyses = ok.map(s => analyzeLines(s.lines, s.name, baseCtx, { strictHeads: s.kind === 'link', coverage }));
   if (ctxKind === 'other' && analyses.length) { const ks = analyses.map(a => a.kind).filter(k => k && k !== 'other'); if (ks.length) { ctxKind = ks[0]; baseCtx.kind = ctxKind; } }
   const matEv = new Map(); /* node id -> {count, quotes[], srcs[]} */
   const headTopics = [];
   analyses.forEach(a => { a.found.forEach(f => { const e = matEv.get(f.id) || { count: 0, quotes: [], srcs: [] }; e.count += f.count; f.quotes.forEach(q => { if (e.quotes.length < 3) e.quotes.push({ src: f.src, q }); }); if (!e.srcs.includes(f.src)) e.srcs.push(f.src); matEv.set(f.id, e); }); a.heads.forEach(h => headTopics.push(h)); });
   const goal = parseGoal(input.goal, baseCtx);
   const goalHits = aliasHits(input.goal || '', kindsFor(ctxKind, baseCtx.hscope)).map(h => h.node.id);
-  const typed = parseList((input.typed || []).join('\n'));
+  let clipped = false;
+  const typed = parseList((input.typed || []).join('\n'), { coverage, onLong: () => { clipped = true; } });
   const typedKnown = new Set(); typed.forEach(t => aliasHits(t, kindsFor(ctxKind, baseCtx.hscope)).forEach(h => typedKnown.add(h.node.id)));
   const evidence = new Map(); typedKnown.forEach(id => evidence.set(id, 'Another topic in your plan is about this.')); goalHits.forEach(id => evidence.set(id, 'Your learning goal mentions this.')); matEv.forEach((e, id) => evidence.set(id, 'Your uploaded material mentions this (' + e.count + ' time' + (e.count === 1 ? '' : 's') + ').'));
   const hasMaterial = analyses.length > 0;
   const ctx = Object.assign({}, baseCtx, { evidenceIds: evidence, hasMaterial });
   const items = []; const notes = []; const warnings = [];
-  const add = it => { const dup = items.find(x => sameTopic(x.name, it.name) || (it.nodeIds && it.nodeIds[0] && x.nodeIds && x.nodeIds[0] === it.nodeIds[0] && x.status !== 'broad')); if (dup) { if (it.from) dup.from = (dup.from || []).concat(it.from).slice(0, 4); if (it.count) dup.count = (dup.count || 0) + it.count; if (dup.origin !== 'typed' && it.origin === 'typed') { dup.origin = 'typed'; } return dup; } items.push(it); return it; };
+  if (coverage && clipped) warnings.push('Some typed topics exceeded 120 characters. Split long entries before continuing.');
+  // A catalog node describes a subject area. Several distinct objectives can use it.
+  const exact = new Map();
+  const add = it => {
+    if (coverage) {
+      const key = it.name.toLowerCase();
+      const prior = exact.get(key);
+      if (!prior) { exact.set(key, it); items.push(it); return it; }
+      if (it.from) { if (!prior.from) prior.from = []; prior.from.push(...it.from); }
+      prior.count = (prior.count || 0) + (it.count || 0);
+      // A real heading outweighs a repeated header, in either file order.
+      if (prior.origin === 'material' && !prior.include && it.include) {
+        prior.include = true; prior.note = it.note;
+      }
+      return prior;
+    }
+    const dup = items.find(x => sameTopic(x.name, it.name) || (it.nodeIds && it.nodeIds[0] && x.nodeIds && x.nodeIds[0] === it.nodeIds[0] && x.status !== 'broad')); if (dup) { if (it.from) dup.from = (dup.from || []).concat(it.from).slice(0, 4); if (it.count) dup.count = (dup.count || 0) + it.count; if (dup.origin !== 'typed' && it.origin === 'typed') { dup.origin = 'typed'; } return dup; } items.push(it); return it; };
   /* 0. topics already in the plan being edited: kept as they are, never removed or renamed here */
   (input.existing || []).forEach(e => { const r = interpretEntry(e.name, ctx); items.push({ id: nid(), name: e.name, orig: e.name, origin: 'existing', locked: true, status: 'ok', include: true, nodeIds: r.status === 'ok' ? r.nodeIds : [], note: '', conf: 'high', count: 0, from: [], modName: e.module || '' }); });
+  if (coverage) items.forEach(i => exact.set(i.name.toLowerCase(), i));
   /* 1. typed entries */
   typed.forEach(t => {
     const r = interpretEntry(t, ctx);
+    if (coverage) r.name = cap(t);
+    if (coverage && !/\p{L}/u.test(t)) {
+      r.status = 'unclear'; r.name = t; r.note = 'Check this entry before including it.';
+    }
     if (r.status === 'resource') { items.push({ id: nid(), name: r.name, orig: t, origin: 'typed', status: 'resource', include: false, nodeIds: [], note: r.note, conf: 'high' }); return; }
     if (r.status === 'broad') { items.push({ id: nid(), name: r.name, orig: t, origin: 'typed', status: 'broad', include: true, nodeIds: [], note: r.note, options: r.options, conf: r.conf }); return; }
     if (r.status === 'unclear') { items.push({ id: nid(), name: r.name, orig: t, origin: 'typed', status: 'unclear', include: false, nodeIds: r.nodeIds || [], note: r.note, options: r.options, conf: 'low' }); return; }
-    const mat = r.nodeIds.map(id => matEv.get(id)).find(Boolean);
+    if (coverage && r.renamed) {
+      // Preserve qualifiers even when several questions suggest the same short name.
+      r.name = t; r.renamed = false; r.note = 'Check the wording before building your plan.';
+    }
+    const mat = !coverage && r.nodeIds.map(id => matEv.get(id)).find(Boolean);
     add({ id: nid(), name: r.name, orig: t, origin: r.renamed ? 'interpreted' : 'typed', status: 'ok', include: true, nodeIds: r.nodeIds, note: r.note, conf: r.conf, count: mat ? mat.count : 0, from: mat ? mat.quotes.map(q => ({ src: q.src, quote: q.q })) : [] });
   });
+  // Prefer specific headings over generic catalog labels for the same evidence.
+  const related = new Set();
+  const bodyEvidence = new Map();
+  if (coverage) {
+    for (const analysis of analyses) {
+      for (const match of analysis.found) {
+        if (!match.body.length) continue;
+        if (!bodyEvidence.has(match.id)) bodyEvidence.set(match.id, []);
+        for (const line of match.body) bodyEvidence.get(match.id).push({ src: match.src, line });
+      }
+    }
+    // Never automatically resolve an ambiguous entry via a matching heading.
+    for (const item of items) {
+      const key = item.name.toLowerCase();
+      if (item.status !== 'resource' && !exact.has(key)) exact.set(key, item);
+      for (const id of item.nodeIds || []) related.add(id);
+    }
+    const headingLimit = 400;
+    let distinct = 0, overflow = 0;
+    // Spend the review limit on likely objectives before optional slide titles.
+    const optional = h => !!(h.filtered || h.repeated);
+    headTopics.sort((a, b) => Number(optional(a)) - Number(optional(b)));
+    for (const h of headTopics) {
+      const key = h.name.toLowerCase();
+      if (!exact.has(key) && ++distinct > headingLimit) { overflow++; continue; }
+      const ids = (exact.get(key) || interpretEntry(h.name, ctx)).nodeIds || [];
+      if (!optional(h)) ids.forEach(id => related.add(id));
+      add({ id: nid(), name: h.name, orig: h.name, origin: 'material', status: 'ok',
+        include: !optional(h), nodeIds: ids, note: h.filtered ? 'Check this heading. Select it if it is a topic.' : h.repeated ? 'Possible running header. Select it if it is a topic.' : '', conf: 'med', count: 1,
+        from: [{ src: h.src, quote: h.quote }], mod: h.mod });
+    }
+    const selectedIds = new Set(items.filter(i => i.include && i.status === 'ok').flatMap(i => i.nodeIds || []));
+    // One passage may trigger both the selected topic and a more specialized
+    // catalog entry via the same phrase. Offer that entry as an optional extra.
+    for (const [id, refs] of bodyEvidence) {
+      if (!selectedIds.has(id) && !refs.some(r => r.line.t.toLowerCase().includes(BY[id].name.toLowerCase())) && BY[id].pre.some(parent => {
+        const parentRefs = selectedIds.has(parent) && bodyEvidence.get(parent);
+        return parentRefs && refs.every(r => parentRefs.some(p => p.line === r.line));
+      })) related.add(id);
+    }
+    if (overflow) warnings.push(overflow + (overflow === 1 ? ' heading exceeds' : ' headings exceed') + ' the review limit. Split your material into smaller files and review them separately.');
+    analyses.forEach((a, i) => {
+      if (a.skippedTitles) warnings.push('We skipped ' + a.skippedTitles + (a.skippedTitles === 1 ? ' heading in ' : ' headings in ') + ok[i].name + '. Check the original for missing topics and add them manually.');
+    });
+    for (const source of ok) {
+      if (source.lines.length >= (source.kind === 'link' ? 20000 : 60000) || source.lines.some(l => l.t.length >= 400) ||
+          source.lines.reduce((n, l) => n + l.t.length + 1, 0) > 700000) {
+        warnings.push(source.name + ' reached a reading limit. Check for missing text or add smaller sections.');
+      }
+    }
+  }
   /* 2. topics found in material, via the graph */
   const targetsKnown = new Set(goal.known);
   matEv.forEach((e, id) => {
-    const n = BY[id]; const it = { id: nid(), name: n.name, orig: n.name, origin: 'material', status: 'ok', include: true, nodeIds: [id], note: '', conf: e.count > 1 ? 'high' : 'med', count: e.count, from: e.quotes.map(q => ({ src: q.src, quote: q.q })) };
+    if (related.has(id) && !bodyEvidence.has(id)) return;
+    // Body evidence always produces its own catalog match. Only merge a short
+    // label like Mitosis when the catalog and the passage both use that word.
+    const n = BY[id];
+    const short = coverage && !related.has(id) && /^(\w+) and /i.exec(n.name);
+    const label = short && exact.get(short[1].toLowerCase());
+    const name = label && label.origin === 'material' && label.nodeIds.length === 1 && label.nodeIds[0] === id &&
+      bodyEvidence.get(id)?.every(ref => new RegExp('\\b' + short[1] + '\\b', 'i').test(ref.line.t)) ? label.name : n.name;
+    const it = { id: nid(), name, orig: name, origin: 'material', status: 'ok', include: true, nodeIds: [id], note: '', conf: e.count > 1 ? 'high' : 'med', count: e.count, from: e.quotes.map(q => ({ src: q.src, quote: q.q })) };
+    if (related.has(id)) {
+      // A generic passage does not establish evidence for any narrower objective.
+      it.from = bodyEvidence.get(id).map(ref => ({ src: ref.src, quote: ref.line.t.slice(0, 140) }));
+      it.count = it.from.length;
+      const same = exact.get(it.name.toLowerCase());
+      if (!same || !same.include) {
+        it.include = false;
+        it.note = 'Related material. Select this broader topic if you also need it.';
+      }
+    }
     add(it);
   });
   /* 3. headings the graph does not know (kept in document order, merged when they repeat) */
-  headTopics.slice(0, 40).forEach(h => { if (items.some(x => x.nodeIds && x.nodeIds.length && sameTopic(x.name, h.name))) return; add({ id: nid(), name: h.name, orig: h.name, origin: 'material', status: 'ok', include: true, nodeIds: [], note: 'A heading in your material. StudyMeadow has no extra information about this topic.', conf: 'med', count: h.count, from: [{ src: h.src, quote: h.quote }], mod: h.mod }); });
-  if (headTopics.length > 40) warnings.push((headTopics.length - 40) + ' more headings were not turned into topics. Add any you need.');
+  if (!coverage) headTopics.slice(0, 40).forEach(h => { if (items.some(x => x.nodeIds && x.nodeIds.length && sameTopic(x.name, h.name))) return; add({ id: nid(), name: h.name, orig: h.name, origin: 'material', status: 'ok', include: true, nodeIds: [], note: 'A heading in your material. StudyMeadow has no extra information about this topic.', conf: 'med', count: h.count, from: [{ src: h.src, quote: h.quote }], mod: h.mod }); });
+  if (!coverage && headTopics.length > 40) warnings.push((headTopics.length - 40) + ' more headings were not turned into topics. Add any you need.');
   /* 4. topics named in the goal that nothing else covered */
   goalHits.forEach(id => { if (items.some(x => x.nodeIds && x.nodeIds.includes(id))) return; if (targetsKnown.has(id) && !goal.weak.includes(id)) return; const n = BY[id]; add({ id: nid(), name: n.name, orig: n.name, origin: 'goal', status: 'ok', include: true, nodeIds: [id], note: 'You named this in your learning goal.', conf: 'med', count: 0, from: [] }); });
   /* 5. direction: skips and prerequisites */
@@ -526,7 +659,32 @@ function arrange(items, opts) {
   return mods;
 }
 
-const API = { addCatalog, addAliases, addExclusions, kindOf, courseLevel, NODES, BY, BROAD, parseList, interpretEntry, parseGoal, analyzeLines, buildProposal, applyDirection, arrange, ancestors, topoSort, prereqWarnings, sameTopic, hash, stripFiller, aliasHits, tokens };
+// Inspect the actual activity dates, including split sessions, without changing a plan.
+function compareSchedule(topics, schedule, deadline, complete, today) {
+  const rows = new Map((topics || []).map(t => [t, { last: '', video: false, missed: false }]));
+  for (const [day, blocks] of Object.entries(schedule || {})) {
+    if (!Array.isArray(blocks)) continue;
+    for (const block of blocks) {
+      if (!block || typeof block.topic !== 'string') continue;
+      const name = block.type === 'Vocab' ? block.topic.replace(/^Vocab: /, '') : block.topic;
+      const row = rows.get(name);
+      if (!row) continue;
+      if (day < today && !block.done) row.missed = true;
+      if (day > row.last) row.last = day;
+      if (block.type === 'Watch' && (block.savedVideo || (block.video && block.video.id))) row.video = true;
+    }
+  }
+  const result = { completed: [], planned: [], late: [], missed: [], unplaced: [], videos: 0 };
+  for (const [name, row] of rows) {
+    const group = complete(name) ? 'completed' : !row.last ? 'unplaced'
+      : row.missed ? 'missed' : deadline && row.last > deadline ? 'late' : 'planned';
+    result[group].push(name);
+    if (row.video) result.videos++;
+  }
+  return result;
+}
+
+const API = { compareSchedule, addCatalog, addAliases, addExclusions, kindOf, courseLevel, NODES, BY, BROAD, parseList, interpretEntry, parseGoal, analyzeLines, buildProposal, applyDirection, arrange, ancestors, topoSort, prereqWarnings, sameTopic, hash, stripFiller, aliasHits, tokens };
 root.StudyHallIntake = API;
 if (typeof module !== 'undefined' && module.exports) module.exports = API;
 })(typeof window !== 'undefined' ? window : globalThis);
