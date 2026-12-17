@@ -1,0 +1,174 @@
+{
+ "persona": {
+  "key": "college-overloaded",
+  "label": "College student juggling several hard classes",
+  "age": 21,
+  "tech": 4,
+  "patience": 2,
+  "focus": "plan",
+  "device": "desktop",
+  "hours": 4,
+  "messy": 0.2,
+  "multiPlan": true,
+  "subjects": [
+   "Organic Chemistry",
+   "Calculus II",
+   "Microeconomics",
+   "Statistics"
+  ],
+  "id": "SIM-0261217T07-05",
+  "name": "Priya",
+  "planName": "Calculus II",
+  "topicsText": "Linear equations, systems of equations, Exponents, domain and range",
+  "daysToDeadline": 71,
+  "seed": 387194887
+ },
+ "device": "desktop",
+ "steps": [
+  {
+   "name": "first impression",
+   "ok": true,
+   "ms": 1100,
+   "clicks": 0,
+   "newFindings": 0
+  },
+  {
+   "name": "get a plan",
+   "ok": true,
+   "ms": 4249,
+   "clicks": 5,
+   "newFindings": 0
+  },
+  {
+   "name": "look at today",
+   "ok": true,
+   "ms": 5,
+   "clicks": 0,
+   "newFindings": 0
+  },
+  {
+   "name": "practice questions",
+   "ok": true,
+   "ms": 2384,
+   "clicks": 6,
+   "newFindings": 0
+  },
+  {
+   "name": "flashcards",
+   "ok": true,
+   "ms": 1174,
+   "clicks": 7,
+   "newFindings": 0
+  },
+  {
+   "name": "stopwatch",
+   "ok": true,
+   "ms": 1720,
+   "clicks": 1,
+   "newFindings": 0
+  },
+  {
+   "name": "come back later",
+   "ok": true,
+   "ms": 434,
+   "clicks": 0,
+   "newFindings": 0
+  }
+ ],
+ "findings": [],
+ "pageErrors": [],
+ "clicks": 19,
+ "gaveUp": false,
+ "probes": {
+  "first-screen": {
+   "horizontalOverflow": false,
+   "controls": 7,
+   "smallTargets": [],
+   "unnamedControls": [],
+   "inputsWithoutLabel": 0,
+   "imagesNoAlt": 0,
+   "lowContrast": [],
+   "minFontPx": 12,
+   "visibleTextChars": 513
+  },
+  "plan-form": {
+   "horizontalOverflow": false,
+   "controls": 29,
+   "smallTargets": [],
+   "unnamedControls": [],
+   "inputsWithoutLabel": 0,
+   "imagesNoAlt": 0,
+   "lowContrast": [],
+   "minFontPx": 13,
+   "visibleTextChars": 1579
+  },
+  "today": {
+   "horizontalOverflow": false,
+   "controls": 26,
+   "smallTargets": [],
+   "unnamedControls": [],
+   "inputsWithoutLabel": 0,
+   "imagesNoAlt": 0,
+   "lowContrast": [],
+   "minFontPx": 12,
+   "visibleTextChars": 576
+  },
+  "practice": {
+   "horizontalOverflow": false,
+   "controls": 30,
+   "smallTargets": [],
+   "unnamedControls": [],
+   "inputsWithoutLabel": 0,
+   "imagesNoAlt": 0,
+   "lowContrast": [],
+   "minFontPx": 12,
+   "visibleTextChars": 936
+  },
+  "flashcards": {
+   "horizontalOverflow": false,
+   "controls": 30,
+   "smallTargets": [],
+   "unnamedControls": [],
+   "inputsWithoutLabel": 0,
+   "imagesNoAlt": 0,
+   "lowContrast": [],
+   "minFontPx": 13,
+   "visibleTextChars": 790
+  }
+ },
+ "loadMs": 1009,
+ "firstScreenButtons": 5,
+ "tasksOnToday": 1,
+ "practiceAnswered": 3,
+ "totalMs": 11066,
+ "review": {
+  "label": "AI-GENERATED SIMULATED FEEDBACK — not a real student review",
+  "draft": false,
+  "rating": 5,
+  "short": "★★★★★ I used it as college student juggling several hard classes. Creating a plan was the strongest part. I did not hit any real problems. I would keep it in my rotation.",
+  "favoriteFeature": "creating a plan",
+  "biggestFrustration": null,
+  "mostImportantSuggestion": null,
+  "wouldContinue": "yes",
+  "answers": {
+   "1 liked most": "Creating a plan worked smoothly for me.",
+   "2 disliked": "Nothing bothered me enough to mention.",
+   "3 confused": "Nothing confused me in the parts I tried.",
+   "4 unnecessary": "Nothing felt unnecessary in what I used.",
+   "5 hard to find": "Everything I looked for was findable.",
+   "6 worked well": "creating a plan, the Today list, practice questions, flashcards, the stopwatch, my plan still being there when I came back.",
+   "7 slow/frustrating": "Nothing felt slow.",
+   "8 expected but missing": "Nothing I expected was missing in the parts I tried.",
+   "9 use again if": "It already does what I need.",
+   "10 stop using if": "I would only stop if it started losing my plan.",
+   "11 would change": "No changes needed from this session.",
+   "12 recommend": "Yes, to friends who want something simple."
+  },
+  "completedSteps": "7/7",
+  "liked": [
+   "Creating a plan worked smoothly."
+  ],
+  "disliked": [],
+  "suggestions": []
+ }
+}
