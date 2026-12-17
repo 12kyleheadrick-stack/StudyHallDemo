@@ -1051,3 +1051,8 @@ html.meadow .md-fields{width:100%;left:0;right:auto}
     html.meadow-backdrop body::before{bottom:calc(56px + env(safe-area-inset-bottom))}
   }
 }
+
+.ik-preview-label{font-weight:700;color:var(--accent-light);margin-bottom:4px}
+.privacy-page{max-width:720px;margin:0 auto;padding:24px 16px 64px;overflow-wrap:anywhere}
+.privacy-page a{color:var(--accent-light);text-decoration:underline}
+html.meadow-backdrop body:has(.privacy-page)::before{bottom:0}

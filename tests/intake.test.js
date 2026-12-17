@@ -154,4 +154,222 @@ t('real web pages: section headings like See also / History / Proofs are not top
   assert.ok(p.items.every(i => !/see also|external|proof|history|statement|special|example|intuitive/i.test(i.name)), names(p.items).join('|')); assert.ok(names(p.items).includes('Chain rule') && !names(p.items).includes('Quadratic formula'));
 });
 t('goal: "starting from the basics" means foundations', () => { assert.strictEqual(I.parseGoal('Teach me what I need to understand this page, starting from the basics', { kind: 'math' }).direction, 'foundations'); assert.strictEqual(I.parseGoal('I already know the basics', { kind: 'math' }).direction, 'advanced'); });
+const coverage = opts => I.buildProposal({ ...opts, coverage: true });
+const objectives = ['C3', 'C4', 'CAM'].map(x => 'Photosynthesis in ' + x + ' plants');
+const file = (name, topics) => ({ name, lines: topics.map(t => ({ t, h: 2 })) });
+t('coverage: keep distinct qualifiers in typed topics, headings and repeated evidence', () => {
+  const sources = Array.from({length: 6}, (_, i) => file('Guide ' + i, objectives));
+  const p = coverage({ course: 'Biology', typed: objectives, sources });
+  assert.deepStrictEqual(names(p.items.filter(i => i.include)), objectives);
+  assert.deepStrictEqual(p.items[1].from.map(f => f.src), sources.map(f => f.name));
+  assert.deepStrictEqual(names(coverage({ course: 'Biology', sources }).items.filter(i => i.include)), objectives);
+});
+t('coverage: the original heading cap is reversible and overflow is visible', () => {
+  const topics = Array.from({length: 401}, (_, i) => 'Zorvian belmora vesk ' + i);
+  const input = { sources: [file('Outline', topics)] };
+  const p = coverage(input);
+  assert.deepStrictEqual(names(p.items), topics.slice(0, 400));
+  assert.match(p.warnings.join(' '), /1 heading/);
+  assert.equal(I.buildProposal(input).items.length, 40);
+});
+t('coverage: warn about clipped input and retain ambiguous choices', () => {
+  const p = coverage({ typed: ['I think my teacher said something unfamiliar'], sources: [file('Long', ['a'.repeat(400)])] });
+  assert.match(p.warnings.join(' '), /Long reached a reading limit/);
+  assert.ok(p.items.some(i => i.status === 'unclear' && !i.include));
+});
+t('coverage: count a split topic once at its last date, separating completed and missing', () => {
+  const schedule = { '2026-12-01': [{topic:'A',type:'Watch',savedVideo:'x'}, {topic:'B'}],
+    '2026-12-03': [{type:'Vocab',topic:'Vocab: A'}, {topic:'C'}] };
+  const before = JSON.stringify(schedule);
+  assert.deepStrictEqual(I.compareSchedule(['A','B','C','D'],schedule,'2026-12-02',t => t === 'C'),
+    {completed:['C'],planned:['B'],late:['A'],missed:[],unplaced:['D'],videos:1});
+  assert.equal(JSON.stringify(schedule),before);
+});
+t('coverage: unfinished past work and malformed blocks never inflate planned counts', () => {
+  const c = I.compareSchedule(['A','B'], { '2026-01-01': [{topic:'A'},{type:'Vocab'},null], '2026-01-02':null }, '2026-01-20', () => false, '2026-01-03');
+  assert.deepStrictEqual(c.missed,['A']); assert.deepStrictEqual(c.unplaced,['B']); assert.equal(c.planned.length,0);
+});
+t('coverage: retain single letters and non-Latin titles, including pending entries', () => {
+  const typed = ['C','R','\u5149\u5408\u4f5c\u7528','Mitosis'];
+  assert.deepStrictEqual(coverage({typed}).items.filter(i => i.origin === 'typed').map(i => i.orig), typed);
+});
+t('coverage: body evidence does not duplicate a specific objective in new or edited plans', () => {
+  const name = objectives[1], sources = [{name:'Notes',lines:L(['Photosynthesis occurs during the day. Photosynthesis is important.'])}];
+  for (const opts of [{typed:[name]}, {existing:[{name}]}]) {
+    const p = coverage({...opts,course:'Biology',sources});
+    assert.deepStrictEqual(names(p.items.filter(i=>i.include)), [name]);
+    assert.equal(p.items[0].from.length, 0);
+    assert.ok(p.items.some(i=>!i.include && i.name==='Photosynthesis' && i.from.some(f=>f.src==='Notes')));
+  }
+});
+t('coverage: matching material cannot silently resolve a broad decision', () => {
+  const p = coverage({typed:['Calculus'],sources:[file('Notes',['Calculus'])]});
+  assert.equal(p.items.filter(i=>i.name==='Calculus').length,1);
+  assert.equal(p.items[0].status,'broad');
+});
+t('coverage: repeated page headers are reviewable without adding workload', () => {
+  const p = coverage({sources:[file('Notes',Array(20).fill('Zorvian belmora'))]});
+  assert.equal(p.items.length,1); assert.equal(p.items[0].include,false); assert.equal(p.items[0].from.length,20);
+});
+t('coverage: running headers yield to real headings and prose in either order', () => {
+  const header = file('Headers',Array(10).fill('Mitosis'));
+  for (const evidence of [file('Guide',['Mitosis']), {name:'Text',lines:L(['Mitosis is important.'])}]) {
+    for (const sources of [[evidence,header],[header,evidence]]) {
+      const p = coverage({sources,course:'Biology'});
+      assert.deepStrictEqual(names(p.items.filter(i=>i.include)), ['Mitosis']);
+    }
+  }
+});
+t('coverage: a C3 heading never credits C4 or CAM', () => {
+  const p = coverage({course:'Biology', typed:objectives, sources:[file('Guide',[objectives[0]])]});
+  assert.deepStrictEqual(p.items.filter(i=>i.include).map(i=>i.from.length),[1,0,0]);
+});
+t('coverage: a repeated header plus prose stays optional alongside a specific objective', () => {
+  const source = file('Header',Array(5).fill('Photosynthesis'));
+  source.lines.push({t:'Photosynthesis occurs during the day.',h:0});
+  const guide = file('Guide',[objectives[1]]);
+  for (const input of [{typed:[objectives[1]],sources:[source]}, {sources:[source,guide]}, {sources:[guide,source]}]) {
+    const p = coverage({course:'Biology',...input});
+    assert.deepStrictEqual(names(p.items.filter(i=>i.include)),[objectives[1]]);
+    assert.ok(p.items.some(i=>i.name==='Photosynthesis' && !i.include));
+  }
+});
+t('coverage: aliases and matches past the quote limit never auto-add a repeated header', () => {
+  for (const text of ['The Calvin cycle fixes carbon dioxide in the stroma.', 'In the study '.repeat(16) + 'photosynthesis occurs.']) {
+    const source = file('Header', Array(5).fill('Photosynthesis'));
+    source.lines.push({t:text,h:0});
+    const p = coverage({course:'Biology',typed:[objectives[1]],sources:[source]});
+    assert.deepStrictEqual(names(p.items.filter(i=>i.include)),[objectives[1]]);
+    assert.ok(p.items.some(i=>i.name==='Photosynthesis' && !i.include));
+  }
+});
+t('coverage: compound running headers cannot suppress independent body topics or quotes', () => {
+  const h = file('Header',Array(5).fill('Mitosis and meiosis'));
+  const text = 'Meiosis produces four haploid cells. Meiosis has two rounds.';
+  const body = {name:'Notes',lines:L([text])};
+  for (const sources of [[body],[h,body],[body,h],[{name:'Combined',lines:h.lines.concat(body.lines)}]]) {
+    const p = coverage({course:'Biology',typed:['Mitosis in onion root tips'],sources});
+    const row = p.items.find(i=>i.name==='Meiosis');
+    assert.ok(row && row.include && row.from.some(f=>f.quote===text));
+    assert.ok(!p.items.some(i=>i.name==='Mitosis and meiosis' && i.include));
+  }
+});
+t('coverage: a narrower running header cannot take credit for a different example', () => {
+  const header = 'Mitosis in onion root tips';
+  const source = file('Study notes',Array(5).fill(header));
+  source.lines.push({h:0,t:'Mitosis in human cells.'});
+  const p = coverage({course:'Biology',sources:[source]});
+  assert.ok(p.items.some(i=>i.include && i.from.some(f=>f.quote==='Mitosis in human cells.')));
+  assert.ok(p.items.some(i=>i.name===header && !i.include && i.from.every(f=>f.quote===header)));
+});
+t('coverage: mixed unknown headers never replace the body topic, regardless of excerpt order', () => {
+  const title = 'Meiosis and zorvian belmora';
+  const header = file('Headers',Array(5).fill(title));
+  const a = 'Meiosis produces four haploid cells.', b = 'Meiosis has two rounds of division.', c = title + ' is on Friday.';
+  for (const lines of [[a,c],[c,a],[a,b,c],[c,a,b]]) {
+    const body = {name:'Notes',lines:L(lines)};
+    for (const sources of [[body,header],[header,body],[{name:'Guide',lines:header.lines.concat(body.lines)}]]) {
+      const p = coverage({course:'Biology',sources});
+      assert.deepStrictEqual(names(p.items.filter(i=>i.include)),['Meiosis']);
+      assert.ok(p.items.some(i=>i.name==='Meiosis' && i.from.some(f=>f.quote===a)));
+      assert.ok(p.items.some(i=>i.name===title && !i.include));
+    }
+  }
+});
+t('coverage: warn at the link reader line limit without lowering the file limit', () => {
+  const lines = Array(20000).fill({h:0,t:'test'});
+  const limited = (kind, lines) => coverage({sources:[{name:'Site',kind,lines}]}).warnings.some(x=>x.includes('Site reached a reading limit'));
+  assert.ok(limited('link',lines));
+  assert.ok(!limited('link',lines.slice(1)));
+  assert.ok(!limited('file',lines));
+});
+t('coverage: filtered repeated slide titles remain reviewable with original quotes', () => {
+  for (const t of ['What is meiosis?', 'Meiosis notes', 'Overview of meiosis', 'What is zorvian belmora?']) {
+    const deck = {name:'Deck',lines:Array.from({length:4},()=>[{t,h:2},{t:'See the diagram on this slide.',h:0}]).flat()};
+    const guide = file('Guide',['Mitosis']);
+    for (const sources of [[deck],[deck,guide],[guide,deck]]) {
+      const p = coverage({course:'Biology',sources});
+      const row = p.items.find(i=>i.name===t);
+      assert.ok(row && !row.include && row.from.length===4 && row.from.every(f=>f.quote===t));
+    }
+  }
+});
+t('coverage: repeated top-level slide titles remain available alongside subsections', () => {
+  const lines = Array.from({length:4},(_,i)=>[{h:1,t:'Meiosis'},{h:2,t:'Zorvian belmora '+i}]).flat();
+  const p = coverage({course:'Biology',sources:[{name:'Deck',lines}]});
+  assert.ok(p.items.some(i=>i.name==='Meiosis' && !i.include && i.from.length===4));
+  assert.equal(p.items.filter(i=>i.include).length,4);
+});
+t('coverage: optional titles survive any repeat count, even beside a narrower typed topic', () => {
+  for (const phrase of ['meiosis','zorvian belmora']) {
+    for (const title of ['What is '+phrase+'?', 'Overview of '+phrase, phrase+' notes']) {
+      for (const n of [1,2,3,4,10]) {
+        for (const typed of [[],['Meiosis in plants']]) {
+          const p = coverage({course:'Biology', typed, sources:[file('Slides',Array(n).fill(title))]});
+          const row = p.items.find(i=>i.name===title);
+          assert.ok(row && !row.include && row.from.length===n && row.from.every(f=>f.quote===title), title+' x'+n);
+        }
+      }
+    }
+  }
+});
+t('coverage: filtered titles cannot crowd out real headings and skipped titles are reported', () => {
+  const slides = Array.from({length:400},(_,i)=>'What is zorvian '+i+'?');
+  const guide = file('Guide',['Meiosis', 'a'.repeat(125)]);
+  for (const sources of [[file('Slides',slides),guide],[guide,file('Slides',slides)]]) {
+    const p = coverage({course:'Biology',sources});
+    assert.ok(p.items.some(i=>i.name==='Meiosis' && i.include));
+    assert.match(p.warnings.join(' '),/1 heading exceeds the review limit/);
+    assert.match(p.warnings.join(' '),/skipped 1 heading in Guide/);
+  }
+});
+t('coverage: numbering never consumes a meaningful prefix', () => {
+  const labels = ['IV medications','Medications','X-rays','Rays','I statements','Statements','X and Y','II. Causes','3-D models'];
+  const expected = labels;
+  for (const order of [labels,labels.slice().reverse()]) {
+    const p = coverage({sources:[file('Outline',order)]});
+    for (const title of expected) assert.ok(p.items.some(i=>i.name===title),title);
+  }
+});
+t('coverage: numbered siblings and scientific initials retain their exact source labels', () => {
+  const titles = Array.from({length:50},(_,i)=>(i+1)+'. Lab session').concat(['V. cholerae','X. laevis','I. Causes','II. Causes']);
+  for (const order of [titles,titles.slice().reverse()]) {
+    const p = coverage({sources:[file('Guide',order)]});
+    for (const title of titles) assert.ok(p.items.some(i=>i.name===title && i.from.length===1 && i.from[0].quote===title),title);
+  }
+});
+t('coverage: typed numbering survives batch, inline, single and repeated parsing', () => {
+  const labs = Array.from({length:50},(_,i)=>(i+1)+'. Lab session');
+  for (const sep of ['\n',' ', ', ', '; ']) {
+    const result = I.parseList(labs.join(sep),{coverage:true});
+    assert.deepStrictEqual(result,labs);
+    assert.deepStrictEqual(names(coverage({typed:result}).items.filter(i=>i.include)),labs);
+  }
+  for (const title of ['2. Lab session','(2) Lab session','a) Lab session','V. cholerae','X. laevis']) {
+    assert.deepStrictEqual(I.parseList(title,{coverage:true}),[title]);
+  }
+  assert.deepStrictEqual(I.parseList('1. Lab session\n2. Lab session'),['Lab session']);
+});
+t('coverage: years remain part of a numbered title while prefixed inline lists split', () => {
+  const parse = text => I.parseList(text,{coverage:true});
+  const dates = ['1. Treaty of Paris (1783) terms','3. Events of 1945. Aftermath in Japan'];
+  assert.deepStrictEqual(parse(dates.join('\n')),dates);
+  const list = ['1. Mitosis','2. Meiosis','3. Cytokinesis'];
+  for (const prefix of ['- ', '* ', 'Unit 3: ', 'Topics: ']) {
+    const got = parse(prefix+list.join(' '));
+    assert.deepStrictEqual(got,prefix==='Unit 3: '?['Unit 3:',...list]:list);
+    assert.deepStrictEqual(parse(got.join('\n')),got);
+  }
+});
+t('coverage: pasted dash and arrow bullets do not become their own objectives', () => {
+  for (const mark of ['\u2013','\u2014','\u2192']) {
+    const text = '  '+mark+' 1. Mitosis 2. Meiosis\n'+mark+' DNA, '+mark+' RNA';
+    assert.deepStrictEqual(I.parseList(text,{coverage:true}),['1. Mitosis','2. Meiosis','DNA','RNA']);
+  }
+});
+t('coverage: standalone math and logic operators remain available as topics', () => {
+  for (const line of ['+, -, *, /', '<, >, =', '\u2227, \u2228, \u2192', '->']) {
+    assert.deepStrictEqual(I.parseList(line+'  ',{coverage:true}),line.split(', '));
+  }
+});
 console.log(pass + ' passed, ' + fail + ' failed'); process.exit(fail ? 1 : 0);

@@ -1,5 +1,9 @@
 # Decision and knowledge log
 
+## 2026-12-16 Landscape and offline topic coverage
+
+Kyle approved the reviewed offline coverage feature with the landscape across screens (A-20261217-td06). Keep the illustrated welcome, shared background on all presets and a static Meadow backdrop on the privacy page. Show the preview before building and the actual coverage on the schedule. Keep distinct topic wording, including list numbers. No AI calls, subscription changes or migration. See PROJECT_CONTEXT.md for rollback and draft handling.
+
 ## Working background | 16 December 2026
 
 Kyle approved the Meadow background for the website and installed app, explicitly including Edit plan. Keep the approved welcome artwork separate and respect alternative themes.

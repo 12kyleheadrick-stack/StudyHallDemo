@@ -2,6 +2,10 @@
 
 Short map of the whole platform. Details of data and scheduling are in `PROJECT_CONTEXT.md`; this file does not repeat them.
 
+## Offline schedule coverage
+
+The browser compares reviewed objectives against a temporary schedule, then reads the saved schedule for the final report. The coverage flag controls both displays and the expanded intake rules. The privacy page uses the same local landscape and fonts without JavaScript. Its policy allows only same-origin styles, fonts and images.
+
 ## Components
 | Part | What it is | Runs where | Recurring cost |
 |---|---|---|---|

@@ -112,12 +112,22 @@ const guestState = (name, id = 'g1') => ({ subjects: [subj(id, name)], quickTask
   const leak = await E.evaluate(() => ({ ls: Object.keys(localStorage).filter(k => /acct|session/.test(k)), ss: Object.keys(sessionStorage).filter(k => /acct|session/.test(k)) }));
   ok('shared computer: nothing of the account is kept in localStorage', leak.ls.length === 0 && leak.ss.length >= 2);
   ok('shared computer: the owner\'s guest plan was not uploaded or merged', !(await stateOf(E)).subjects.some(s => s.name === 'Owner private'));
+  await E.evaluate(() => {
+    goAdd(); draft.name = 'Private review'; document.getElementById('topicsInput').value = 'Mitosis';
+    ikStartReview();
+  });
+  ok('shared review stays in the active session only', await E.evaluate(() =>
+    StudyHallIntakeUI.active() && Object.keys(sessionStorage).some(k=>k.startsWith('studyHallDemo_intake_v1_coverage_')) &&
+    !Object.keys(localStorage).some(k=>k.startsWith('studyHallDemo_intake_v1_coverage_'))));
+  await settings(E);
   srv.quota = true; await E.evaluate(() => { state.quickTasks.push({ id: 'unsaved', text: 'unsaved', done: false }); save(); });
   await E.click('button:text-is("Sign out")'); await E.waitForSelector('text=Sign out anyway');
   ok('shared computer: sign-out with unsynced edits asks first and keeps them', (await stateOf(E)).quickTasks.some(q => q.id === 'unsaved') && await E.evaluate(() => Object.keys(sessionStorage).some(k => /acct/.test(k))));
   srv.quota = false; await E.click('button:text-is("Sign out anyway")'); await E.waitForSelector('text=Signed out');
   ok('shared computer: sign out wipes the account copy', await E.evaluate(() => Object.keys(sessionStorage).filter(k => /acct|session/.test(k)).length) === 0);
   ok('shared computer: owner guest plan is still there afterwards', (await stateOf(E)).subjects.some(s => s.name === 'Owner private'));
+  ok('shared logout clears in-memory and session reviews before returning to guest', await E.evaluate(() =>
+    !StudyHallIntakeUI.active() && !draft && !Object.keys(sessionStorage).some(k=>k.startsWith('studyHallDemo_intake_v1_'))));
   // 8. reload keeps the session; legacy key untouched
   await A.evaluate(() => localStorage.setItem('studyPlannerV2', '{"keep":"me"}')); const A2 = await A.context().newPage(); A2.errs = A.errs; await A.close(); A = A2; await A.goto(PAGE); /* a fresh page in the same browser context reads the live storage; a same-tab reload of a file:// page can read an older flushed copy */ await A.waitForSelector('#navSet'); await settings(A);
   ok('reload: still signed in', (await text(A)).includes('ann@example.com'));

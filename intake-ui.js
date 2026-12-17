@@ -5,7 +5,17 @@
 'use strict';
 const I = root.StudyHallIntake; if (!I) return;
 const IK = { rv: null, seq: 0 };
-const KEY = 'studyHallDemo_intake_v1';
+const coverageOn = () => root.flag && root.flag('coverage');
+// The former key has no owner information. Only guest rollback mode may read it.
+const draftKey = () => 'studyHallDemo_intake_v1' + (coverageOn() ? '_coverage_' + STORE_KEY : STORE_KEY === 'studyHallDemo_v1' ? '' : '_classic_' + STORE_KEY);
+function leaveStore() {
+  IK.rv = null;
+  if (STORE === root.sessionStorage) {
+    try {
+      for (const mode of ['coverage', 'classic']) STORE.removeItem('studyHallDemo_intake_v1_' + mode + '_' + STORE_KEY);
+    } catch (e) { /* session storage may be blocked */ }
+  }
+}
 const MAX_FILE = 25 * 1024 * 1024, MAX_LINES = 60000, MAX_PAGES = 250;
 const EXAMPLES = [
   'Teach me everything I need to know to complete these calculus problems, including the foundational algebra skills.',
@@ -66,27 +76,47 @@ async function docxLines(buf) {
   });
   return lines.slice(0, MAX_LINES);
 }
+// A dense page can hide unreadable neighbors in a document-wide average.
+function readingReport(lines, unit, checked, total, sparse, fallback) {
+  if (!coverageOn() || (!sparse.length && checked === total)) return { lines, note: fallback };
+  const ranges = [];
+  for (let i = 0; i < sparse.length; i++) {
+    const first = sparse[i];
+    while (sparse[i + 1] === sparse[i] + 1) i++;
+    ranges.push(first === sparse[i] ? String(first) : first + '-' + sparse[i]);
+  }
+  let warning = '';
+  if (ranges.length) warning = 'Little or no text on ' + unit + (sparse.length === 1 ? ' ' : 's ') + ranges.join(', ') + '. ';
+  if (checked < total) warning += 'Only the first ' + checked + ' of ' + total + ' ' + unit + 's were checked. ';
+  warning += 'Check the original and add missing topics.';
+  return { lines, note: warning, warning };
+}
 async function pptxLines(buf) {
   const z = await unzip(buf, n => /^ppt\/slides\/slide\d+\.xml$/.test(n)); const names = Object.keys(z).sort((a, b) => parseInt(a.match(/(\d+)\.xml/)[1]) - parseInt(b.match(/(\d+)\.xml/)[1]));
   if (!names.length) throw new Error('empty'); const lines = [];
-  names.forEach(n => { const doc = xmlDoc(z[n]); Array.from(doc.getElementsByTagName('*')).filter(e => e.localName === 'sp').forEach(sp => { const ph = Array.from(sp.getElementsByTagName('*')).find(e => e.localName === 'ph'); const type = ph ? (ph.getAttribute('type') || '') : ''; const isTitle = /title/i.test(type);
-    Array.from(sp.getElementsByTagName('*')).filter(e => e.localName === 'p').forEach(p => { const t = Array.from(p.getElementsByTagName('*')).filter(x => x.localName === 't').map(x => x.textContent).join('').replace(/\s+/g, ' ').trim(); if (t) lines.push({ t: t.slice(0, 400), h: isTitle ? 2 : 0 }); }); }); });
-  return lines.slice(0, MAX_LINES);
+  const sparse = [];
+  names.forEach((n, index) => { const start = lines.length; const doc = xmlDoc(z[n]); Array.from(doc.getElementsByTagName('*')).filter(e => e.localName === 'sp').forEach(sp => { const ph = Array.from(sp.getElementsByTagName('*')).find(e => e.localName === 'ph'); const type = ph ? (ph.getAttribute('type') || '') : ''; const isTitle = /title/i.test(type);
+    Array.from(sp.getElementsByTagName('*')).filter(e => e.localName === 'p').forEach(p => { const t = Array.from(p.getElementsByTagName('*')).filter(x => x.localName === 't').map(x => x.textContent).join('').replace(/\s+/g, ' ').trim(); if (t) lines.push({ t: t.slice(0, 400), h: isTitle ? 2 : 0 }); }); });
+    if (coverageOn() && !lines.slice(start, MAX_LINES).some(l => /\p{L}/u.test(l.t))) sparse.push(index + 1);
+  });
+  return readingReport(lines.slice(0, MAX_LINES), 'slide', names.length, names.length, sparse, 'slides read');
 }
 function loadScript(src) { return new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = () => rej(new Error('script')); document.head.appendChild(s); }); }
 async function pdfLines(buf) {
   if (!root.pdfjsLib) await loadScript('vendor/pdfjs/pdf.min.js');
   root.pdfjsLib.GlobalWorkerOptions.workerSrc = 'vendor/pdfjs/pdf.worker.min.js';
   const doc = await root.pdfjsLib.getDocument({ data: new Uint8Array(buf), isEvalSupported: false, disableFontFace: true, useSystemFonts: false, disableRange: true, disableStream: true }).promise;
-  const pages = Math.min(doc.numPages, MAX_PAGES); const raw = []; const sizes = [];
+  const pages = Math.min(doc.numPages, MAX_PAGES); const sparse = []; const raw = []; const sizes = [];
   for (let pn = 1; pn <= pages; pn++) {
+    const start = raw.length;
     const tc = await (await doc.getPage(pn)).getTextContent(); const rows = [];
     tc.items.forEach(it => { if (!it.str || !it.str.trim()) return; const y = Math.round(it.transform[5] / 3); let r = rows.find(q => Math.abs(q.y - y) <= 1); if (!r) { r = { y, parts: [], size: 0 }; rows.push(r); } r.parts.push({ x: it.transform[4], s: it.str, w: it.width }); r.size = Math.max(r.size, it.height || Math.abs(it.transform[3]) || 0); });
     rows.sort((a, b) => b.y - a.y).forEach(r => { r.parts.sort((a, b) => a.x - b.x); let s = ''; let last = null; r.parts.forEach(q => { if (last && q.x - (last.x + last.w) > 1.5 && !/\s$/.test(s)) s += ' '; s += q.s; last = q; }); const t = s.replace(/\s+/g, ' ').trim(); if (t) { raw.push({ t, size: r.size }); sizes.push(r.size); } });
+    if (coverageOn() && raw.slice(start, MAX_LINES).reduce((n, l) => n + l.t.length, 0) < 30) sparse.push(pn);
   }
   sizes.sort((a, b) => a - b); const med = sizes.length ? sizes[Math.floor(sizes.length / 2)] : 0;
   const lines = raw.map(l => ({ t: l.t.slice(0, 400), h: lineKind(l.t, l.size, med) })).slice(0, MAX_LINES);
-  return { lines, pages: doc.numPages, read: pages, doc };
+  return { lines, pages: doc.numPages, read: pages, doc, sparse };
 }
 
 /* ---------------- Reading scans and photos (OCR, runs in this browser; nothing is uploaded) ---------------- */
@@ -108,16 +138,18 @@ async function ocrCanvas(w, canvas) {
   return rows.map(x => ({ t: x.t.slice(0, 400), h: lineKind(x.t, x.size, med) }));
 }
 async function ocrPdf(doc, total, prog) {
-  const pages = Math.min(total, OCR_MAX_PAGES); const w = await ocrStart(prog); const lines = [];
+  const pages = Math.min(total, OCR_MAX_PAGES); const w = await ocrStart(prog); const lines = [], sparse = [];
   try {
     for (let pn = 1; pn <= pages; pn++) {
       prog('Reading scanned page ' + pn + ' of ' + pages + '…');
       const page = await doc.getPage(pn); const v1 = page.getViewport({ scale: 1 }); const scale = Math.min(3, Math.max(1, 2000 / Math.max(v1.width, v1.height)));
       const vp = page.getViewport({ scale }); const c = document.createElement('canvas'); c.width = Math.ceil(vp.width); c.height = Math.ceil(vp.height);
-      await page.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise; lines.push(...await ocrCanvas(w, c)); c.width = c.height = 0;
+      await page.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise; const pageLines = await ocrCanvas(w, c); c.width = c.height = 0;
+      if (coverageOn() && (lines.length >= MAX_LINES || pageLines.reduce((n, l) => n + l.t.length, 0) < 30)) sparse.push(pn);
+      lines.push(...pageLines);
     }
   } finally { try { await w.terminate(); } catch (e) { /* ignore */ } }
-  return { lines: lines.slice(0, MAX_LINES), read: pages };
+  return { lines: lines.slice(0, MAX_LINES), read: pages, sparse };
 }
 async function ocrImage(file, prog) {
   const w = await ocrStart(prog);
@@ -135,16 +167,29 @@ async function readBuffer(name, buf, ext, prog) {
   try {
     if (ext === 'pdf') {
       const r = await pdfLines(buf); const chars = r.lines.reduce((a, l) => a + l.t.length, 0);
+      // Never discard an extracted page just because other pages are scans.
+      // For a sparse text layer, keep the original even if OCR is unavailable.
+      if (coverageOn() && r.lines.length && r.sparse.length) {
+        if (r.sparse.length === r.read) {
+          try {
+            const o = await ocrPdf(r.doc, r.pages, prog);
+            const text = new Set(r.lines.map(l => l.t));
+            const combined = r.lines.concat(o.lines.filter(l => !text.has(l.t))).slice(0, MAX_LINES);
+            return readingReport(combined, 'page', o.read, r.pages, o.sparse, o.read + ' scanned pages checked. Check the text for mistakes.');
+          } catch (e) { /* Report the sparse text layer below. */ }
+        }
+        return readingReport(r.lines, 'page', r.read, r.pages, r.sparse, '');
+      }
       if (chars < 30 * Math.max(1, r.read)) { /* little or no text layer: it is a scan or photo, so read it as pictures */
         const o = await ocrPdf(r.doc, r.pages, prog); const oc = o.lines.reduce((a, l) => a + l.t.length, 0);
-        if (oc < 30 * Math.max(1, o.read)) throw new Error('This ' + NOTEXT.replace(/^StudyMeadow tried to read this page/, 'PDF looks like a scan. StudyMeadow tried to read it').replace(/\.$/, '.'));
-        return { lines: o.lines, note: o.read + ' scanned page' + (o.read === 1 ? '' : 's') + ' read' + (r.pages > o.read ? ' (the first ' + o.read + ' of ' + r.pages + '). Scans can have mistakes, so check the review screen.' : '. Scans can have mistakes, so check the review screen.') };
+        if (coverageOn() ? !o.lines.length : oc < 30 * Math.max(1, o.read)) throw new Error('This ' + NOTEXT.replace(/^StudyMeadow tried to read this page/, 'PDF looks like a scan. StudyMeadow tried to read it').replace(/\.$/, '.'));
+        return readingReport(o.lines, 'page', o.read, r.pages, o.sparse, o.read + ' scanned page' + (o.read === 1 ? '' : 's') + ' read' + (r.pages > o.read ? ' (the first ' + o.read + ' of ' + r.pages + '). Scans can have mistakes, so check the review screen.' : '. Scans can have mistakes, so check the review screen.'));
       }
-      return { lines: r.lines, note: r.read + ' page' + (r.read === 1 ? '' : 's') + ' read' + (r.pages > r.read ? ' (the first ' + r.read + ' of ' + r.pages + ')' : '') };
+      return readingReport(r.lines, 'page', r.read, r.pages, r.sparse, r.read + ' page' + (r.read === 1 ? '' : 's') + ' read' + (r.pages > r.read ? ' (the first ' + r.read + ' of ' + r.pages + ')' : ''));
     }
     if (IMG.includes(ext)) { const l = await ocrImage(buf instanceof Blob ? buf : new Blob([buf]), prog); if (l.reduce((a, x) => a + x.t.length, 0) < 30) throw new Error('This ' + NOTEXT.replace(/^StudyMeadow tried to read this page/, 'picture has almost no readable text. StudyMeadow tried to read it').replace(/\.$/, '.')); return { lines: l, note: l.length + ' lines read from the picture. Pictures can have mistakes, so check the review screen.' }; }
     if (ext === 'docx') { const l = await docxLines(buf); if (!l.length) throw new Error('This Word file has no text in it.'); return { lines: l, note: l.length + ' lines read' }; }
-    if (ext === 'pptx') { const l = await pptxLines(buf); if (!l.length) throw new Error('This PowerPoint has no text on its slides.'); return { lines: l, note: 'slides read' }; }
+    if (ext === 'pptx') { const result = await pptxLines(buf); if (!result.lines.length) throw new Error('This PowerPoint has no text on its slides.'); return result; }
     const l = textToLines(new TextDecoder('utf-8', { fatal: false }).decode(buf)); if (!l.length) throw new Error('This file is empty.'); return { lines: l, note: l.length + ' lines read' };
   } catch (e) {
     const m = String(e && e.message || e); if (/^This /.test(m)) throw e;
@@ -233,7 +278,7 @@ function addFiles(files) {
     readFile(file, m => { s.msg = m; if (typeof draft !== 'undefined' && draft && draft.ik === k) repaint(); }).then(r => {
       const h = I.hash(r.lines.map(l => l.t).join('\n'));
       if (k.sources.some(x => x !== s && x.status === 'ok' && x.hash === h)) { s.status = 'error'; s.msg = 'You already added this same content, so it was skipped.'; }
-      else { s.status = 'ok'; s.lines = r.lines; s.msg = r.note; s.hash = h; }
+      else { s.status = 'ok'; s.lines = r.lines; s.msg = r.note; if (r.warning) s.warning = r.warning; s.hash = h; }
     }).catch(e => { s.status = 'error'; s.msg = e.message; }).then(() => { if (typeof draft !== 'undefined' && draft && draft.ik === k) repaint(); });
   });
 }
@@ -241,7 +286,7 @@ function ikAddLink() {
   const k = ikDraft(); const el = document.getElementById('ik-link'); if (!k || !el) return; const v = el.value.trim(); if (!v) { toast('Paste a link first.'); return; }
   if (k.sources.some(s => s.kind === 'link' && s.url === v)) { toast('That link is already added.'); return; }
   el.value = ''; const s = { id: uid(), kind: 'link', name: v, url: v, status: 'reading', msg: '' }; k.sources.push(s); repaint();
-  readLink(v).then(r => { const h = I.hash(r.lines.map(l => l.t).join('\n')); if (k.sources.some(x => x !== s && x.status === 'ok' && x.hash === h)) { s.status = 'error'; s.msg = 'You already added this same content, so it was skipped.'; return; } s.status = 'ok'; s.lines = r.lines; s.msg = r.note; s.hash = h; if (r.title) s.name = r.title + ' (' + v.replace(/^https?:\/\//, '').slice(0, 40) + ')'; })
+  readLink(v).then(r => { const h = I.hash(r.lines.map(l => l.t).join('\n')); if (k.sources.some(x => x !== s && x.status === 'ok' && x.hash === h)) { s.status = 'error'; s.msg = 'You already added this same content, so it was skipped.'; return; } s.status = 'ok'; s.lines = r.lines; s.msg = r.note; if (r.warning) s.warning = r.warning; s.hash = h; if (r.title) s.name = r.title + ' (' + v.replace(/^https?:\/\//, '').slice(0, 40) + ')'; })
     .catch(e => { s.status = 'error'; s.msg = e.message; }).then(() => { if (typeof draft !== 'undefined' && draft && draft.ik === k) repaint(); });
 }
 function ikRemoveSource(id) { const k = ikDraft(); if (!k) return; k.sources = k.sources.filter(s => s.id !== id); repaint(); }
@@ -250,7 +295,10 @@ function draftIk(el) { const k = ikDraft(); if (k) k[el.dataset.k] = el.value; }
 
 /* ---------------- Review ---------------- */
 function flat(rv) { const out = []; rv.mods.forEach(m => m.items.forEach(id => { const it = rv.map[id]; if (it) out.push(it); })); return out; }
-function included(rv) { return flat(rv).filter(i => i.include && i.status !== 'resource' && i.status !== 'unclear'); }
+function included(rv) {
+  const coverage = coverageOn();
+  return flat(rv).filter(i => i.include && (coverage ? i.status === 'ok' : i.status !== 'resource' && i.status !== 'unclear'));
+}
 function rebuildMods(rv, keepOrder) {
   const items = rv.all.filter(i => i.status !== 'resource'); const mods = I.arrange(items, { keepOrder });
   rv.mods = mods.map(m => ({ id: 'm' + (++IK.seq), name: m.name, items: m.items.map(i => i.id) }));
@@ -267,6 +315,18 @@ function goalTweaks(rv) {
   return out;
 }
 const TWEAK_NAME = { learnBalance: { 'More Practice': 'more practice than watching', 'More Videos': 'more watching than practice' }, vocabBalance: { 'More Concepts / Word Problems': 'more concepts and word problems', 'More Vocab / Practice Problems': 'more definitions and drills' } };
+function tooLong(text) {
+  if (!coverageOn()) return false;
+  let long = false;
+  I.parseList(text, { coverage: true, onLong: () => { long = true; } });
+  if (long) {
+    const msg = 'A topic exceeds 120 characters. Shorten it or split it into separate topics.';
+    const error = document.getElementById('planErr');
+    if (error) error.textContent = msg;
+    toast(msg);
+  }
+  return long;
+}
 function startReview() {
   const d = draft; if (!d) return; const k = ikDraft(); const edit = !!d.isEdit;
   const goodNow = k.sources.filter(s => s.status === 'ok');
@@ -275,14 +335,21 @@ function startReview() {
   const el = document.getElementById('topicsInput'); const typedText = edit ? (el ? el.value : '') : [(d.topics || []).join('\n'), el ? el.value : ''].join('\n');
   if (k.sources.some(s => s.status === 'reading')) { d.err = 'StudyMeadow is still reading your files. Wait a moment, then try again.'; repaint(); return; }
   const good = k.sources.filter(s => s.status === 'ok'); const bad = k.sources.filter(s => s.status === 'error');
-  const typed = I.parseList(typedText);
+  if (tooLong(typedText)) return;
+  const typed = I.parseList(typedText, {coverage: coverageOn()});
   if (!typed.length && !good.length && !(edit && (k.goal || '').trim() && (k.goal || '') !== ((state.subjects.find(x => x.id === d.id) || {}).goal || {}).text)) { d.err = edit ? 'Add a topic, a file or a link to bring in new topics. Your existing topics are not changed.' : 'Add at least one topic, a file or a link so StudyMeadow has something to work from.'; repaint(); const f = document.getElementById('topicsInput'); if (f) f.focus(); return; }
   d.err = '';
   const sbj = edit ? state.subjects.find(x => x.id === d.id) : null;
   const existing = sbj ? (sbj.topics || []).map(t => ({ name: t, module: (sbj.topicMeta && sbj.topicMeta[t] && sbj.topicMeta[t].module) || '' })) : [];
-  const p = I.buildProposal({ existing, typed, sources: good.map(s => ({ name: s.name, kind: s.kind, lines: s.lines })), goal: k.goal, course: k.course, subject: k.subject, planName: name });
+  const p = I.buildProposal({ coverage: coverageOn(), existing, typed, sources: good.map(s => ({ name: s.name, kind: s.kind, lines: s.lines })), goal: k.goal, course: k.course, subject: k.subject, planName: name });
+  if (coverageOn()) {
+    for (const src of good) {
+      if (src.warning) p.warnings.push(src.name + ' was only partly read. ' + src.warning);
+      else if (/first [0-9]+ of [0-9]+/.test(src.msg)) p.warnings.push(src.name + ' was only partly read. Add the remaining pages separately.');
+    }
+  }
   namesApply(p.items);
-  const pm = ((document.getElementById('planModule') || {}).value || '').trim(); const typedSet = new Set(I.parseList(el ? el.value : ''));
+  const pm = ((document.getElementById('planModule') || {}).value || '').trim(); const typedSet = new Set(I.parseList(el ? el.value : '', {coverage: coverageOn()}));
   p.items.forEach(it => { if (it.origin === 'typed' || it.origin === 'interpreted') { const m = (d.mods || {})[it.orig] || (typedSet.has(it.orig) ? pm : ''); if (m) it.modName = m; } });
   /* "Apply it": practice on the real file, when the goal is about completing those problems */
   if (p.goal.applied) good.filter(s => s.kind === 'file').slice(0, 3).forEach(s => p.items.push({ id: 'ap' + uid(), name: ('Apply it: ' + s.name.replace(/\.[a-z0-9]+$/i, '')).slice(0, 70), orig: '', origin: 'applied', status: 'ok', include: true, nodeIds: [], note: 'Practice on the real problems in your file, once the skills above are in place.', conf: 'med', count: 0, from: [{ src: s.name, quote: '' }] }));
@@ -292,9 +359,9 @@ function startReview() {
   rv.keepTyped = !reorder; rebuildMods(rv, !reorder);
   IK.rv = rv; state.view = 'review'; persist(); repaint(); window.scrollTo(0, 0);
 }
-function persist() { try { const rv = IK.rv, d = draft; if (!rv || !d || d.isEdit) return; const st = typeof STORE !== 'undefined' ? STORE : localStorage; st.setItem(KEY, JSON.stringify({ rv: Object.assign({}, rv, { map: undefined, items: undefined, all: rv.all }), draft: { name: d.name, endDate: d.endDate, mode: d.mode, difficulty: d.difficulty, topicsPerDay: d.topicsPerDay, learnBalance: d.learnBalance, vocabBalance: d.vocabBalance, reviewAmount: d.reviewAmount, ik: { subject: d.ik.subject, course: d.ik.course, goal: d.ik.goal } } })); } catch (e) { /* storage full: the review still works, it just cannot be resumed */ } }
-function savedDraft() { try { const st = typeof STORE !== 'undefined' ? STORE : localStorage; const r = st.getItem(KEY); return r ? JSON.parse(r) : null; } catch (e) { return null; } }
-function clearSaved() { try { (typeof STORE !== 'undefined' ? STORE : localStorage).removeItem(KEY); } catch (e) { /* ignore */ } }
+function persist() { try { const rv = IK.rv, d = draft; if (!rv || !d || d.isEdit) return; const st = typeof STORE !== 'undefined' ? STORE : localStorage; st.setItem(draftKey(), JSON.stringify({ rv: Object.assign({}, rv, { map: undefined, items: undefined, all: coverageOn() ? rv.all.map(it => ({ ...it, from: it.from?.slice(0, 3) })) : rv.all }), draft: { name: d.name, endDate: d.endDate, mode: d.mode, difficulty: d.difficulty, topicsPerDay: d.topicsPerDay, learnBalance: d.learnBalance, vocabBalance: d.vocabBalance, reviewAmount: d.reviewAmount, ik: { subject: d.ik.subject, course: d.ik.course, goal: d.ik.goal } } })); } catch (e) { /* storage full: the review still works, it just cannot be resumed */ } }
+function savedDraft() { try { const st = typeof STORE !== 'undefined' ? STORE : localStorage; const r = st.getItem(draftKey()); return r ? JSON.parse(r) : null; } catch (e) { return null; } }
+function clearSaved() { try { (typeof STORE !== 'undefined' ? STORE : localStorage).removeItem(draftKey()); } catch (e) { /* ignore */ } }
 function resumeCardHTML() { const s = savedDraft(); if (!s || !s.rv) return ''; return '<div class="card ik-resume" role="status"><b>You have an unfinished plan: “' + E(s.rv.name || 'New plan') + '”</b><div class="small">Its topic review was not finished, so nothing was scheduled.</div><div class="flex mt"><button class="btn btn-small" onclick="ikResume()">Resume review</button><button class="btn-ghost btn-small" onclick="ikDiscard()">Discard</button></div></div>'; }
 function ikResume() { if (IK.rv && typeof draft !== 'undefined' && draft) { state.view = 'review'; repaint(); return; } const s = savedDraft(); if (!s) return; root.goAdd(); const d = draft; Object.assign(d, s.draft); d.ik = Object.assign({ sources: [], links: '' }, s.draft.ik); const rv = s.rv; rv.map = {}; rv.items = rv.all; rv.all.forEach(i => { rv.map[i.id] = i; }); IK.rv = rv; state.view = 'review'; repaint(); }
 function ikDiscard() { clearSaved(); IK.rv = null; repaint(); }
@@ -302,12 +369,16 @@ function ikDiscard() { clearSaved(); IK.rv = null; repaint(); }
 const BADGE = { existing: ['Already in your plan', 'b-typed'], material: ['From your material', 'b-mat'], typed: ['You typed this', 'b-typed'], interpreted: ['Reworded by StudyMeadow', 'b-interp'], prereq: ['Suggested prerequisite', 'b-pre'], goal: ['From your goal', 'b-goal'], applied: ['Practice on your file', 'b-goal'] };
 function itemHTML(rv, it, mi, ii, mod) {
   const b = BADGE[it.origin] || BADGE.typed; const auto = it.auto === 'prereq' || it.auto === 'skip' || it.origin === 'prereq' || it.skippedWhy;
-  const cb = auto ? '<input type="checkbox" class="ik-cb" ' + (it.include ? 'checked' : '') + ' onclick="ikToggle(\'' + it.id + '\')" aria-label="Include ' + E(it.name) + '">' : '';
-  const evid = (it.from || []).filter(f => f.quote).slice(0, 2).map(f => '“' + E(f.quote.slice(0, 100)) + '” in ' + E(String(f.src).slice(0, 40))).join('; ');
+  const cb = auto || (coverageOn() && !it.locked) ? '<input type="checkbox" class="ik-cb" ' + (it.include ? 'checked' : '') + ' onclick="ikToggle(\'' + it.id + '\')" aria-label="Include ' + E(it.name) + '">' : '';
+  const references = (it.from || []).filter(f => f.quote);
+  const moreSources = coverageOn() && references.length > 2
+    ? '<details class="more"><summary>All source references (' + references.length + ')</summary><ul>' +
+      references.map(f => '<li>' + E(f.src) + ' &mdash; ' + E(f.quote) + '</li>').join('') + '</ul></details>' : '';
+  const evid = references.slice(0, 2).map(f => '“' + E(f.quote.slice(0, 100)) + '” in ' + E(String(f.src).slice(0, 40))).join('; ');
   const info = [it.skippedWhy, it.note, it.orig && it.origin === 'interpreted' ? '' : '', (it.count > 1 && it.origin === 'material') ? 'Appears ' + it.count + ' times.' : '', evid ? 'Found: ' + evid : ''].filter(Boolean).join(' ');
   const mods = rv.mods.map(m => '<option value="' + m.id + '"' + (m.id === mod.id ? ' selected' : '') + '>' + E(m.name) + '</option>').join('') + '<option value="__new">New module…</option>';
   return '<div class="ik-item' + (it.include ? '' : ' ik-off') + '" data-item="' + it.id + '"><div class="ik-row">' + cb + '' + (it.locked ? '<span class="ik-name ik-locked">' + E(it.name) + '</span>' : '<input class="ik-name" id="ik-n-' + it.id + '" value="' + E(it.name) + '" onchange="ikName(\'' + it.id + '\',this.value)" aria-label="Topic name" maxlength="120">') 
-    + '<span class="ik-badge ' + b[1] + '">' + b[0] + '</span></div>' + (info ? '<div class="small ik-info">' + info + '</div>' : '')
+    + '<span class="ik-badge ' + b[1] + '">' + b[0] + '</span></div>' + (info ? '<div class="small ik-info">' + info + '</div>' : '') + moreSources
     + '<div class="ik-ctl"><button class="btn-ghost btn-small" onclick="ikUp(\'' + it.id + '\')" aria-label="Move ' + E(it.name) + ' up"' + (mi === 0 && ii === 0 ? ' disabled' : '') + '>▲</button><button class="btn-ghost btn-small" onclick="ikDown(\'' + it.id + '\')" aria-label="Move ' + E(it.name) + ' down">▼</button>'
     + '<select class="ik-mv" onchange="ikMoveTo(\'' + it.id + '\',this.value)" aria-label="Module for ' + E(it.name) + '">' + mods + '</select>' + (it.locked ? '' : '<button class="xbtn" onclick="ikRemove(\'' + it.id + '\')" aria-label="Remove ' + E(it.name) + '">×</button>') + '</div></div>';
 }
@@ -328,6 +399,62 @@ function attentionHTML(rv) {
     return '<div class="ik-item"><div class="ik-row"><b>“' + E(it.orig) + '”</b><span class="ik-badge b-res">Unclear</span></div><div class="small ik-info">' + E(it.note) + ' It is <b>not</b> scheduled until you decide.</div>' + opts + '<div class="ik-ctl">' + ((it.options || []).length ? '<button class="btn btn-small" onclick="ikAccept(\'' + it.id + '\')">Use the suggestion</button>' : '') + '<button class="btn-ghost btn-small" onclick="ikKeep(\'' + it.id + '\')">Keep it as written</button><button class="xbtn" onclick="ikRemove(\'' + it.id + '\')" aria-label="Remove">×</button></div></div>';
   }).join('') + '</div>';
 }
+function duplicateSelection(inc) {
+  const seen = new Set(inc.filter(i => i.locked).map(i => i.name.toLowerCase()));
+  for (const item of inc) {
+    const key = item.name.toLowerCase();
+    if (!item.locked && seen.has(key)) return true;
+    seen.add(key);
+  }
+  return false;
+}
+
+// Schedule a disposable copy without mutating the plan or importing attachments.
+function previewCoverage(rv, inc) {
+  const previous = rv.edit && state.subjects.find(s => s.id === draft.id);
+  const topics = inc.map(i => i.name);
+  if (duplicateSelection(inc))
+    return '<div class="notice" role="alert">Two selected topics have the same name. Rename one or deselect a repeat.</div>';
+  if (root.flag('studyDays') && (draft.offDays || []).length >= 7)
+    return '<div class="notice" role="alert">Choose at least one study day to preview your schedule.</div>';
+  const s = { id: 'preview', name: rv.name, topics, cards: [],
+    course: (draft.ik.course || '').trim().slice(0, 60),
+    subjectArea: (draft.ik.subject || '').trim().slice(0, 60),
+    schedule: previous ? JSON.parse(JSON.stringify(previous.schedule || {})) : {},
+    topicMeta: previous ? JSON.parse(JSON.stringify(previous.topicMeta || {})) : {} };
+  for (const key of ['mode','endDate','difficulty','scheduleGoal','learnBalance','vocabBalance','reviewAmount','topicsPerDay','offDays'])
+    s[key] = draft[key];
+  if (!rv.edit) goalTweaks(rv).forEach(t => { s[t.k] = t.v; });
+  root.generateSchedule(s);
+  return coverageHTML(s, rv);
+}
+
+function coverageHTML(s, rv) {
+  const topics = s.topics || [];
+  const c = I.compareSchedule(topics, s.schedule, s.endDate, t => root.topicDone(s, t), root.todayISO());
+  const count = topics.length;
+  const inTime = c.planned.length + c.completed.length;
+  const missing = topics.filter(t => !root.hasPractice(s, t));
+  const list = (label, names) => names.length
+    ? '<details class="more"><summary>' + E(label) + ' (' + names.length + ')</summary><ul>' +
+      names.map(t => '<li>' + E(t) + '</li>').join('') + '</ul></details>' : '';
+  const unresolved = rv ? rv.all.filter(i => ['unclear','broad'].includes(i.status)).length : 0;
+  const excluded = rv ? rv.all.filter(i => i.status === 'ok' && !i.include && i.origin !== 'prereq').length : 0;
+  const suggested = rv ? rv.all.filter(i => i.origin === 'prereq' && !i.include).length : 0;
+  const headline = s.endDate ? inTime + ' of ' + count + ' selected topics complete or scheduled by ' + E(root.shortDate(s.endDate))
+    : inTime + ' of ' + count + ' selected topics complete or scheduled';
+  return '<section class="card ik-coverage" aria-label="Schedule coverage" style="overflow-wrap:anywhere;margin-bottom:12px">' +
+    (rv ? '<div class="small ik-preview-label">Schedule preview</div>' : '') + '<b>' + headline + '</b><div class="small">' + c.completed.length + ' complete &middot; ' +
+    c.planned.length + (s.endDate ? ' within deadline' : ' planned') + ' &middot; ' +
+    c.late.length + ' late &middot; ' + c.missed.length + ' missed &middot; ' + c.unplaced.length + ' unplaced</div>' +
+    (rv ? '<div class="small">' + unresolved + ' pending review &middot; ' + excluded + ' excluded &middot; ' + suggested + ' optional prerequisites</div>' : '') +
+    (rv && rv.srcs.length ? '<p>Check the topics against your materials. Headings and text can be missed.</p>' : '') +
+    (c.late.length || c.missed.length || c.unplaced.length ? '<p>Prioritize topics, allow more study days or split the plan. Check the estimated workload before deciding.</p>' : '') +
+    list('After the deadline', c.late) + list('Missed work to reschedule', c.missed) + list('No scheduled activities', c.unplaced) +
+    '<div class="small mt">' + (count - missing.length) + ' with practice &middot; ' + c.videos + ' with a saved video</div>' +
+    list('No built-in practice', missing) + '</section>';
+}
+
 function reviewHTML() {
   const rv = IK.rv; if (!rv) return '<h1>Review topics</h1><div class="card">Nothing to review. <button class="btn-ghost btn-small" onclick="go(\'dashboard\')">Back</button></div>';
   const inc = included(rv); const mods = rv.mods.filter(m => m.custom || m.items.some(id => rv.map[id] && rv.map[id].status === 'ok' && !isOptional(rv.map[id])));
@@ -338,9 +465,11 @@ function reviewHTML() {
   const modHTML = mods.map((m, mi) => '<div class="ik-mod card"><div class="ik-modh"><input class="ik-modname" id="ik-m-' + m.id + '" value="' + E(m.name) + '" onchange="ikModName(\'' + m.id + '\',this.value)" aria-label="Module name"><button class="btn-ghost btn-small" onclick="ikModUp(\'' + m.id + '\')" aria-label="Move module up"' + (mi === 0 ? ' disabled' : '') + '>▲</button><button class="btn-ghost btn-small" onclick="ikModDown(\'' + m.id + '\')" aria-label="Move module down">▼</button></div>'
     + m.items.map(id => rv.map[id]).filter(i => i && i.status === 'ok' && !isOptional(i)).map((it, ii) => itemHTML(rv, it, mi, ii, m)).join('')
     + '<div class="flex mt" style="gap:8px"><input id="ik-add-' + m.id + '" placeholder="Add a topic to this module" aria-label="Add a topic to ' + E(m.name) + '" style="flex:1"><button class="btn-ghost btn-small" onclick="ikAddTopic(\'' + m.id + '\')">Add</button></div></div>').join('');
+  const pending = coverageOn() && rv.all.some(i => i.status === 'unclear' || i.status === 'broad');
   const nIn = inc.length, nMod = new Set(inc.map(i => (rv.mods.find(m => m.items.includes(i.id)) || {}).id)).size;
   return '<h1>Review your topics</h1><div class="small" style="margin:-4px 0 12px">' + (rv.edit ? 'Nothing is changed yet. Your existing topics and progress stay as they are; review the new topics below, then update your plan.' : 'Step 2 of 2. Nothing is scheduled yet. Edit, remove, add or reorder anything, then build your schedule.') + '</div>'
-    + (rv.failed ? '<div class="notice" role="alert">' + rv.failed + ' file or link could not be read, so its topics are not here. Everything else is.</div>' : '') + (rv.warnings || []).map(w => '<div class="notice">' + E(w) + '</div>').join('')
+    + (coverageOn() ? previewCoverage(rv, inc) : '')
+    + (rv.failed ? '<div class="notice" role="alert">' + rv.failed + ' file or link could not be read, so its topics are not here.' + (coverageOn() ? '' : ' Everything else is.') + '</div>' : '') + (rv.warnings || []).map(w => '<div class="notice">' + E(w) + '</div>').join('')
     + '<div class="card ik-goalbox"><b>Learning direction</b>' + (g.text ? '<div class="small">Your goal: “' + E(g.text.slice(0, 220)) + '”</div>' : '<div class="small">You did not write a goal, so StudyMeadow keeps your topics and only offers prerequisites.</div>')
     + '<div class="ik-dirs" role="group" aria-label="Learning direction">' + dirBtn('foundations', 'Build up from the foundations') + dirBtn('standard', 'Just my topics') + dirBtn('targeted', 'Skip what I know') + dirBtn('advanced', 'Advanced, skip the basics') + '</div>'
     + '<div class="small mt"><b>' + E(dirName(g.direction)) + '.</b> ' + (g.reasons.length ? E(g.reasons.join(' ')) : '') + '</div>'
@@ -349,8 +478,9 @@ function reviewHTML() {
     + attentionHTML(rv) + optionalHTML(rv)
     + (warns.length ? '<div class="notice" role="alert"><b>Order check:</b> ' + warns.slice(0, 4).map(w => '“' + E(w.topic) + '” comes before “' + E(w.needs) + '”, which it builds on').join('; ') + '. <button class="btn-ghost btn-small" onclick="ikFixOrder()">Fix the order</button></div>' : '')
     + modHTML + '<div class="flex mt" style="gap:8px"><button class="btn-ghost btn-small" onclick="ikNewModule()">+ New module</button></div>'
+    + (pending ? '<p class="notice">Resolve or remove the topics under Needs your decision before building.</p>' : '')
     + '<div id="planErr" class="err" role="alert">' + E((typeof draft !== 'undefined' && draft && draft.err) || '') + '</div>'
-    + '<div class="card ik-foot"><div><b>' + nIn + ' topic' + (nIn === 1 ? '' : 's') + '</b> in ' + nMod + ' module' + (nMod === 1 ? '' : 's') + ' will be scheduled.</div><div class="flex mt" style="gap:8px;flex-wrap:wrap"><button class="btn" id="ik-build" onclick="ikBuild()"' + (nIn ? '' : ' disabled') + '>' + (rv.edit ? 'Update my plan' : 'Build my schedule') + '</button><button class="btn-ghost" onclick="ikBack()">‹ Back to plan details</button><button class="btn-ghost" onclick="ikCancel()">Cancel</button></div>' + gapsHTML(rv) + '</div>';
+    + '<div class="card ik-foot"><div><b>' + nIn + ' topic' + (nIn === 1 ? '' : 's') + '</b> in ' + nMod + ' module' + (nMod === 1 ? '' : 's') + (coverageOn() ? ' selected.' : ' will be scheduled.') + '</div><div class="flex mt" style="gap:8px;flex-wrap:wrap"><button class="btn" id="ik-build" onclick="ikBuild()"' + (nIn && !pending ? '' : ' disabled') + '>' + (rv.edit ? 'Update my plan' : 'Build my schedule') + '</button><button class="btn-ghost" onclick="ikBack()">‹ Back to plan details</button><button class="btn-ghost" onclick="ikCancel()">Cancel</button></div>' + gapsHTML(rv) + '</div>';
 }
 
 /* ---- review handlers ---- */
@@ -365,7 +495,12 @@ function ikName(id, v) { const it = find(id); if (!it || it.locked) return; cons
 function ikToggle(id) {
   const rv = R(); const it = find(id); if (!it) return; const wasOptional = isOptional(it); it.include = !it.include; it.skippedWhy = ''; it.auto = '';
   if (wasOptional && it.include) { if (!rv.touched) { rv.keepTyped = false; rebuildMods(rv, false); } else placeBeforeDependents(rv, it); }
+  const active = coverageOn() && document.activeElement?.classList.contains('ik-cb');
   persist(); repaint();
+  if (active) {
+    const target = [...document.querySelectorAll('[data-item]')].find(row => row.dataset.item === id);
+    target?.querySelector('.ik-cb')?.focus();
+  }
 }
 /* after the student has arranged things by hand, a newly ticked prerequisite goes just before the first topic that needs it */
 function placeBeforeDependents(rv, it) {
@@ -373,7 +508,20 @@ function placeBeforeDependents(rv, it) {
   if (nid) for (const m of rv.mods) { const k = m.items.findIndex(x => { const o = rv.map[x]; return o && o.include && o.nodeIds && o.nodeIds.some(n => I.ancestors([n], 9).has(nid)); }); if (k >= 0) { m.items.splice(k, 0, it.id); done = true; break; } }
   if (!done) { const m = rv.mods[rv.mods.length - 1] || (rv.mods[0] = { id: 'm' + (++IK.seq), name: 'Your topics', items: [] }); m.items.push(it.id); }
 }
-function ikRemove(id) { const rv = R(); if (find(id) && find(id).locked) return; rv.all = rv.all.filter(i => i.id !== id); rv.mods.forEach(m => { m.items = m.items.filter(x => x !== id); }); delete rv.map[id]; rv.items = rv.all; touch(); }
+function ikRemove(id) {
+  const rv = R();
+  if (find(id)?.locked) return;
+  const rows = coverageOn() ? flat(rv).filter(i => i.status === 'ok' && !isOptional(i)) : [];
+  const index = rows.findIndex(i => i.id === id);
+  const next = rows[index + 1] || rows[index - 1];
+  rv.all = rv.all.filter(i => i.id !== id);
+  rv.mods.forEach(m => { m.items = m.items.filter(x => x !== id); });
+  delete rv.map[id]; rv.items = rv.all; touch();
+  if (index >= 0) {
+    const target = document.getElementById('ik-n-' + next?.id) || document.querySelector('.ik-mod input');
+    target?.focus();
+  }
+}
 function swap(id, dir) { const m = modOfItem(id); if (!m) return; const vis = m.items.filter(x => rv_ok(x)); const i = vis.indexOf(id); const j = i + dir; if (j < 0 || j >= vis.length) { if (dir < 0) { const mi = R().mods.indexOf(m); if (mi > 0) { m.items = m.items.filter(x => x !== id); R().mods[mi - 1].items.push(id); } } else { const mi = R().mods.indexOf(m); if (mi < R().mods.length - 1) { m.items = m.items.filter(x => x !== id); R().mods[mi + 1].items.unshift(id); } } touch(); return; }
   const a = m.items.indexOf(vis[i]), b = m.items.indexOf(vis[j]); const t = m.items[a]; m.items[a] = m.items[b]; m.items[b] = t; touch(); }
 const rv_ok = id => { const it = R().map[id]; return it && it.status === 'ok' && !isOptional(it); };
@@ -384,9 +532,10 @@ function ikModUp(mid) { const a = R().mods, i = a.findIndex(m => m.id === mid); 
 function ikModDown(mid) { const a = R().mods, i = a.findIndex(m => m.id === mid); if (i >= 0 && i < a.length - 1) { const t = a[i]; a[i] = a[i + 1]; a[i + 1] = t; touch(); } }
 function ikNewModule() { const rv = R(); rv.mods.push({ id: 'm' + (++IK.seq), name: 'New module', items: [], custom: true }); touch(); }
 function ikAddTopic(mid) {
-  const el = document.getElementById('ik-add-' + mid); if (!el) return; const list = I.parseList(el.value); if (!list.length) { toast('Type a topic first.'); return; }
+  const el = document.getElementById('ik-add-' + mid); if (!el || tooLong(el.value)) return; const list = I.parseList(el.value, {coverage: coverageOn()}); if (!list.length) { toast('Type a topic first.'); return; }
   const rv = R(); const m = rv.mods.find(x => x.id === mid); let n = 0;
-  list.forEach(t => { if (rv.all.some(i => I.sameTopic(i.name, t))) return; const r = I.interpretEntry(t, { kind: rv.ctx.kind, level: rv.ctx.level, course: rv.ctx.course, evidenceIds: new Map(rv.all.flatMap(i => (i.nodeIds || []).map(n => [n, 'Another topic in your plan is about this.']))), hasMaterial: rv.hasMaterial });
+  list.forEach(t => { if (rv.all.some(i => coverageOn() ? i.name.toLowerCase() === t.toLowerCase() : I.sameTopic(i.name, t))) return; const r = I.interpretEntry(t, { kind: rv.ctx.kind, level: rv.ctx.level, course: rv.ctx.course, evidenceIds: new Map(rv.all.flatMap(i => (i.nodeIds || []).map(n => [n, 'Another topic in your plan is about this.']))), hasMaterial: rv.hasMaterial });
+    if (coverageOn()) { r.name = t; if (r.renamed) { r.renamed = false; r.note = ''; } }
     const it = { id: 'a' + uid(), name: r.name, orig: t, origin: r.renamed ? 'interpreted' : 'typed', status: r.status === 'ok' ? 'ok' : r.status, include: r.status === 'ok' || r.status === 'broad', nodeIds: r.nodeIds || [], note: r.note, options: r.options, conf: r.conf, from: [], modName: m.name };
     rv.all.push(it); rv.map[it.id] = it; if (it.status === 'ok') m.items.push(it.id); n++; });
   if (!n) toast('That topic is already in your list.'); el.value = ''; touch();
@@ -404,7 +553,21 @@ function ikFixOrder() { const rv = R(); const keepNames = new Map(); rv.mods.for
 function ikPick(id, oid) { const it = find(id); if (!it) return; const o = (it.options || []).find(x => x.id === oid); if (o) o.pick = !o.pick; persist(); repaint(); }
 function ikUseOptions(id) { const rv = R(); const it = find(id); if (!it) return; const picks = (it.options || []).filter(o => o.pick); if (!picks.length) return; const m = modOfItem(id) || rv.mods[0];
   rv.all = rv.all.filter(x => x !== it); rv.mods.forEach(mm => { mm.items = mm.items.filter(x => x !== id); }); delete rv.map[id];
-  picks.forEach(o => { if (rv.all.some(x => x.nodeIds && x.nodeIds[0] === o.id && x.status === 'ok')) return; const n = I.BY[o.id]; const ni = { id: 'a' + uid(), name: n.name, orig: it.orig, origin: 'interpreted', status: 'ok', include: true, nodeIds: [o.id], note: 'You wrote “' + it.orig + '”. ' + o.why, conf: 'med', from: [] }; rv.all.push(ni); rv.map[ni.id] = ni; });
+  const coverage = coverageOn();
+  picks.forEach(o => {
+    const n = I.BY[o.id];
+    const existing = rv.all.find(x => x.status === 'ok' && (coverage
+      ? x.name.toLowerCase() === n.name.toLowerCase()
+      : x.nodeIds && x.nodeIds[0] === o.id));
+    if (existing) {
+      if (coverage && !existing.locked) {
+        existing.include = true;
+        existing.auto = ''; existing.skippedWhy = '';
+        existing.origin = 'interpreted'; existing.note = o.why;
+      }
+      return;
+    }
+    const ni = { id: 'a' + uid(), name: n.name, orig: it.orig, origin: 'interpreted', status: 'ok', include: true, nodeIds: [o.id], note: 'You wrote “' + it.orig + '”. ' + o.why, conf: 'med', from: [] }; rv.all.push(ni); rv.map[ni.id] = ni; });
   rv.items = rv.all; rv.touched = false; rebuildMods(rv, rv.keepTyped && false); reapply(rv.goal.direction); }
 function ikKeep(id) { const it = find(id); if (!it) return; if (it.origin === 'typed' && it.status !== 'resource' && it.orig) nameRemember(it.orig, { k: 'keep', name: it.name }); it.status = 'ok'; it.include = true; it.note = it.status === 'resource' ? '' : 'Kept as you wrote it.'; it.options = []; const rv = R(); if (!rv.mods.some(m => m.items.includes(id))) { let m = rv.mods.find(x => x.name === 'Your topics'); if (!m) { m = { id: 'm' + (++IK.seq), name: 'Your topics', items: [] }; rv.mods.push(m); } m.items.push(id); } touch(); }
 function ikAccept(id) { const it = find(id); if (!it) return; const o = (it.options || [])[0]; if (!o) return ikKeep(id); const n = I.BY[o.id]; if (it.origin === 'typed' && it.orig) nameRemember(it.orig, { k: 'accept', name: n.name, nodeIds: [o.id] }); it.name = n.name; it.nodeIds = [o.id]; it.origin = 'interpreted'; ikKeep(id); it.note = 'You wrote “' + it.orig + '”. StudyMeadow read it as this.'; persist(); repaint(); }
@@ -441,9 +604,15 @@ function sendGaps(rv) {
 function ikBuild() {
   const rv = R(), d = draft; if (!rv || !d) return; const inc = included(rv);
   if (!inc.length) { d.err = 'Keep at least one topic before building the schedule.'; repaint(); return; }
+  if (coverageOn() && rv.all.some(i => i.status === 'unclear' || i.status === 'broad')) {
+    d.err = 'Resolve or remove pending topics before building.'; repaint(); return;
+  }
+  if (coverageOn() && duplicateSelection(inc)) {
+    d.err = 'Rename a duplicate topic or deselect it before building.'; repaint(); return;
+  }
   sendGaps(rv);
   const names = []; const modFor = {}; const meta = {}; const sb0 = rv.edit ? state.subjects.find(x => x.id === d.id) : null;
-  rv.mods.forEach(m => m.items.forEach(id => { const it = rv.map[id]; if (!it || !it.include || it.status !== 'ok') return; const key = it.name.toLowerCase(); if (names.some(n => n.toLowerCase() === key)) return; names.push(it.name); if (m.name !== 'Your topics' && !it.locked) modFor[it.name] = m.name; if (!it.locked) meta[it.name] = { src: it.origin, why: (it.note || '').slice(0, 240), from: (it.from || []).filter(f => f.src).slice(0, 3).map(f => ({ src: String(f.src).slice(0, 60), quote: String(f.quote || '').slice(0, 140) })), nodes: it.nodeIds || [] }; }));
+  rv.mods.forEach(m => m.items.forEach(id => { const it = rv.map[id]; if (!it || !it.include || it.status !== 'ok') return; const key = it.name.toLowerCase(); if (!(it.locked && coverageOn()) && names.some(n => n.toLowerCase() === key)) return; names.push(it.name); if (m.name !== 'Your topics' && !it.locked) modFor[it.name] = m.name; if (!it.locked) meta[it.name] = { src: it.origin, why: (it.note || '').slice(0, 240), from: (it.from || []).filter(f => f.src).slice(0, 3).map(f => ({ src: String(f.src).slice(0, 60), quote: String(f.quote || '').slice(0, 140) })), nodes: it.nodeIds || [] }; }));
   if (sb0 && !(sb0.topics || []).every(t => names.some(n => n.toLowerCase() === t.toLowerCase()))) { d.err = 'Something would remove an existing topic, so nothing was changed.'; repaint(); return; }
   const tw = rv.edit ? [] : goalTweaks(rv); tw.forEach(t => { d[t.k] = t.v; });
   const k = d.ik; d.topics = names; d.mods = modFor; const files = k.sources.filter(s => s.kind === 'file' && s.file).map(s => s.file);
@@ -456,9 +625,9 @@ function ikBuild() {
   saved.goal = { text: rv.goal.text.slice(0, 600), direction: rv.goal.direction, reasons: rv.goal.reasons.slice(0, 4), tweaks: tw.map(t => ({ k: t.k, v: t.v })), at: root.todayISO ? root.todayISO() : '' };
   names.forEach(n => { const x = meta[n]; if (!x) return; const m = root.metaOf(saved, n); m.src = x.src; if (x.why) m.why = x.why; if (x.from.length) m.from = x.from; if (x.nodes.length) m.nodes = x.nodes; });
   if (files.length && root.handleFiles) root.handleFiles(files, saved.materials);
-  root.save(); IK.rv = null; clearSaved();
+  root.save(); IK.rv = null; clearSaved(); repaint();
 }
 
 Object.assign(root, { ikForgetNames, ikGaps, ikAddLink, ikRemoveSource, ikExample, draftIk, ikStartReview: startReview, ikName, ikToggle, ikRemove, ikUp, ikDown, ikMoveTo, ikModName, ikModUp, ikModDown, ikNewModule, ikAddTopic, ikEnter, ikDirection, ikMore, ikFixOrder, ikPick, ikUseOptions, ikKeep, ikAccept, ikBack, ikCancel, ikBuild, ikResume, ikDiscard });
-root.StudyHallIntakeUI = { namesHTML, _names: { get: namesGet, key: nkey }, classHTML, materialsHTML, reviewHTML, bind, resumeCardHTML, _IK: IK, readFile, readLink, textToLines, addFiles, EXAMPLES, active: () => !!IK.rv };
+root.StudyHallIntakeUI = { leaveStore, tooLong, coverageHTML, namesHTML, _names: { get: namesGet, key: nkey }, classHTML, materialsHTML, reviewHTML, bind, resumeCardHTML, _IK: IK, readFile, readLink, textToLines, addFiles, EXAMPLES, active: () => !!IK.rv };
 })(typeof window !== 'undefined' ? window : globalThis);
