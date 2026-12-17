@@ -404,6 +404,10 @@ function returnTo(origin){
   }
   jumpOnRender=false;
   render();
+  if(origin.view==='plan' && origin.pendingTopics){
+    const input=document.getElementById('topicsInput');
+    if(input){input.value=origin.pendingTopics;topicHint(input)}
+  }
   restoreFocus(origin.focus);
   if(origin.nav)document.getElementById(origin.nav)?.focus({preventScroll:true});
   window.scrollTo(0,origin.y);
@@ -412,7 +416,11 @@ function closeEditor(){const prev=planOrigin;planOrigin=null;returnTo(prev)}
 function closeSettings(){const prev=settingsOrigin;settingsOrigin=null;returnTo(prev)}
 function go(v){
   if(topicFirst()&&v==='settings'){
-    if(state.view!=='settings')settingsOrigin=viewOrigin();
+    if(state.view!=='settings'){
+      settingsOrigin=viewOrigin();
+      // Keep unadded text out of saved plans, including when the user cancels.
+      if(state.view==='plan')settingsOrigin.pendingTopics=document.getElementById('topicsInput')?.value;
+    }
     state.view=v;save();enterForm();return;
   }
   state.view=v;save();render()
@@ -1365,7 +1373,7 @@ function dispatchAction(attr,e){for(let el=e.target;el&&el.nodeType===1;el=el.pa
 document.addEventListener('error',e=>{const t=e.target;if(t&&t.classList&&t.classList.contains('vthumb'))t.style.display='none'},true);
 bindGlobalDrop();
 if(MAS)MAS.init({state:()=>state,save,render:()=>render(),toast,esc,jsq,hx,metaOf,peekMeta,topicBlocks,videoOf,hasPractice,baseTopic,curSubject,topicTop:()=>topicTop,playing:()=>playingVideo,done:topicDone});
-if(ACC)ACC.init({getState:()=>state,esc,render:()=>render(),adopt(m){Object.keys(m).forEach(k=>{state[k]=m[k]});normalizeState();save();render()},switchStore(st,key,local){if(st!==STORE||key!==STORE_KEY){window.StudyHallIntakeUI?.leaveStore();draft=null}STORE=st;STORE_KEY=key;state=local===false?null:(local||load());normalizeState();state.view='settings';try{if(!loadCorrupt)save()}catch(e){}}});
+if(ACC)ACC.init({getState:()=>state,esc,render:()=>render(),adopt(m){Object.keys(m).forEach(k=>{state[k]=m[k]});normalizeState();save();render()},switchStore(st,key,local){if(st!==STORE||key!==STORE_KEY){window.StudyHallIntakeUI?.leaveStore();draft=null;settingsOrigin=planOrigin=null}STORE=st;STORE_KEY=key;state=local===false?null:(local||load());normalizeState();state.view='settings';try{if(!loadCorrupt)save()}catch(e){}}});
 state.view=(ACC&&ACC.wantsSettings&&ACC.wantsSettings())?'settings':'dashboard';
 if(!loadCorrupt&&state.subjects.length){try{save()}catch(e){}}
 render();

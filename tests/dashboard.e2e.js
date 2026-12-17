@@ -153,6 +153,10 @@ const Q = require('./lib/qa'); const t = Q.counter();
       const typingY=await scroll();
       await view.keyboard.type('Practice only');
       check('typing keeps editor scroll',typingY>0 && Math.abs(await scroll()-typingY)<2);
+      await view.locator('#navSet').click();
+      await view.locator('.tf-back').click();
+      check('Settings preserves unadded topic text without saving it',await field.inputValue()==='Practice only' &&
+        Math.abs(await scroll()-typingY)<2 && await view.evaluate(()=>!JSON.stringify(state).includes('Practice only')));
       await view.getByRole('button',{name:'Cancel',exact:true}).click();
       check('Cancel restores dashboard without saving',Math.abs(await scroll()-before)<2 &&
         await edit.evaluate(e=>e===document.activeElement && !state.subjects[0].topics.includes('Practice only')));
@@ -241,6 +245,14 @@ const Q = require('./lib/qa'); const t = Q.counter();
       }));
       await view.evaluate(()=>{go('dashboard');setDay(addDays(todayISO(),1))});
       check('another day has exactly one heading',await view.locator('#app h1').count()===1);
+      const url=new URL(view.url());
+      url.search='?flag=topicFirst:default';
+      await view.goto(url.href);await qa.prime(view);
+      const rolledBack=()=>view.evaluate(()=>!topicFirst() && !document.documentElement.classList.contains('topic-first'));
+      check('default clears the preview',await rolledBack());
+      url.search='';
+      await view.goto(url.href);await qa.prime(view);
+      check('preview stays off without query overrides',await rolledBack());
     }
     await view.context().close();
   }
