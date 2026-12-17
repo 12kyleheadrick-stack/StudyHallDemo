@@ -388,15 +388,15 @@ function discardEditor(){
   settingsOrigin=planOrigin=null;
 }
 // The plan can disappear in another tab or during sync while the editor is away.
-function editorAvailable(){
+function ensureEditorPlan(){
   if(draft && (!draft.isEdit || state.subjects.some(s=>s.id===draft.id)))return true;
   discardEditor();
   go('dashboard');
-  toast('This plan is no longer available.');
+  toast('This plan could not be found.');
   return false;
 }
 function returnTo(origin){
-  if(['plan','review'].includes(origin?.view) && !editorAvailable())return;
+  if(['plan','review'].includes(origin?.view) && !ensureEditorPlan())return;
   const subject=origin&&state.subjects.find(s=>s.id===origin.sid);
   if(!origin || (['subject','topic'].includes(origin.view)&&!subject)){
     go('dashboard');return;
@@ -976,7 +976,7 @@ function addTopicsFromInput(){const el=document.getElementById('topicsInput');if
 function topicHint(el){const h=document.getElementById('topicHint');if(!h)return;const n=parseTopicText(el.value).length;h.textContent=n?n+' topic'+(n===1?'':'s')+' typed. They are added when you press Enter, click Add topics, or save the plan.':''}
 function applyOffDays(s){if(!flag('studyDays'))return;const o=[...new Set((draft.offDays||[]).map(Number).filter(n=>n>=0&&n<=6))].sort();if(o.length&&o.length<7)s.offDays=o;else delete s.offDays}
 function toggleOffDay(d){const n=Number(d);const o=draft.offDays||[];draft.offDays=o.indexOf(n)<0?o.concat(n):o.filter(x=>x!==n);render()}
-function savePlan(){if(topicFirst()&&!editorAvailable())return;const el=document.getElementById('topicsInput');let typed=null;if(el&&el.value.trim()){if(flag('intake')&&window.StudyHallIntakeUI?.tooLong(el.value))return;typed=mergeTopics(el.value);el.value=''}const name=(draft.name||'').trim();if(!name){draft.err='Enter a subject name.';render();const f=document.getElementById('planName');if(f)f.focus();return}if(!draft.topics.length){draft.err='Add at least one topic so StudyMeadow can build your schedule.';render();const f=document.getElementById('topicsInput');if(f)f.focus();return}draft.err='';if(flag('studyDays')&&(draft.offDays||[]).length>=7){draft.err='Leave at least one study day ticked.';render();return}let saved;
+function savePlan(){if(topicFirst()&&!ensureEditorPlan())return;const el=document.getElementById('topicsInput');let typed=null;if(el&&el.value.trim()){if(flag('intake')&&window.StudyHallIntakeUI?.tooLong(el.value))return;typed=mergeTopics(el.value);el.value=''}const name=(draft.name||'').trim();if(!name){draft.err='Enter a subject name.';render();const f=document.getElementById('planName');if(f)f.focus();return}if(!draft.topics.length){draft.err='Add at least one topic so StudyMeadow can build your schedule.';render();const f=document.getElementById('topicsInput');if(f)f.focus();return}draft.err='';if(flag('studyDays')&&(draft.offDays||[]).length>=7){draft.err='Leave at least one study day ticked.';render();return}let saved;
 if(draft.isEdit){const s=state.subjects.find(x=>x.id===draft.id);saved=s;s.name=name;s.mode=draft.mode;s.endDate=draft.endDate;s.difficulty=draft.difficulty;s.topics=[...draft.topics];const keepIds=new Set(draft.materials.map(m=>m.id));(s.materials||[]).forEach(m=>{if(m.stored&&!keepIds.has(m.id))idbDel(m.id)});s.materials=[...draft.materials];s.scheduleGoal=draft.scheduleGoal;s.reviewAmount=draft.reviewAmount;s.learnBalance=draft.learnBalance;s.vocabBalance=draft.vocabBalance;s.topicsPerDay=Math.min(10,Math.max(1,Number(draft.topicsPerDay)||1));applyOffDays(s);generateSchedule(s)}
 else{const s={id:uid(),name,mode:draft.mode,endDate:draft.endDate,difficulty:draft.difficulty,topics:[...draft.topics],materials:[...draft.materials],cards:[],schedule:{},scheduleGoal:draft.scheduleGoal,reviewAmount:draft.reviewAmount,learnBalance:draft.learnBalance,vocabBalance:draft.vocabBalance,topicsPerDay:Math.min(10,Math.max(1,Number(draft.topicsPerDay)||1))};saved=s;applyOffDays(s);generateSchedule(s);state.subjects.push(s)}
 Object.keys(draft.mods||{}).forEach(t=>{if(saved.topics.includes(t)&&!peekMeta(saved,t).module)metaOf(saved,t).module=draft.mods[t]});ensureVocab(saved);const n=saved.topics.length;save();
