@@ -402,7 +402,7 @@ const EXAM_ADMIN = /\d\s*%|\b(?:grade|points?|room|worth|tba|tbd|closed book|ope
 // Only retain an explicitly affirmative clause from a mixed exclusion.
 // Keep the complete source line for review and never infer an affirmative
 // topic from the mere presence of a contrast word.
-const OMIT_CLAUSE = /\b(?:(?:does|do|did|will|would|shall|is|are|was|were|can|could|should|may|must)\s+not|(?:won|doesn|isn|don|didn|aren)['’]t)\s+(?:include|cover|test|(?:be )?(?:included|covered|tested))\b/i;
+const OMIT_CLAUSE = /\b(?:(?:does|do|did|will|would|shall|is|are|was|were|can|could|should|may|must)\s+not|(?:won|doesn|isn|don|didn|aren|wasn|weren|can|couldn|shouldn|wouldn|mustn)['’]t)\s+(?:include|cover|test|(?:be )?(?:included|covered|tested))\b/i;
 const AFFIRM_CLAUSE = /^(?:(?:the |this )?(?:(?:final|midterm) )?(?:exam|quiz|test)|we|it)?\s*(?:(?:will|does|do)\s+)?(?:covers?|includes?|tests?)\s+(.+)$/i;
 const PASSIVE_SCOPE = /^(.+?)\s+(?:will be|is|are)\s+(?:covered|included|tested)$/i;
 // A substring hit in qualified prose is not evidence of exam coverage.
@@ -446,7 +446,7 @@ function teachingLines(lines) {
       skipped++;
       if (!excluded) {
         for (const topic of includedClauses(line.t)) {
-          out.push({t:topic, h:0, original:line.t, reviewTitle:true, reviewOnly:EXAM_ADMIN.test(topic)});
+          out.push({t:topic, h:0, original:line.t, reviewTitle:true, explicitScope:true});
         }
       }
       continue;
@@ -567,7 +567,7 @@ function analyzeLines(lines, srcName, ctx, opts) {
   lines.forEach(l => {
     if (l.reviewTitle) {
       // A direct match already carries this same citation and catalog label.
-      if (found.some(f => f.body.includes(l) && BY[f.id].name.toLowerCase() === l.t.toLowerCase())) return;
+      if (found.some(f => f.body.includes(l) && (l.explicitScope || BY[f.id].name.toLowerCase() === l.t.toLowerCase()))) return;
       return recoverTitle(l);
     }
     if (!l.h) return;

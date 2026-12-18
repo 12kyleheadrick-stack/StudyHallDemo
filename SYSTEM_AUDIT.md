@@ -32,4 +32,4 @@ Real-device performance (Lighthouse), screen-reader behavior beyond the automate
 
 ## Phase 4 checks · December 18, 2026
 
-The 38 synthetic cases in tests/phase4.e2e.js compare selected, stored and chronological Watch activities. Additional engine cases cover exclusions and exam labels. See team/specs/phase4-intake.md for measurements and limitations. The first 30 cases are the comparison set. The release adds eight cases including a mixed exam sentence. Real student portals and physical devices are outside this check.
+The 39 synthetic cases in tests/phase4.e2e.js compare selected, stored and chronological Watch activities. Additional engine cases cover exclusions and exam labels. See team/specs/phase4-intake.md for measurements and limitations. The original comparison used 30 cases. Eight more brought the comparison to 38. A separate file upload checks passive and conditional exam wording. Real student portals and physical devices are outside this check.

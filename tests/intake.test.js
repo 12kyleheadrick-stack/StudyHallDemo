@@ -509,4 +509,25 @@ for (const [text, expected] of [
     assert.ok(p.warnings.some(w=>w.includes('excluded')));
   });
 }
+t('mixed scope keeps an exact finance topic even when it contains the word time', () => {
+  require('../catalog/business.js');
+  const text = 'We will not cover bonds but will cover time value of money.';
+  const p = coverage({course:'Finance',sources:[{name:'Scope',lines:L([text])}]});
+  assert.deepStrictEqual(names(p.items.filter(i=>i.include)), ['Time value of money']);
+});
+t('mixed scope keeps one catalog item and the original quote for an alias', () => {
+  const text = 'We will not cover meiosis but will cover cell respiration.';
+  const p = coverage({course:'Biology',sources:[{name:'Scope',lines:L([text])}]});
+  assert.deepStrictEqual(names(p.items.filter(i=>i.include)), ['Cellular respiration']);
+  const cited = p.items.filter(i=>i.from.some(f=>f.quote===text));
+  assert.deepStrictEqual(names(cited), ['Cellular respiration']);
+});
+t('contracted exclusions cannot vote for a topic', () => {
+  for (const negative of ["won't cover","don't include","didn't test","shouldn't cover","can't test","wasn't covered","weren't included","aren't tested"]) {
+    const subject = /ed$/.test(negative) ? 'Meiosis ' + negative : 'We ' + negative + ' meiosis';
+    const text = subject + ' but photosynthesis will be covered.';
+    const p = coverage({course:'Biology',sources:[{name:'Scope',lines:L([text])}]});
+    assert.deepStrictEqual(names(p.items.filter(i=>i.include)), ['Photosynthesis'],text);
+  }
+});
 console.log(pass + ' passed, ' + fail + ' failed'); process.exit(fail ? 1 : 0);

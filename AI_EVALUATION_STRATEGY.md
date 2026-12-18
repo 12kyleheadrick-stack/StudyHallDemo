@@ -48,4 +48,4 @@ There is no model output to score, so the baseline is what exists. Compare futur
 
 ## Phase 4 deterministic baseline
 
-The 38 simulations in tests/lib/phase4-cases.js are regression cases for the local detector. They cover topic omissions, unsupported additions, duplicates, explicit exclusions and review before scheduling. The cases have been used during tuning. Evaluate unseen courses separately before making broader accuracy claims. Product AI remains off.
+The 39 simulations in tests/lib/phase4-cases.js are regression cases for the local detector. They cover topic omissions, unsupported additions, duplicates, explicit exclusions and review before scheduling. The cases have been used during tuning. Evaluate unseen courses separately before making broader accuracy claims. Product AI remains off.
