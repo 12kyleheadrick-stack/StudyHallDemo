@@ -1,0 +1,135 @@
+{
+ "persona": {
+  "key": "visual",
+  "label": "Visual learner",
+  "age": 19,
+  "tech": 2,
+  "patience": 3,
+  "focus": "video",
+  "device": "desktop",
+  "hours": 2,
+  "messy": 0.3,
+  "wantsVisuals": true,
+  "subjects": [
+   "Geometry",
+   "Anatomy"
+  ],
+  "id": "SIM-0261218T16-04",
+  "name": "Theo",
+  "planName": "Anatomy",
+  "topicsText": "DNA replication\necosystems\nNatural selection\nphotosynthesis",
+  "daysToDeadline": 51,
+  "seed": 415594132
+ },
+ "device": "desktop",
+ "steps": [
+  {
+   "name": "first impression",
+   "ok": true,
+   "ms": 21215,
+   "clicks": 0,
+   "newFindings": 0
+  },
+  {
+   "name": "get a plan",
+   "ok": true,
+   "ms": 232,
+   "clicks": 1,
+   "newFindings": 0
+  },
+  {
+   "name": "look at today",
+   "ok": true,
+   "ms": 143,
+   "clicks": 1,
+   "newFindings": 0
+  },
+  {
+   "name": "stopwatch",
+   "ok": true,
+   "ms": 4962,
+   "clicks": 2,
+   "newFindings": 1
+  },
+  {
+   "name": "come back later",
+   "ok": true,
+   "ms": 501,
+   "clicks": 0,
+   "newFindings": 0
+  }
+ ],
+ "findings": [
+  {
+   "sev": "friction",
+   "kind": "buried-feature",
+   "area": "stopwatch",
+   "text": "The stopwatch is not on the Today screen; it only appears after opening a plan."
+  }
+ ],
+ "pageErrors": [],
+ "clicks": 4,
+ "gaveUp": false,
+ "probes": {
+  "first-screen": {
+   "horizontalOverflow": false,
+   "controls": 7,
+   "smallTargets": [],
+   "unnamedControls": [],
+   "inputsWithoutLabel": 0,
+   "imagesNoAlt": 0,
+   "lowContrast": [],
+   "minFontPx": 12,
+   "visibleTextChars": 513
+  },
+  "today": {
+   "horizontalOverflow": false,
+   "controls": 57,
+   "smallTargets": [],
+   "unnamedControls": [],
+   "inputsWithoutLabel": 0,
+   "imagesNoAlt": 0,
+   "lowContrast": [],
+   "minFontPx": 12,
+   "visibleTextChars": 2182
+  }
+ },
+ "loadMs": 21162,
+ "firstScreenButtons": 5,
+ "tasksOnToday": 4,
+ "totalMs": 27053,
+ "review": {
+  "label": "AI-GENERATED SIMULATED FEEDBACK — not a real student review",
+  "draft": false,
+  "rating": 5,
+  "short": "★★★★★ Really like the idea! Creating a plan is my favorite part. Only complaint: the stopwatch is not on the Today screen; it only appears after opening a plan. Definitely coming back.",
+  "favoriteFeature": "creating a plan",
+  "biggestFrustration": "The stopwatch is not on the Today screen; it only appears after opening a plan.",
+  "mostImportantSuggestion": "Make the existing stopwatch reachable from Today (reuse it, do not add a second timer).",
+  "wouldContinue": "yes",
+  "answers": {
+   "1 liked most": "Creating a plan worked smoothly for me.",
+   "2 disliked": "The stopwatch is not on the Today screen; it only appears after opening a plan.",
+   "3 confused": "Nothing confused me in the parts I tried.",
+   "4 unnecessary": "Nothing felt unnecessary in what I used.",
+   "5 hard to find": "Everything I looked for was findable.",
+   "6 worked well": "creating a plan, the Today list, my plan still being there when I came back.",
+   "7 slow/frustrating": "first impression took 21s",
+   "8 expected but missing": "Nothing I expected was missing in the parts I tried.",
+   "9 use again if": "If this got fixed: Make the existing stopwatch reachable from Today (reuse it, do not add a second timer).",
+   "10 stop using if": "The friction above keeps happening.",
+   "11 would change": "Make the existing stopwatch reachable from Today (reuse it, do not add a second timer).",
+   "12 recommend": "Yes, to friends who want something simple."
+  },
+  "completedSteps": "5/5",
+  "liked": [
+   "Creating a plan worked smoothly."
+  ],
+  "disliked": [
+   "The stopwatch is not on the Today screen; it only appears after opening a plan."
+  ],
+  "suggestions": [
+   "Make the existing stopwatch reachable from Today (reuse it, do not add a second timer)."
+  ]
+ }
+}
