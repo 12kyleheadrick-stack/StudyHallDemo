@@ -256,3 +256,5 @@ Independent QA rejected 8c336a4. Filtering whole lines by negative keywords lost
 Independent QA rejected 00625f6 despite passing simulations. A quiz reminder could swallow a whole weekly row. Split semicolon-separated weekly objectives before checking assessment wording. Keep ordinary titles available, recognize explicit midterm, final and passive statements, and keep known omissions out of uncertain evidence. Check the new wording against both layouts.
 
 Independent QA rejected 0c94042. Separate contrasting clauses and comma-linked predicates while preserving lists. Recognize negative labels and parenthetical exclusions, and restart a list at a positive topic heading. Repeat the checks with the website catalogs available.
+
+Independent QA rejected 36b4932. Treat short midterm and final labels as assessments. Keep uncertain negative instructions and ambiguous course titles unchecked. Match articles and compound topic names, and recognize annotated exclusion headings before processing bullets.
