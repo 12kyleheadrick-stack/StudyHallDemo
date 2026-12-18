@@ -592,4 +592,65 @@ t('short negatives cannot select an omitted topic or contradict its alias', () =
     assert.ok(p.warnings.some(w=>w.includes('excluded')));
   }
 });
+t('long original quotes survive rebuilt conjunctions and spaces', () => {
+  const text = 'The exam excludes ' + 'other units, '.repeat(13) + 'but covers photosynthesis   AND   meiosis.';
+  const selected = scopeCase(text).items.filter(i=>i.include);
+  assert.deepStrictEqual(names(selected).sort(),['Meiosis','Photosynthesis']);
+  for (const i of selected) {
+    const quote = i.from[0].quote;
+    assert.ok(quote.length<=140 && text.includes(quote) && quote.toLowerCase().includes(i.name.toLowerCase()));
+  }
+});
+t('a separate negative predicate after and cannot erase the affirmative', () => {
+  const p = scopeCase("The exam covers photosynthesis and meiosis isn't on it.");
+  assert.deepStrictEqual(names(p.items.filter(i=>i.include)),['Photosynthesis']);
+});
+t('a qualification without a topic cannot confirm the preceding clause', () => {
+  const p = scopeCase('The exam covers photosynthesis but not always.');
+  assert.ok(!p.items.some(i=>i.include));
+  assert.ok(names(p.items).includes('Photosynthesis'));
+});
+function scopeCase(text, course='Biology') {
+  return coverage({course,sources:[{name:'Scope',lines:L([text])}]});
+}
+for (const text of [
+  "The exam will cover mitosis but photosynthesis won't be on it.",
+  "Meiosis was excluded but photosynthesis will be covered.",
+  "The exam omits photosynthesis but covers mitosis.",
+  "The exam skips photosynthesis but covers mitosis.",
+  "The exam leaves out photosynthesis but covers mitosis.",
+  "The exam covers mitosis and will probably cover photosynthesis.",
+  "The exam covers mitosis, and photosynthesis when time permits.",
+  "The quiz covers mitosis and could include photosynthesis.",
+  "Final exam: mitosis and possibly photosynthesis"
+]) t('check uncertain scope: '+text, () => {
+  const p = scopeCase(text);
+  const risk = text.startsWith('Meiosis') ? 'Meiosis' : 'Photosynthesis';
+  assert.ok(!names(p.items.filter(i=>i.include)).includes(risk));
+  assert.ok(p.warnings.length);
+  if (/probably|permits|could|possibly/.test(text)) assert.ok(names(p.items).includes(risk));
+});
+for (const text of [
+  "Week 4 | Photosynthesis | Test 1, no class Friday",
+  "Exam 1 covers photosynthesis and meiosis. No calculators.",
+  "The exam covers photosynthesis (ch. 4) but not meiosis.",
+  "The exam covers photosynthesis but not the lab practical."
+]) t('retain positive evidence: '+text, () => {
+  const p = scopeCase(text);
+  const expected = text.includes('and meiosis') ? ['Meiosis','Photosynthesis'] : ['Photosynthesis'];
+  assert.deepStrictEqual(names(p.items.filter(i=>i.include)).sort(),expected);
+  if (!text.includes('but not')) assert.doesNotMatch(p.warnings.join(' '),/excluded/);
+});
+for (const text of [
+  "Week 7: Hypothesis tests (no calculator)",
+  "Week 5: Regression (includes diagnostics, not residual plots)",
+  "Tests of independence if counts are small",
+  "Week 2: Hypothesis tests without calculators",
+  "Week 6: Statistical tests if samples are small",
+  "Use the ratio test if the series has factorials."
+]) t('ordinary teaching content: '+text, () => {
+  const p = scopeCase(text,text.startsWith('Use')?'Calculus':'Statistics');
+  assert.doesNotMatch(p.warnings.join(' '),/excluded/);
+  if (!text.startsWith('Use')) assert.ok(p.items.some(i=>i.name===text.replace(/^Week \d+: /,'')));
+});
 console.log(pass + ' passed, ' + fail + ' failed'); process.exit(fail ? 1 : 0);

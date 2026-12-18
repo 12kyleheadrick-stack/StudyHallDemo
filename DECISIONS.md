@@ -248,3 +248,7 @@ Kyle asked to implement the prototype and test topic quality with simulated cour
 The compact new-plan view is opt-in. Students must review topics before saving. Preserve a single explicit course outline in source order by default. Mixed inputs and learning goals can call for prerequisite ordering.
 
 Earlier attempts treated exam headings as administrative text and lost actual assessed material. Selecting every short remainder also picked up exam formats. The current approach requires catalog evidence or explicit selection for titles following exam labels. Ambiguous labels stay available for review. A short statistics PDF also exposed that counting lines can misidentify the normal font size. Use text volume to refine that estimate.
+
+## 2026-12-18 - Phase 4 assessment wording
+
+Independent QA rejected 8c336a4. Filtering whole lines by negative keywords lost course titles and let unfamiliar qualifications select topics. Split weekly cells first, require complete affirmative catalog matches for assessment statements and keep ambiguous matches unchecked for review. Keep the original citation and the exclusion heading boundary. The form and detector still ship together under A-20261218-9bv0.

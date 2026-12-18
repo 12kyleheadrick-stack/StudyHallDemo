@@ -238,6 +238,14 @@ const goalFound = 'Create a schedule that teaches me the foundational algebraic 
   await p.click('nav button:has-text("Dashboard")'); ok('H: an unfinished review is offered on the dashboard, not scheduled', /unfinished plan/.test(await p.innerText('#app')) && (await st(p)).subjects.length === 0);
   await p.reload(); ok('H: it is still offered after a refresh', /Unfinished/.test(await p.innerText('#app')) && /Resume review/.test(await p.innerText('#app')));
   await p.click('button:has-text("Resume review")'); await p.waitForSelector('h1:has-text("Review your topics")'); nm = (await items(p)).map(x => x.name); ok('H: resuming restores the proposed topics', nm.join('|') === 'Limits|Derivatives', nm.join('|'));
+  if (!classic) {
+    for (const mode of ['off','default']) {
+      await p.goto(base+'?flag=planFlow:'+mode);
+      await p.click('button:has-text("Resume review")');
+      await p.waitForSelector('h1:has-text("Review your topics")');
+      ok('H: draft survives planFlow '+mode, (await items(p)).map(x=>x.name).join('|')==='Limits|Derivatives' && !(await st(p)).subjects.length);
+    }
+  }
   await p.click('nav button:has-text("Dashboard")'); await p.click('button:has-text("Discard")'); ok('H: discarding removes it', !/unfinished plan/.test(await p.innerText('#app')) && await p.evaluate(key => localStorage.getItem(key), draftKey) === null);
   await p.ctx.close();
 
