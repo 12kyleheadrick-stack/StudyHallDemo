@@ -394,7 +394,11 @@ const WEEK_ROW = /^(?:weeks?|wk\.?|lecture)\s*\d+(?:\s*[-–]\s*\d+)?\s*[:|–�
 const BULLET = /^[-*•]\s+(.+)$/;
 const DATE_CELL = /^(?:\d{1,2}[/-]\d{1,2}(?:[/-]\d{2,4})?|(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+\d{1,2}(?:,\s*\d{4})?)$/i;
 const EXCLUSION = /^(?:not (?:covered |included )?(?:on|in|for) (?:the |this )?(?:exam|test|quiz|midterm|final)|do not study|excluded topics?)\b/i;
-const LOGISTICS = /^(?:(?:course |grading |attendance |late work )polic(?:y|ies)|office hours?|instructor(?=\s*:)|grading (?:scale|breakdown)|academic integrity|(?:spring|winter|fall) break|no class(?:es)?|(?:midterm|final) exam|(?:required )?textbook|(?:reading \d+:\s*)?write (?:a |an )?(?:short )?reflection on (?:the |your )?(?:assigned |weekly )?(?:pages|reading))\b/i;
+const LOGISTICS = /^(?:(?:course |grading |attendance |late work )polic(?:y|ies)|office hours?|instructor(?=\s*:)|grading (?:scale|breakdown)|academic integrity|(?:spring|winter|fall) break|no class(?:es)?|(?:required )?textbook|(?:reading \d+:\s*)?write (?:a |an )?(?:short )?reflection on (?:the |your )?(?:assigned |weekly )?(?:pages|reading))\b/i;
+// Exam labels may introduce actual learning content as well as dates or marks.
+// Keep the remainder as evidence even when it is not a clean standalone title.
+const ASSESSMENT = /^(?:(?:midterm|final) )?(?:exam(?:ination)?|quiz|test)(?: \d+)?\b(?: (?:review|topics|coverage|scope))?\s*(?:(?:will )?(?:covers?|includes?)\b\s*[:–—-]?|[:–—]| -|$)\s*/i;
+const EXAM_ADMIN = /\d\s*%|\b(?:grade|points?|room|worth|tba|tbd|closed book|open book|cumulative|location|weight|time|due|monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b|\d{1,2}[:/]\d{1,2}|\b(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+\d{1,2}/i;
 function teachingLines(lines) {
   const out = [];
   const plain = lines.length <= 80 && lines.every(l => !l.h && !BULLET.test(l.t) && headingScore(l) &&
@@ -411,7 +415,8 @@ function teachingLines(lines) {
   for (const line of lines) {
     const weekly = WEEK_ROW.exec(line.t) || (table && /^week\s+\d+\s+(.+)$/i.exec(line.t));
     const isBullet = BULLET.test(line.t);
-    const title = !isBullet && topicsHeading.test(line.t);
+    const assessment = !isBullet && ASSESSMENT.test(line.t);
+    const title = !isBullet && (topicsHeading.test(line.t) || (assessment && !line.t.replace(ASSESSMENT,'')));
     if (EXCLUSION.test(line.t)) {
       topicList = false;
       if ((line.h || /:$/.test(line.t)) && !/[:–—-]\s*\S/.test(line.t)) excluded = {depth:line.h, style:null};
@@ -425,7 +430,7 @@ function teachingLines(lines) {
       const prose = style === 'plain' && (/[.?!]$/.test(line.t) || line.t.split(/\s+/).length > 9);
       const boundary = excluded.depth ? line.h && line.h <= excluded.depth :
         line.h || /:$/.test(line.t) || prose || (excluded.style && style !== excluded.style);
-      if (weekly || title || nextSection.test(line.t) || boundary) excluded = null;
+      if (weekly || title || assessment || nextSection.test(line.t) || boundary) excluded = null;
       else { excluded.style = style; skipped++; continue; }
     }
     if (!isBullet) topicList = title;
@@ -436,6 +441,16 @@ function teachingLines(lines) {
       if (cells.length > 1 && DATE_CELL.test(cells[0])) cells.shift();
       t = cells[0].trim().replace(/\s+(?:chapters?|ch\.?|pages?|pp\.?)\s+\d+(?:[-–]\d+)?$/i,'');
     } else if (list || bullet) t = t.replace(BULLET, '$1');
+    if (ASSESSMENT.test(t)) {
+      const content = t.replace(ASSESSMENT,'').trim();
+      if (!content || EXCLUSION.test(content) || DATE_CELL.test(content)) continue;
+      // A sentence or compound label can mention several independent topics.
+      // Use the catalog for those. Keep short individual objectives verbatim.
+      if (!EXAM_ADMIN.test(content) && !/\b(?:and|or)\b|[,;]/i.test(content) && headingScore({t:content}))
+        out.push({t:content, h:2, original:line.t, objective:true});
+      else out.push({t:content, h:0, original:line.t});
+      continue;
+    }
     if (EXCLUSION.test(t) || LOGISTICS.test(t) || /^(?:submit|bring|turn in)\b/i.test(t) || /\bnot (?:covered |included )?(?:on|in) (?:this |the )?(?:exam|test|quiz)\b/i.test(t)) continue;
     if (!weekly && !list && !bullet) { out.push(line); continue; }
     // Semicolons separate objectives. Keep commas within course-specific labels.
@@ -453,7 +468,8 @@ function teachingLines(lines) {
 
 function headingScore(line, explicit = false) {
   const t = line.t; if (!t || t.length < 3 || t.length > 90 || ADMIN.test(explicit ? t.replace(/\bpolic(?:y|ies)\b/ig, '') : t)) return 0;
-  RES_WORDS.lastIndex = 0; if (RES_WORDS.test(t.replace(/^(chapter|unit|section|module|lesson)\s*\d+\s*[:.-]?\s*/i, '')) && !/\b(and|of)\b/i.test(t) ) { RES_WORDS.lastIndex = 0; return 0; } RES_WORDS.lastIndex = 0; if (/[.?!]$/.test(t) || /^\d+[.)]?$/.test(t)) return 0;
+  const label = explicit ? t.replace(/^(?:test|final)[ -](?=[a-z])/i, '') : t;
+  RES_WORDS.lastIndex = 0; if (RES_WORDS.test(label.replace(/^(chapter|unit|section|module|lesson)\s*\d+\s*[:.-]?\s*/i, '')) && !/\b(and|of)\b/i.test(t) ) { RES_WORDS.lastIndex = 0; return 0; } RES_WORDS.lastIndex = 0; if (/[.?!]$/.test(t) || /^\d+[.)]?$/.test(t)) return 0;
   const words = t.split(/\s+/).length; if (words > 9 || words < 1) return 0;
   const cleaned = t.replace(/^((chapter|unit|section|module|lesson|topic|part)\s*)?[\dIVX]+([.:)-]\d+)*[.:)\s-]+/i, '').trim();
   if (!cleaned || BAD_HEADING.test(cleaned) || GENERIC_SECTION.test(cleaned) || /^\d/.test(cleaned) || /@|https?:/.test(cleaned)) return 0;

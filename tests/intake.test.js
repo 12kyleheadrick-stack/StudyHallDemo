@@ -418,4 +418,26 @@ t('coverage: an unformatted exclusion does not consume subsequent paragraphs', (
     assert.deepStrictEqual(names(p.items.filter(i=>i.include)),['Photosynthesis']);
   }
 });
+t('coverage: exams distinguish logistics from assessed topics with the same prefix', () => {
+  const cases = [
+    ['Final exam: photosynthesis and cellular respiration', ['Cellular respiration','Photosynthesis']],
+    ['Midterm exam covers meiosis and DNA replication.', ['DNA structure and replication','Meiosis']],
+    ['Final exam review: Photosynthesis', ['Photosynthesis']],
+    ['Week 9: Final exam: Photosynthesis', ['Photosynthesis']],
+    ['Final exam: December 13 at 09:00', []],
+    ['Midterm exam: 25% of the course grade', []]
+  ];
+  for (const [line,topics] of cases) {
+    const p = coverage({course:'Biology',sources:[{name:'Exam',lines:L(['Week 1: Mitosis',line])}]});
+    const picks=p.items.filter(i=>i.include);
+    assert.deepStrictEqual(names(picks).sort(),['Mitosis',...topics].sort(),line);
+    assert.ok(picks.filter(i=>i.name!=='Mitosis').every(i=>i.from.some(f=>f.quote===line)),line);
+  }
+});
+t('coverage: a final exam heading restarts custom bullet lists without stripping subject words', () => {
+  const p = coverage({course:'Design',sources:[{name:'Final',lines:L([
+    'Not on this exam:', 'Maps', 'Final exam topics:', '- Test driven development','- Final assembly'
+  ])}]});
+  assert.deepStrictEqual(names(p.items.filter(i=>i.include)),['Test driven development','Final assembly']);
+});
 console.log(pass + ' passed, ' + fail + ' failed'); process.exit(fail ? 1 : 0);
