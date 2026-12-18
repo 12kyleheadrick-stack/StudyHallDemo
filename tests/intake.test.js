@@ -610,6 +610,62 @@ t('a qualification without a topic cannot confirm the preceding clause', () => {
   assert.ok(!p.items.some(i=>i.include));
   assert.ok(names(p.items).includes('Photosynthesis'));
 });
+for (const [row, topics] of [
+  ['Campus wayfinding; Tactile signage; quiz Friday',['Campus wayfinding','Tactile signage']],
+  ['Pedestrian desire lines; midterm review',['Pedestrian desire lines']],
+  ['Confidence intervals; quiz on regression',['Confidence intervals']],
+  ['Photosynthesis; quiz Friday',['Photosynthesis']],
+  ...['How the skin covers and protects the body','How zoning covers mixed use',
+    'Materials tested in the studio','Chi-square test (not exact test)',
+    'Covered call strategy','Covered interest parity','Cross-examination',
+    'Physical examination of the abdomen','Quiz strategies'].map(t=>[t,[t]])
+]) t('retain weekly titles: '+row, () => {
+  const p = scopeCase('Week 3: '+row,'Urban design');
+  if (row.includes(';')) assert.deepStrictEqual(names(p.items.filter(i=>i.include)),topics);
+  else assert.ok(names(p.items).includes(row));
+  assert.doesNotMatch(p.warnings.join(' '),/excluded/);
+});
+for (const text of [
+  'The midterm will cover photosynthesis but not meiosis.',
+  'The final includes photosynthesis but not meiosis.',
+  'Photosynthesis will be on the exam but meiosis will not.',
+  'You will be tested on photosynthesis but not on meiosis.',
+  'The midterm covers photosynthesis.',
+  'The exam covers photosynthesis. Bring a pencil.',
+  'Topics covered: photosynthesis',
+  'This course covers photosynthesis.'
+]) t('affirmative scope: '+text, () => {
+  assert.deepStrictEqual(names(scopeCase(text).items.filter(i=>i.include)),['Photosynthesis']);
+});
+t('review uncertain material separately from an explicit exclusion', () => {
+  const p = scopeCase('We will not cover meiosis but might discuss photosynthesis.');
+  assert.ok(names(p.items).includes('Photosynthesis') && !names(p.items).includes('Meiosis'));
+});
+t('topic names containing negative words stay reviewable', () => {
+  for (const title of ['not-for-profit accounting','skip lists and hash tables','Relief printing']) {
+    const p = scopeCase('Final exam: '+title,'Studio');
+    assert.ok(p.items.some(i=>!i.include && i.name===title));
+    assert.doesNotMatch(p.warnings.join(' '),/excluded/);
+  }
+});
+t('explicit study exclusions are not evidence', () => {
+  for (const text of ["Don't study photosynthesis.",'You can skip photosynthesis.','We are skipping photosynthesis this term.']) {
+    assert.ok(!scopeCase(text).items.some(i=>i.include));
+  }
+});
+t('multi-topic statements keep all confirmed matches despite supply reminders', () => {
+  for (const text of ['The exam covers photosynthesis and mitosis. Bring a pencil.',
+    'Topics covered: photosynthesis, mitosis','This course covers photosynthesis, mitosis and meiosis.']) {
+    const p = scopeCase(text);
+    const expected = ['Mitosis and the cell cycle','Photosynthesis'];
+    if (text.includes('meiosis')) expected.unshift('Meiosis');
+    assert.deepStrictEqual(names(p.items.filter(i=>i.include)).sort(),expected);
+    assert.strictEqual(p.warnings.length,0);
+  }
+});
+t('a date after not on qualifies the exam, not another topic', () => {
+  assert.ok(!scopeCase('The exam covers photosynthesis but not on Friday.').items.some(i=>i.include));
+});
 function scopeCase(text, course='Biology') {
   return coverage({course,sources:[{name:'Scope',lines:L([text])}]});
 }
