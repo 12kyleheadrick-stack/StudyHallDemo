@@ -530,4 +530,66 @@ t('contracted exclusions cannot vote for a topic', () => {
     assert.deepStrictEqual(names(p.items.filter(i=>i.include)), ['Photosynthesis'],text);
   }
 });
+t('judge the entire scope before accepting a positive clause', () => {
+  for (const text of [
+    'Meiosis will not be covered. Photosynthesis will be covered, but only if time permits.',
+    'The exam will cover photosynthesis but not on this test; it will not cover meiosis.',
+    'All topics but photosynthesis will be covered. Meiosis will not be tested.',
+    'All topics but photosynthesis will be covered.',
+    'The exam will not cover photosynthesis but will cover photosynthesis.',
+    'The test will cover photosynthesis but not on this test.',
+    'Meiosis will not be covered. Photosynthesis will be covered; only if time permits.',
+    'The exam will not cover meiosis. It covers photosynthesis. Unless we run out of time.',
+    'The exam will cover photosynthesis only if time permits.',
+    'The exam will cover no photosynthesis.',
+    'Office hours will not cover meiosis but will cover mitosis.',
+    'Homework 3 does not include meiosis. It covers mitosis.',
+    'The exam never covers photosynthesis.',
+    'The exam cannot cover photosynthesis.',
+    'The exam excludes photosynthesis.'
+  ]) {
+    const p = coverage({course:'Biology',sources:[{name:'Scope',lines:L([text])}]});
+    assert.deepStrictEqual(names(p.items.filter(i=>i.include)),[],text);
+  }
+});
+t('each explicit clause needs a predicate, including conjunctions and passive exam labels', () => {
+  for (const text of [
+    'The exam covers photosynthesis and does not cover meiosis.',
+    'The exam does not cover meiosis and covers photosynthesis.',
+    'Meiosis will not be covered while photosynthesis will be covered on the exam.',
+    'Photosynthesis will be covered whereas meiosis will not be covered.',
+    'The exam excludes meiosis but covers photosynthesis.',
+    'The exam never covers meiosis but covers photosynthesis.',
+    'The exam cannot cover meiosis but will cover photosynthesis.',
+    'The exam will not cover meiosis but will cover photosynthesis; it will cover photosynthesis.'
+  ]) {
+    const p = coverage({course:'Biology',sources:[{name:'Scope',lines:L([text])}]});
+    const picks = p.items.filter(i=>i.include);
+    assert.deepStrictEqual(names(picks),['Photosynthesis'],text);
+    assert.strictEqual(picks[0].from[0].quote,text);
+    assert.ok(p.warnings.some(w=>w.includes('excluded')));
+  }
+});
+t('a long mixed scope quotes the included topic within the existing evidence limit', () => {
+  const text = 'The exam will not cover ' + 'advanced topics, '.repeat(8) + 'but will cover photosynthesis.';
+  const p = coverage({course:'Biology',sources:[{name:'Scope',lines:L([text])}]});
+  const quote = p.items.find(i=>i.include).from[0].quote;
+  assert.ok(quote.includes('will cover photosynthesis') && text.includes(quote) && quote.length<=140);
+});
+t('short negatives cannot select an omitted topic or contradict its alias', () => {
+  for (const [text,expected] of [
+    ['The exam covers photosynthesis but not meiosis.', ['Photosynthesis']],
+    ['The exam covers photosynthesis, not meiosis.', ['Photosynthesis']],
+    ['The exam will cover photosynthesis but not mitosis or meiosis.', ['Photosynthesis']],
+    ['The exam will cover photosynthesis but never meiosis.', ['Photosynthesis']],
+    ['The exam covers photosynthesis, not on this test.', []],
+    ['The exam does not actually cover photosynthesis.', []],
+    ['The exam will not cover cellular respiration but will cover cell respiration.', []],
+    ['The exam will not cover cell respiration but will cover cellular respiration.', []]
+  ]) {
+    const p = coverage({course:'Biology',sources:[{name:'Scope',lines:L([text])}]});
+    assert.deepStrictEqual(names(p.items.filter(i=>i.include)),expected,text);
+    assert.ok(p.warnings.some(w=>w.includes('excluded')));
+  }
+});
 console.log(pass + ' passed, ' + fail + ' failed'); process.exit(fail ? 1 : 0);

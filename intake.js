@@ -402,31 +402,68 @@ const EXAM_ADMIN = /\d\s*%|\b(?:grade|points?|room|worth|tba|tbd|closed book|ope
 // Only retain an explicitly affirmative clause from a mixed exclusion.
 // Keep the complete source line for review and never infer an affirmative
 // topic from the mere presence of a contrast word.
-const OMIT_CLAUSE = /\b(?:(?:does|do|did|will|would|shall|is|are|was|were|can|could|should|may|must)\s+not|(?:won|doesn|isn|don|didn|aren|wasn|weren|can|couldn|shouldn|wouldn|mustn)['’]t)\s+(?:include|cover|test|(?:be )?(?:included|covered|tested))\b/i;
+const OMIT_CLAUSE = /\b(?:excludes?|(?:is|are|will be) excluded|(?:cannot|never|(?:does|do|did|will|would|shall|is|are|was|were|can|could|should|may|must)\s+not|(?:won|doesn|isn|don|didn|aren|wasn|weren|can|couldn|shouldn|wouldn|mustn)['’]t)\s+(?:includes?|covers?|tests?|(?:be )?(?:included|covered|tested)))\b/i;
+const SCOPE_VERB = /\b(?:covers?|includes?|tests?|covered|included|tested|excludes?|excluded)\b/i;
+const UNCERTAIN_SCOPE = /\b(?:if|unless|provided|assuming|depending|except|instead|rather than|other than|excluding|without|neither|nor|no|only when|subject to|possibly|maybe|might|may (?:be|cover|include)|all(?: topics)? but|everything but|but not on|not necessarily)\b/i;
 const AFFIRM_CLAUSE = /^(?:(?:the |this )?(?:(?:final|midterm) )?(?:exam|quiz|test)|we|it)?\s*(?:(?:will|does|do)\s+)?(?:covers?|includes?|tests?)\s+(.+)$/i;
 const PASSIVE_SCOPE = /^(.+?)\s+(?:will be|is|are)\s+(?:covered|included|tested)$/i;
 // A substring hit in qualified prose is not evidence of exam coverage.
 // Require every list item to be a complete catalog name or alias.
-function explicitTopic(label) {
+function explicitNode(label) {
   if (!label || label.length > 120) return false;
   const lower = label.toLowerCase(), words = wordSet(label);
-  return NODES.some(n => n.name.toLowerCase() === lower ||
+  return NODES.find(n => n.name.toLowerCase() === lower ||
     ((!n.anchors || n.anchors.some(a => words.has(a))) && rxOf(n).exec(label)?.[0] === label));
 }
+// Split "and" only between two predicates, never within a simple topic list.
+function scopeParts(text) {
+  const parts = [];
+  for (const clause of text.split(/\b(?:but|whereas|while)\b|[;.]|,(?=\s*(?:not|never)\b)/i)) {
+    let part = '';
+    for (const piece of clause.split(/\s+and\s+/i)) {
+      if (SCOPE_VERB.test(part) && SCOPE_VERB.test(piece)) {
+        parts.push(part);
+        part = '';
+      }
+      part += (part ? ' and ' : '') + piece;
+    }
+    if (part.trim()) parts.push(part);
+  }
+  return parts.map(p => p.trim().replace(/,$/, '').trim());
+}
 function includedClauses(text) {
-  const clauses = text.split(/\s*(?:[,;.]?\s*\bbut\b|[;.])\s*/i);
-  const kept = [];
-  for (const clause of clauses) {
-    const part = clause.trim().replace(/,$/, '').trim();
-    if (OMIT_CLAUSE.test(part)) continue;
-    const match = AFFIRM_CLAUSE.exec(part) || PASSIVE_SCOPE.exec(part);
-    if (!match) continue;
+  // Validate the whole statement. A dangling qualification can reverse an
+  // earlier affirmative, even when punctuation separates the two.
+  if (UNCERTAIN_SCOPE.test(text) || LOGISTICS.test(text) ||
+      /\b(?:homework|office hours|assignment|reading packet)\b/i.test(text)) return [];
+  const kept = [], omitted = [];
+  for (const part of scopeParts(text)) {
+    if (OMIT_CLAUSE.test(part)) { omitted.push(part.toLowerCase()); continue; }
+    const negative = /^(?:not|never)\s+(.+)$/i.exec(part);
+    if (negative) {
+      // A trailing "not on this test" can cancel the previous clause.
+      if (!negative[1].split(/\s*,\s*|\s+(?:and|or)\s+/i).every(explicitNode)) return [];
+      omitted.push(part.toLowerCase());
+      continue;
+    }
+    const bare = part.replace(/\s+on (?:the |this )?(?:final |midterm )?(?:exam|quiz|test)$/i, '');
+    const match = AFFIRM_CLAUSE.exec(bare) || PASSIVE_SCOPE.exec(bare);
+    if (!match) return [];
     const content = match[1].trim();
     const topics = content.split(/\s*,\s*(?:and\s+)?|\s+and\s+/i);
-    if (explicitTopic(content)) kept.push(content);
-    else if (topics.length > 1 && topics.every(explicitTopic)) kept.push(...topics);
+    if (explicitNode(content)) kept.push(content);
+    else if (topics.length > 1 && topics.every(explicitNode)) kept.push(...topics);
+    else return [];
   }
-  return kept;
+  return kept.filter(topic => {
+    const node = explicitNode(topic);
+    return !omitted.some(part => part.includes(node.name.toLowerCase()) || rxOf(node).test(part));
+  });
+}
+function scopeQuote(text, topic) {
+  const end = text.lastIndexOf(topic) + topic.length;
+  const start = Math.max(0, end - 140);
+  return text.slice(start, start + 140);
 }
 function teachingLines(lines) {
   const out = [];
@@ -442,11 +479,19 @@ function teachingLines(lines) {
   const nextSection = /^(?:(?:next|new) (?:unit|chapter|module|lesson)|(?:unit|chapter|module|lesson|section)\s+\d+)\b/i;
   let excluded = null, topicList = false, skipped = 0;
   for (const line of lines) {
-    if (OMIT_CLAUSE.test(line.t)) {
+    // An exclusion heading governs the following rows, even when it contains a scope verb.
+    if (EXCLUSION.test(line.t)) {
+      topicList = false;
+      if ((line.h || /:$/.test(line.t)) && !/[:–—-]\s*\S/.test(line.t)) excluded = {depth:line.h, style:null};
+      skipped++;
+      continue;
+    }
+    if (OMIT_CLAUSE.test(line.t) || (SCOPE_VERB.test(line.t) &&
+        (UNCERTAIN_SCOPE.test(line.t) || /\b(?:not|never)\b/i.test(line.t)))) {
       skipped++;
       if (!excluded) {
         for (const topic of includedClauses(line.t)) {
-          out.push({t:topic, h:0, original:line.t, reviewTitle:true, explicitScope:true});
+          out.push({t:topic, h:0, original:scopeQuote(line.t, topic), reviewTitle:true, explicitScope:true});
         }
       }
       continue;
@@ -455,12 +500,6 @@ function teachingLines(lines) {
     const isBullet = BULLET.test(line.t);
     const assessment = !isBullet && ASSESSMENT.test(line.t);
     const title = !isBullet && (topicsHeading.test(line.t) || (assessment && !line.t.replace(ASSESSMENT,'')));
-    if (EXCLUSION.test(line.t)) {
-      topicList = false;
-      if ((line.h || /:$/.test(line.t)) && !/[:–—-]\s*\S/.test(line.t)) excluded = {depth:line.h, style:null};
-      skipped++;
-      continue;
-    }
     if (excluded) {
       // A structural exclusion ends at a peer heading. In unstructured text
       // consume only the adjacent run of list items, not the rest of the file.
