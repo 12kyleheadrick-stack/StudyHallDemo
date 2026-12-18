@@ -440,4 +440,23 @@ t('coverage: a final exam heading restarts custom bullet lists without stripping
   ])}]});
   assert.deepStrictEqual(names(p.items.filter(i=>i.include)),['Test driven development','Final assembly']);
 });
+t('coverage: compound or ambiguous exam titles remain reviewable with source evidence', () => {
+  for (const title of ['Tactile signage and accessible paths','Time-lapse photography','Weight distribution','Bauhaus, De Stijl']) {
+    for (const h of [0,2]) {
+      const line = 'Final exam (Dec 13): '+title;
+      const p = coverage({course:'Studio',sources:[{name:'Exam',lines:[{t:line,h}]}]});
+      const match = p.items.find(i=>i.name===title);
+      assert.ok(match && !match.include && match.status==='ok',title);
+      assert.ok(match.from.some(f=>f.src==='Exam' && f.quote===line));
+    }
+  }
+});
+t('coverage: exam format and negations do not create assignments', () => {
+  for (const text of ['online','in person','not including meiosis','excluding DNA replication']) {
+    const p = coverage({course:'Biology',sources:[{name:'Exam',lines:L(['Final exam: '+text])}]});
+    assert.ok(!p.items.some(i=>i.include),text);
+  }
+  const p = coverage({course:'Biology',sources:[{name:'Final',lines:L(['Final exam: Photosynthesis, not meiosis'])}]});
+  assert.deepStrictEqual(names(p.items.filter(i=>i.include)),['Photosynthesis']);
+});
 console.log(pass + ' passed, ' + fail + ' failed'); process.exit(fail ? 1 : 0);

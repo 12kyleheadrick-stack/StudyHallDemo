@@ -397,7 +397,7 @@ const EXCLUSION = /^(?:not (?:covered |included )?(?:on|in|for) (?:the |this )?(
 const LOGISTICS = /^(?:(?:course |grading |attendance |late work )polic(?:y|ies)|office hours?|instructor(?=\s*:)|grading (?:scale|breakdown)|academic integrity|(?:spring|winter|fall) break|no class(?:es)?|(?:required )?textbook|(?:reading \d+:\s*)?write (?:a |an )?(?:short )?reflection on (?:the |your )?(?:assigned |weekly )?(?:pages|reading))\b/i;
 // Exam labels may introduce actual learning content as well as dates or marks.
 // Keep the remainder as evidence even when it is not a clean standalone title.
-const ASSESSMENT = /^(?:(?:midterm|final) )?(?:exam(?:ination)?|quiz|test)(?: \d+)?\b(?: (?:review|topics|coverage|scope))?\s*(?:(?:will )?(?:covers?|includes?)\b\s*[:–—-]?|[:–—]| -|$)\s*/i;
+const ASSESSMENT = /^(?:(?:midterm|final) )?(?:exam(?:ination)?|quiz|test)(?: \d+)?\b(?:\s*\([^)]{1,45}\))?(?: (?:review|topics|coverage|scope))?\s*(?:(?:will )?(?:covers?|includes?)\b\s*[:–—-]?|[:–—]| -|$)\s*/i;
 const EXAM_ADMIN = /\d\s*%|\b(?:grade|points?|room|worth|tba|tbd|closed book|open book|cumulative|location|weight|time|due|monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b|\d{1,2}[:/]\d{1,2}|\b(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+\d{1,2}/i;
 function teachingLines(lines) {
   const out = [];
@@ -442,13 +442,16 @@ function teachingLines(lines) {
       t = cells[0].trim().replace(/\s+(?:chapters?|ch\.?|pages?|pp\.?)\s+\d+(?:[-–]\d+)?$/i,'');
     } else if (list || bullet) t = t.replace(BULLET, '$1');
     if (ASSESSMENT.test(t)) {
-      const content = t.replace(ASSESSMENT,'').trim();
-      if (!content || EXCLUSION.test(content) || DATE_CELL.test(content)) continue;
-      // A sentence or compound label can mention several independent topics.
-      // Use the catalog for those. Keep short individual objectives verbatim.
+      let content = t.replace(ASSESSMENT,'').trim();
+      if (!content || DATE_CELL.test(content) || /^(?:online|in[ -]person|remote|virtual|tbd|tba|open book|closed book|cumulative)[.!]?$/i.test(content)) continue;
+      if (EXCLUSION.test(content) || /^(?:not\b|exclud(?:es?|ing|ed)\b|except\b)/i.test(content)) { skipped++; continue; }
+      const included = content.split(/(?:,\s*|\s+)(?:but\s+)?(?:not (?:including )?|excluding |except )/i)[0];
+      if (included !== content) { skipped++; content = included.trim(); }
+      // Compound or ambiguous titles can contain both familiar and unfamiliar
+      // concepts. Search their text and offer the original label for review.
       if (!EXAM_ADMIN.test(content) && !/\b(?:and|or)\b|[,;]/i.test(content) && headingScore({t:content}))
         out.push({t:content, h:2, original:line.t, objective:true});
-      else out.push({t:content, h:0, original:line.t});
+      else out.push({t:content, h:0, original:line.t, reviewTitle:true, reviewOnly:EXAM_ADMIN.test(content)});
       continue;
     }
     if (EXCLUSION.test(t) || LOGISTICS.test(t) || /^(?:submit|bring|turn in)\b/i.test(t) || /\bnot (?:covered |included )?(?:on|in) (?:this |the )?(?:exam|test|quiz)\b/i.test(t)) continue;
@@ -487,7 +490,7 @@ function analyzeLines(lines, srcName, ctx, opts) {
   lines.forEach(l => { const k = l.t.toLowerCase(); counts[k] = (counts[k] || 0) + 1; });
   // Page furniture must not vote for a subject, count as body evidence or
   // exhaust the match limit before the real passage. Keep it for review below.
-  const evidenceLines = opts.coverage ? lines.filter(l => !l.h || l.objective || counts[l.t.toLowerCase()] <= 3) : lines;
+  const evidenceLines = opts.coverage ? lines.filter(l => !l.reviewOnly && (!l.h || l.objective || counts[l.t.toLowerCase()] <= 3)) : lines;
   const text = evidenceLines.map(l => l.t).join('\n').slice(0, 700000);
   let kinds = kindsFor(ctx.kind || 'other', ctx.hscope);
   /* One cheap pass over the whole text first: only topics whose wording appears somewhere are looked at line by line (the catalog has thousands) */
@@ -519,10 +522,11 @@ function analyzeLines(lines, srcName, ctx, opts) {
       skippedTitles++;
       return;
     }
-    heads.push({ name, mod: curMod, src: srcName, filtered: true, quote: l.t.slice(0, 140) });
+    heads.push({ name, mod: curMod, src: srcName, filtered: true, quote: (l.original || l.t).slice(0, 140) });
   }
   const hasH1 = lines.some(l => l.h === 1 && headingScore(l)); const hasSub = lines.some(l => l.h >= 2 && headingScore(l));
   lines.forEach(l => {
+    if (l.reviewTitle) return recoverTitle(l);
     if (!l.h) return;
     if (!headingScore(l, l.objective)) return recoverTitle(l);
     // Preserve the entire label. A number can distinguish repeated labs and
@@ -674,7 +678,7 @@ function buildProposal(input) {
     const it = { id: nid(), name, orig: name, origin: 'material', status: 'ok', include: true, nodeIds: [id], note: '', conf: e.count > 1 ? 'high' : 'med', count: e.count, from: e.quotes.map(q => ({ src: q.src, quote: q.q })) };
     if (related.has(id)) {
       // A generic passage does not establish evidence for any narrower objective.
-      it.from = bodyEvidence.get(id).map(ref => ({ src: ref.src, quote: ref.line.t.slice(0, 140) }));
+      it.from = bodyEvidence.get(id).map(ref => ({ src: ref.src, quote: (ref.line.original || ref.line.t).slice(0, 140) }));
       it.count = it.from.length;
       const same = exact.get(it.name.toLowerCase());
       if (!same || !same.include) {
