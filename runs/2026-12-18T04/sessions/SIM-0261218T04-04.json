@@ -1,0 +1,163 @@
+{
+ "persona": {
+  "key": "exam-crunch",
+  "label": "Student preparing for an important exam",
+  "age": 19,
+  "tech": 2,
+  "patience": 3,
+  "focus": "practice",
+  "device": "desktop",
+  "hours": 5,
+  "messy": 0.2,
+  "examSoon": true,
+  "subjects": [
+   "SAT Math",
+   "MCAT Biology",
+   "Bar Exam Torts"
+  ],
+  "id": "SIM-0261218T04-04",
+  "name": "Ava",
+  "planName": "MCAT Biology",
+  "topicsText": "DNA replication\nEcosystems\ncell membrane",
+  "daysToDeadline": 5,
+  "seed": 995143408
+ },
+ "device": "desktop",
+ "steps": [
+  {
+   "name": "first impression",
+   "ok": true,
+   "ms": 921,
+   "clicks": 0,
+   "newFindings": 0
+  },
+  {
+   "name": "get a plan",
+   "ok": true,
+   "ms": 252,
+   "clicks": 1,
+   "newFindings": 0
+  },
+  {
+   "name": "look at today",
+   "ok": true,
+   "ms": 259,
+   "clicks": 2,
+   "newFindings": 0
+  },
+  {
+   "name": "practice questions",
+   "ok": true,
+   "ms": 2349,
+   "clicks": 6,
+   "newFindings": 0
+  },
+  {
+   "name": "stopwatch",
+   "ok": true,
+   "ms": 4914,
+   "clicks": 2,
+   "newFindings": 1
+  },
+  {
+   "name": "come back later",
+   "ok": true,
+   "ms": 414,
+   "clicks": 0,
+   "newFindings": 0
+  },
+  {
+   "name": "exam date respected",
+   "ok": true,
+   "ms": 1,
+   "clicks": 0,
+   "newFindings": 0
+  }
+ ],
+ "findings": [
+  {
+   "sev": "friction",
+   "kind": "buried-feature",
+   "area": "stopwatch",
+   "text": "The stopwatch is not on the Today screen; it only appears after opening a plan."
+  }
+ ],
+ "pageErrors": [],
+ "clicks": 11,
+ "gaveUp": false,
+ "probes": {
+  "first-screen": {
+   "horizontalOverflow": false,
+   "controls": 7,
+   "smallTargets": [],
+   "unnamedControls": [],
+   "inputsWithoutLabel": 0,
+   "imagesNoAlt": 0,
+   "lowContrast": [],
+   "minFontPx": 12,
+   "visibleTextChars": 513
+  },
+  "today": {
+   "horizontalOverflow": false,
+   "controls": 57,
+   "smallTargets": [],
+   "unnamedControls": [],
+   "inputsWithoutLabel": 0,
+   "imagesNoAlt": 0,
+   "lowContrast": [],
+   "minFontPx": 12,
+   "visibleTextChars": 2182
+  },
+  "practice": {
+   "horizontalOverflow": false,
+   "controls": 31,
+   "smallTargets": [],
+   "unnamedControls": [],
+   "inputsWithoutLabel": 0,
+   "imagesNoAlt": 0,
+   "lowContrast": [],
+   "minFontPx": 12,
+   "visibleTextChars": 1053
+  }
+ },
+ "loadMs": 852,
+ "firstScreenButtons": 5,
+ "tasksOnToday": 4,
+ "practiceAnswered": 3,
+ "daysPastDeadline": 0,
+ "totalMs": 9110,
+ "review": {
+  "label": "AI-GENERATED SIMULATED FEEDBACK — not a real student review",
+  "draft": false,
+  "rating": 5,
+  "short": "★★★★★ The stopwatch is not on the Today screen; it only appears after opening a plan. That's the problem. Practice questions was fine. I will keep it.",
+  "favoriteFeature": "practice questions",
+  "biggestFrustration": "The stopwatch is not on the Today screen; it only appears after opening a plan.",
+  "mostImportantSuggestion": "Make the existing stopwatch reachable from Today (reuse it, do not add a second timer).",
+  "wouldContinue": "yes",
+  "answers": {
+   "1 liked most": "Practice questions worked smoothly for me.",
+   "2 disliked": "The stopwatch is not on the Today screen; it only appears after opening a plan.",
+   "3 confused": "Nothing confused me in the parts I tried.",
+   "4 unnecessary": "Nothing felt unnecessary in what I used.",
+   "5 hard to find": "Everything I looked for was findable.",
+   "6 worked well": "creating a plan, the Today list, practice questions, my plan still being there when I came back.",
+   "7 slow/frustrating": "Nothing felt slow.",
+   "8 expected but missing": "Nothing I expected was missing in the parts I tried.",
+   "9 use again if": "If this got fixed: Make the existing stopwatch reachable from Today (reuse it, do not add a second timer).",
+   "10 stop using if": "The friction above keeps happening.",
+   "11 would change": "Make the existing stopwatch reachable from Today (reuse it, do not add a second timer).",
+   "12 recommend": "Yes, to friends who want something simple."
+  },
+  "completedSteps": "7/7",
+  "liked": [
+   "Practice questions worked smoothly."
+  ],
+  "disliked": [
+   "The stopwatch is not on the Today screen; it only appears after opening a plan."
+  ],
+  "suggestions": [
+   "Make the existing stopwatch reachable from Today (reuse it, do not add a second timer)."
+  ]
+ }
+}
