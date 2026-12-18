@@ -258,3 +258,5 @@ Independent QA rejected 00625f6 despite passing simulations. A quiz reminder cou
 Independent QA rejected 0c94042. Separate contrasting clauses and comma-linked predicates while preserving lists. Recognize negative labels and parenthetical exclusions, and restart a list at a positive topic heading. Repeat the checks with the website catalogs available.
 
 Independent QA rejected 36b4932. Treat short midterm and final labels as assessments. Keep uncertain negative instructions and ambiguous course titles unchecked. Match articles and compound topic names, and recognize annotated exclusion headings before processing bullets.
+
+Independent QA rejected 4f2d217. A catalog match can refer to a subtopic. Compare the included and excluded terms, retain uncertain matches for review, check exclusions in later weekly columns and separate parenthetical exceptions before splitting a list.

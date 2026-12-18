@@ -408,16 +408,18 @@ const NEGATIVE_LABEL = /\b(?:not (?:be )?(?:covered|included|tested|assessed|req
 // heading's parenthetical note does not introduce an inline list.
 function exclusionHeading(text) {
   const label = text.replace(/\s*\([^()]*\)\s*/g,' ').replace(/\s*:\s*$/, '').trim();
+  if (/:\s*$/.test(text) && (OMIT_CLAUSE.test(label) || QUALIFIED.test(label)) &&
+      /(?:cover|include|test|study|review|know|skip|omit|exclude|ignore|about|on|for|from|following|topics|material|questions|assessed|covered|included|tested)$/i.test(label)) return true;
   return /^(?:topics? )?(?:not (?:covered|included|tested|assessed|required)|excluded|omitted|out of scope|do not study)(?: topics?)?$/i.test(label) ||
     /^(?:topics? )?(?:not (?:covered |included |tested )?|excluded |omitted )(?:on|in|for|from) (?:the |this |our )?(?:(?:final|midterm) )?(?:exam|test|quiz|midterm|final)(?: \d+)?$/i.test(label);
 }
-const OMIT_CLAUSE = /\b(?:exclud(?:e[sd]?|ing)|omit(?:s|ted|ting)?|skip(?:s|ped|ping)?(?! lists?\b)|leaves? out|left out|ignore[ds]?|disregard|cannot|never|not(?!-)|out of scope|[a-z]+n['\u2019]t)\b/i;
-const QUALIFIED = /\b(?:no|neither|nor|except(?:ing)?|other than|without|optional|possibly|perhaps|probably|maybe|might|may|could|unless|if|unnecessary|unassessed|untested|unlikely|avoid|removed|dropped|cancelled|canceled)\b/i;
+const OMIT_CLAUSE = /\b(?:exclud(?:e[sd]?|ing)|omit(?:s|ted|ting)?|skip(?:s|ped|ping)?(?! lists?\b)|leaves? (?:.{1,90} )?out|left out|none|nothing|zero|besides|postponed|deferred|waived|exempt|off the (?:exam|test|list)|ruled out|ignore[ds]?|disregard|cannot|never|not(?!-)|out of scope|[a-z]+n['\u2019]t)\b/i;
+const QUALIFIED = /\b(?:no(?!-)|neither|nor|absent|missing|outside|beyond|irrelevant|unrelated|unimportant|instead|rather than|delay\w*|disregard|eliminat\w*|remov\w*|drop\w*|later term|next (?:term|semester|exam)|off limits|notwithstanding|except(?:ing)?|other than|without|optional|possibly|perhaps|probably|maybe|might|may|could|unless|if|unnecessary|unassessed|untested|unlikely|avoid|removed|dropped|cancelled|canceled)\b/i;
 const AFFIRM_CLAUSE = /^(?:(?:the |this |our )?(?:(?:final|midterm) )?(?:exam|quiz|test|midterm|final|course)(?: \d+)?|we|it)?\s*(?:(?:will|does|do)\s+)?(?:covers?|includes?|tests?)\s+(.+)$/i;
 const PASSIVE_SCOPE = /^(.+?)\s+(?:will be|is|are)\s+(?:covered|included|tested)$/i;
 function isScope(t) {
-  return EXCLUSION.test(t) || /^(?:not (?:included|covered|tested)\s*:|(?:you (?:should|must|need to) )?(?:study|review)\s+.+\bbut\b|topics (?:covered|included)\s*:|you (?:are responsible for|will be asked about)|(?:we|it|you)\b.*\b(?:cover|include|test|skip)\w*\b)/i.test(t) ||
-    (ASSESSMENT_CONTEXT.test(t) && (/\b(?:exam|quiz|midterm|final|test)\b.{0,60}\b(?:cover|include|omit|exclude|will|may|might|skip|on)\w*\b|\b(?:the|this|our|on|for|in) (?:exam|quiz|midterm|final|test)\b/i.test(t) ||
+  return EXCLUSION.test(t) || /^(?:(?:covered|included|tested)\s*:|expect questions on |not (?:included|covered|tested)\s*:|(?:you (?:should|must|need to) )?(?:study|review)\s+.+\bbut\b|topics (?:covered|included)\s*:|you (?:are responsible for|will be asked about)|(?:we|it|you)\b.*\b(?:cover|include|test|skip)\w*\b)/i.test(t) ||
+    (ASSESSMENT_CONTEXT.test(t) && (/\b(?:exam|quiz|midterm|final|test)\b.{0,60}\b(?:cover\w*|include\w*|omit\w*|exclude\w*|will|may|might|skip|on)\b|\b(?:the|this|our|on|for|in) (?:exam|quiz|midterm|final|test)\b(?! (?:statistic|velocity|step|value|result|score|case|stage|tube)\w*)/i.test(t) ||
       /^test(?: \d+)?\s+(?:on|includes?|covers?|excludes?|will|may|might|omits?|skips?|does|won['\u2019]t)\b/i.test(t))) ||
     (SCOPE_STATEMENT.test(t) && (OMIT_CLAUSE.test(t) || QUALIFIED.test(t) ||
       AFFIRM_CLAUSE.test(t) || PASSIVE_SCOPE.test(t.replace(/\.$/,'')) || /\b(?:but|and|while|whereas)\b|[,;]/i.test(t)));
@@ -472,7 +474,14 @@ function scopeParts(text) {
 function parseScope(text) {
   const kept = [], omitted = [], unclear = [], titles = [];
   let unresolved = false;
+  // Remove complete parenthetical exceptions before splitting a list.
   const statement = text
+    .replace(/\s*[(\[]\s*(?:not|except(?: for)?|excluding|omit|without)\s+([^()\[\]]+)[)\]]/ig, (all,label) => {
+      if (!topicListMatches(label)) return all;
+      omitted.push(label);
+      return '';
+    })
+    .replace(/^expect questions on /i,'covers ')
     .replace(/\.\s*(?:homework|assignment) \d+ (?:is )?due [a-z]+\.?$/i,'.')
     .replace(/^(?:you (?:should|must|need to) )?(?:study|review)\s+/i,'covers ')
     .replace(/\s+(?:except(?: for)?|excluding)\s+([^.;]+)(?=\.?$)/i, (all,label) => explicitNode(label) ? ', not '+label : all)
@@ -482,12 +491,7 @@ function parseScope(text) {
     .replace(/\.\s*(?:bring|use) (?:a |an |your )?(?:pencils?|pens?|calculators?)\.?$/i,'.')
     .replace(/\s*\(ch(?:apter)?\.?\s*\d+\)/ig, '')
     .replace(/\.\s*no calculators?(?: allowed)?\.?$/i, '.');
-  for (let part of scopeParts(statement)) {
-    const exception = /\s+\(not\s+([^()]+)\)$/i.exec(part);
-    if (exception && explicitNode(exception[1])) {
-      omitted.push(exception[1]);
-      part = part.slice(0,exception.index);
-    }
+  for (const part of scopeParts(statement)) {
     // A qualification without its own predicate may cancel the whole list.
     const negative = /^(?:not|never)\s+(.+)$/i.exec(part);
     if (negative && !(EXCLUSION.test(part) && /:\s*\S/.test(part)) && !/^(?:(?:the|an?)\s+|(?:cover|include|test|covered:|included:|tested:|chapter|unit|section)\s+)/i.test(negative[1]) &&
@@ -512,11 +516,26 @@ function parseScope(text) {
   if (unresolved || LOGISTICS.test(statement) || /\b(?:homework|office hours|assignment|reading packet)\b/i.test(statement)) {
     return {kept:[], unclear:unclear.concat(kept), omitted, titles};
   }
+  // A broad catalog regex can match several different lessons. Compare
+  // the actual terms, so excluding a subtopic cannot veto its parent.
+  const key = t => t.toLowerCase().replace(/\bcellular respiration\b/g,'cell respiration')
+    .replace(/^(?:the|an?)\s+/,'').replace(/[^a-z0-9]+/g,' ').trim();
+  const disputed = omitted.concat(unclear).flatMap(t =>
+    t.split(/\s*,\s*|\s+(?:and|or)\s+/i).map(term => {
+      const subject = /^(.+?)\s+(?:is|are|will|was|were|[a-z]+n['\u2019]t)\b/i.exec(term);
+      const object = subject && explicitNode(subject[1]) ? subject[1] : term.replace(/^.*?\b(?:covers?|includes?|excludes?|omits?|skips?|not|never|excluding|except)\s+/i,'')
+        .replace(/^(?:be )?(?:cover|include|test|on)\s+/i,'')
+        .replace(/\s+(?:is|are|will|was|were|won['\u2019]t)\b.*$/i,'');
+      return key(object);
+    }));
   const confirmed = kept.filter(topic => {
-    const node = explicitNode(topic);
-    return !omitted.concat(unclear).some(part => part.toLowerCase().includes(node.name.toLowerCase()) || rxOf(node).test(part));
+    const name = key(topic);
+    const canonical = key(explicitNode(topic).name);
+    const conflict = disputed.includes(name) || disputed.includes(canonical);
+    if (conflict) unclear.push(topic);
+    return !conflict;
   });
-  return {kept:confirmed, omitted, unclear, titles};
+  return {kept:confirmed, omitted, unclear, titles, disputed};
 }
 function scopeQuote(text, topic) {
   // Preserve source spelling and whitespace even when scopeParts rebuilt a list.
@@ -567,12 +586,26 @@ function teachingLines(lines) {
     if (weekly) {
       const cells = weekly[1].split(/\s*[|\t]\s*/);
       if (cells.length > 1 && DATE_CELL.test(cells[0])) cells.shift();
+      const notes = cells.slice(1).join(' ');
+      if (OMIT_CLAUSE.test(notes) || NEGATIVE_LABEL.test(notes) ||
+          /\b(?:optional|no (?:exam|questions|test|quiz)|not assessed)\b/i.test(notes)) {
+        checkScope = true;
+        out.push({t:cells[0],h:0,original:line.t,reviewOnly:true,scopeReview:true,reviewTitle:true});
+        continue;
+      }
       t = cells[0].trim().replace(/\s+(?:chapters?|ch\.?|pages?|pp\.?)\s+\d+(?:[-–]\d+)?$/i,'');
     } else if (list || bullet) t = t.replace(BULLET, '$1');
     // Handle each weekly objective independently of adjacent quiz reminders.
-    for (let cell of weekly ? t.split(';', 32) : [t]) {
+    const objectives = weekly ? t.split(';',33) : [t];
+    if (objectives.length>32) {
+      checkScope = true;
+      out.push({t,h:0,original:line.t,reviewOnly:true,scopeReview:true});
+      continue;
+    }
+    for (let cell of objectives) {
       cell = cell.trim();
       if (!cell || /^(?:quiz|exam|midterm|final|test)(?: \d+)?(?: review)?(?: (?:on )?(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday))?[.!]?$/i.test(cell)) continue;
+      if (/^(?:submit|bring|turn in)\b/i.test(cell) && !ASSESSMENT_CONTEXT.test(cell)) continue;
       const label = ASSESSMENT.test(cell);
       if (label) {
         const content = cell.replace(ASSESSMENT,'').trim();
@@ -583,14 +616,17 @@ function teachingLines(lines) {
       }
       const body = cell.replace(BULLET,'$1');
       if (label || isScope(body)) {
-        const {kept, omitted, unclear, titles=[]} = parseScope(body);
+        const {kept, omitted, unclear, titles=[], disputed=[]} = parseScope(body);
         if (omitted.length) {
           if (weekly) out.push({t:body,h:0,original:line.t,reviewTitle:true,reviewOnly:true});
           for (const t of titles) out.push({t,h:0,original:line.t,reviewTitle:true,reviewOnly:true});
           skipped++;
         }
         for (const topic of kept) {
-          out.push({t:topic, h:0, original:scopeQuote(line.t,topic), reviewTitle:true, explicitScope:true});
+          const name = explicitNode(topic).name.toLowerCase();
+          const narrower = disputed.some(t => t && name.includes(t) && !topic.toLowerCase().includes(t));
+          if (narrower) out.push({t:cap(topic), h:2, original:scopeQuote(line.t,topic), objective:true});
+          else out.push({t:topic, h:0, original:scopeQuote(line.t,topic), reviewTitle:true, explicitScope:true});
         }
         if (unclear.length) {
           checkScope = true;
@@ -601,7 +637,8 @@ function teachingLines(lines) {
       }
       // Unrecognized negatives and conditions cannot count as evidence.
       // Preserve the original title and let the student choose any matches.
-      if (!LOGISTICS.test(body) && (OMIT_CLAUSE.test(body) || QUALIFIED.test(body) || NEGATIVE_LABEL.test(body))) {
+      if (!LOGISTICS.test(body) && (OMIT_CLAUSE.test(body) || NEGATIVE_LABEL.test(body) ||
+          (QUALIFIED.test(body) && !/^(?:if statements?|optional stopping theorem|without loss of generality)$/i.test(body)))) {
         checkScope = true;
         out.push({t:body, h:0, original:line.t, reviewOnly:true, scopeReview:true, reviewTitle:true});
         if (!weekly && NEGATIVE_LABEL.test(body)) skipped++;
@@ -659,7 +696,7 @@ function analyzeLines(lines, srcName, ctx, opts) {
     const re = rxG(n); let count = 0, first = null; const quotes = [], body = [];
     for (const l of evidenceLines) { if (n.w && ADMIN.test(l.t) && !l.h) continue; re.lastIndex = 0; const c = (l.t.match(re) || []).length; if (c) { if (opts.coverage && !l.h && body.length < 2) body.push(l); count += c; if (quotes.length < 2) quotes.push((l.original || l.t).slice(0, 140)); if (!first) first = l; } if (count > 500) break; }
     const rx = rxOf(n); const inHeading = headLines.some(l => rx.test(l.t));
-    const scale = Math.min(4, 1 + Math.floor(evidenceLines.length / 120)); if (count >= (inHeading ? 1 : Math.max(scale, n.min || 0, n.w ? 2 : 1))) found.push({ id: n.id, count, quotes, body, inHeading, src: srcName });
+    const scale = Math.min(4, 1 + Math.floor(evidenceLines.length / 120)); if (count >= (inHeading || body.some(l=>l.explicitScope) ? 1 : Math.max(scale, n.min || 0, n.w ? 2 : 1))) found.push({ id: n.id, count, quotes, body, inHeading, src: srcName });
   });
   /* Headings that the graph does not know: keep as topics only when they look like topic names */
   const nodeMatched = l => inKinds.some(n => rxOf(n).test(l.t));
