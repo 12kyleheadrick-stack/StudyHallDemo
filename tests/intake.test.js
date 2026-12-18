@@ -709,4 +709,46 @@ for (const text of [
   assert.doesNotMatch(p.warnings.join(' '),/excluded/);
   if (!text.startsWith('Use')) assert.ok(p.items.some(i=>i.name===text.replace(/^Week \d+: /,'')));
 });
+for (const text of [
+  'Photosynthesis will be covered, meiosis will not be covered.',
+  'Meiosis will not be covered, photosynthesis will be covered.',
+  'Photosynthesis is on the final, mitosis is not.',
+  'The exam covers photosynthesis, although meiosis is not included.',
+  'Final exam: photosynthesis (not meiosis)',
+  'Not covered: meiosis. Photosynthesis is included.',
+  'Not on the exam: meiosis, but photosynthesis is included.',
+  'Excluded topics: meiosis; included topics: photosynthesis.',
+  'Do not study meiosis but the exam covers photosynthesis.',
+  'The exam covers photosynthesis but not chapter 7.',
+  'The exam covers kinematics, momentum will not be covered.'
+]) t('separate assessment clauses: '+text, () => {
+  const physics = text.includes('kinematics');
+  const p = scopeCase(text, physics ? 'Physics' : 'Biology');
+  const picks = p.items.filter(i=>i.include);
+  assert.deepStrictEqual(names(picks),[physics ? 'Kinematics' : 'Photosynthesis']);
+  assert.strictEqual(picks[0].from[0].quote,text);
+});
+for (const text of [
+  'Topics not covered: photosynthesis, meiosis', 'Topics not included: photosynthesis',
+  'Not covered: photosynthesis', 'Not tested: photosynthesis', 'Photosynthesis (not covered)',
+  'Photosynthesis - excluded', 'Photosynthesis not on the final', 'Topics not covered: momentum'
+]) t('negative labels: '+text, () => {
+  const p = scopeCase(text,text.includes('momentum') ? 'Physics' : 'Biology');
+  assert.ok(!p.items.some(i=>i.include));
+  assert.match(p.warnings.join(' '),/excluded/);
+});
+t('a positive list heading ends an exclusion', () => {
+  const p = coverage({course:'Biology',sources:[{name:'Exam',lines:L([
+    'Topics not covered:', '- Meiosis', 'Topics covered:', '- Photosynthesis'
+  ])}]});
+  assert.ok(!names(p.items).some(n=>/meiosis|topics covered/i.test(n)));
+  assert.deepStrictEqual(names(p.items.filter(i=>i.include)),['Photosynthesis']);
+});
+for (const text of ['What we test in a null hypothesis','Students will run a t test','Costs are included in pricing']) {
+  t('weekly title without assessment scope: '+text, () => {
+    const p = scopeCase('Week 4: '+text,'Statistics');
+    assert.ok(p.items.some(i=>i.name===text));
+    assert.strictEqual(p.warnings.length,0);
+  });
+}
 console.log(pass + ' passed, ' + fail + ' failed'); process.exit(fail ? 1 : 0);

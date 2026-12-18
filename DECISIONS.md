@@ -254,3 +254,5 @@ Earlier attempts treated exam headings as administrative text and lost actual as
 Independent QA rejected 8c336a4. Filtering whole lines by negative keywords lost course titles and let unfamiliar qualifications select topics. Split weekly cells first, require complete affirmative catalog matches for assessment statements and keep ambiguous matches unchecked for review. Keep the original citation and the exclusion heading boundary. The form and detector still ship together under A-20261218-9bv0.
 
 Independent QA rejected 00625f6 despite passing simulations. A quiz reminder could swallow a whole weekly row. Split semicolon-separated weekly objectives before checking assessment wording. Keep ordinary titles available, recognize explicit midterm, final and passive statements, and keep known omissions out of uncertain evidence. Check the new wording against both layouts.
+
+Independent QA rejected 0c94042. Separate contrasting clauses and comma-linked predicates while preserving lists. Recognize negative labels and parenthetical exclusions, and restart a list at a positive topic heading. Repeat the checks with the website catalogs available.
