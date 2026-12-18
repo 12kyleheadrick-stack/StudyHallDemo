@@ -18,7 +18,7 @@ const pdf = (headings) => F.pdf([headings.flatMap(t=>[{t,size:18},{t:reading.sli
 const examples = [
   {id:'typed',plan:'Biology',type:'typed',input:cell.join('\n'),want:cell},
   {id:'original-file',plan:'Biology',type:'txt',input:cell.join('\n'),want:cell},
-  {id:'weekly-syllabus',plan:'Biology',type:'txt',input:weekly.join('\n'),want:[...cell,'Meiosis','DNA replication','Natural selection']},
+  {id:'weekly-syllabus',plan:'Biology',type:'txt',input:weekly.join('\n'),want:['Mitosis','Meiosis','Photosynthesis','Cell respiration','DNA replication','Natural selection']},
   {id:'semester-outline',plan:'Algebra II',type:'txt',input:[
     'MATH 112 – Spring 2027','Instructor: Jordan Lake','Course schedule',...algebra.map((s,i)=>'Week '+(i+1)+' | '+s),
     'Grading policy: final exam 40%, assignments 60%','Office hours: Tuesday 4–5 PM','No classes during spring break.'
@@ -64,6 +64,7 @@ const examples = [
     'Topics for the final:', '- Tactile signage','- Accessible paths','- Color contrast',
     'Excluded topics:', '- Transit maps','- Public sculpture'
   ].join('\n'),want:['Tactile signage','Accessible paths','Color contrast']},
+  {id:'after-exclusion',plan:'Biology',type:'txt',input:'Not on this exam:\nMeiosis\nTopics for the final:\n- Photosynthesis\n- Cell respiration',want:['Photosynthesis','Cell respiration']},
   {id:'negated',plan:'Biology',type:'txt',input:'Topics for this exam:\nMitosis\nPhotosynthesis\nNot on this exam: Meiosis\nDo not study cellular respiration.',want:['Mitosis','Photosynthesis']}
 ];
 module.exports = examples;

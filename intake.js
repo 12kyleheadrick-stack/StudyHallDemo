@@ -405,12 +405,15 @@ function teachingLines(lines) {
     (BULLET.test(l.t) || plain));
   // The public page reader flattens HTML table cells into spaces.
   const table = lines.filter(l => /^week\s+\d+\s+\S/i.test(l.t)).length >= 2;
+  const topicsHeading = /^(?:(?:key |exam |review |study |included |required |test )?topics(?: for (?:the |this )?(?:exam|test|final|quiz))?|learning objectives)\s*:?$/i;
+  const nextSection = /^(?:(?:next|new) (?:unit|chapter|module|lesson)|(?:unit|chapter|module|lesson|section)\s+\d+|(?:included|covered) (?:on|in) (?:the |this )?(?:exam|test|quiz|final))\b/i;
   let excluded = 0, topicList = false;
   for (const line of lines) {
     const weekly = WEEK_ROW.exec(line.t) || (table && /^week\s+\d+\s+(.+)$/i.exec(line.t));
-    if (!BULLET.test(line.t)) topicList = /^(?:(?:key |exam |review |study )?topics(?: for (?:the |this )?(?:exam|test|final|quiz))?|learning objectives)\s*:?$/i.test(line.t);
+    if (!BULLET.test(line.t)) topicList = topicsHeading.test(line.t);
     const bullet = topicList && BULLET.test(line.t);
-    if (weekly || (line.h && line.h <= excluded) || /^(?:included |exam |test |required )?topics\s*:/i.test(line.t)) excluded = 0;
+    if (weekly || (line.h && line.h <= excluded) ||
+        (!line.h && (topicList || nextSection.test(line.t)))) excluded = 0;
     if (excluded) continue;
     if (EXCLUSION.test(line.t)) {
       if ((line.h || /:$/.test(line.t)) && !/[:–—-]\s*\S/.test(line.t)) excluded = line.h || 3;
@@ -502,7 +505,7 @@ function analyzeLines(lines, srcName, ctx, opts) {
     if (hasH1 && hasSub && l.h === 1) { recoverTitle(l); curMod = name; return; }
     if (!opts.coverage && nodeMatched(l)) return;
     if (!opts.coverage && opts.strictHeads && found.length >= 4) return; /* long web pages: headings are page structure once the known topics were found */
-    heads.push({ name, mod: curMod, src: srcName, repeated: !l.objective && counts[l.t.toLowerCase()] > 3, quote: (l.original || l.t).slice(0, 140) });
+    heads.push({ name, mod: curMod, src: srcName, objective: l.objective, repeated: !l.objective && counts[l.t.toLowerCase()] > 3, quote: (l.original || l.t).slice(0, 140) });
   });
   // In a coverage review the proposal reconciles exact headings across sources.
   if (opts.coverage) return { found, heads, skippedTitles, kind: ctx.kind || 'other', lineCount: lines.length };
@@ -659,7 +662,11 @@ function buildProposal(input) {
   goalHits.forEach(id => { if (items.some(x => x.nodeIds && x.nodeIds.includes(id))) return; if (targetsKnown.has(id) && !goal.weak.includes(id)) return; const n = BY[id]; add({ id: nid(), name: n.name, orig: n.name, origin: 'goal', status: 'ok', include: true, nodeIds: [id], note: 'You named this in your learning goal.', conf: 'med', count: 0, from: [] }); });
   /* 5. direction: skips and prerequisites */
   applyDirection({ items }, goal, ctx, 'auto');
-  return { items, goal, ctx: { kind: ctxKind, level, course: baseCtx.course }, notes, warnings, matIds: [...matEv.keys()] };
+  // A single explicit course outline or list already supplies a study order.
+  // Leave mixed sources and directed plans to the prerequisite sorter.
+  const sourceOrder = coverage && ok.length === 1 && !typed.length && !goal.text &&
+    headTopics.filter(h => h.objective && !h.filtered && !h.repeated).length >= 2;
+  return { items, goal, sourceOrder, ctx: { kind: ctxKind, level, course: baseCtx.course }, notes, warnings, matIds: [...matEv.keys()] };
 }
 
 /* Recompute the parts that depend on the learning direction: skipped intro topics and suggested prerequisites. Student-made edits are never touched

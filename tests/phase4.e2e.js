@@ -119,10 +119,13 @@ function score(expected, actual) {
               await p.reload();
               const result = await p.evaluate(()=>{
                 const s=state.subjects[0];
-                return {saved:s.topics,scheduled:Object.values(s.schedule).flat().filter(a=>a.type==='Watch').map(a=>a.topic)};
+                return {saved:s.topics,dates:Object.keys(s.schedule).sort().filter(d=>s.schedule[d].some(a=>a.type==='Watch')),
+                  scheduled:Object.keys(s.schedule).sort().flatMap(day=>s.schedule[day]).filter(a=>a.type==='Watch').map(a=>a.topic)};
               });
               Object.assign(row,result);
-              for (const names of [row.saved,row.scheduled]) check(JSON.stringify(names.slice().sort())===JSON.stringify(row.review.slice().sort()),'review differs from plan');
+              for (const names of [row.saved,row.scheduled]) check(JSON.stringify(names)===JSON.stringify(row.review),'review differs from plan order');
+              if (row.source?.lines.some(line=>/^Week \d+\b/i.test(line)) || c.id==='original-file')
+                check(JSON.stringify(row.scheduled.map(key))===JSON.stringify(c.want.map(key)),'source sequence changed');
             }
           } else check(await build.isDisabled(),'empty plan can be built');
         }

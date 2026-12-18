@@ -435,7 +435,7 @@ function startReview() {
   if (p.goal.applied) good.filter(s => s.kind === 'file').slice(0, 3).forEach(s => p.items.push({ id: 'ap' + uid(), name: ('Apply it: ' + s.name.replace(/\.[a-z0-9]+$/i, '')).slice(0, 70), orig: '', origin: 'applied', status: 'ok', include: true, nodeIds: [], note: 'Practice on the real problems in your file, once the skills above are in place.', conf: 'med', count: 0, from: [{ src: s.name, quote: '' }] }));
   const rv = { items: p.items, all: p.items, goal: p.goal, ctx: p.ctx, warnings: p.warnings, notes: [], touched: false, depthExtra: 0, edit, srcs: k.sources.map(s => ({ name: s.name, kind: s.kind, status: s.status, msg: s.msg })), failed: bad.length, hasMaterial: good.length > 0, mods: [], map: {}, name };
   /* keep what the student typed in order unless something else (material, goal) calls for reordering */
-  const reorder = !edit && (good.length > 0 || !!p.goal.text || p.items.some(i => i.auto === 'prereq' && i.include));
+  const reorder = !edit && ((good.length > 0 && !p.sourceOrder) || !!p.goal.text || p.items.some(i => i.auto === 'prereq' && i.include));
   rv.keepTyped = !reorder; rebuildMods(rv, !reorder);
   if (root.planFlow()) planInputs.set(d, {topicsInput: el.value, planModule: pm});
   IK.rv = rv; state.view = 'review'; persist(); repaint(); window.scrollTo(0, 0);
