@@ -24,3 +24,8 @@ Not bugs (checked, fine; phone tap flow in `flow`: nav tabs, subject, flashcards
 | MB-12 | S4 | Welcome text left one short line ("by when") | fixed in code (plain wrapping on those two lines); likely cause `text-wrap:pretty`; needs Kyle's phone to verify |
 | MB-13 | S4 | Day-changer date field looked like a plain text box | fixed in code (calendar icon, same field) |
 | MB-14 | S4 | Dashboard Today list: long plan and topic names (e.g. "US History — The Constitution") break into odd columns on a phone | seen in emulation while testing; existed before; open |
+
+## December 17 · First-plan audit
+
+- MB-15 · S3 · Open. Building a plan leaves Start above the viewport in 12 of 12 portrait phone runs. Reset to Today on creation and preserve Edit return behavior.
+- MB-16 · S3 · Open. Three Biology lines produce three typed topics and two file topics. Verify coverage and help students compare the original before saving. See [the audit](reports/2026-12-17.md).
