@@ -260,3 +260,5 @@ Independent QA rejected 0c94042. Separate contrasting clauses and comma-linked p
 Independent QA rejected 36b4932. Treat short midterm and final labels as assessments. Keep uncertain negative instructions and ambiguous course titles unchecked. Match articles and compound topic names, and recognize annotated exclusion headings before processing bullets.
 
 Independent QA rejected 4f2d217. A catalog match can refer to a subtopic. Compare the included and excluded terms, retain uncertain matches for review, check exclusions in later weekly columns and separate parenthetical exceptions before splitting a list.
+
+Independent QA rejected a6fd0aa. Parse parenthetical exclusions and explicit alternatives before splitting lists. Preserve uncertain section entries for review and distinguish weekly reminders from deferred material.

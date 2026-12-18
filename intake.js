@@ -414,7 +414,7 @@ function exclusionHeading(text) {
     /^(?:topics? )?(?:not (?:covered |included |tested )?|excluded |omitted )(?:on|in|for|from) (?:the |this |our )?(?:(?:final|midterm) )?(?:exam|test|quiz|midterm|final)(?: \d+)?$/i.test(label);
 }
 const OMIT_CLAUSE = /\b(?:exclud(?:e[sd]?|ing)|omit(?:s|ted|ting)?|skip(?:s|ped|ping)?(?! lists?\b)|leaves? (?:.{1,90} )?out|left out|none|nothing|zero|besides|postponed|deferred|waived|exempt|off the (?:exam|test|list)|ruled out|ignore[ds]?|disregard|cannot|never|not(?!-)|out of scope|[a-z]+n['\u2019]t)\b/i;
-const QUALIFIED = /\b(?:no(?!-)|neither|nor|absent|missing|outside|beyond|irrelevant|unrelated|unimportant|instead|rather than|delay\w*|disregard|eliminat\w*|remov\w*|drop\w*|later term|next (?:term|semester|exam)|off limits|notwithstanding|except(?:ing)?|other than|without|optional|possibly|perhaps|probably|maybe|might|may|could|unless|if|unnecessary|unassessed|untested|unlikely|avoid|removed|dropped|cancelled|canceled)\b/i;
+const QUALIFIED = /\b(?:off (?:the |this |our )?(?:syllabus|curriculum|agenda|schedule|table|list)|forget|minus|ran out|run out|out of time|time for|push(?:ed)?|put off|set aside|leave|delet\w*|discard\w*|scrap\w*|cut|cancel\w*|save[ds]? for|postpone\w*|reschedul\w*|after (?:the )?(?:exam|final|midterm|test|quiz)|no(?!-)|neither|nor|absent|missing|outside|beyond|irrelevant|unrelated|unimportant|instead|rather than|delay\w*|disregard|eliminat\w*|remov\w*|drop\w*|later term|next (?:term|semester|exam)|off limits|notwithstanding|except(?:ing)?|other than|without|optional|possibly|perhaps|probably|maybe|might|may|could|unless|if|unnecessary|unassessed|untested|unlikely|avoid|removed|dropped|cancelled|canceled)\b/i;
 const AFFIRM_CLAUSE = /^(?:(?:the |this |our )?(?:(?:final|midterm) )?(?:exam|quiz|test|midterm|final|course)(?: \d+)?|we|it)?\s*(?:(?:will|does|do)\s+)?(?:covers?|includes?|tests?)\s+(.+)$/i;
 const PASSIVE_SCOPE = /^(.+?)\s+(?:will be|is|are)\s+(?:covered|included|tested)$/i;
 function isScope(t) {
@@ -476,7 +476,17 @@ function parseScope(text) {
   let unresolved = false;
   // Remove complete parenthetical exceptions before splitting a list.
   const statement = text
-    .replace(/\s*[(\[]\s*(?:not|except(?: for)?|excluding|omit|without)\s+([^()\[\]]+)[)\]]/ig, (all,label) => {
+    .replace(/\bnot only (.+?) but also /ig,'$1 and ')
+    .replace(/,\s*(?:only|just)\s+([^.;]+?)(?:\s+(?:is|are|will be))?(?=[.;]|$)/i,
+      (all,items) => topicListMatches(items) ? '; covers '+items : all)
+    .replace(/\s*[(\[]([^()[\]]+)[)\]]/g, (all,note) => {
+      if (/\b(?:calculators?|pencils?|pens?)\b/i.test(note) && !SCOPE_VERB.test(note)) return '';
+      const exception = /^(.+?)\s+(?:(?:is|are|will be) )?(?:excluded|omitted|skipped|not (?:included|tested|assessed|covered|required|on .+))$/i.exec(note);
+      if (!exception) return all;
+      omitted.push(exception[1]);
+      return '';
+    })
+    .replace(/\s*[(\[]\s*(?:not|no|except(?: for)?|excluding|omit|without)\s+([^()\[\]]+)[)\]]/ig, (all,label) => {
       if (!topicListMatches(label)) return all;
       omitted.push(label);
       return '';
@@ -500,7 +510,13 @@ function parseScope(text) {
     }
     // A title beginning with "Never" after an active verb is uncertain.
     const predicateText = part.replace(/^(.*?\b(?:covers?|includes?|tests?)\s+)never\s+/i,'$1');
-    if (EXCLUSION.test(part) || NEGATIVE_LABEL.test(part) || OMIT_CLAUSE.test(predicateText)) { omitted.push(part); continue; }
+    if (EXCLUSION.test(part) || NEGATIVE_LABEL.test(part) || OMIT_CLAUSE.test(predicateText)) {
+      // A negative token inside a longer affirmative or compound clause
+      // does not prove that every mention in that clause was excluded.
+      if (AFFIRM_CLAUSE.test(part) || /[()[\],:]|\b(?:only|just|instead|also|except)\b/i.test(part)) unclear.push(part);
+      omitted.push(part);
+      continue;
+    }
     const bare = part.replace(/^(?:(?:included|covered) topics|topics (?:covered|included)|included|covered)\s*:\s*/i,'covers ').replace(/\s+on (?:the |this )?(?:final |midterm )?(?:exam|quiz|test|midterm|final)(?: \d+)?$/i, '');
     const match = AFFIRM_CLAUSE.exec(bare) || PASSIVE_SCOPE.exec(bare) ||
       /^(.+?)\s+(?:will be|is|are) on (?:the |this )?(?:(?:final|midterm) )?(?:exam|quiz|test|midterm|final)(?: \d+)?$/i.exec(part);
@@ -561,7 +577,9 @@ function teachingLines(lines) {
     // An exclusion heading governs the following rows, even when it contains a scope verb.
     if (exclusionHeading(line.t)) {
       topicList = false;
-      excluded = {depth:line.h, style:null};
+      const uncertain = !OMIT_CLAUSE.test(line.t) && QUALIFIED.test(line.t) && !/\bno\b/i.test(line.t);
+      excluded = {depth:line.h, style:null, uncertain};
+      if (uncertain) { checkScope = true; continue; }
       skipped++;
       continue;
     }
@@ -577,7 +595,12 @@ function teachingLines(lines) {
       const boundary = excluded.depth ? line.h && line.h <= excluded.depth :
         line.h || /:$/.test(line.t) || prose || (excluded.style && style !== excluded.style);
       if (weekly || title || assessment || nextSection.test(line.t) || boundary) excluded = null;
-      else { excluded.style = style; skipped++; continue; }
+      else {
+        excluded.style = style;
+        if (excluded.uncertain) out.push({t:line.t.replace(BULLET,'$1'), h:0, original:line.t, reviewTitle:true, reviewOnly:true, scopeReview:true});
+        else skipped++;
+        continue;
+      }
     }
     if (!isBullet) topicList = title;
     if (title) continue;
@@ -586,8 +609,10 @@ function teachingLines(lines) {
     if (weekly) {
       const cells = weekly[1].split(/\s*[|\t]\s*/);
       if (cells.length > 1 && DATE_CELL.test(cells[0])) cells.shift();
-      const notes = cells.slice(1).join(' ');
-      if (OMIT_CLAUSE.test(notes) || NEGATIVE_LABEL.test(notes) ||
+      const notes = cells.slice(1).filter(c =>
+        !/^(?:late work|(?:lab:\s*)?(?:do not|don['\u2019]t) (?:bring|forget)|(?:do )?(?:problems?|exercises?) \d|not (?:graded|cumulative)|no class|(?:didn['\u2019]t|did not) meet)\b/i.test(c.trim())
+      ).join(' ');
+      if (OMIT_CLAUSE.test(notes) || NEGATIVE_LABEL.test(notes) || /\b(?:later|after|next term|defer\w*|postpone\w*)\b/i.test(notes) ||
           /\b(?:optional|no (?:exam|questions|test|quiz)|not assessed)\b/i.test(notes)) {
         checkScope = true;
         out.push({t:cells[0],h:0,original:line.t,reviewOnly:true,scopeReview:true,reviewTitle:true});
@@ -649,7 +674,16 @@ function teachingLines(lines) {
         continue;
       }
       if (EXCLUSION.test(cell) || LOGISTICS.test(cell) || /^(?:submit|bring|turn in)\b/i.test(cell) || /\bnot (?:covered |included )?(?:on|in) (?:this |the )?(?:exam|test|quiz)\b/i.test(cell)) continue;
-      if (!weekly && !list && !bullet) { out.push(line); continue; }
+      if (!weekly && !list && !bullet) {
+        // A short, unstructured instruction is weak evidence. Keep a
+        // catalog mention visible when the line lacks a teaching cue.
+        const prose = !line.h && !isBullet && /[.!?]$/.test(cell) && cell.length<=120;
+        if (prose && !AFFIRM_CLAUSE.test(cell) && !/\b(?:in|is|are|has|have|produces?|occurs?|uses?|fixes?|captures?|explains?|means?|requires?|describes?|shows?|involves?|compare|identify|study|review|focus|learn|practice|understand|define|calculate|solve|discuss|analyze|explain|demonstrate|apply)\b/i.test(cell) &&
+            !topicListMatches(cell.slice(0,-1))) {
+          out.push({t:cell,h:0,original:line.t,reviewOnly:true,scopeReview:true});
+        } else out.push(line);
+        continue;
+      }
       if (DATE_CELL.test(cell)) continue;
       if (headingScore({t:cell}, true)) out.push({t:cell, h:2, original:line.t, objective:true});
       else if (weekly) out.push({t:cell, h:0, original:line.t, reviewTitle:true});
