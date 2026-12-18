@@ -29,3 +29,7 @@ Baseline when the audit started: `tests/e2e.js` 183 passed, 0 failed; `tests/pro
 
 ## Not verified
 Real-device performance (Lighthouse), screen-reader behavior beyond the automated probes, and the live Worker's behavior under abuse were not exercised in this audit.
+
+## Phase 4 checks · December 18, 2026
+
+The 30 synthetic cases in tests/phase4.e2e.js compare selected, stored and chronological Watch activities. Additional engine cases cover exclusions and exam labels. See team/specs/phase4-intake.md for measurements and limitations. Real student portals, physical devices and production rollout are outside this check.

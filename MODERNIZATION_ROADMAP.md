@@ -121,3 +121,7 @@ Derived suggestion of which unfinished blocks fit 15/30/60 minutes. Nothing stor
 - **Adding an LLM** for vocabulary: would add cost, safety and accuracy work with no verified free API fit; the current library plus "add your own terms" is honest. Revisit only if students ask.
 - **Frameworks or a build step:** no problem they would solve here yet.
 - **Paid YouTube quota or Workers Paid plan:** not needed at this scale.
+
+## Phase 4 local checkpoint
+
+T-20261218-zhm8 implements the new-plan prototype behind planFlow. The topic detector is independent of that visual flag. The next release decision should cover both the design and the intake behavior. Keep existing schedules, offline caching and install prompts unchanged.

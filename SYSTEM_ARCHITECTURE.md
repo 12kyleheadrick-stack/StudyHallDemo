@@ -37,3 +37,7 @@ Local-only data, no build step, saved-data compatibility (`normalizeState` migra
 
 ## Constraints that shape every proposal
 No build step means no imports or bundling; `script-src 'self'` allows native ES modules from the same origin. One browser, one device, about 5 MB `localStorage` (browser dependent).
+
+## Phase 4 intake preview
+
+The new-plan renderer in app.js can opt into newPlanHTML in intake-ui.js. Source text for comparison stays in the active draft. The PDF reader estimates body size from both line count and text volume. intake.js separates course objectives from timetable columns and flags ambiguous exam titles for review. Link simulation passes local responses to the existing server/link-reader.js handler. No server contract changed.

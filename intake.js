@@ -413,6 +413,8 @@ function teachingLines(lines) {
   const nextSection = /^(?:(?:next|new) (?:unit|chapter|module|lesson)|(?:unit|chapter|module|lesson|section)\s+\d+)\b/i;
   let excluded = null, topicList = false, skipped = 0;
   for (const line of lines) {
+    if (/\b(?:does|do|did|will|would|shall|is|are|was|were|can|could|should|may|must)\s+not\s+(?:include|cover|test|be (?:included|covered|tested))\b/i.test(line.t) ||
+        /\b(?:won['’]t|doesn['’]t|isn['’]t)\s+(?:include|cover|test|be (?:included|covered|tested))\b/i.test(line.t)) { skipped++; continue; }
     const weekly = WEEK_ROW.exec(line.t) || (table && /^week\s+\d+\s+(.+)$/i.exec(line.t));
     const isBullet = BULLET.test(line.t);
     const assessment = !isBullet && ASSESSMENT.test(line.t);
@@ -442,16 +444,17 @@ function teachingLines(lines) {
       t = cells[0].trim().replace(/\s+(?:chapters?|ch\.?|pages?|pp\.?)\s+\d+(?:[-–]\d+)?$/i,'');
     } else if (list || bullet) t = t.replace(BULLET, '$1');
     if (ASSESSMENT.test(t)) {
-      let content = t.replace(ASSESSMENT,'').trim();
-      if (!content || DATE_CELL.test(content) || /^(?:online|in[ -]person|remote|virtual|tbd|tba|open book|closed book|cumulative)[.!]?$/i.test(content)) continue;
+      const content = t.replace(ASSESSMENT,'').trim();
+      if (!content || DATE_CELL.test(content) ||
+          /^(?:online|in[ -](?:person|class)|remote|virtual|take[ -]home|multiple[ -]choice|tbd|tba|(?:open|closed)[ -]book|cumulative)[.!]?$/i.test(content) ||
+          /^\d+(?:\.\d+)?\s*%(?: of (?:the |your )?(?:course |final )?(?:grade|mark))?[.!]?$/i.test(content)) continue;
       if (EXCLUSION.test(content) || /^(?:not\b|exclud(?:es?|ing|ed)\b|except\b)/i.test(content)) { skipped++; continue; }
-      const included = content.split(/(?:,\s*|\s+)(?:but\s+)?(?:not (?:including )?|excluding |except )/i)[0];
-      if (included !== content) { skipped++; content = included.trim(); }
-      // Compound or ambiguous titles can contain both familiar and unfamiliar
-      // concepts. Search their text and offer the original label for review.
-      if (!EXAM_ADMIN.test(content) && !/\b(?:and|or)\b|[,;]/i.test(content) && headingScore({t:content}))
-        out.push({t:content, h:2, original:line.t, objective:true});
-      else out.push({t:content, h:0, original:line.t, reviewTitle:true, reviewOnly:EXAM_ADMIN.test(content)});
+      const included = content.split(/(?:,\s*|\s+)(?:but\s+)?(?:not (?:including )?|excluding |except )/i)[0].trim();
+      if (included !== content) skipped++;
+      if (!included || /^(?:does|do|did|will|would|shall|is|are|was|were|can|could|should|may|must)$/i.test(included)) continue;
+      // An exam label alone is never a reason to schedule the text following
+      // it. Use independent catalog evidence and keep the label reviewable.
+      out.push({t:included, h:0, original:line.t, reviewTitle:true, reviewOnly:EXAM_ADMIN.test(included)});
       continue;
     }
     if (EXCLUSION.test(t) || LOGISTICS.test(t) || /^(?:submit|bring|turn in)\b/i.test(t) || /\bnot (?:covered |included )?(?:on|in) (?:this |the )?(?:exam|test|quiz)\b/i.test(t)) continue;

@@ -62,3 +62,7 @@ Polish only, no behavior change: tokens and typography first, then dashboard, pl
 
 ## Design 2 overhaul (2026-12-13, flag `design2`, off)
 Look and layout only, no new features. Seven PRs (tokens, shell, dashboard, plan/schedule, subject/topic, flashcards/practice, progress/settings). Stays off until Kyle approves before/after screenshots. See DECISIONS.md and PROJECT_CONTEXT.md 9g.
+
+## Phase 4 first-plan trial
+
+The planFlow preview brings typing, upload and link entry together. Optional controls fold away. Students can compare extracted lines, edit selections and return to Today after creation. Test with the command in team/mobile/BUGS.md. Physical device checks and the decision to enable the interface remain open.

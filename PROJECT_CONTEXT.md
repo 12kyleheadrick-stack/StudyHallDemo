@@ -172,3 +172,9 @@ With design2 enabled, a fresh browser shows Topic first. Use `?flag=topicFirst:o
 Edit and Settings have transient return points for the originating view, selected day, subject tab, focus and scroll. Unadded topic, module, material and link text survives Edit → Settings → Back in memory. Changing stores or clearing data clears the return points along with the draft. If a plan disappears, returning to its editor or trying to save it takes the student to the dashboard. These are local UI variables only. Opening a form starts at the heading. Existing deliberate schedule jumps and ordinary rerenders keep their own behavior. No stored plan fields, timers, sync logic or service worker assets are added.
 
 Scope and acceptance criteria are in team/specs/topic-first.md. Test with `node tests/dashboard.e2e.js index.html` and `node tests/run-all.js index.html`. Physical-device and Safari checks are outstanding.
+
+## Phase 4 local preview · T-20261218-zhm8
+
+The opt-in planFlow interface affects new plans under topicFirst, design2 and intake. It preserves typed fields when going back during the session and displays up to 30 extracted lines per source in review. Reloading a saved draft does not recover the raw preview. Existing storage for attachments and short evidence quotes is unchanged.
+
+The topic detector changes apply independently of planFlow. With coverage enabled it considers weekly rows, explicit lists and exclusions. A single explicit outline with at least two objectives and no typed additions or custom goal keeps source order on initial review. Dates come from the scheduling settings. The student still approves every schedule. No existing plan is reprocessed.

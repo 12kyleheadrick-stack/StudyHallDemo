@@ -452,11 +452,17 @@ t('coverage: compound or ambiguous exam titles remain reviewable with source evi
   }
 });
 t('coverage: exam format and negations do not create assignments', () => {
-  for (const text of ['online','in person','not including meiosis','excluding DNA replication']) {
+  for (const text of ['online','in person','take-home','in class','multiple choice','does not include meiosis','will not cover meiosis','not including meiosis','excluding DNA replication']) {
     const p = coverage({course:'Biology',sources:[{name:'Exam',lines:L(['Final exam: '+text])}]});
     assert.ok(!p.items.some(i=>i.include),text);
   }
   const p = coverage({course:'Biology',sources:[{name:'Final',lines:L(['Final exam: Photosynthesis, not meiosis'])}]});
   assert.deepStrictEqual(names(p.items.filter(i=>i.include)),['Photosynthesis']);
+});
+t('coverage: exam labels alone cannot select unknown titles or negated prose', () => {
+  for (const line of ['Final exam: Bring a calculator','Midterm exam: second floor','The final exam will not cover meiosis.',"The test won't include photosynthesis."]) {
+    const p = coverage({course:'Biology',sources:[{name:'Notice',lines:L([line])}]});
+    assert.ok(!p.items.some(i=>i.include),line);
+  }
 });
 console.log(pass + ' passed, ' + fail + ' failed'); process.exit(fail ? 1 : 0);

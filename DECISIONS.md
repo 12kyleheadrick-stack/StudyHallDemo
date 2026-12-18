@@ -234,3 +234,11 @@ A measured 390 px audit listed controls under 44 px (`.xbtn`, `.tlink`, `.btn-sm
 - Keep the existing sky and hills across all preset palettes and app views. Use each palette background where no custom sky colors are defined. The illustrated welcome keeps its own scene. The meadowBackdrop override still turns off the shared scenery.
 
 - 2026-12-17: The unrecognised-topics list (KV `GAPS`) was empty, so no catalog topics were added. Made the opt-in on the review screen clearer (still off by default, anonymous, names only). Rejected: a live counter in the weekly QA report, because reading KV from GitHub Actions needs a Cloudflare API token stored as a secret (or a new authenticated Worker route); the QA issue instead carries a one-line reminder of how to check. Revert: revert the PR.
+
+## 2026-12-18 · Phase 4 local implementation
+
+Kyle asked to implement the prototype and test topic quality with simulated course materials. A-20261218-qsm2 covers local work. Deployment and enabling planFlow by default remain undecided.
+
+The compact new-plan view is opt-in. Students must review topics before saving. Preserve a single explicit course outline in source order by default. Mixed inputs and learning goals can call for prerequisite ordering.
+
+Earlier attempts treated exam headings as administrative text and lost actual assessed material. Selecting every short remainder also picked up exam formats. The current approach requires catalog evidence or explicit selection for titles following exam labels. Ambiguous labels stay available for review. A short statistics PDF also exposed that counting lines can misidentify the normal font size. Use text volume to refine that estimate.
