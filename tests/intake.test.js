@@ -868,7 +868,7 @@ for (const text of ['Meiosis is off the syllabus.', 'Meiosis has been taken off 
   const p = scopeCase(text);
   assert.ok(!p.items.some(i=>i.include) && p.warnings.length);
 });
-for (const note of ['Homework not due','Lab report after break','Late work not accepted','Quiz 1 | Not graded','Lab: do not bring food',
+for (const note of ['Reading due after class','Project proposal due after spring break','Optional lab','Quiz after lecture',"Read ch. 3 if you haven't",'Homework not due','Lab report after break','Late work not accepted','Quiz 1 | Not graded','Lab: do not bring food',
   'Do problems 1-9, skip 7',"Don't forget the lab",'Not cumulative']) {
   t('administrative note: '+note, () => {
     const p=scopeCase('Week 6 | Photosynthesis | '+note);
@@ -882,12 +882,39 @@ for (const label of ['Topics that may be covered:', 'Topics you may be asked abo
     assert.deepStrictEqual(names(p.items.filter(i=>i.include)),['Photosynthesis']);
   });
 }
-for (const text of ['Midterm exam: Monday in room 204, closed book, 30% of grade',
+for (const text of ['Final exam: Room 204, 2:00pm','Midterm exam: Monday in room 204, closed book, 30% of grade',
   'Final exam: Thursday 2pm, room B12, closed book']) {
   t('exam logistics only: '+text, () => {
     const p=scopeCase(text);
     assert.strictEqual(p.items.length,0);
     assert.strictEqual(p.warnings.length,0);
+  });
+}
+for (const text of [
+  'The exam covers photosynthesis and mitosis excluding meiosis and DNA replication.',
+  'Final exam - photosynthesis and mitosis - excludes meiosis',
+  'The exam covers photosynthesis and mitosis / not meiosis',
+  'Exam 2 (photosynthesis and mitosis)',
+  'The exam covers photosynthesis and mitosis (but not meiosis).',
+  'The exam covers mitosis and photosynthesis without meiosis.',
+  'The exam covers photosynthesis and mitosis except for meiosis and DNA replication.'
+]) t('preserve full exam list: '+text,()=>{
+  assert.deepStrictEqual(names(scopeCase(text).items.filter(i=>i.include)).sort(),['Mitosis and the cell cycle','Photosynthesis']);
+});
+for (const note of ['not on the exam','not tested','excluded from the final','will not be on the final','skip','optional','next exam']) {
+  for (const sep of ['; ',' | ']) t('weekly scope: '+sep+note,()=>{
+    const p=scopeCase('Week 8: Meiosis'+sep+note);
+    assert.ok(!p.items.some(i=>i.include) && p.warnings.length);
+  });
+}
+for (const text of ['Meiosis will be covered on a later exam.', 'Meiosis was on the last exam.']) {
+  t('different exam: '+text,()=>assert.ok(!scopeCase(text).items.some(i=>i.include)));
+}
+for (const text of ['Do not forget to study the following:', 'Topics you should never skip:', 'Be sure not to miss these topics:']) {
+  t('affirmative reminder: '+text,()=>{
+    const p=coverage({course:'Biology',sources:[{name:'Exam',lines:L([text,'- Meiosis','- Photosynthesis'])}]});
+    assert.ok(['Meiosis','Photosynthesis'].every(n=>names(p.items).includes(n)));
+    assert.doesNotMatch(p.warnings.join(' '),/excluded/);
   });
 }
 console.log(pass + ' passed, ' + fail + ' failed'); process.exit(fail ? 1 : 0);

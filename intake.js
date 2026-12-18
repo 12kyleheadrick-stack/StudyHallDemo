@@ -401,7 +401,7 @@ const ASSESSMENT = /^(?:(?:midterm|final) )?(?:exam(?:ination)?|quiz|test|midter
 // A test can be a statistical method. Look for an assessment label or
 // a coverage predicate, not a standalone subject word.
 const SCOPE_VERB = /\b(?:covers?|includes?|tests?|covered|included|tested|excludes?|excluded)\b/i;
-const EXAM_SCHEDULE = /^(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday)(?:[ ,]+(?:(?:at )?\d{1,2}(?::\d\d)?(?: ?(?:am|pm))?|(?:in )?room [a-z]?\d+|(?:closed|open)[ -]book|\d+% of (?:the )?grade))*[.!]?$/i;
+const EXAM_SCHEDULE = /^(?:room [a-z]?\d+|monday|tuesday|wednesday|thursday|friday|saturday|sunday)(?:[ ,]+(?:(?:at )?\d{1,2}(?::\d\d)?(?: ?(?:am|pm))?|(?:in )?room [a-z]?\d+|(?:closed|open)[ -]book|\d+% of (?:the )?grade))*[.!]?$/i;
 // These subject names use terms that also occur in assessment instructions.
 const SUBJECT_TITLE = /^(?:if statements?|optional stopping theorem|without loss of generality|(?:random )?sampling without replacement|(?:gauss(?:ian)?|gauss-jordan) elimination|elimination reactions?|hypothesis test on (?:a |the )?(?:population )?(?:mean|proportion|variance))$/i;
 const ASSESSMENT_CONTEXT = /\b(?:exam|quiz|midterm|final|test)(?: \d+)?\b/i;
@@ -417,6 +417,7 @@ function exclusionHeading(text) {
     /^(?:topics? )?(?:not (?:covered |included |tested )?|excluded |omitted )(?:on|in|for|from) (?:the |this |our )?(?:(?:final|midterm) )?(?:exam|test|quiz|midterm|final)(?: \d+)?$/i.test(label);
 }
 const OMIT_CLAUSE = /\b(?:exclud(?:e[sd]?|ing)|omit(?:s|ted|ting)?|skip(?:s|ped|ping)?(?! lists?\b)|leaves? (?:.{1,90} )?out|left out|none|nothing|zero|besides|postponed|deferred|waived|exempt|off the (?:exam|test|list)|ruled out|ignore[ds]?|disregard|cannot|never|not(?!-)|out of scope|[a-z]+n['\u2019]t)\b/i;
+const OTHER_EXAM = /\b(?:next|previous|last|later|future|earlier|another|different) (?:exam|quiz|test|midterm|final)\b/i;
 const QUALIFIED = /\b(?:off (?:the |this |our )?(?:syllabus|curriculum|agenda|schedule|table|list)|forget|minus|ran out|run out|out of time|time for|push(?:ed)?|put off|set aside|leave|delet\w*|discard\w*|scrap\w*|cut|cancel\w*|save[ds]? for|postpone\w*|reschedul\w*|after (?:the )?(?:exam|final|midterm|test|quiz)|no(?!-)|neither|nor|absent|missing|outside|beyond|irrelevant|unrelated|unimportant|instead|rather than|delay\w*|disregard|eliminat\w*|remov\w*|drop\w*|later term|next (?:term|semester|exam)|off limits|notwithstanding|except(?:ing)?|other than|without|optional|possibly|perhaps|probably|maybe|might|may|could|unless|if|unnecessary|unassessed|untested|unlikely|avoid|removed|dropped|cancelled|canceled)\b/i;
 const AFFIRM_CLAUSE = /^(?:(?:the |this |our )?(?:(?:final|midterm) )?(?:exam|quiz|test|midterm|final|course)(?: \d+)?|we|it)?\s*(?:(?:will|does|do)\s+)?(?:covers?|includes?|tests?)\s+(.+)$/i;
 const PASSIVE_SCOPE = /^(.+?)\s+(?:will be|is|are)\s+(?:covered|included|tested)$/i;
@@ -489,7 +490,7 @@ function parseScope(text) {
       omitted.push(exception[1]);
       return '';
     })
-    .replace(/\s*[(\[]\s*(?:not|no|except(?: for)?|excluding|omit|without)\s+([^()\[\]]+)[)\]]/ig, (all,label) => {
+    .replace(/\s*[(\[]\s*(?:but )?(?:not|no|except(?: for)?|excluding|omit|without)\s+([^()\[\]]+)[)\]]/ig, (all,label) => {
       if (!topicListMatches(label)) return all;
       omitted.push(label);
       return '';
@@ -497,8 +498,11 @@ function parseScope(text) {
     .replace(/^expect questions on /i,'covers ')
     .replace(/\.\s*(?:homework|assignment) \d+ (?:is )?due [a-z]+\.?$/i,'.')
     .replace(/^(?:you (?:should|must|need to) )?(?:study|review)\s+/i,'covers ')
-    .replace(/\s+(?:except(?: for)?|excluding)\s+([^.;]+)(?=\.?$)/i, (all,label) => explicitNode(label) ? ', not '+label : all)
-    .replace(/\s+[-\u2013\u2014]\s+(?=not\b)/ig,', ')
+    .replace(/\s+without\s+([^.;]+)(?=\.?$)/i,(all,list)=>topicListMatches(list) ? ', not '+list : all)
+    // Establish the end of the included list before splitting any of
+    // its conjunctions. The exception may itself contain a list.
+    .replace(/\s+(?:[-\u2013\u2014/]\s*)?(?:except(?: for)?|excluding|omitting)\s+/ig, ', not ')
+    .replace(/\s+[-\u2013\u2014/]\s*(?=(?:not|excludes?|omits?|skips?)\b)/ig,'; ')
     .replace(/^topics (?:covered|included)\s*:\s*/i,'covers ')
     .replace(/^(?:you|students) (?:will be|are) (?:tested on|responsible for|asked about) /i,'covers ')
     .replace(/\.\s*(?:bring|use) (?:a |an |your )?(?:pencils?|pens?|calculators?)\.?$/i,'.')
@@ -578,7 +582,8 @@ function teachingLines(lines) {
   let excluded = null, topicList = false, skipped = 0, checkScope = false;
   for (const line of lines) {
     // An exclusion heading governs the following rows, even when it contains a scope verb.
-    if (exclusionHeading(line.t)) {
+    const reminder = /\b(?:(?:not|never|don[\x27\u2019]t) (?:to )?(?:forget|skip|miss|omit|ignore))\b.*:$/i.test(line.t);
+    if (!reminder && exclusionHeading(line.t)) {
       topicList = false;
       const uncertain = !OMIT_CLAUSE.test(line.t) && QUALIFIED.test(line.t) && !/\bno\b/i.test(line.t);
       excluded = {depth:line.h, style:null, uncertain};
@@ -589,7 +594,8 @@ function teachingLines(lines) {
     const weekly = WEEK_ROW.exec(line.t) || (table && /^week\s+\d+\s+(.+)$/i.exec(line.t));
     const isBullet = BULLET.test(line.t);
     const assessment = !isBullet && ASSESSMENT.test(line.t);
-    const title = !isBullet && (topicsHeading.test(line.t) || (assessment && !line.t.replace(ASSESSMENT,'')));
+    const bracketed = assessment && /^((?:(?:midterm|final) )?(?:exam|quiz|test|midterm|final)(?: \d+)?)\s*\((.+)\)\s*$/i.exec(line.t);
+    const title = !isBullet && (reminder || topicsHeading.test(line.t) || (assessment && !bracketed && !line.t.replace(ASSESSMENT,'')));
     if (excluded) {
       // A structural exclusion ends at a peer heading. In unstructured text
       // consume only the adjacent run of list items, not the rest of the file.
@@ -608,14 +614,15 @@ function teachingLines(lines) {
     if (!isBullet) topicList = title;
     if (title) continue;
     const bullet = topicList && isBullet;
-    let t = line.t;
+    let t = bracketed ? bracketed[1]+': '+bracketed[2] : line.t;
     if (weekly) {
       const cells = weekly[1].split(/\s*[|\t]\s*/);
       if (cells.length > 1 && DATE_CELL.test(cells[0])) cells.shift();
-      const notes = cells.slice(1).filter(c =>
-        !/^(?:(?:homework|lab report|assignment) (?:not due|(?:due )?after)|late work|(?:lab:\s*)?(?:do not|don['\u2019]t) (?:bring|forget)|(?:do )?(?:problems?|exercises?) \d|not (?:graded|cumulative)|no class|(?:didn['\u2019]t|did not) meet)\b/i.test(c.trim())
+      // A trailing scope note qualifies the row regardless of delimiter.
+      const notes = cells.slice(1).concat(cells[0].split(';').slice(1)).filter(c =>
+        !/^(?:(?:optional (?:lab|reading|homework)|quiz after (?:lecture|class)|read (?:ch\.|chapter) \d+)|(?:reading|project proposal|homework|lab report|assignment) (?:not due|(?:due )?after)|late work|(?:lab:\s*)?(?:do not|don['\u2019]t) (?:bring|forget)|(?:do )?(?:problems?|exercises?) \d|not (?:graded|cumulative)|no class|(?:didn['\u2019]t|did not) meet)\b/i.test(c.trim())
       ).join(' ');
-      if (OMIT_CLAUSE.test(notes) || NEGATIVE_LABEL.test(notes) || /\b(?:later|after|next term|defer\w*|postpone\w*)\b/i.test(notes) ||
+      if (OTHER_EXAM.test(notes) || OMIT_CLAUSE.test(notes) || NEGATIVE_LABEL.test(notes) || /\b(?:later|after|next term|defer\w*|postpone\w*)\b/i.test(notes) ||
           /\b(?:optional|no (?:exam|questions|test|quiz)|not assessed)\b/i.test(notes)) {
         checkScope = true;
         out.push({t:cells[0],h:0,original:line.t,reviewOnly:true,scopeReview:true,reviewTitle:true});
@@ -643,6 +650,11 @@ function teachingLines(lines) {
         cell = 'covers ' + content;
       }
       const body = cell.replace(BULLET,'$1');
+      if (OTHER_EXAM.test(body) && !/\b(?:but|whereas)\b/i.test(body)) {
+        checkScope = true;
+        out.push({t:body,h:0,original:line.t,reviewOnly:true,scopeReview:true});
+        continue;
+      }
       if (label || (!SUBJECT_TITLE.test(body) && isScope(body))) {
         const {kept, omitted, unclear, titles=[], disputed=[]} = parseScope(body);
         if (omitted.length) {
