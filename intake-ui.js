@@ -258,16 +258,96 @@ function readyHTML(k) {
   const n = k.sources.filter(s => s.status === 'ok').length; if (!n || k.sources.some(s => s.status === 'reading')) return '';
   return '<div class="mt ik-ready" role="status"><b>Done reading ' + n + (n === 1 ? ' file' : ' files') + '.</b> You do not need to type any topics. <button class="btn mt" onclick="ikStartReview()">Turn ' + (n === 1 ? 'it' : 'them') + ' into topics</button><div class="small">You will see the proposed topics and can change them before a schedule is made.</div></div>';
 }
+function materialFields(k, compact) {
+  const upload = '<label class="' + (compact ? 'btn-ghost' : 'btn btn-small') + ' ik-file">Upload files<input type="file" id="ikfile" aria-label="Upload files" multiple accept=".pdf,.docx,.pptx,.txt,.md,.csv,.png,.jpg,.jpeg,.webp" class="sr-only"></label>';
+  const link = '<div class="flex" style="gap:8px"><input id="ik-link" placeholder="https://..." style="flex:1" inputmode="url" aria-label="Link to a document, syllabus or course page"><button class="btn-ghost btn-small" onclick="ikAddLink()">Read link</button></div>';
+  const sources = '<div id="ik-sources" aria-live="polite">' + (k.sources.length ? '<div class="mt">' + k.sources.map(s => '<div class="topic-row"><span>' + (s.kind === 'link' ? '\u{1F517} ' : '\u{1F4C4} ') + E(s.name) + '<br>' + srcStatus(s) + '</span><button class="xbtn" onclick="ikRemoveSource(\'' + s.id + '\')" aria-label="Remove ' + E(s.name) + '">\u00D7</button></div>').join('') + '</div>' : '') + '</div>';
+  const goal = '<div class="ik-box"><h2 class="ik-h">What would you like this study plan to help you learn? <span class="opt">optional</span></h2><textarea id="ik-goal" oninput="draftIk(this)" data-k="goal" placeholder="Tell StudyMeadow your goal in your own words" maxlength="600">' + E(k.goal) + '</textarea>'
+    + '<div class="small mt">Examples (tap one to use it):</div><div class="ik-ex">' + EXAMPLES.map((e, i) => '<button type="button" class="chip ik-chip" onclick="ikExample(\'' + i + '\')">' + E(e) + '</button>').join('') + '</div></div>';
+  return {upload, link, sources, goal};
+}
 function materialsHTML() {
   const k = ikDraft(); if (!k) return '';
+  const {upload, link, sources, goal} = materialFields(k, false);
   return '<div class="ik-box"><h2 class="ik-h">Add your materials <span class="opt">optional</span></h2><div class="small">Upload ' + KINDS_NOTE + ', or paste a link. StudyMeadow reads them and proposes topics. You review everything before a schedule is made.</div><div class="small">Files are read on your device and are not uploaded. A link you paste is sent to StudyMeadow\u2019s reader service, which fetches the page for you. <a href="privacy.html" target="_blank" rel="noopener">Privacy policy</a></div>'
-    + '<div class="flex mt" style="gap:8px;flex-wrap:wrap"><label class="btn btn-small ik-file">Upload files<input type="file" id="ikfile" aria-label="Upload files" multiple accept=".pdf,.docx,.pptx,.txt,.md,.csv,.png,.jpg,.jpeg,.webp" class="sr-only"></label></div>'
-    + '<div class="label">Or paste a link to a document, syllabus or course page</div><div class="flex" style="gap:8px"><input id="ik-link" placeholder="https://..." style="flex:1" inputmode="url" aria-label="Link to a document, syllabus or course page"><button class="btn-ghost btn-small" onclick="ikAddLink()">Read link</button></div>'
-    + '<div id="ik-sources" aria-live="polite">' + (k.sources.length ? '<div class="mt">' + k.sources.map(s => '<div class="topic-row"><span>' + (s.kind === 'link' ? '\u{1F517} ' : '\u{1F4C4} ') + E(s.name) + '<br>' + srcStatus(s) + '</span><button class="xbtn" onclick="ikRemoveSource(\'' + s.id + '\')" aria-label="Remove ' + E(s.name) + '">\u00D7</button></div>').join('') + '</div>' : '') + '</div>' + readyHTML(k) + '</div>'
-    + '<div class="ik-box"><h2 class="ik-h">What would you like this study plan to help you learn? <span class="opt">optional</span></h2><textarea id="ik-goal" oninput="draftIk(this)" data-k="goal" placeholder="Tell StudyMeadow your goal in your own words" maxlength="600">' + E(k.goal) + '</textarea>'
-    + '<div class="small mt">Examples (tap one to use it):</div><div class="ik-ex">' + EXAMPLES.map((e, i) => '<button type="button" class="chip ik-chip" onclick="ikExample(\'' + i + '\')">' + E(e) + '</button>').join('') + '</div></div>';
+    + '<div class="flex mt" style="gap:8px;flex-wrap:wrap">' + upload + '</div>'
+    + '<div class="label">Or paste a link to a document, syllabus or course page</div>' + link
+    + sources + readyHTML(k) + '</div>' + goal;
 }
+// Open sections belong to the current draft only. Never store raw preview text.
+const openSections = new WeakMap();
+const planInputs = new WeakMap();
+function sections() {
+  if (!openSections.has(draft)) openSections.set(draft, new Set());
+  return openSections.get(draft);
+}
+function foldStart(key, title) {
+  return '<details class="p4-fold" data-section="' + E(key) + '"' + (sections().has(key) ? ' open' : '') + '><summary>' + title + '</summary>';
+}
+document.addEventListener('toggle', e => {
+  const el = e.target;
+  if (!el.isConnected || !el.matches?.('.p4-fold[data-section]') || !draft) return;
+  const open = sections();
+  if (el.open) open.add(el.dataset.section); else open.delete(el.dataset.section);
+}, true);
+function newPlanHTML({subject,date,modules,added,messages,options}) {
+  const k = ikDraft(), linkOpen = sections().has('link');
+  const {upload, link, sources, goal} = materialFields(k, true);
+  const review = '<button class="btn" onclick="ikStartReview()">Review topics</button>';
+  const ready = k.sources.some(s => s.status === 'ok') && !k.sources.some(s => s.status === 'reading');
+  return '<div class="p4-bar"><button class="btn-ghost btn-small tf-back" onclick="closeEditor()">&lsaquo; Back</button><span>Step 1 of 2</span></div>'
+    + '<div class="p4-title"><h1>New plan</h1><button type="button" class="p4-sample">Use example</button></div>'
+    + '<div class="card form p4"><div class="p4-entry">' + subject
+    + '<div class="p4-names"><label class="label" for="topicsInput">Topics</label><div class="small" id="topicHint" aria-live="polite"></div></div>'
+    + '<textarea id="topicsInput" placeholder="Type or paste topics, separated by commas or new lines" aria-describedby="topicHint" oninput="topicHint(this)"></textarea></div>'
+    + '<div class="p4-input"><div class="p4-attach">' + upload
+    + '<button class="btn-ghost" type="button" aria-expanded="' + linkOpen + '" aria-controls="p4-link">Add link</button></div>'
+    + '<div id="p4-link"' + (linkOpen ? '' : ' hidden') + '><p class="small">Use a public course page or document. Read link sends its address to StudyMeadow’s reader service.</p>' + link + '</div>'
+    + sources + added + '<div class="p4-note">PDF, Word, slides, text or images. 25 MB per file. Files stay on this device. <a href="privacy.html" target="_blank" rel="noopener">Privacy policy</a></div>'
+    + messages + '<div class="p4-action">' + (ready ? '<div class="ik-ready">' + review + '</div>' : review) + '</div></div>'
+    + '<div class="p4-extras">' + foldStart('date','Due date &amp; class details') + date + '</details>'
+    + foldStart('modules','Group topics by module') + modules + '</details>'
+    + foldStart('goal','Learning goal') + goal + '</details>' + options + '</div>'
+    + '<div class="flex mt"><button class="btn-ghost" onclick="closeEditor()">Cancel</button></div></div>';
+}
+function bindPlan(form) {
+  const show = form.querySelector('[aria-controls="p4-link"]');
+  show.addEventListener('click', () => {
+    const panel = document.getElementById('p4-link');
+    panel.hidden = !panel.hidden;
+    show.setAttribute('aria-expanded', String(!panel.hidden));
+    if (panel.hidden) sections().delete('link');
+    else { sections().add('link'); document.getElementById('ik-link').focus(); }
+  });
+  const previous = planInputs.get(draft);
+  if (previous) {
+    for (const [id,value] of Object.entries(previous)) document.getElementById(id).value = value;
+    root.topicHint(document.getElementById('topicsInput'));
+    planInputs.delete(draft);
+  }
+  document.querySelector('#app .p4-sample').addEventListener('click', () => {
+    const name = document.getElementById('planName'), topics = document.getElementById('topicsInput');
+    if (name.value || topics.value || draft.topics.length || draft.ik.sources.length || document.getElementById('ik-link').value) return toast('Use an empty plan to try the example.');
+    name.value = 'Biology'; topics.value = 'Mitosis, Photosynthesis, Cell respiration';
+    for (const el of [name,topics]) el.dispatchEvent(new Event('input',{bubbles:true}));
+    topics.focus();
+  });
+  const err = form.querySelector('#planErr');
+  if (err.textContent.trim()) requestAnimationFrame(() => err.scrollIntoView({block:'center'}));
+}
+function comparisonHTML(n) {
+  const files = (draft.ik?.sources || []).filter(s => s.status === 'ok' && s.lines?.length);
+  if (!files.length) return '';
+  const count = files.reduce((sum, s) => sum + s.lines.length, 0);
+  return '<section class="p4-read"><b>' + count + (count === 1 ? ' line' : ' lines') + ' read · ' + n + ' selected overall</b>'
+    + '<p>Check for missed topics. You can add them in a module below.</p>'
+    + files.map(s => foldStart(s.id, 'Compare with ' + E(s.name))
+      + (s.lines.length > 30 ? '<p>Showing the first 30 of ' + s.lines.length + ' lines.</p>' : '')
+      + '<ol class="p4-source">' + s.lines.slice(0,30).map(l => '<li>' + E(l.t) + '</li>').join('') + '</ol></details>').join('') + '</section>';
+}
+
 function bind() {
+  const form = document.querySelector('.card.form.p4'); if (form) bindPlan(form);
   const f = document.getElementById('ikfile'); if (f && !f.dataset.bound) { f.dataset.bound = 1; f.addEventListener('change', () => { addFiles(f.files); f.value = ''; }); }
 }
 function addFiles(files) {
@@ -357,6 +437,7 @@ function startReview() {
   /* keep what the student typed in order unless something else (material, goal) calls for reordering */
   const reorder = !edit && (good.length > 0 || !!p.goal.text || p.items.some(i => i.auto === 'prereq' && i.include));
   rv.keepTyped = !reorder; rebuildMods(rv, !reorder);
+  if (root.planFlow()) planInputs.set(d, {topicsInput: el.value, planModule: pm});
   IK.rv = rv; state.view = 'review'; persist(); repaint(); window.scrollTo(0, 0);
 }
 function persist() { try { const rv = IK.rv, d = draft; if (!rv || !d || d.isEdit) return; const st = typeof STORE !== 'undefined' ? STORE : localStorage; st.setItem(draftKey(), JSON.stringify({ rv: Object.assign({}, rv, { map: undefined, items: undefined, all: coverageOn() ? rv.all.map(it => ({ ...it, from: it.from?.slice(0, 3) })) : rv.all }), draft: { name: d.name, endDate: d.endDate, mode: d.mode, difficulty: d.difficulty, topicsPerDay: d.topicsPerDay, learnBalance: d.learnBalance, vocabBalance: d.vocabBalance, reviewAmount: d.reviewAmount, ik: { subject: d.ik.subject, course: d.ik.course, goal: d.ik.goal } } })); } catch (e) { /* storage full: the review still works, it just cannot be resumed */ } }
@@ -466,15 +547,18 @@ function reviewHTML() {
     + m.items.map(id => rv.map[id]).filter(i => i && i.status === 'ok' && !isOptional(i)).map((it, ii) => itemHTML(rv, it, mi, ii, m)).join('')
     + '<div class="flex mt" style="gap:8px"><input id="ik-add-' + m.id + '" placeholder="Add a topic to this module" aria-label="Add a topic to ' + E(m.name) + '" style="flex:1"><button class="btn-ghost btn-small" onclick="ikAddTopic(\'' + m.id + '\')">Add</button></div></div>').join('');
   const pending = coverageOn() && rv.all.some(i => i.status === 'unclear' || i.status === 'broad');
+  const compact = root.planFlow() && !rv.edit;
   const nIn = inc.length, nMod = new Set(inc.map(i => (rv.mods.find(m => m.items.includes(i.id)) || {}).id)).size;
   return '<h1>Review your topics</h1><div class="small" style="margin:-4px 0 12px">' + (rv.edit ? 'Nothing is changed yet. Your existing topics and progress stay as they are; review the new topics below, then update your plan.' : 'Step 2 of 2. Nothing is scheduled yet. Edit, remove, add or reorder anything, then build your schedule.') + '</div>'
+    + (compact ? comparisonHTML(nIn) : '')
     + (coverageOn() ? previewCoverage(rv, inc) : '')
     + (rv.failed ? '<div class="notice" role="alert">' + rv.failed + ' file or link could not be read, so its topics are not here.' + (coverageOn() ? '' : ' Everything else is.') + '</div>' : '') + (rv.warnings || []).map(w => '<div class="notice">' + E(w) + '</div>').join('')
+    + (compact ? foldStart('direction','Learning direction &amp; suggestions') : '')
     + '<div class="card ik-goalbox"><b>Learning direction</b>' + (g.text ? '<div class="small">Your goal: “' + E(g.text.slice(0, 220)) + '”</div>' : '<div class="small">You did not write a goal, so StudyMeadow keeps your topics and only offers prerequisites.</div>')
     + '<div class="ik-dirs" role="group" aria-label="Learning direction">' + dirBtn('foundations', 'Build up from the foundations') + dirBtn('standard', 'Just my topics') + dirBtn('targeted', 'Skip what I know') + dirBtn('advanced', 'Advanced, skip the basics') + '</div>'
     + '<div class="small mt"><b>' + E(dirName(g.direction)) + '.</b> ' + (g.reasons.length ? E(g.reasons.join(' ')) : '') + '</div>'
     + (tweaks.length ? '<div class="small">Also: ' + tweaks.map(t => E(TWEAK_NAME[t.k][t.v] + ' (' + t.why + ')')).join('; ') + '.</div>' : '')
-    + (g.direction !== 'foundations' && g.direction !== 'advanced' && sugg ? '<div class="flex mt"><button class="btn-ghost btn-small" onclick="ikMore()">Show more foundations</button></div>' : '') + srcs + '</div>'
+    + (g.direction !== 'foundations' && g.direction !== 'advanced' && sugg ? '<div class="flex mt"><button class="btn-ghost btn-small" onclick="ikMore()">Show more foundations</button></div>' : '') + (compact ? '</div></details>' + srcs : srcs + '</div>')
     + attentionHTML(rv) + optionalHTML(rv)
     + (warns.length ? '<div class="notice" role="alert"><b>Order check:</b> ' + warns.slice(0, 4).map(w => '“' + E(w.topic) + '” comes before “' + E(w.needs) + '”, which it builds on').join('; ') + '. <button class="btn-ghost btn-small" onclick="ikFixOrder()">Fix the order</button></div>' : '')
     + modHTML + '<div class="flex mt" style="gap:8px"><button class="btn-ghost btn-small" onclick="ikNewModule()">+ New module</button></div>'
@@ -620,14 +704,20 @@ function ikBuild() {
   k.sources.filter(s => s.kind === 'link' && s.status === 'ok').forEach(s => { const u = (/^[a-z]+:\/\//i.test(s.url) ? s.url : 'https://' + s.url); if (root.safeUrl && root.safeUrl(u)) d.materials.push({ id: 'l' + uid(), name: s.name.slice(0, 80), url: u, isFile: false }); });
   resources.forEach(r => d.materials.push({ id: 'r' + uid(), name: r.slice(0, 80) + ' (not scheduled)', size: 0, isFile: false }));
   const typedEl = document.getElementById('topicsInput'); if (typedEl) typedEl.value = '';
+  const returnToToday = root.planFlow() && !rv.edit;
   const before = state.subjects.length; const saved = root.savePlan(); if (!saved || (!rv.edit && state.subjects.length === before)) { repaint(); return; }
   saved.course = (k.course || '').trim().slice(0, 60); saved.subjectArea = (k.subject || '').trim().slice(0, 60);
   saved.goal = { text: rv.goal.text.slice(0, 600), direction: rv.goal.direction, reasons: rv.goal.reasons.slice(0, 4), tweaks: tw.map(t => ({ k: t.k, v: t.v })), at: root.todayISO ? root.todayISO() : '' };
   names.forEach(n => { const x = meta[n]; if (!x) return; const m = root.metaOf(saved, n); m.src = x.src; if (x.why) m.why = x.why; if (x.from.length) m.from = x.from; if (x.nodes.length) m.nodes = x.nodes; });
   if (files.length && root.handleFiles) root.handleFiles(files, saved.materials);
   root.save(); IK.rv = null; clearSaved(); repaint();
+  if (returnToToday && state.view === 'dashboard') {
+    const heading = document.querySelector('#app h1');
+    if (heading) { heading.tabIndex = -1; heading.focus({preventScroll:true}); }
+    root.scrollTo(0,0);
+  }
 }
 
 Object.assign(root, { ikForgetNames, ikGaps, ikAddLink, ikRemoveSource, ikExample, draftIk, ikStartReview: startReview, ikName, ikToggle, ikRemove, ikUp, ikDown, ikMoveTo, ikModName, ikModUp, ikModDown, ikNewModule, ikAddTopic, ikEnter, ikDirection, ikMore, ikFixOrder, ikPick, ikUseOptions, ikKeep, ikAccept, ikBack, ikCancel, ikBuild, ikResume, ikDiscard });
-root.StudyHallIntakeUI = { leaveStore, tooLong, coverageHTML, namesHTML, _names: { get: namesGet, key: nkey }, classHTML, materialsHTML, reviewHTML, bind, resumeCardHTML, _IK: IK, readFile, readLink, textToLines, addFiles, EXAMPLES, active: () => !!IK.rv };
+root.StudyHallIntakeUI = { leaveStore, tooLong, coverageHTML, namesHTML, _names: { get: namesGet, key: nkey }, classHTML, materialsHTML, newPlanHTML, reviewHTML, bind, resumeCardHTML, _IK: IK, readFile, readLink, textToLines, addFiles, EXAMPLES, active: () => !!IK.rv };
 })(typeof window !== 'undefined' ? window : globalThis);

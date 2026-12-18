@@ -29,3 +29,10 @@ Not bugs (checked, fine; phone tap flow in `flow`: nav tabs, subject, flashcards
 
 - MB-15 · S3 · Open. Building a plan leaves Start above the viewport in 12 of 12 portrait phone runs. Reset to Today on creation and preserve Edit return behavior.
 - MB-16 · S3 · Open. Three Biology lines produce three typed topics and two file topics. Verify coverage and help students compare the original before saving. See [the audit](reports/2026-12-17.md).
+
+### Phase 4 follow-up · T-20261218-zhm8
+
+MB-15 and MB-16 have a local implementation for review. Open the isolated preview with `?flag=planFlow:on` to try the compact form, source comparison and return to Today. Clear the override with `?flag=planFlow:default`. Editing uses the existing interface. The detector changes apply to material analysis independently of the visual flag. No existing schedule is reprocessed.
+
+- Run `node tests/phase4.e2e.js index.html` to compare selected, saved and scheduled topics using synthetic files and intercepted link requests. The reader runs locally. A fixture match does not guarantee coverage of an unseen syllabus. Review uncertain titles and missing topics manually. The comparison shows the first 30 extracted lines per source during the current session.
+- Run `node qa/phase4-mobile.cjs index.html OUTPUT_DIRECTORY --journeys-only --plan-flow` for Chromium and WebKit emulation. Check the same journeys on physical phones before closing device-specific issues. The install hint and cache policy are unchanged.

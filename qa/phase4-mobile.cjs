@@ -1,10 +1,11 @@
 // Run from the repo root with Playwright and the Chromium and WebKit binaries installed.
-// node qa/phase4-mobile.cjs index.html OUTPUT_DIRECTORY [--journeys-only]
+// node qa/phase4-mobile.cjs index.html OUTPUT_DIRECTORY [--journeys-only] [--plan-flow]
 const fs=require('node:fs'),path=require('node:path'),pw=require('playwright');
 const Q=require('../tests/lib/qa');
 const out=process.argv[3];
 if(!out)throw Error('Specify an output directory for synthetic screenshots and measurements');
 fs.mkdirSync(out,{recursive:true});
+const compact=process.argv.includes('--plan-flow');
 const results=[];
 const checks=[];
 const topics='Mitosis\nPhotosynthesis\nCell respiration';
@@ -27,7 +28,7 @@ async function run(b,url,engine,width,height,mode){
         overflow:document.documentElement.scrollWidth-innerWidth};
     });
     const btn=name=>p.getByRole('button',{name,exact:true});
-    await p.goto(url);
+    await p.goto(url+(compact?'?flag=planFlow:on':''));
     await btn('Create my plan').tap();await settle();
     const review=btn('Review topics'),upload=p.locator('label.ik-file');
     row.formHeight=await p.evaluate(()=>document.documentElement.scrollHeight);
@@ -57,6 +58,7 @@ async function run(b,url,engine,width,height,mode){
     row.plan=await p.evaluate(()=>[state.subjects.length,state.subjects[0]?.topics.length]);
     await shot('today');await start.tap();await settle();
     row.started=await p.evaluate(()=>state.view==='topic'&&state.stopwatch.running);
+    if(compact && (!row.start.visible||row.review.overflow||row.start.overflow||row.topics.slice().sort().join('|')!==topics.split('\n').sort().join('|')))throw Error(id+' plan flow mismatch');
     if(!row.started||row.beforeBuild||row.plan[0]!==1||row.errors.length)throw Error(id+' failed');
     console.log(id,row.upload.y,row.review.y,row.scroll,row.start.visible);
   } finally {await context.close()}

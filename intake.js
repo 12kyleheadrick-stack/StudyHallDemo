@@ -183,7 +183,7 @@ N('cellstruct', 'Cell structure and organelles', 'biology', 1, 'Cell biology', '
 N('transport', 'Membrane transport', 'biology', 2, 'Cell biology', 'cellstruct', /membrane transport|osmosis|diffusion|cell membrane|active transport|cell transport|tonicity|passive transport/i);
 N('atp', 'ATP and energy transfer', 'biology', 2, 'Cell energy', 'macromol enzymes', /\batp\b|adenosine triphosphate|energy (transfer|currency)/i);
 N('glycolysis', 'Glycolysis', 'biology', 2, 'Cell energy', 'atp', /glycoly|pyruvate/i);
-N('cellresp', 'Cellular respiration', 'biology', 2, 'Cell energy', 'atp glycolysis', /cellular respiration|krebs|citric acid cycle|electron transport|oxidative phosphorylation|fermentation/i);
+N('cellresp', 'Cellular respiration', 'biology', 2, 'Cell energy', 'atp glycolysis', /\bcell(?:ular)?[ \t-]+respiration\b|krebs|citric acid cycle|electron transport|oxidative phosphorylation|fermentation/i);
 N('photo', 'Photosynthesis', 'biology', 2, 'Cell energy', 'atp cellstruct', /photosynth|calvin cycle|chloroplasts?|light reactions?|chlorophyll/i);
 N('mitosis', 'Mitosis and the cell cycle', 'biology', 2, 'Cell biology', 'cellstruct', /mitosis|cell cycle|cell division|interphase|cytokinesis/i);
 N('meiosis', 'Meiosis', 'biology', 3, 'Genetics', 'mitosis', /meiosis|gametes?|sexual reproduction|crossing over/i);
@@ -388,8 +388,57 @@ function prereqWarnings(orderedNames, nameToNodes) {
 const ADMIN = /\b(grad(e|es|ing)|polic(y|ies)|syllabus|office hours?|attendance|late work|academic integrity|honou?r code|textbook|contact|calendar|schedule|supplies|rubric|points? (possible|each)|counts? for|worth|due date|extra credit|applications?|overview|resources?|assignments?|exams?)\b/i;
 const GENERIC_SECTION = /^((first|second|third|another|alternative|simple|short|direct|formal)?\s*proofs?|statements?|history|see also|external links?|further reading|references?|notes|footnotes?|citations?|bibliography|sources?|etymology|background|special cases?|generali[sz]ations?|further generali[sz]ations?|intuitive explanation|explanation|definitions?|properties|uses|usage|contents?|navigation menu|examples?(:.*)?|example \d+.*|finding .*|solutions?|numerical solutions?|applications? in .*|in popular culture|legacy|criticism|related (topics|articles)|derivation|history and .*|overview)$/i;
 const BAD_HEADING = /^(name|date|period|class|teacher|directions?|instructions?|example|examples|solution|solutions|answer|answers|answer key|problems?|practice|exercises?|review|quiz|test|homework|worksheet|notes|page|table of contents|contents|introduction|summary|conclusion|references|bibliography|appendix|index|figure|table|score|points?|show your work|do now|warm.?up|agenda|objectives?|learning objectives?|key terms?|vocabulary|questions?|section|part [a-z0-9]+|unit \d+|chapter \d+|lesson \d+)$/i;
-function headingScore(line) {
-  const t = line.t; if (!t || t.length < 3 || t.length > 90 || ADMIN.test(t)) return 0;
+// Separate teaching content from timetable columns and explicit exclusions.
+// Keep the original line for citations, and never rewrite the source preview.
+const WEEK_ROW = /^(?:weeks?|wk\.?|lecture)\s*\d+(?:\s*[-–]\s*\d+)?\s*[:|–—\t-]\s*(.+)$/i;
+const BULLET = /^[-*•]\s+(.+)$/;
+const DATE_CELL = /^(?:\d{1,2}[/-]\d{1,2}(?:[/-]\d{2,4})?|(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+\d{1,2}(?:,\s*\d{4})?)$/i;
+const EXCLUSION = /^(?:not (?:covered |included )?(?:on|in|for) (?:the |this )?(?:exam|test|quiz|midterm|final)|do not study|excluded topics?)\b/i;
+const LOGISTICS = /^(?:(?:course |grading |attendance |late work )polic(?:y|ies)|office hours?|instructor(?=\s*:)|grading (?:scale|breakdown)|academic integrity|(?:spring|winter|fall) break|no class(?:es)?|(?:midterm|final) exam|(?:required )?textbook|(?:reading \d+:\s*)?write (?:a |an )?(?:short )?reflection on (?:the |your )?(?:assigned |weekly )?(?:pages|reading))\b/i;
+function teachingLines(lines) {
+  const out = [];
+  const plain = lines.length <= 80 && lines.every(l => !l.h && !BULLET.test(l.t) && headingScore(l) &&
+    !/\b(?:is|are|was|were|will|your|our|we|you|they|please|must|should|can|could|has|have)\b/i.test(l.t));
+  const list = lines.length >= 2 && lines.length <= 80 && lines.every(l =>
+    l.t.length <= 70 && l.t.split(/\s+/).length <= 7 && !/[.!?;:]$/.test(l.t) &&
+    !/^(?:submit|bring|read|complete|due|write|email|turn in)\b/i.test(l.t.replace(BULLET,'$1')) &&
+    (BULLET.test(l.t) || plain));
+  // The public page reader flattens HTML table cells into spaces.
+  const table = lines.filter(l => /^week\s+\d+\s+\S/i.test(l.t)).length >= 2;
+  let excluded = 0, topicList = false;
+  for (const line of lines) {
+    const weekly = WEEK_ROW.exec(line.t) || (table && /^week\s+\d+\s+(.+)$/i.exec(line.t));
+    if (!BULLET.test(line.t)) topicList = /^(?:(?:key |exam |review |study )?topics(?: for (?:the |this )?(?:exam|test|final|quiz))?|learning objectives)\s*:?$/i.test(line.t);
+    const bullet = topicList && BULLET.test(line.t);
+    if (weekly || (line.h && line.h <= excluded) || /^(?:included |exam |test |required )?topics\s*:/i.test(line.t)) excluded = 0;
+    if (excluded) continue;
+    if (EXCLUSION.test(line.t)) {
+      if ((line.h || /:$/.test(line.t)) && !/[:–—-]\s*\S/.test(line.t)) excluded = line.h || 3;
+      continue;
+    }
+    let t = line.t;
+    if (weekly) {
+      const cells = weekly[1].split(/\s*[|\t]\s*/);
+      if (cells.length > 1 && DATE_CELL.test(cells[0])) cells.shift();
+      t = cells[0].trim().replace(/\s+(?:chapters?|ch\.?|pages?|pp\.?)\s+\d+(?:[-–]\d+)?$/i,'');
+    } else if (list || bullet) t = t.replace(BULLET, '$1');
+    if (EXCLUSION.test(t) || LOGISTICS.test(t) || /^(?:submit|bring|turn in)\b/i.test(t) || /\bnot (?:covered |included )?(?:on|in) (?:this |the )?(?:exam|test|quiz)\b/i.test(t)) continue;
+    if (!weekly && !list && !bullet) { out.push(line); continue; }
+    // Semicolons separate objectives. Keep commas within course-specific labels.
+    const parts = weekly ? t.split(';') : [t];
+    const topics = parts.length <= 8 ? parts : [t];
+    for (const part of topics) {
+      const name = part.trim();
+      if (!name || DATE_CELL.test(name) || EXCLUSION.test(name) || LOGISTICS.test(name)) continue;
+      if (headingScore({t:name}, true)) out.push({t:name, h:2, original:line.t, objective:true});
+      else out.push({t:name, h:0, original:line.t});
+    }
+  }
+  return out;
+}
+
+function headingScore(line, explicit = false) {
+  const t = line.t; if (!t || t.length < 3 || t.length > 90 || ADMIN.test(explicit ? t.replace(/\bpolic(?:y|ies)\b/ig, '') : t)) return 0;
   RES_WORDS.lastIndex = 0; if (RES_WORDS.test(t.replace(/^(chapter|unit|section|module|lesson)\s*\d+\s*[:.-]?\s*/i, '')) && !/\b(and|of)\b/i.test(t) ) { RES_WORDS.lastIndex = 0; return 0; } RES_WORDS.lastIndex = 0; if (/[.?!]$/.test(t) || /^\d+[.)]?$/.test(t)) return 0;
   const words = t.split(/\s+/).length; if (words > 9 || words < 1) return 0;
   const cleaned = t.replace(/^((chapter|unit|section|module|lesson|topic|part)\s*)?[\dIVX]+([.:)-]\d+)*[.:)\s-]+/i, '').trim();
@@ -402,11 +451,12 @@ function cleanHeading(t) { return cap(clean1(t).replace(/^((chapter|unit|section
 /* lines: [{t:text, h:0..3}] ; returns {found:[node hits], heads:[heading topics], modules:[...]} */
 function analyzeLines(lines, srcName, ctx, opts) {
   ctx = ctx || {}; opts = opts || {};
+  if (opts.coverage) lines = teachingLines(lines);
   const counts = Object.create(null);
   lines.forEach(l => { const k = l.t.toLowerCase(); counts[k] = (counts[k] || 0) + 1; });
   // Page furniture must not vote for a subject, count as body evidence or
   // exhaust the match limit before the real passage. Keep it for review below.
-  const evidenceLines = opts.coverage ? lines.filter(l => !l.h || counts[l.t.toLowerCase()] <= 3) : lines;
+  const evidenceLines = opts.coverage ? lines.filter(l => !l.h || l.objective || counts[l.t.toLowerCase()] <= 3) : lines;
   const text = evidenceLines.map(l => l.t).join('\n').slice(0, 700000);
   let kinds = kindsFor(ctx.kind || 'other', ctx.hscope);
   /* One cheap pass over the whole text first: only topics whose wording appears somewhere are looked at line by line (the catalog has thousands) */
@@ -420,7 +470,7 @@ function analyzeLines(lines, srcName, ctx, opts) {
   const headLines = evidenceLines.filter(l => l.h);
   inKinds.forEach(n => {
     const re = rxG(n); let count = 0, first = null; const quotes = [], body = [];
-    for (const l of evidenceLines) { if (n.w && ADMIN.test(l.t) && !l.h) continue; re.lastIndex = 0; const c = (l.t.match(re) || []).length; if (c) { if (opts.coverage && !l.h && body.length < 2) body.push(l); count += c; if (quotes.length < 2) quotes.push(l.t.slice(0, 140)); if (!first) first = l; } if (count > 500) break; }
+    for (const l of evidenceLines) { if (n.w && ADMIN.test(l.t) && !l.h) continue; re.lastIndex = 0; const c = (l.t.match(re) || []).length; if (c) { if (opts.coverage && !l.h && body.length < 2) body.push(l); count += c; if (quotes.length < 2) quotes.push((l.original || l.t).slice(0, 140)); if (!first) first = l; } if (count > 500) break; }
     const rx = rxOf(n); const inHeading = headLines.some(l => rx.test(l.t));
     const scale = Math.min(4, 1 + Math.floor(evidenceLines.length / 120)); if (count >= (inHeading ? 1 : Math.max(scale, n.min || 0, n.w ? 2 : 1))) found.push({ id: n.id, count, quotes, body, inHeading, src: srcName });
   });
@@ -443,7 +493,7 @@ function analyzeLines(lines, srcName, ctx, opts) {
   const hasH1 = lines.some(l => l.h === 1 && headingScore(l)); const hasSub = lines.some(l => l.h >= 2 && headingScore(l));
   lines.forEach(l => {
     if (!l.h) return;
-    if (!headingScore(l)) return recoverTitle(l);
+    if (!headingScore(l, l.objective)) return recoverTitle(l);
     // Preserve the entire label. A number can distinguish repeated labs and
     // the initial in a scientific name can look like a Roman numeral.
     const name = opts.coverage ? clean1(l.t) : cleanHeading(l.t);
@@ -452,7 +502,7 @@ function analyzeLines(lines, srcName, ctx, opts) {
     if (hasH1 && hasSub && l.h === 1) { recoverTitle(l); curMod = name; return; }
     if (!opts.coverage && nodeMatched(l)) return;
     if (!opts.coverage && opts.strictHeads && found.length >= 4) return; /* long web pages: headings are page structure once the known topics were found */
-    heads.push({ name, mod: curMod, src: srcName, repeated: counts[l.t.toLowerCase()] > 3, quote: l.t.slice(0, 140) });
+    heads.push({ name, mod: curMod, src: srcName, repeated: !l.objective && counts[l.t.toLowerCase()] > 3, quote: (l.original || l.t).slice(0, 140) });
   });
   // In a coverage review the proposal reconciles exact headings across sources.
   if (opts.coverage) return { found, heads, skippedTitles, kind: ctx.kind || 'other', lineCount: lines.length };
@@ -544,6 +594,10 @@ function buildProposal(input) {
     const optional = h => !!(h.filtered || h.repeated);
     headTopics.sort((a, b) => Number(optional(a)) - Number(optional(b)));
     for (const h of headTopics) {
+      // Reconcile literal synonyms only. Keep qualifiers and the original quotations.
+      const alias = /^cell(?:ular)?[ -]respiration$/i.test(h.name) &&
+        (exact.get('cell respiration') || exact.get('cellular respiration') || exact.get('cell-respiration') || exact.get('cellular-respiration'));
+      if (alias && alias.status === 'ok' && !alias.locked) h.name = alias.name;
       const key = h.name.toLowerCase();
       if (!exact.has(key) && ++distinct > headingLimit) { overflow++; continue; }
       const ids = (exact.get(key) || interpretEntry(h.name, ctx)).nodeIds || [];
@@ -558,7 +612,9 @@ function buildProposal(input) {
     for (const [id, refs] of bodyEvidence) {
       if (!selectedIds.has(id) && !refs.some(r => r.line.t.toLowerCase().includes(BY[id].name.toLowerCase())) && BY[id].pre.some(parent => {
         const parentRefs = selectedIds.has(parent) && bodyEvidence.get(parent);
-        return parentRefs && refs.every(r => parentRefs.some(p => p.line === r.line));
+        return parentRefs && refs.every(r => parentRefs.some(p => p.line === r.line) ||
+          // Bonding examples often mention ions without teaching atomic number.
+          (id === 'cd_subatomic' && selectedIds.has('bonding') && /^ions?$/i.test((r.line.t.match(rxG(BY[id])) || []).join(' '))));
       })) related.add(id);
     }
     if (overflow) warnings.push(overflow + (overflow === 1 ? ' heading exceeds' : ' headings exceed') + ' the review limit. Split your material into smaller files and review them separately.');

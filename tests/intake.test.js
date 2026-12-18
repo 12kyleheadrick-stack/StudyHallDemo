@@ -372,4 +372,33 @@ t('coverage: standalone math and logic operators remain available as topics', ()
     assert.deepStrictEqual(I.parseList(line+'  ',{coverage:true}),line.split(', '));
   }
 });
+t('coverage: dates and optional readings stay out of weekly objectives, original lines remain cited', () => {
+  const row = 'Week 3 | 9/15 | Mitosis; Meiosis | Read Chapter 4';
+  const p = coverage({course:'Biology',sources:[{name:'Autumn',lines:L([row,'Week 4: Final exam'])}]});
+  assert.deepStrictEqual(names(p.items.filter(i=>i.include)),['Mitosis','Meiosis']);
+  assert.ok(p.items.filter(i=>i.include).every(i=>i.from[0].quote===row));
+});
+t('coverage: explicit exclusions stop at the next week and do not erase previously included topics', () => {
+  const p = coverage({course:'Biology',sources:[{name:'Exam',lines:L([
+    'Week 2: Mitosis','Not on this exam:','Meiosis','Week 3: Cell respiration','Photosynthesis (not on this exam)'
+  ])}]});
+  assert.deepStrictEqual(names(p.items.filter(i=>i.include)),['Mitosis','Cell respiration']);
+});
+t('coverage: duplicate short and full labels keep both sources without merging specific objectives', () => {
+  const a = {name:'Syllabus',lines:L(['Week 1: Cell respiration','Week 2: Mitosis in plants'])};
+  const b = file('Deck',['Cellular respiration','Mitosis in animals']);
+  for (const sources of [[a,b],[b,a]]) {
+    const selected = coverage({course:'Biology',sources}).items.filter(i=>i.include);
+    assert.strictEqual(selected.length,3);
+    const found = selected.find(i=>/respiration/i.test(i.name));
+    assert.deepStrictEqual(found.from.map(f=>f.src).sort(),['Deck','Syllabus']);
+    assert.ok(selected.some(i=>i.name==='Mitosis in plants') && selected.some(i=>i.name==='Mitosis in animals'));
+  }
+});
+t('coverage: assignment instructions and short prose do not become new objectives', () => {
+  for (const lines of [['- Submit by Friday','- Bring your notes'],['You should be ready','We will discuss it']]) {
+    const p = coverage({sources:[{name:'Notice',lines:L(lines)}]});
+    assert.ok(!p.items.some(i=>i.include));
+  }
+});
 console.log(pass + ' passed, ' + fail + ' failed'); process.exit(fail ? 1 : 0);
