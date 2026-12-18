@@ -435,8 +435,17 @@ function explicitNode(label) {
   label = label.replace(/^(?:the|an?)\s+/i,'');
   const lower = label.toLowerCase(), words = wordSet(label);
   if (lower === 'dna replication') return BY.dna;
-  return NODES.find(n => n.name.toLowerCase() === lower ||
-    ((!n.anchors || n.anchors.some(a => words.has(a))) && rxOf(n).exec(label)?.[0] === label));
+  return NODES.find(n => {
+    if (n.name.toLowerCase() === lower) return true;
+    if (n.anchors && !n.anchors.some(a => words.has(a))) return false;
+    const hit = rxOf(n).exec(label);
+    if (!hit || hit.index) return false;
+    // Catalog patterns include plurals and word stems. Complete the
+    // last word only, never absorb an extra qualifier or another topic.
+    const tail = lower.slice(hit[0].length);
+    return !tail || /^(?:s|es)$/.test(tail) ||
+      (/[a-z]{5}$/i.test(hit[0]) && /^[a-z]+$/.test(tail) && n.name.toLowerCase().includes(lower));
+  });
 }
 // Prefer a whole catalog label over splitting its internal conjunction.
 function topicListMatches(content) {
@@ -480,6 +489,8 @@ function parseScope(text) {
   let unresolved = false;
   // Remove complete parenthetical exceptions before splitting a list.
   const statement = text
+    .replace(/^(?:the )?next (exam|midterm|quiz|test|final) (?=(?:will )?(?:cover|include))/i,'$1 ')
+    .replace(/([;.])\s*(?:midterm|final|exam|test|quiz)(?: \d+)?\s*:\s*/ig,'$1 covers ')
     .replace(/\bnot only (.+?) but also /ig,'$1 and ')
     .replace(/,\s*(?:only|just)\s+([^.;]+?)(?:\s+(?:is|are|will be))?(?=[.;]|$)/i,
       (all,items) => topicListMatches(items) ? '; covers '+items : all)
@@ -509,12 +520,11 @@ function parseScope(text) {
     .replace(/\s*\(ch(?:apter)?\.?\s*\d+\)/ig, '')
     .replace(/\.\s*no calculators?(?: allowed)?\.?$/i, '.');
   for (const part of scopeParts(statement)) {
-    // A qualification without its own predicate may cancel the whole list.
+    if (OTHER_EXAM.test(part)) { unclear.push(part); continue; }
     const negative = /^(?:not|never)\s+(.+)$/i.exec(part);
-    if (negative && !(EXCLUSION.test(part) && /:\s*\S/.test(part)) && !/^(?:(?:the|an?)\s+|(?:cover|include|test|covered:|included:|tested:|chapter|unit|section)\s+)/i.test(negative[1]) &&
-        !negative[1].replace(/^on\s+/i,'').split(/\s*,\s*|\s+(?:and|or)\s+/i).every(explicitNode)) {
-      unresolved = true;
-    }
+    // An unknown excluded noun is independent of the included list.
+    // A qualification about the assessment itself can cancel that list.
+    if (negative && !/:\s*\S/.test(part) && /^(?:on (?:monday|tuesday|wednesday|thursday|friday|saturday|sunday|\d+)|always|necessarily|definitely|certain\w*|sure|guaranteed|confirmed|decided|yet|until|this|all|every|any|(?:on|in|for) (?:the |this )?(?:exam|quiz|test|midterm|final)|if|unless|when|really|actually|anymore|after all|going to|at all)\b/i.test(negative[1])) unresolved = true;
     // A title beginning with "Never" after an active verb is uncertain.
     const predicateText = part.replace(/^(.*?\b(?:covers?|includes?|tests?)\s+)never\s+/i,'$1');
     if (EXCLUSION.test(part) || NEGATIVE_LABEL.test(part) || OMIT_CLAUSE.test(predicateText)) {
@@ -526,9 +536,10 @@ function parseScope(text) {
     }
     const bare = part.replace(/^(?:(?:included|covered) topics|topics (?:covered|included)|included|covered)\s*:\s*/i,'covers ').replace(/\s+on (?:the |this )?(?:final |midterm )?(?:exam|quiz|test|midterm|final)(?: \d+)?$/i, '');
     const match = AFFIRM_CLAUSE.exec(bare) || PASSIVE_SCOPE.exec(bare) ||
+      (omitted.some(t=>/\b(?:covered|tested|included|on the exam)\b/i.test(t)) && /^(.+?) (?:is|are|will be)$/i.exec(bare)) ||
       /^(.+?)\s+(?:will be|is|are) on (?:the |this )?(?:(?:final|midterm) )?(?:exam|quiz|test|midterm|final)(?: \d+)?$/i.exec(part);
     if (match) {
-      const content = match[1].trim().replace(/^only\s+/i,'');
+      const content = match[1].trim().replace(/^(?:only|both)\s+/i,'');
       const topics = topicListMatches(content);
       if (topics) { kept.push(...topics); continue; }
       if (!QUALIFIED.test(content) && !SCOPE_VERB.test(content)) titles.push(content);
@@ -622,7 +633,7 @@ function teachingLines(lines) {
       const notes = cells.slice(1).concat(cells[0].split(';').slice(1)).filter(c =>
         !/^(?:(?:optional (?:lab|reading|homework)|quiz after (?:lecture|class)|read (?:ch\.|chapter) \d+)|(?:reading|project proposal|homework|lab report|assignment) (?:not due|(?:due )?after)|late work|(?:lab:\s*)?(?:do not|don['\u2019]t) (?:bring|forget)|(?:do )?(?:problems?|exercises?) \d|not (?:graded|cumulative)|no class|(?:didn['\u2019]t|did not) meet)\b/i.test(c.trim())
       ).join(' ');
-      if (OTHER_EXAM.test(notes) || OMIT_CLAUSE.test(notes) || NEGATIVE_LABEL.test(notes) || /\b(?:later|after|next term|defer\w*|postpone\w*)\b/i.test(notes) ||
+      if (/\b(?:cancel\w*|remov\w*|drop\w*|no longer|off (?:the )?(?:exam|syllabus|list)|delete\w*|waived|scrapped)\b/i.test(notes) || OTHER_EXAM.test(notes) || OMIT_CLAUSE.test(notes) || NEGATIVE_LABEL.test(notes) || /\b(?:later|after|next term|defer\w*|postpone\w*)\b/i.test(notes) ||
           /\b(?:optional|no (?:exam|questions|test|quiz)|not assessed)\b/i.test(notes)) {
         checkScope = true;
         out.push({t:cells[0],h:0,original:line.t,reviewOnly:true,scopeReview:true,reviewTitle:true});
@@ -650,7 +661,7 @@ function teachingLines(lines) {
         cell = 'covers ' + content;
       }
       const body = cell.replace(BULLET,'$1');
-      if (OTHER_EXAM.test(body) && !/\b(?:but|whereas)\b/i.test(body)) {
+      if (OTHER_EXAM.test(body) && !label && !isScope(body)) {
         checkScope = true;
         out.push({t:body,h:0,original:line.t,reviewOnly:true,scopeReview:true});
         continue;

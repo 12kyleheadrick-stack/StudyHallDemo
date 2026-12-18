@@ -266,3 +266,5 @@ Independent QA rejected a6fd0aa. Parse parenthetical exclusions and explicit alt
 Diff review of 35dd08a identified additional exclusion headings, statistics titles and administrative reminders. Reproduced nine cases and added regression checks. Formal QA did not return a verdict before the plan limit.
 
 Independent QA rejected 458e385. Establish boundaries between lists before splitting individual topics. Treat weekly restrictions consistently after semicolons and in columns, keep other exams unchecked, and read topics enclosed in an exam label.
+
+Independent QA rejected e202e19. Unknown exclusions should not invalidate a separate affirmative list. Recognize catalog word stems and plurals, check weekly cancellations and separate adjacent exam statements.

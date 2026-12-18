@@ -901,7 +901,7 @@ for (const text of [
 ]) t('preserve full exam list: '+text,()=>{
   assert.deepStrictEqual(names(scopeCase(text).items.filter(i=>i.include)).sort(),['Mitosis and the cell cycle','Photosynthesis']);
 });
-for (const note of ['not on the exam','not tested','excluded from the final','will not be on the final','skip','optional','next exam']) {
+for (const note of ['cancelled','removed from syllabus','no longer on the exam','dropped','not on the exam','not tested','excluded from the final','will not be on the final','skip','optional','next exam']) {
   for (const sep of ['; ',' | ']) t('weekly scope: '+sep+note,()=>{
     const p=scopeCase('Week 8: Meiosis'+sep+note);
     assert.ok(!p.items.some(i=>i.include) && p.warnings.length);
@@ -917,4 +917,25 @@ for (const text of ['Do not forget to study the following:', 'Topics you should 
     assert.doesNotMatch(p.warnings.join(' '),/excluded/);
   });
 }
+for(const [course,text,expected] of [
+ ['Biology','Meiosis is not covered; photosynthesis is.',['Photosynthesis']],
+ ['Biology','The exam covers both photosynthesis and mitosis but not meiosis.',['Photosynthesis','Mitosis and the cell cycle']],
+ ['Biology','The exam covers mitosis but not plant hormones.',['Mitosis and the cell cycle']],
+ ['Calculus','Exam 1 covers limits and continuity, excluding epsilon-delta proofs.',['Limits','Continuity']],
+ ['Calculus','The exam covers the chain rule, not proofs.',['Chain rule']],
+ ['Chemistry','Midterm: stoichiometry, gas laws, thermochemistry',['Moles and stoichiometry','Gas laws','Thermochemistry']],
+ ['Biology','Exam 1 covers mitosis and cell membranes.',['Mitosis and the cell cycle','Membrane transport']],
+ ['Biology','Exam 1 does not cover meiosis but covers cell membranes.',['Membrane transport']],
+ ['Algebra','The exam covers proportions.',['Ratios and proportions']],
+ ['Biology','The exam covers mitosis. Photosynthesis will be on the next exam.',['Mitosis and the cell cycle']],
+ ['Biology','Midterm: mitosis; final: photosynthesis',['Mitosis and the cell cycle','Photosynthesis']],
+ ['Biology','The next exam covers photosynthesis.',['Photosynthesis']]
+]) t('independent exam evidence: '+text,()=>{
+  assert.deepStrictEqual(names(scopeCase(text,course).items.filter(i=>i.include)).sort(),expected.sort());
+});
+t('excluded noun outside the Statistics catalog',()=>{
+  require('../catalog/math.js');
+  const p=scopeCase('The exam covers confidence intervals but not regression.','Statistics');
+  assert.deepStrictEqual(names(p.items.filter(i=>i.include)),['Confidence intervals']);
+});
 console.log(pass + ' passed, ' + fail + ' failed'); process.exit(fail ? 1 : 0);
