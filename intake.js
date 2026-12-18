@@ -401,6 +401,9 @@ const ASSESSMENT = /^(?:(?:midterm|final) )?(?:exam(?:ination)?|quiz|test|midter
 // A test can be a statistical method. Look for an assessment label or
 // a coverage predicate, not a standalone subject word.
 const SCOPE_VERB = /\b(?:covers?|includes?|tests?|covered|included|tested|excludes?|excluded)\b/i;
+const EXAM_SCHEDULE = /^(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday)(?:[ ,]+(?:(?:at )?\d{1,2}(?::\d\d)?(?: ?(?:am|pm))?|(?:in )?room [a-z]?\d+|(?:closed|open)[ -]book|\d+% of (?:the )?grade))*[.!]?$/i;
+// These subject names use terms that also occur in assessment instructions.
+const SUBJECT_TITLE = /^(?:if statements?|optional stopping theorem|without loss of generality|(?:random )?sampling without replacement|(?:gauss(?:ian)?|gauss-jordan) elimination|elimination reactions?|hypothesis test on (?:a |the )?(?:population )?(?:mean|proportion|variance))$/i;
 const ASSESSMENT_CONTEXT = /\b(?:exam|quiz|midterm|final|test)(?: \d+)?\b/i;
 const SCOPE_STATEMENT = /\b(?:is|are|be|was|were|(?:isn|aren|wasn|weren)['\u2019]t)\s+(?:not\s+)?(?:covered|included|tested|excluded)\b|\b(?:we|it|will|does|won['\u2019]t)\b.{0,80}\b(?:includes?|covers?|tests?|omits?|skips?)\b/i;
 const NEGATIVE_LABEL = /\b(?:not (?:be )?(?:covered|included|tested|assessed|required|on (?:the |this )?(?:exam|test|quiz|midterm|final))|excluded|omitted|out of scope|do not study|don['\u2019]t study|you can skip|we are skipping)\b/i;
@@ -410,7 +413,7 @@ function exclusionHeading(text) {
   const label = text.replace(/\s*\([^()]*\)\s*/g,' ').replace(/\s*:\s*$/, '').trim();
   if (/:\s*$/.test(text) && (OMIT_CLAUSE.test(label) || QUALIFIED.test(label)) &&
       /(?:cover|include|test|study|review|know|skip|omit|exclude|ignore|about|on|for|from|following|topics|material|questions|assessed|covered|included|tested)$/i.test(label)) return true;
-  return /^(?:topics? )?(?:not (?:covered|included|tested|assessed|required)|excluded|omitted|out of scope|do not study)(?: topics?)?$/i.test(label) ||
+  return /^(?:topics? )?(?:not (?:covered|included|tested|assessed|required)|excluded|omitted|out of scope|do not study)(?: topics?| material| (?:this|next) (?:semester|term|week|unit))?$/i.test(label) ||
     /^(?:topics? )?(?:not (?:covered |included |tested )?|excluded |omitted )(?:on|in|for|from) (?:the |this |our )?(?:(?:final|midterm) )?(?:exam|test|quiz|midterm|final)(?: \d+)?$/i.test(label);
 }
 const OMIT_CLAUSE = /\b(?:exclud(?:e[sd]?|ing)|omit(?:s|ted|ting)?|skip(?:s|ped|ping)?(?! lists?\b)|leaves? (?:.{1,90} )?out|left out|none|nothing|zero|besides|postponed|deferred|waived|exempt|off the (?:exam|test|list)|ruled out|ignore[ds]?|disregard|cannot|never|not(?!-)|out of scope|[a-z]+n['\u2019]t)\b/i;
@@ -610,7 +613,7 @@ function teachingLines(lines) {
       const cells = weekly[1].split(/\s*[|\t]\s*/);
       if (cells.length > 1 && DATE_CELL.test(cells[0])) cells.shift();
       const notes = cells.slice(1).filter(c =>
-        !/^(?:late work|(?:lab:\s*)?(?:do not|don['\u2019]t) (?:bring|forget)|(?:do )?(?:problems?|exercises?) \d|not (?:graded|cumulative)|no class|(?:didn['\u2019]t|did not) meet)\b/i.test(c.trim())
+        !/^(?:(?:homework|lab report|assignment) (?:not due|(?:due )?after)|late work|(?:lab:\s*)?(?:do not|don['\u2019]t) (?:bring|forget)|(?:do )?(?:problems?|exercises?) \d|not (?:graded|cumulative)|no class|(?:didn['\u2019]t|did not) meet)\b/i.test(c.trim())
       ).join(' ');
       if (OMIT_CLAUSE.test(notes) || NEGATIVE_LABEL.test(notes) || /\b(?:later|after|next term|defer\w*|postpone\w*)\b/i.test(notes) ||
           /\b(?:optional|no (?:exam|questions|test|quiz)|not assessed)\b/i.test(notes)) {
@@ -634,13 +637,13 @@ function teachingLines(lines) {
       const label = ASSESSMENT.test(cell);
       if (label) {
         const content = cell.replace(ASSESSMENT,'').trim();
-        if (!content || DATE_CELL.test(content) ||
+        if (!content || DATE_CELL.test(content) || EXAM_SCHEDULE.test(content) ||
             /^(?:online|in[ -](?:person|class)|remote|virtual|take[ -]home|multiple[ -]choice|tbd|tba|(?:open|closed)[ -]book|cumulative)[.!]?$/i.test(content) ||
             /^\d+(?:\.\d+)?\s*%(?: of (?:the |your )?(?:course |final )?(?:grade|mark))?[.!]?$/i.test(content)) continue;
         cell = 'covers ' + content;
       }
       const body = cell.replace(BULLET,'$1');
-      if (label || isScope(body)) {
+      if (label || (!SUBJECT_TITLE.test(body) && isScope(body))) {
         const {kept, omitted, unclear, titles=[], disputed=[]} = parseScope(body);
         if (omitted.length) {
           if (weekly) out.push({t:body,h:0,original:line.t,reviewTitle:true,reviewOnly:true});
@@ -663,7 +666,7 @@ function teachingLines(lines) {
       // Unrecognized negatives and conditions cannot count as evidence.
       // Preserve the original title and let the student choose any matches.
       if (!LOGISTICS.test(body) && (OMIT_CLAUSE.test(body) || NEGATIVE_LABEL.test(body) ||
-          (QUALIFIED.test(body) && !/^(?:if statements?|optional stopping theorem|without loss of generality)$/i.test(body)))) {
+          (QUALIFIED.test(body) && !SUBJECT_TITLE.test(body)))) {
         checkScope = true;
         out.push({t:body, h:0, original:line.t, reviewOnly:true, scopeReview:true, reviewTitle:true});
         if (!weekly && NEGATIVE_LABEL.test(body)) skipped++;

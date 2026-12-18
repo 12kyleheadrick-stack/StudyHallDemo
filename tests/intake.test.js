@@ -753,7 +753,8 @@ t('a positive list heading ends an exclusion', () => {
   assert.ok(!names(p.items).some(n=>/meiosis|topics covered/i.test(n)));
   assert.deepStrictEqual(names(p.items.filter(i=>i.include)),['Photosynthesis']);
 });
-for (const text of ['What we test in a null hypothesis','Students will run a t test','Costs are included in pricing']) {
+for (const text of ['What we test in a null hypothesis','Students will run a t test','Costs are included in pricing',
+  'Gaussian elimination','Sampling without replacement','Hypothesis test on a population mean']) {
   t('weekly title without assessment scope: '+text, () => {
     const p = scopeCase('Week 4: '+text,'Statistics');
     assert.ok(p.items.some(i=>i.name===text));
@@ -791,7 +792,7 @@ for (const text of ['People excluded from the vote','Territories not included in
   });
 }
 for (const text of ['Not on the exam (extra reading and labs):','Not on the exam (reading, labs)',
-  'Topics not covered on this exam:', 'Not on the exam','Excluded from the final:']) {
+  'Topics not covered on this exam:', 'Not on the exam','Excluded from the final:', 'Not covered this semester:', 'Omitted material']) {
   t('exclusion heading: '+text, () => {
     for (const h of [0,2]) {
       const p = coverage({course:'Biology',sources:[{name:'Exam',lines:L([{t:text,h},'- Meiosis','Topics covered:', '- Photosynthesis'])}]});
@@ -867,7 +868,7 @@ for (const text of ['Meiosis is off the syllabus.', 'Meiosis has been taken off 
   const p = scopeCase(text);
   assert.ok(!p.items.some(i=>i.include) && p.warnings.length);
 });
-for (const note of ['Late work not accepted','Quiz 1 | Not graded','Lab: do not bring food',
+for (const note of ['Homework not due','Lab report after break','Late work not accepted','Quiz 1 | Not graded','Lab: do not bring food',
   'Do problems 1-9, skip 7',"Don't forget the lab",'Not cumulative']) {
   t('administrative note: '+note, () => {
     const p=scopeCase('Week 6 | Photosynthesis | '+note);
@@ -879,6 +880,14 @@ for (const label of ['Topics that may be covered:', 'Topics you may be asked abo
     const p=coverage({course:'Biology',sources:[{name:'Exam',lines:L([label,'- Meiosis','Topics covered:', '- Photosynthesis'])}]});
     assert.ok(p.items.some(i=>i.name==='Meiosis' && !i.include));
     assert.deepStrictEqual(names(p.items.filter(i=>i.include)),['Photosynthesis']);
+  });
+}
+for (const text of ['Midterm exam: Monday in room 204, closed book, 30% of grade',
+  'Final exam: Thursday 2pm, room B12, closed book']) {
+  t('exam logistics only: '+text, () => {
+    const p=scopeCase(text);
+    assert.strictEqual(p.items.length,0);
+    assert.strictEqual(p.warnings.length,0);
   });
 }
 console.log(pass + ' passed, ' + fail + ' failed'); process.exit(fail ? 1 : 0);
