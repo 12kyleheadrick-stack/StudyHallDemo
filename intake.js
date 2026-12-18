@@ -674,16 +674,7 @@ function teachingLines(lines) {
         continue;
       }
       if (EXCLUSION.test(cell) || LOGISTICS.test(cell) || /^(?:submit|bring|turn in)\b/i.test(cell) || /\bnot (?:covered |included )?(?:on|in) (?:this |the )?(?:exam|test|quiz)\b/i.test(cell)) continue;
-      if (!weekly && !list && !bullet) {
-        // A short, unstructured instruction is weak evidence. Keep a
-        // catalog mention visible when the line lacks a teaching cue.
-        const prose = !line.h && !isBullet && /[.!?]$/.test(cell) && cell.length<=120;
-        if (prose && !AFFIRM_CLAUSE.test(cell) && !/\b(?:in|is|are|has|have|produces?|occurs?|uses?|fixes?|captures?|explains?|means?|requires?|describes?|shows?|involves?|compare|identify|study|review|focus|learn|practice|understand|define|calculate|solve|discuss|analyze|explain|demonstrate|apply)\b/i.test(cell) &&
-            !topicListMatches(cell.slice(0,-1))) {
-          out.push({t:cell,h:0,original:line.t,reviewOnly:true,scopeReview:true});
-        } else out.push(line);
-        continue;
-      }
+      if (!weekly && !list && !bullet) { out.push(line); continue; }
       if (DATE_CELL.test(cell)) continue;
       if (headingScore({t:cell}, true)) out.push({t:cell, h:2, original:line.t, objective:true});
       else if (weekly) out.push({t:cell, h:0, original:line.t, reviewTitle:true});
