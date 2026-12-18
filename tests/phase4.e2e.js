@@ -103,6 +103,18 @@ function score(expected, actual) {
           await build.waitFor();
           check(await p.evaluate(()=>!state.subjects.length),'saved before confirmation');
           row.review = await p.locator('.ik-mod .ik-item:not(.ik-off) .ik-name').evaluateAll(items=>items.map(i=>i.value));
+          if (c.id==='weekly-syllabus') {
+            const optional = p.locator('.ik-sugg [data-item] input[type=checkbox]').first();
+            await optional.evaluate(el=>el.scrollIntoView({block:'center'}));
+            await optional.click();
+            const withExtra = await p.locator('.ik-mod .ik-item:not(.ik-off) .ik-name').evaluateAll(items=>items.map(i=>i.value));
+            check(withExtra.length===row.review.length+1 && JSON.stringify(withExtra.filter(t=>row.review.includes(t)))===JSON.stringify(row.review),'adding a prerequisite reordered the syllabus');
+            const added = withExtra.find(t=>!row.review.includes(t));
+            const item = p.locator('.ik-mod .ik-item:not(.ik-off)');
+            const toggle = item.nth(withExtra.indexOf(added)).locator('.ik-cb');
+            await toggle.evaluate(el=>el.scrollIntoView({block:'center'}));
+            await toggle.click();
+          }
           if (row.source) {
             const preview = p.locator('.p4-read details');
             await preview.locator('summary').click();
@@ -124,7 +136,7 @@ function score(expected, actual) {
               });
               Object.assign(row,result);
               for (const names of [row.saved,row.scheduled]) check(JSON.stringify(names)===JSON.stringify(row.review),'review differs from plan order');
-              if (row.source?.lines.some(line=>/^Week \d+\b/i.test(line)) || c.id==='original-file')
+              if (row.source?.lines.some(line=>/^Week \d+\b/i.test(line)) || ['original-file','statistics-pdf'].includes(c.id))
                 check(JSON.stringify(row.scheduled.map(key))===JSON.stringify(c.want.map(key)),'source sequence changed');
             }
           } else check(await build.isDisabled(),'empty plan can be built');

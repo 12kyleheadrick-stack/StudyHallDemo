@@ -100,7 +100,7 @@ randvar|Random variables and expected value|4|Probability|condprob|expected valu
 binomial|Binomial distribution|4|Probability|randvar counting|binomial probability;bernoulli;binomial distribution
 sampdist|Sampling distributions and the central limit theorem|4|Statistics|normal sampling randvar|central limit theorem;sampling distribution;standard error
 ci|Confidence intervals|4|Statistics|sampdist|confidence interval;margin of error;critical value;t-interval
-hyptest|Hypothesis testing and p-values|4|Statistics|ci|null hypothesis;p-value;significance level;type i error;type ii error;hypothesis test;reject the null
+hyptest|Hypothesis testing and p-values|4|Statistics|ci|null hypothesis;p-value;significance level;type i error;type ii error;hypothesis test;hypothesis testing;reject the null
 ttest|t-tests and z-tests|4|Statistics|hyptest|t-test;z-test;two-sample test;paired t-test;one-sample t
 propinf|Inference for proportions|4|Statistics|ci|one-proportion z;two-proportion z;sample proportion
 chisq|Chi-square tests|4|Statistics|hyptest categorical|chi-square;goodness of fit;test of independence;chi square

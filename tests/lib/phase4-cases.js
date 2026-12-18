@@ -67,4 +67,27 @@ const examples = [
   {id:'after-exclusion',plan:'Biology',type:'txt',input:'Not on this exam:\nMeiosis\nTopics for the final:\n- Photosynthesis\n- Cell respiration',want:['Photosynthesis','Cell respiration']},
   {id:'negated',plan:'Biology',type:'txt',input:'Topics for this exam:\nMitosis\nPhotosynthesis\nNot on this exam: Meiosis\nDo not study cellular respiration.',want:['Mitosis','Photosynthesis']}
 ];
+// Additional materials tested after the initial 24 cases.
+const physics=['One-dimensional motion','Newton’s laws','Conservation of energy','Momentum and collisions'];
+const lit=['Unreliable narrators','Imagery and symbolism','Narrative voice'];
+const statistics=['Sampling distributions','Confidence intervals','Hypothesis testing'];
+const psychology=['Working memory','Long-term memory','Classical conditioning'];
+const annotated='Review the relevant sections before the seminar. Bring two worked examples and be ready to compare your approach with the rest of the group. All submissions should be made through the online course portal.';
+examples.push(
+{id:'physics-syllabus',type:'txt',plan:'Physics I',input:['PHYS 120 | Fall term','Course schedule','Office hours: Thursday 3–5 pm',
+  'Week 1: One-dimensional motion','Week 2: Newton’s laws','Week 3: Conservation of energy','Week 4: Momentum and collisions',
+  'Week 5: Midterm exam','Grading policy: 35% assignments, 65% exams'].join('\n'),want:physics},
+{id:'literature-docx',type:'docx',plan:'Literature seminar',input:F.docx([{t:'Reading prose',style:'Heading1'},
+  {t:'Unreliable narrators',style:'Heading2'},{t:'How does the account change between chapters?'},
+  {t:'Imagery and symbolism',style:'Heading2'},{t:'Mark three recurring objects in the assigned text.'},
+  {t:'Narrative voice',style:'Heading2'},{t:'Rewrite the passage from a different viewpoint.'}]),want:lit},
+{id:'statistics-pdf',type:'pdf',plan:'Statistics',input:F.pdf([[{t:'Review packet',size:20},{t:'Sampling distributions',size:16},{t:'Work in pairs. Use the first dataset for this section.',size:11},
+  {t:'Confidence intervals',size:16},{t:'Write a clear interpretation of your answer.',size:11},
+  {t:'Hypothesis testing',size:16},{t:'Explain your conclusion to a classmate.',size:11}]]),want:statistics},
+{id:'psychology-slides',type:'pptx',plan:'Psychology',input:F.pptx([{title:'Working memory',body:['How much can a student keep in mind at once?']},
+  {title:'Long-term memory',body:['Compare remembering an event and recalling a fact.']},
+  {title:'Classical conditioning',body:['Identify the learned response in this example.']}]),want:psychology},
+{id:'architecture-link',type:'html',plan:'Architecture',input:'<html><head><title>School of Design</title></head><body><nav>Departments | Admissions | Calendar</nav><main><h1>Course schedule</h1><h2>Week 1: Gothic architecture</h2><h2>Week 2: Flying buttresses</h2><h2>Week 3: Ribbed vaults</h2><p>'+annotated+'</p></main><footer>Alumni links</footer></body></html>',want:['Gothic architecture','Flying buttresses','Ribbed vaults']},
+{id:'finance-link',type:'html',plan:'Finance',input:'<main><h1>Final exam</h1><h2>Time value of money</h2><p>'+annotated+'</p><h2>Present value</h2><h2>Compound interest</h2><h2>Not on the final</h2><p>Bond valuation and portfolio theory</p></main>',want:['Time value of money','Present value','Compound interest']}
+);
 module.exports = examples;

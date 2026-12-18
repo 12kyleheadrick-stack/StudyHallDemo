@@ -405,20 +405,31 @@ function teachingLines(lines) {
     (BULLET.test(l.t) || plain));
   // The public page reader flattens HTML table cells into spaces.
   const table = lines.filter(l => /^week\s+\d+\s+\S/i.test(l.t)).length >= 2;
-  const topicsHeading = /^(?:(?:key |exam |review |study |included |required |test )?topics(?: for (?:the |this )?(?:exam|test|final|quiz))?|learning objectives)\s*:?$/i;
-  const nextSection = /^(?:(?:next|new) (?:unit|chapter|module|lesson)|(?:unit|chapter|module|lesson|section)\s+\d+|(?:included|covered) (?:on|in) (?:the |this )?(?:exam|test|quiz|final))\b/i;
-  let excluded = 0, topicList = false;
+  const topicsHeading = /^(?:(?:(?:key|exam|midterm|final|review|study|included|required|test|quiz)(?: \d+)? )?topics(?: (?:covered |included )?(?:for|in|on) (?:the |this )?(?:exam|test|final|quiz|midterm)(?: \d+)?)?|(?:included |covered )?(?:on|in) (?:the |this )?(?:exam|test|quiz|final|midterm)|learning objectives)\s*:?$/i;
+  const nextSection = /^(?:(?:next|new) (?:unit|chapter|module|lesson)|(?:unit|chapter|module|lesson|section)\s+\d+)\b/i;
+  let excluded = null, topicList = false, skipped = 0;
   for (const line of lines) {
     const weekly = WEEK_ROW.exec(line.t) || (table && /^week\s+\d+\s+(.+)$/i.exec(line.t));
-    if (!BULLET.test(line.t)) topicList = topicsHeading.test(line.t);
-    const bullet = topicList && BULLET.test(line.t);
-    if (weekly || (line.h && line.h <= excluded) ||
-        (!line.h && (topicList || nextSection.test(line.t)))) excluded = 0;
-    if (excluded) continue;
+    const isBullet = BULLET.test(line.t);
+    const title = !isBullet && topicsHeading.test(line.t);
     if (EXCLUSION.test(line.t)) {
-      if ((line.h || /:$/.test(line.t)) && !/[:–—-]\s*\S/.test(line.t)) excluded = line.h || 3;
+      topicList = false;
+      if ((line.h || /:$/.test(line.t)) && !/[:–—-]\s*\S/.test(line.t)) excluded = {depth:line.h, style:null};
+      skipped++;
       continue;
     }
+    if (excluded) {
+      // A structural exclusion ends at a peer heading. In unstructured text
+      // consume only the adjacent run of list items, not the rest of the file.
+      const style = isBullet ? 'bullet' : /^\d+[.)]\s/.test(line.t) ? 'number' : 'plain';
+      const prose = style === 'plain' && (/[.?!]$/.test(line.t) || line.t.split(/\s+/).length > 9);
+      const boundary = excluded.depth ? line.h && line.h <= excluded.depth :
+        line.h || /:$/.test(line.t) || prose || (excluded.style && style !== excluded.style);
+      if (weekly || title || nextSection.test(line.t) || boundary) excluded = null;
+      else { excluded.style = style; skipped++; continue; }
+    }
+    if (!isBullet) topicList = title;
+    const bullet = topicList && isBullet;
     let t = line.t;
     if (weekly) {
       const cells = weekly[1].split(/\s*[|\t]\s*/);
@@ -437,7 +448,7 @@ function teachingLines(lines) {
       else out.push({t:name, h:0, original:line.t});
     }
   }
-  return out;
+  return {lines:out, skipped};
 }
 
 function headingScore(line, explicit = false) {
@@ -454,7 +465,8 @@ function cleanHeading(t) { return cap(clean1(t).replace(/^((chapter|unit|section
 /* lines: [{t:text, h:0..3}] ; returns {found:[node hits], heads:[heading topics], modules:[...]} */
 function analyzeLines(lines, srcName, ctx, opts) {
   ctx = ctx || {}; opts = opts || {};
-  if (opts.coverage) lines = teachingLines(lines);
+  const filtered = opts.coverage && teachingLines(lines);
+  if (filtered) lines = filtered.lines;
   const counts = Object.create(null);
   lines.forEach(l => { const k = l.t.toLowerCase(); counts[k] = (counts[k] || 0) + 1; });
   // Page furniture must not vote for a subject, count as body evidence or
@@ -508,7 +520,7 @@ function analyzeLines(lines, srcName, ctx, opts) {
     heads.push({ name, mod: curMod, src: srcName, objective: l.objective, repeated: !l.objective && counts[l.t.toLowerCase()] > 3, quote: (l.original || l.t).slice(0, 140) });
   });
   // In a coverage review the proposal reconciles exact headings across sources.
-  if (opts.coverage) return { found, heads, skippedTitles, kind: ctx.kind || 'other', lineCount: lines.length };
+  if (opts.coverage) return { found, heads, skippedTitles, excluded:filtered.skipped, kind: ctx.kind || 'other', lineCount: lines.length };
   /* merge duplicates and near-duplicates */
   const merged = []; heads.forEach(h => { const e = merged.find(x => sameTopic(x.name, h.name)); if (e) { e.count++; } else merged.push(Object.assign({ count: 1 }, h)); });
   return { found, heads: merged, kind: ctx.kind || 'other', lineCount: lines.length };
@@ -622,6 +634,7 @@ function buildProposal(input) {
     }
     if (overflow) warnings.push(overflow + (overflow === 1 ? ' heading exceeds' : ' headings exceed') + ' the review limit. Split your material into smaller files and review them separately.');
     analyses.forEach((a, i) => {
+      if (a.excluded) warnings.push('We skipped material marked as excluded in ' + ok[i].name + '. Check where the list ends and add any missing topics.');
       if (a.skippedTitles) warnings.push('We skipped ' + a.skippedTitles + (a.skippedTitles === 1 ? ' heading in ' : ' headings in ') + ok[i].name + '. Check the original for missing topics and add them manually.');
     });
     for (const source of ok) {

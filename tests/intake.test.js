@@ -401,4 +401,21 @@ t('coverage: assignment instructions and short prose do not become new objective
     assert.ok(!p.items.some(i=>i.include));
   }
 });
+t('coverage: plain-text exclusions stop at assessment headings and warn the student', () => {
+  for (const heading of ['Topics covered on this exam:', 'Topics on the final:', 'Midterm topics:', 'Exam 2 topics:', 'On this exam:']) {
+    const p = coverage({course:'Biology',sources:[{name:'Handout',lines:L([
+      'Not on this exam:', 'Meiosis',heading,'- Photosynthesis','- Cell respiration'
+    ])}]});
+    assert.deepStrictEqual(names(p.items.filter(i=>i.include)),['Photosynthesis','Cell respiration'],heading);
+    assert.match(p.warnings.join(' '),/excluded in Handout/);
+  }
+});
+t('coverage: an unformatted exclusion does not consume subsequent paragraphs', () => {
+  for (const list of [['Meiosis','Mitosis'],['- Meiosis','- Mitosis'],['1. Meiosis','2. Mitosis']]) {
+    const p = coverage({course:'Biology',sources:[{name:'Guide',lines:L([
+      'Excluded topics:', ...list, 'We will focus on photosynthesis in the lab.'
+    ])}]});
+    assert.deepStrictEqual(names(p.items.filter(i=>i.include)),['Photosynthesis']);
+  }
+});
 console.log(pass + ' passed, ' + fail + ' failed'); process.exit(fail ? 1 : 0);

@@ -114,7 +114,24 @@ async function pdfLines(buf) {
     rows.sort((a, b) => b.y - a.y).forEach(r => { r.parts.sort((a, b) => a.x - b.x); let s = ''; let last = null; r.parts.forEach(q => { if (last && q.x - (last.x + last.w) > 1.5 && !/\s$/.test(s)) s += ' '; s += q.s; last = q; }); const t = s.replace(/\s+/g, ' ').trim(); if (t) { raw.push({ t, size: r.size }); sizes.push(r.size); } });
     if (coverageOn() && raw.slice(start, MAX_LINES).reduce((n, l) => n + l.t.length, 0) < 30) sparse.push(pn);
   }
-  sizes.sort((a, b) => a - b); const med = sizes.length ? sizes[Math.floor(sizes.length / 2)] : 0;
+  sizes.sort((a, b) => a - b);
+  let med = sizes.length ? sizes[Math.floor(sizes.length / 2)] : 0;
+  // In short review sheets a title and many headings can outnumber body lines.
+  // Use the median by text volume if it reveals a smaller body type size.
+  if (coverageOn() && med) {
+    const weights = new Map();
+    let total = 0;
+    for (const {size, t} of raw) {
+      const weight = Math.min(t.length, 120);
+      weights.set(size, (weights.get(size) || 0) + weight);
+      total += weight;
+    }
+    let cumulative = 0;
+    for (const size of [...weights.keys()].sort((a,b) => a-b)) {
+      cumulative += weights.get(size);
+      if (cumulative * 2 > total) { med = Math.min(med, size); break; }
+    }
+  }
   const lines = raw.map(l => ({ t: l.t.slice(0, 400), h: lineKind(l.t, l.size, med) })).slice(0, MAX_LINES);
   return { lines, pages: doc.numPages, read: pages, doc, sparse };
 }
@@ -578,7 +595,7 @@ function ikName(id, v) { const it = find(id); if (!it || it.locked) return; cons
   it.name = nv; it.orig = nv; if (wasTyped && !it.remembered) nameRemember(prevOrig, { k: 'rename', name: nv }); it.remembered = false; if (it.origin === 'prereq' || it.origin === 'material' || it.origin === 'interpreted') { it.origin = 'typed'; it.auto = ''; } it.nodeIds = (r.status === 'ok' && r.nodeIds.length) ? r.nodeIds : (it.nodeIds || []); it.note = ''; it.skippedWhy = ''; touch(); }
 function ikToggle(id) {
   const rv = R(); const it = find(id); if (!it) return; const wasOptional = isOptional(it); it.include = !it.include; it.skippedWhy = ''; it.auto = '';
-  if (wasOptional && it.include) { if (!rv.touched) { rv.keepTyped = false; rebuildMods(rv, false); } else placeBeforeDependents(rv, it); }
+  if (wasOptional && it.include) { if (!rv.touched && !(rv.hasMaterial && rv.keepTyped)) { rv.keepTyped = false; rebuildMods(rv, false); } else placeBeforeDependents(rv, it); }
   const active = coverageOn() && document.activeElement?.classList.contains('ik-cb');
   persist(); repaint();
   if (active) {
