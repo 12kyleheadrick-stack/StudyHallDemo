@@ -490,4 +490,23 @@ t('mixed assessment clauses: never infer inclusion from contrast alone', () => {
     assert.deepStrictEqual(names(p.items.filter(i=>i.include)),[],text);
   }
 });
+for (const [text, expected] of [
+  ['The exam will not cover meiosis but will cover no photosynthesis.', []],
+  ['The exam will not cover meiosis. It will cover everything other than photosynthesis.', []],
+  ['The exam will not cover meiosis but will cover photosynthesis instead of mitosis.', []],
+  ['The exam will not cover meiosis but will cover photosynthesis only if we finish the unit.', []],
+  ['Meiosis will not be covered but photosynthesis will be covered.', ['Photosynthesis']],
+  ['Photosynthesis will be covered but meiosis will not be covered.', ['Photosynthesis']],
+  ['Meiosis is not covered but photosynthesis is covered.', ['Photosynthesis']],
+  ['Meiosis will not be tested but photosynthesis will be tested if time permits.', []],
+  ['Photosynthesis and meiosis will be included, but mitosis will not be included.', ['Photosynthesis','Meiosis']]
+]) {
+  t('mixed assessment scope: ' + text, () => {
+    const p = coverage({course:'Biology',sources:[{name:'Scope',lines:L([text])}]});
+    const selected = p.items.filter(i=>i.include);
+    assert.deepStrictEqual(names(selected).sort(), expected.slice().sort());
+    for (const item of selected) assert.strictEqual(item.from[0].quote, text);
+    assert.ok(p.warnings.some(w=>w.includes('excluded')));
+  });
+}
 console.log(pass + ' passed, ' + fail + ' failed'); process.exit(fail ? 1 : 0);

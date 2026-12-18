@@ -402,16 +402,29 @@ const EXAM_ADMIN = /\d\s*%|\b(?:grade|points?|room|worth|tba|tbd|closed book|ope
 // Only retain an explicitly affirmative clause from a mixed exclusion.
 // Keep the complete source line for review and never infer an affirmative
 // topic from the mere presence of a contrast word.
-const OMIT_CLAUSE = /\b(?:(?:does|do|did|will|would|shall|is|are|was|were|can|could|should|may|must)\s+not|(?:won|doesn|isn|don|didn|aren)['’]t)\s+(?:include|cover|test|be (?:included|covered|tested))\b/i;
+const OMIT_CLAUSE = /\b(?:(?:does|do|did|will|would|shall|is|are|was|were|can|could|should|may|must)\s+not|(?:won|doesn|isn|don|didn|aren)['’]t)\s+(?:include|cover|test|(?:be )?(?:included|covered|tested))\b/i;
 const AFFIRM_CLAUSE = /^(?:(?:the |this )?(?:(?:final|midterm) )?(?:exam|quiz|test)|we|it)?\s*(?:(?:will|does|do)\s+)?(?:covers?|includes?|tests?)\s+(.+)$/i;
+const PASSIVE_SCOPE = /^(.+?)\s+(?:will be|is|are)\s+(?:covered|included|tested)$/i;
+// A substring hit in qualified prose is not evidence of exam coverage.
+// Require every list item to be a complete catalog name or alias.
+function explicitTopic(label) {
+  if (!label || label.length > 120) return false;
+  const lower = label.toLowerCase(), words = wordSet(label);
+  return NODES.some(n => n.name.toLowerCase() === lower ||
+    ((!n.anchors || n.anchors.some(a => words.has(a))) && rxOf(n).exec(label)?.[0] === label));
+}
 function includedClauses(text) {
   const clauses = text.split(/\s*(?:[,;.]?\s*\bbut\b|[;.])\s*/i);
   const kept = [];
   for (const clause of clauses) {
-    const match = AFFIRM_CLAUSE.exec(clause.trim());
-    if (!match || OMIT_CLAUSE.test(clause) || /\b(?:not|never|neither|nor|except|excluding|without)\b/i.test(clause)) continue;
-    const content = match[1].replace(/,\s*$/, '').trim();
-    if (content) kept.push(content);
+    const part = clause.trim().replace(/,$/, '').trim();
+    if (OMIT_CLAUSE.test(part)) continue;
+    const match = AFFIRM_CLAUSE.exec(part) || PASSIVE_SCOPE.exec(part);
+    if (!match) continue;
+    const content = match[1].trim();
+    const topics = content.split(/\s*,\s*(?:and\s+)?|\s+and\s+/i);
+    if (explicitTopic(content)) kept.push(content);
+    else if (topics.length > 1 && topics.every(explicitTopic)) kept.push(...topics);
   }
   return kept;
 }

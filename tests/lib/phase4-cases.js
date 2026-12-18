@@ -102,4 +102,9 @@ examples.push(
 {id:'linked-handout',plan:'Algebra',type:'linkedPDF',input:F.pdf([[{t:'Practice packet',size:20},{t:'Linear equations',size:16},{t:'Explain each step in your solution to a partner.',size:11},{t:'Systems of equations',size:16},{t:'Check the class example in two different ways.',size:11},{t:'Quadratic formula',size:16},{t:'Use a calculator to check your result at the end.',size:11}]]),want:['Linear equations','Systems of equations','Quadratic formula']},
 {id:'auth-wall',plan:'Statistics',type:'html',input:'<main><h1>Student login</h1><form><input type="password"></form></main>',want:[],blocked:true}
 );
+examples.push({
+  id:'passive-scope', plan:'Biology', type:'txt',
+  input:'Meiosis will not be covered but photosynthesis will be covered.\nThe quiz will not cover mitosis but will cover cell respiration only if time permits.',
+  want:['Photosynthesis']
+});
 module.exports = examples;

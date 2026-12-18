@@ -4,7 +4,7 @@
 
 Kyle approved the integrated screenshots and the combined website release via PR after checks pass (A-20261218-9bv0). Enable planFlow by default for new plans. The flag restores the previous form when off. Revert the PR to roll back both the detector and the interface. Keep the Worker, product AI, install hint, storage formats and existing schedules unchanged.
 
-In eight additional simulations, one exam sentence lost a required topic when another topic was excluded. T-20261218-22uo now separates explicit affirmative clauses, retains their source evidence and warns when an exclusion is detected. Course-specific wording, unclear negations and heading order still need student review.
+In eight additional simulations, one exam sentence lost a required topic when another topic was excluded. T-20261218-22uo now separates explicit affirmative clauses, retains their source evidence and warns when an exclusion is detected. Independent QA found that substring matches could select excluded or conditional topics and passive inclusions were missed. Require complete catalog labels or aliases in mixed clauses, including passive lists. Leave qualified alternatives such as "instead of" for manual review. Course-specific wording, unclear negations and heading order still need student review.
 
 ## 2026-12-17 Enable Topic first
 
