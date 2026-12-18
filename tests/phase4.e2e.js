@@ -78,7 +78,7 @@ function score(expected, actual) {
           }
           return route.abort();
         });
-        await p.goto(q.url+'?flag=planFlow:on');
+        await p.goto(q.url);
         await btn('Create my plan').click();
         if (c.id==='typed') await exerciseForm(p,btn,check);
         await p.fill('#planName', c.plan);

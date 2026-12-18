@@ -465,4 +465,29 @@ t('coverage: exam labels alone cannot select unknown titles or negated prose', (
     assert.ok(!p.items.some(i=>i.include),line);
   }
 });
+t('mixed assessment clauses: keep explicit inclusions with original evidence in either order', () => {
+  for (const text of [
+    'The final exam will not cover meiosis but will cover photosynthesis.',
+    'The test covers photosynthesis, but does not include meiosis.',
+    'We will include photosynthesis; we will not include meiosis.',
+    'The exam won’t cover meiosis. It will cover photosynthesis.'
+  ]) {
+    const p = coverage({course:'Biology',sources:[{name:'Scope',lines:L([text])}]});
+    const picks = p.items.filter(i=>i.include);
+    assert.deepStrictEqual(names(picks),['Photosynthesis'],text);
+    assert.strictEqual(picks[0].from[0].quote,text);
+    assert.ok(p.warnings.some(w=>w.includes('excluded')));
+  }
+});
+t('mixed assessment clauses: never infer inclusion from contrast alone', () => {
+  for (const text of [
+    'The final exam will not cover meiosis or photosynthesis.',
+    'We will not cover meiosis but might discuss photosynthesis.',
+    'We will not cover meiosis but will not cover photosynthesis either.',
+    'We will not cover meiosis but will cover neither photosynthesis nor mitosis.'
+  ]) {
+    const p = coverage({course:'Biology',sources:[{name:'Scope',lines:L([text])}]});
+    assert.deepStrictEqual(names(p.items.filter(i=>i.include)),[],text);
+  }
+});
 console.log(pass + ' passed, ' + fail + ' failed'); process.exit(fail ? 1 : 0);

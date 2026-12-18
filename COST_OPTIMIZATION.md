@@ -30,4 +30,4 @@ No paid dependency is recommended. Paid alternatives (higher YouTube quota via G
 
 ## Phase 4 simulations
 
-Browser tests use local synthetic files and intercept the link request. The existing reader receives simulated HTML or PDF bytes. Estimated incremental cloud spend for this preview is $0. Local files and typed lists remain available without a reader request.
+Browser tests use local synthetic files and intercept the link request. The existing reader receives simulated HTML or PDF bytes. Estimated incremental cloud spend for these checks is $0. Local files and typed lists remain available without a reader request.

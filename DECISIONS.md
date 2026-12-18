@@ -1,5 +1,11 @@
 # Decision and knowledge log
 
+## 2026-12-18 · Phase 4 release approval
+
+Kyle approved the integrated screenshots and the combined website release via PR after checks pass (A-20261218-9bv0). Enable planFlow by default for new plans. The flag restores the previous form when off. Revert the PR to roll back both the detector and the interface. Keep the Worker, product AI, install hint, storage formats and existing schedules unchanged.
+
+In eight additional simulations, one exam sentence lost a required topic when another topic was excluded. T-20261218-22uo now separates explicit affirmative clauses, retains their source evidence and warns when an exclusion is detected. Course-specific wording, unclear negations and heading order still need student review.
+
 ## 2026-12-17 Enable Topic first
 
 Kyle approved the integrated Phase 3 preview with Review.html open (T-20261217-fol1, A-20261217-1kcq). Enable topicFirst by default with design2 and retain the previous dashboard behind the off override. Use the usual independent QA and PR checks. No data migration, new services or spending. The old sidebar test still covers rollback. The default layout test checks Today, the plan grid and both follow-up cards.

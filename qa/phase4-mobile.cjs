@@ -1,11 +1,12 @@
 // Run from the repo root with Playwright and the Chromium and WebKit binaries installed.
-// node qa/phase4-mobile.cjs index.html OUTPUT_DIRECTORY [--journeys-only] [--plan-flow]
+// node qa/phase4-mobile.cjs index.html OUTPUT_DIRECTORY [--journeys-only] [--plan-flow | --previous-layout]
 const fs=require('node:fs'),path=require('node:path'),pw=require('playwright');
 const Q=require('../tests/lib/qa');
 const out=process.argv[3];
 if(!out)throw Error('Specify an output directory for synthetic screenshots and measurements');
 fs.mkdirSync(out,{recursive:true});
-const compact=process.argv.includes('--plan-flow');
+const compact=!process.argv.includes('--previous-layout');
+const query=compact?(process.argv.includes('--plan-flow')?'?flag=planFlow:on':''):'?flag=planFlow:off';
 const results=[];
 const checks=[];
 const topics='Mitosis\nPhotosynthesis\nCell respiration';
@@ -28,9 +29,11 @@ async function run(b,url,engine,width,height,mode){
         overflow:document.documentElement.scrollWidth-innerWidth};
     });
     const btn=name=>p.getByRole('button',{name,exact:true});
-    await p.goto(url+(compact?'?flag=planFlow:on':''));
+    await p.goto(url+query);
+    if(await p.evaluate(()=>flag('planFlow'))!==compact)throw Error(id+' unexpected planFlow default or override');
     await btn('Create my plan').tap();await settle();
     const review=btn('Review topics'),upload=p.locator('label.ik-file');
+    if(await p.locator('.card.form.p4').count()!==Number(compact))throw Error(id+' wrong plan layout');
     row.formHeight=await p.evaluate(()=>document.documentElement.scrollHeight);
     row.upload=await pos(upload);row.review=await pos(review);
     if(mode==='type')await shot('form');

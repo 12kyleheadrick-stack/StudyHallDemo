@@ -32,7 +32,7 @@ Not bugs (checked, fine; phone tap flow in `flow`: nav tabs, subject, flashcards
 
 ### Phase 4 follow-up · T-20261218-zhm8
 
-MB-15 and MB-16 have a local implementation for review. Open the isolated preview with `?flag=planFlow:on` to try the compact form, source comparison and return to Today. Clear the override with `?flag=planFlow:default`. Editing uses the existing interface. The detector changes apply to material analysis independently of the visual flag. No existing schedule is reprocessed.
+MB-15 and MB-16 passed the emulated release checks in T-20261218-miy7. New plans now use the compact form, source comparison and return to Today by default. Use `?flag=planFlow:off` to try the previous layout. Clear the override with `?flag=planFlow:default`. Editing uses the existing interface. The detector changes apply to material analysis independently of the visual flag. No existing schedule is reprocessed.
 
 - Run `node tests/phase4.e2e.js index.html` to compare selected, saved and scheduled topics using synthetic files and intercepted link requests. The reader runs locally. A fixture match does not guarantee coverage of an unseen syllabus. Review uncertain titles and missing topics manually. The comparison shows the first 30 extracted lines per source during the current session.
-- Run `node qa/phase4-mobile.cjs index.html OUTPUT_DIRECTORY --journeys-only --plan-flow` for Chromium and WebKit emulation. Check the same journeys on physical phones before closing device-specific issues. The install hint and cache policy are unchanged.
+- Run `node qa/phase4-mobile.cjs index.html OUTPUT_DIRECTORY --journeys-only` for Chromium and WebKit emulation. Repeat with `--previous-layout` to check rollback. Check the same journeys on physical phones before closing device-specific issues. The install hint and cache policy are unchanged.

@@ -399,6 +399,22 @@ const LOGISTICS = /^(?:(?:course |grading |attendance |late work )polic(?:y|ies)
 // Keep the remainder as evidence even when it is not a clean standalone title.
 const ASSESSMENT = /^(?:(?:midterm|final) )?(?:exam(?:ination)?|quiz|test)(?: \d+)?\b(?:\s*\([^)]{1,45}\))?(?: (?:review|topics|coverage|scope))?\s*(?:(?:will )?(?:covers?|includes?)\b\s*[:–—-]?|[:–—]| -|$)\s*/i;
 const EXAM_ADMIN = /\d\s*%|\b(?:grade|points?|room|worth|tba|tbd|closed book|open book|cumulative|location|weight|time|due|monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b|\d{1,2}[:/]\d{1,2}|\b(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+\d{1,2}/i;
+// Only retain an explicitly affirmative clause from a mixed exclusion.
+// Keep the complete source line for review and never infer an affirmative
+// topic from the mere presence of a contrast word.
+const OMIT_CLAUSE = /\b(?:(?:does|do|did|will|would|shall|is|are|was|were|can|could|should|may|must)\s+not|(?:won|doesn|isn|don|didn|aren)['’]t)\s+(?:include|cover|test|be (?:included|covered|tested))\b/i;
+const AFFIRM_CLAUSE = /^(?:(?:the |this )?(?:(?:final|midterm) )?(?:exam|quiz|test)|we|it)?\s*(?:(?:will|does|do)\s+)?(?:covers?|includes?|tests?)\s+(.+)$/i;
+function includedClauses(text) {
+  const clauses = text.split(/\s*(?:[,;.]?\s*\bbut\b|[;.])\s*/i);
+  const kept = [];
+  for (const clause of clauses) {
+    const match = AFFIRM_CLAUSE.exec(clause.trim());
+    if (!match || OMIT_CLAUSE.test(clause) || /\b(?:not|never|neither|nor|except|excluding|without)\b/i.test(clause)) continue;
+    const content = match[1].replace(/,\s*$/, '').trim();
+    if (content) kept.push(content);
+  }
+  return kept;
+}
 function teachingLines(lines) {
   const out = [];
   const plain = lines.length <= 80 && lines.every(l => !l.h && !BULLET.test(l.t) && headingScore(l) &&
@@ -413,8 +429,15 @@ function teachingLines(lines) {
   const nextSection = /^(?:(?:next|new) (?:unit|chapter|module|lesson)|(?:unit|chapter|module|lesson|section)\s+\d+)\b/i;
   let excluded = null, topicList = false, skipped = 0;
   for (const line of lines) {
-    if (/\b(?:does|do|did|will|would|shall|is|are|was|were|can|could|should|may|must)\s+not\s+(?:include|cover|test|be (?:included|covered|tested))\b/i.test(line.t) ||
-        /\b(?:won['’]t|doesn['’]t|isn['’]t)\s+(?:include|cover|test|be (?:included|covered|tested))\b/i.test(line.t)) { skipped++; continue; }
+    if (OMIT_CLAUSE.test(line.t)) {
+      skipped++;
+      if (!excluded) {
+        for (const topic of includedClauses(line.t)) {
+          out.push({t:topic, h:0, original:line.t, reviewTitle:true, reviewOnly:EXAM_ADMIN.test(topic)});
+        }
+      }
+      continue;
+    }
     const weekly = WEEK_ROW.exec(line.t) || (table && /^week\s+\d+\s+(.+)$/i.exec(line.t));
     const isBullet = BULLET.test(line.t);
     const assessment = !isBullet && ASSESSMENT.test(line.t);
@@ -529,7 +552,11 @@ function analyzeLines(lines, srcName, ctx, opts) {
   }
   const hasH1 = lines.some(l => l.h === 1 && headingScore(l)); const hasSub = lines.some(l => l.h >= 2 && headingScore(l));
   lines.forEach(l => {
-    if (l.reviewTitle) return recoverTitle(l);
+    if (l.reviewTitle) {
+      // A direct match already carries this same citation and catalog label.
+      if (found.some(f => f.body.includes(l) && BY[f.id].name.toLowerCase() === l.t.toLowerCase())) return;
+      return recoverTitle(l);
+    }
     if (!l.h) return;
     if (!headingScore(l, l.objective)) return recoverTitle(l);
     // Preserve the entire label. A number can distinguish repeated labs and
