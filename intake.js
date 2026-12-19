@@ -170,7 +170,7 @@ N('periodic', 'The periodic table and trends', 'chemistry', 2, 'Atoms and the pe
 N('bonding', 'Chemical bonding', 'chemistry', 2, 'Bonding', 'periodic', /chemical bonding|chemical bonds|ionic|covalent|\bbonds?\b|lewis (structures?|dot)|vsepr|molecular geometry/i, { w: 1 });
 N('nomen', 'Naming compounds', 'chemistry', 2, 'Bonding', 'bonding', /nomenclature|naming compounds?|formulas? (of|for) compounds?|polyatomic/i);
 N('balancing', 'Balancing chemical equations', 'chemistry', 2, 'Reactions', 'nomen', /balanc(e|ing) (chemical )?equations?|reaction types?|types of reactions?|synthesis reaction|combustion/i);
-N('moles', 'Moles and stoichiometry', 'chemistry', 3, 'Quantities', 'balancing units ratios sci', /stoichiom|\bmoles?\b|molar mass|limiting reagent|avogadro|percent yield/i);
+N('moles', 'Moles and stoichiometry', 'chemistry', 3, 'Quantities', 'balancing units ratios sci', /stoichiom|\bmoles?\b|molar mass|limiting (?:reagent|reactant)s?|avogadro|percent yield/i);
 N('gases', 'Gas laws', 'chemistry', 3, 'Quantities', 'moles lineq', /gas laws?|boyle|charles'? law|ideal gas|\bPV\s*=\s*nRT|partial pressures?/i);
 N('solutions', 'Solutions and molarity', 'chemistry', 3, 'Quantities', 'moles', /molarity|solutions?\b|solubility|concentration|dilution/i, { w: 1 });
 N('acidbase', 'Acids and bases', 'chemistry', 3, 'Reactions', 'solutions logs', /\bacids?\b|\bbases\b|\bph\b|titration|buffers?/i);
@@ -400,12 +400,12 @@ const LOGISTICS = /^(?:(?:course |grading |attendance |late work )polic(?:y|ies)
 const ASSESSMENT = /^(?:(?:midterm|final) )?(?:exam(?:ination)?|quiz|test|midterm|final)(?: \d+)?\b(?:\s*\([^)]{1,45}\))?(?: (?:review|topics|coverage|scope))?\s*(?:(?:will )?(?:covers?|includes?)\b\s*[:–—-]?|[:–—]| -|$)\s*/i;
 // A test can be a statistical method. Look for an assessment label or
 // a coverage predicate, not a standalone subject word.
-const SCOPE_VERB = /\b(?:covers?|includes?|tests?|covered|included|tested|excludes?|excluded)\b/i;
+const SCOPE_VERB = /\b(?:assess(?:es|ed)?|focus(?:es)? on|ask(?:s)? about|appear(?:s)? on|covers?|includes?|tests?|covered|included|tested|excludes?|excluded)\b/i;
 const EXAM_SCHEDULE = /^(?:room [a-z]?\d+|monday|tuesday|wednesday|thursday|friday|saturday|sunday)(?:[ ,]+(?:(?:at )?\d{1,2}(?::\d\d)?(?: ?(?:am|pm))?|(?:in )?room [a-z]?\d+|(?:closed|open)[ -]book|\d+% of (?:the )?grade))*[.!]?$/i;
 // These subject names use terms that also occur in assessment instructions.
 const SUBJECT_TITLE = /^(?:if statements?|optional stopping theorem|without loss of generality|(?:random )?sampling without replacement|(?:gauss(?:ian)?|gauss-jordan) elimination|elimination reactions?|hypothesis test on (?:a |the )?(?:population )?(?:mean|proportion|variance))$/i;
 const ASSESSMENT_CONTEXT = /\b(?:exam|quiz|midterm|final|test)(?: \d+)?\b/i;
-const SCOPE_STATEMENT = /\b(?:is|are|be|was|were|(?:isn|aren|wasn|weren)['\u2019]t)\s+(?:not\s+)?(?:covered|included|tested|excluded)\b|\b(?:we|it|will|does|won['\u2019]t)\b.{0,80}\b(?:includes?|covers?|tests?|omits?|skips?)\b/i;
+const SCOPE_STATEMENT = /\b(?:is|are|be|was|were|(?:isn|aren|wasn|weren)['\u2019]t)\s+(?:not\s+)?(?:covered|included|tested|assessed|examined|featured|excluded)\b|\b(?:we|it|will|does|won['\u2019]t)\b.{0,80}\b(?:includes?|covers?|tests?|omits?|skips?)\b/i;
 const NEGATIVE_LABEL = /\b(?:not (?:be )?(?:covered|included|tested|assessed|required|on (?:the |this )?(?:exam|test|quiz|midterm|final))|excluded|omitted|out of scope|do not study|don['\u2019]t study|you can skip|we are skipping)\b/i;
 // Only standalone labels govern subsequent lines. Punctuation inside a
 // heading's parenthetical note does not introduce an inline list.
@@ -418,9 +418,9 @@ function exclusionHeading(text) {
 }
 const OMIT_CLAUSE = /\b(?:exclud(?:e[sd]?|ing)|omit(?:s|ted|ting)?|skip(?:s|ped|ping)?(?! lists?\b)|leaves? (?:.{1,90} )?out|left out|none|nothing|zero|besides|postponed|deferred|waived|exempt|off the (?:exam|test|list)|ruled out|ignore[ds]?|disregard|cannot|never|not(?!-)|out of scope|[a-z]+n['\u2019]t)\b/i;
 const OTHER_EXAM = /\b(?:next|previous|last|later|future|earlier|another|different) (?:exam|quiz|test|midterm|final)\b/i;
-const QUALIFIED = /\b(?:off (?:the |this |our )?(?:syllabus|curriculum|agenda|schedule|table|list)|forget|minus|ran out|run out|out of time|time for|push(?:ed)?|put off|set aside|leave|delet\w*|discard\w*|scrap\w*|cut|cancel\w*|save[ds]? for|postpone\w*|reschedul\w*|after (?:the )?(?:exam|final|midterm|test|quiz)|no(?!-)|neither|nor|absent|missing|outside|beyond|irrelevant|unrelated|unimportant|instead|rather than|delay\w*|disregard|eliminat\w*|remov\w*|drop\w*|later term|next (?:term|semester|exam)|off limits|notwithstanding|except(?:ing)?|other than|without|optional|possibly|perhaps|probably|maybe|might|may|could|unless|if|unnecessary|unassessed|untested|unlikely|avoid|removed|dropped|cancelled|canceled)\b/i;
-const AFFIRM_CLAUSE = /^(?:(?:the |this |our )?(?:(?:final|midterm) )?(?:exam|quiz|test|midterm|final|course)(?: \d+)?|we|it)?\s*(?:(?:will|does|do)\s+)?(?:covers?|includes?|tests?)\s+(.+)$/i;
-const PASSIVE_SCOPE = /^(.+?)\s+(?:will be|is|are)\s+(?:covered|included|tested)$/i;
+const QUALIFIED = /\b(?:non[- ]?(?:examinable|assessed|testable|required)|(?:background|further|extra|supplementary) (?:reading|information|material) only|tentative\w*|time permitting|subject to change|moved to|rescheduled|off (?:the |this |our )?(?:syllabus|curriculum|agenda|schedule|table|list)|forget|minus|ran out|run out|out of time|time for|push(?:ed)?|put off|set aside|leave|delet\w*|discard\w*|scrap\w*|cut|cancel\w*|save[ds]? for|postpone\w*|reschedul\w*|after (?:the )?(?:exam|final|midterm|test|quiz)|no(?!-)|neither|nor|absent|missing|outside|beyond|irrelevant|unrelated|unimportant|instead|rather than|delay\w*|disregard|eliminat\w*|remov\w*|drop\w*|later term|next (?:term|semester|exam)|off limits|notwithstanding|except(?:ing)?|other than|without|optional|possibly|perhaps|probably|maybe|might|may|could|unless|if|unnecessary|unassessed|untested|unlikely|avoid|removed|dropped|cancelled|canceled)\b/i;
+const AFFIRM_CLAUSE = /^(?:(?:the |this |our )?(?:(?:final|midterm) )?(?:exam|quiz|test|midterm|final|course)(?: \d+)?|we|it)?\s*(?:(?:will|does|do)\s+)?(?:covers?|includes?|tests?|assess(?:es)?|focus(?:es)? on|ask(?:s)? (?:questions )?about|is about|concentrate(?:s)? on|feature(?:s)?|emphasizes?)\s+(.+)$/i;
+const PASSIVE_SCOPE = /^(.+?)\s+(?:will be|is|are)\s+(?:covered|included|tested|assessed|featured|examined)$/i;
 function isScope(t) {
   return EXCLUSION.test(t) || /^(?:(?:covered|included|tested)\s*:|expect questions on |not (?:included|covered|tested)\s*:|(?:you (?:should|must|need to) )?(?:study|review)\s+.+\bbut\b|topics (?:covered|included)\s*:|you (?:are responsible for|will be asked about)|(?:we|it|you)\b.*\b(?:cover|include|test|skip)\w*\b)/i.test(t) ||
     (ASSESSMENT_CONTEXT.test(t) && (/\b(?:exam|quiz|midterm|final|test)\b.{0,60}\b(?:cover\w*|include\w*|omit\w*|exclude\w*|will|may|might|skip|on)\b|\b(?:the|this|our|on|for|in) (?:exam|quiz|midterm|final|test)\b(?! (?:statistic|velocity|step|value|result|score|case|stage|tube)\w*)/i.test(t) ||
@@ -434,7 +434,9 @@ function explicitNode(label) {
   if (!label || label.length > 120) return false;
   label = label.replace(/^(?:the|an?)\s+/i,'');
   const lower = label.toLowerCase(), words = wordSet(label);
-  if (lower === 'dna replication') return BY.dna;
+  if (/^dna (?:structure|replication)$/.test(lower)) return BY.dna;
+  if (/^newton['\u2019]s laws$/.test(lower)) return BY.newton;
+  if (/^mendel['\u2019]s laws$/.test(lower)) return BY.mendel;
   return NODES.find(n => {
     if (n.name.toLowerCase() === lower) return true;
     if (n.anchors && !n.anchors.some(a => words.has(a))) return false;
@@ -465,7 +467,7 @@ function topicListMatches(content) {
 // Keep topic lists intact. A second predicate starts a new clause.
 function scopeParts(text) {
   const parts = [];
-  const predicate = t => OMIT_CLAUSE.test(t) || (SCOPE_VERB.test(t) && !/\btests?\s*$/i.test(t.trim())) ||
+  const predicate = t => /\b(?:will|would|shall|is|are|does|do|was|were|has|have)\b/i.test(t) || AFFIRM_CLAUSE.test(t.trim()) || OMIT_CLAUSE.test(t) || (SCOPE_VERB.test(t) && !/\btests?\s*$/i.test(t.trim())) ||
     /\b(?:is|are|will be) on\b/i.test(t);
   for (const clause of text.split(/\b(?:but|whereas|while(?! loops?\b)|although|though|yet|however)\b|[;.]|,(?=\s*(?:not|never)\b)/i)) {
     let part = '', join = '', hasPredicate = false;
@@ -524,20 +526,20 @@ function parseScope(text) {
     const negative = /^(?:not|never)\s+(.+)$/i.exec(part);
     // An unknown excluded noun is independent of the included list.
     // A qualification about the assessment itself can cancel that list.
-    if (negative && !/:\s*\S/.test(part) && /^(?:on (?:monday|tuesday|wednesday|thursday|friday|saturday|sunday|\d+)|always|necessarily|definitely|certain\w*|sure|guaranteed|confirmed|decided|yet|until|this|all|every|any|(?:on|in|for) (?:the |this )?(?:exam|quiz|test|midterm|final)|if|unless|when|really|actually|anymore|after all|going to|at all)\b/i.test(negative[1])) unresolved = true;
+    if (negative && !/:\s*\S/.test(part) && /^(?:on (?:monday|tuesday|wednesday|thursday|friday|saturday|sunday|\d+)|always|necessarily|definitely|certain\w*|sure|guaranteed|confirmed|final\w*|announced|posted|firm|known|likely|expected|decided|yet|until|this|all|every|any|(?:on|in|for) (?:the |this )?(?:exam|quiz|test|midterm|final)|if|unless|when|really|actually|anymore|after all|going to|at all)\b/i.test(negative[1])) unresolved = true;
     // A title beginning with "Never" after an active verb is uncertain.
     const predicateText = part.replace(/^(.*?\b(?:covers?|includes?|tests?)\s+)never\s+/i,'$1');
     if (EXCLUSION.test(part) || NEGATIVE_LABEL.test(part) || OMIT_CLAUSE.test(predicateText)) {
       // A negative token inside a longer affirmative or compound clause
       // does not prove that every mention in that clause was excluded.
-      if (AFFIRM_CLAUSE.test(part) || /[()[\],:]|\b(?:only|just|instead|also|except)\b/i.test(part)) unclear.push(part);
+      if (AFFIRM_CLAUSE.test(part) || /\band\b.*\b(?:will|does|is|are|was|were|[a-z]+n[\x27\u2019]t)\b/i.test(part) || /[()[\],:]|\b(?:only|just|instead|also|except)\b/i.test(part)) unclear.push(part);
       omitted.push(part);
       continue;
     }
     const bare = part.replace(/^(?:(?:included|covered) topics|topics (?:covered|included)|included|covered)\s*:\s*/i,'covers ').replace(/\s+on (?:the |this )?(?:final |midterm )?(?:exam|quiz|test|midterm|final)(?: \d+)?$/i, '');
     const match = AFFIRM_CLAUSE.exec(bare) || PASSIVE_SCOPE.exec(bare) ||
       (omitted.some(t=>/\b(?:covered|tested|included|on the exam)\b/i.test(t)) && /^(.+?) (?:is|are|will be)$/i.exec(bare)) ||
-      /^(.+?)\s+(?:will be|is|are) on (?:the |this )?(?:(?:final|midterm) )?(?:exam|quiz|test|midterm|final)(?: \d+)?$/i.exec(part);
+      /^(.+?)\s+(?:will be|is|are|(?:will )?(?:appear|show up|come up)s?) (?:on|in) (?:the |this )?(?:(?:final|midterm) )?(?:exam|quiz|test|midterm|final)(?: \d+)?$/i.exec(part);
     if (match) {
       const content = match[1].trim().replace(/^(?:only|both)\s+/i,'');
       const topics = topicListMatches(content);
@@ -577,6 +579,19 @@ function scopeQuote(text, topic) {
   const hit = new RegExp(words.join('\\s+'), 'i').exec(text);
   const start = hit ? Math.max(0, hit.index + hit[0].length - 140) : 0;
   return text.slice(start, start + 140);
+}
+// A restriction on an event, assignment or deadline is not evidence
+// about the lesson. Classify each note separately so a reminder cannot
+// hide an exclusion in the adjacent column.
+function restrictsWeeklyTopic(note) {
+  const t = note.trim();
+  if (!t) return false;
+  if (/^(?:last day to|drop deadline|office hours?|late work|review for|review (?:the )?(?:previous|last) exam|read (?:ch\.|chapter) \d|(?:do )?(?:problems?|exercises?) \d|not (?:graded|cumulative)|no class|(?:didn['\u2019]t|did not) meet|(?:lab:\s*)?(?:do not|don['\u2019]t) (?:bring|forget))\b/i.test(t)) return false;
+  const event = /^(?:(?:no|optional) )?(?:quiz|test|lab(?: report)?|homework|assignment|reading|project(?: proposal)?|class|lecture|tutorial|workshop)(?: \d+)?\b/i;
+  if (event.test(t) && !/\b(?:cover\w*|include\w*|exclud\w*|tested|assess\w*|on (?:the )?(?:exam|final|midterm))\b/i.test(t)) return false;
+  return OTHER_EXAM.test(t) || OMIT_CLAUSE.test(t) || NEGATIVE_LABEL.test(t) ||
+    (QUALIFIED.test(t) && !SUBJECT_TITLE.test(t)) ||
+    /\b(?:later|after|next (?:week|unit|year)|defer\w*|off (?:the )?exam)\b/i.test(t);
 }
 function teachingLines(lines) {
   const out = [];
@@ -630,11 +645,8 @@ function teachingLines(lines) {
       const cells = weekly[1].split(/\s*[|\t]\s*/);
       if (cells.length > 1 && DATE_CELL.test(cells[0])) cells.shift();
       // A trailing scope note qualifies the row regardless of delimiter.
-      const notes = cells.slice(1).concat(cells[0].split(';').slice(1)).filter(c =>
-        !/^(?:(?:optional (?:lab|reading|homework)|quiz after (?:lecture|class)|read (?:ch\.|chapter) \d+)|(?:reading|project proposal|homework|lab report|assignment) (?:not due|(?:due )?after)|late work|(?:lab:\s*)?(?:do not|don['\u2019]t) (?:bring|forget)|(?:do )?(?:problems?|exercises?) \d|not (?:graded|cumulative)|no class|(?:didn['\u2019]t|did not) meet)\b/i.test(c.trim())
-      ).join(' ');
-      if (/\b(?:cancel\w*|remov\w*|drop\w*|no longer|off (?:the )?(?:exam|syllabus|list)|delete\w*|waived|scrapped)\b/i.test(notes) || OTHER_EXAM.test(notes) || OMIT_CLAUSE.test(notes) || NEGATIVE_LABEL.test(notes) || /\b(?:later|after|next term|defer\w*|postpone\w*)\b/i.test(notes) ||
-          /\b(?:optional|no (?:exam|questions|test|quiz)|not assessed)\b/i.test(notes)) {
+      const notes = cells.slice(1).concat(cells[0].split(';').slice(1));
+      if (notes.some(restrictsWeeklyTopic)) {
         checkScope = true;
         out.push({t:cells[0],h:0,original:line.t,reviewOnly:true,scopeReview:true,reviewTitle:true});
         continue;

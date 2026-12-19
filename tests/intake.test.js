@@ -868,7 +868,7 @@ for (const text of ['Meiosis is off the syllabus.', 'Meiosis has been taken off 
   const p = scopeCase(text);
   assert.ok(!p.items.some(i=>i.include) && p.warnings.length);
 });
-for (const note of ['Reading due after class','Project proposal due after spring break','Optional lab','Quiz after lecture',"Read ch. 3 if you haven't",'Homework not due','Lab report after break','Late work not accepted','Quiz 1 | Not graded','Lab: do not bring food',
+for (const note of ['Last day to drop','Drop deadline Friday','Quiz 2 cancelled','Office hours cancelled','No quiz','Lab not required','Review for next exam','Reading due after class','Project proposal due after spring break','Optional lab','Quiz after lecture',"Read ch. 3 if you haven't",'Homework not due','Lab report after break','Late work not accepted','Quiz 1 | Not graded','Lab: do not bring food',
   'Do problems 1-9, skip 7',"Don't forget the lab",'Not cumulative']) {
   t('administrative note: '+note, () => {
     const p=scopeCase('Week 6 | Photosynthesis | '+note);
@@ -901,7 +901,7 @@ for (const text of [
 ]) t('preserve full exam list: '+text,()=>{
   assert.deepStrictEqual(names(scopeCase(text).items.filter(i=>i.include)).sort(),['Mitosis and the cell cycle','Photosynthesis']);
 });
-for (const note of ['cancelled','removed from syllabus','no longer on the exam','dropped','not on the exam','not tested','excluded from the final','will not be on the final','skip','optional','next exam']) {
+for (const note of ['if time permits','time permitting','tentative','moved to next semester','will be covered next semester','pushed to next week','cancelled','removed from syllabus','no longer on the exam','dropped','not on the exam','not tested','excluded from the final','will not be on the final','skip','optional','next exam']) {
   for (const sep of ['; ',' | ']) t('weekly scope: '+sep+note,()=>{
     const p=scopeCase('Week 8: Meiosis'+sep+note);
     assert.ok(!p.items.some(i=>i.include) && p.warnings.length);
@@ -933,6 +933,21 @@ for(const [course,text,expected] of [
 ]) t('independent exam evidence: '+text,()=>{
   assert.deepStrictEqual(names(scopeCase(text,course).items.filter(i=>i.include)).sort(),expected.sort());
 });
+for (const text of [
+ 'The exam will focus on photosynthesis and will not cover meiosis.',
+ 'The exam will not cover meiosis and will focus on photosynthesis.',
+ "The exam is about photosynthesis and won't cover meiosis.",
+ 'The exam will assess photosynthesis and will not assess meiosis.',
+ 'Photosynthesis will appear on the exam and meiosis will not.',
+ 'The exam will ask about photosynthesis and will not cover meiosis.',
+ 'Photosynthesis will be assessed but meiosis will not.'
+]) t('alternative scope predicate: '+text,()=>assert.deepStrictEqual(names(scopeCase(text).items.filter(i=>i.include)),['Photosynthesis']));
+for(const [course,text] of [['Biology',"Mendel's laws"],['Physics',"Newton's laws"],['Biology','DNA structure'],['Chemistry','limiting reactants']]) {
+ t('subject alias: '+text,()=>assert.ok(scopeCase('The exam covers '+text+'.',course).items.some(i=>i.include)));
+}
+for(const text of ['Meiosis is non-examinable.','Meiosis is background reading only.', 'The exam covers meiosis, not finalized.', 'The exam covers meiosis, not likely.']) {
+ t('no firm scope: '+text,()=>assert.ok(!scopeCase(text).items.some(i=>i.include)));
+}
 t('excluded noun outside the Statistics catalog',()=>{
   require('../catalog/math.js');
   const p=scopeCase('The exam covers confidence intervals but not regression.','Statistics');
