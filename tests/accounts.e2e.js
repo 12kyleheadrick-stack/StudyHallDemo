@@ -80,12 +80,14 @@ const guestState = (name, id = 'g1') => ({ subjects: [subj(id, name)], quickTask
   await A.check('#acctAge'); await A.click('text=Create account'); await A.waitForSelector('text=Add my plans'); ok('a plan already on the device is only added after the student says so', Object.keys(srv.docs).length === 0); await A.click('text=Add my plans'); await A.waitForSelector('text=We sent you a verification email');
   ok('sign up creates the account and asks for email verification', Object.keys(srv.users).length === 1 && !srv.docs.u1);
   srv.verify('ann@example.com'); await A.click('text=I have verified my email'); await A.waitForSelector('text=Sync now');
+  for (let i = 0; i < 100 && !srv.docs.u1; i++) await A.waitForTimeout(50); // "Sync now" shows before the upload has finished; give it up to 5 seconds
   ok('after verification the guest plan is uploaded to the cloud', !!srv.docs.u1);
   const guestKey = await A.evaluate(() => localStorage.getItem('studyHallDemo_v1'));
   ok('guest data key left untouched, premerge backup kept', JSON.parse(guestKey).subjects[0].name === 'Biology' && !!(await A.evaluate(() => localStorage.getItem('studyHallDemo_v1_premerge_backup'))));
   ok('signed-in data lives under an account key, session stored', await A.evaluate(() => !!localStorage.getItem('studyHallDemo_acct_u1') && !!localStorage.getItem('studyHallDemo_session')));
   // 3. second device
   const B = await open(browser, srv); await settings(B); await signIn(B, 'ann@example.com'); await B.waitForSelector('text=Sync now');
+  await B.waitForFunction(() => state.subjects.length > 0, null, { timeout: 5000 }).catch(() => {}); // the download can finish after the card shows
   ok('second device gets the plan after sign-in', (await stateOf(B)).subjects.some(s => s.name === 'Biology'));
   await A.evaluate(() => { state.quickTasks.push({ id: 'qa', text: 'from A', done: false }); save(); }); await A.click('text=Sync now'); await A.waitForSelector('text=Synced just now');
   await B.evaluate(() => { state.subjects.push({ id: 'sb', name: 'Chem', topics: ['T'], schedule: {}, cards: [], materials: [], topicMeta: {} }); save(); }); await B.click('text=Sync now'); await B.waitForSelector('text=Synced just now');

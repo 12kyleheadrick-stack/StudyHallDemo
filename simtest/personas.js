@@ -32,6 +32,14 @@ const ARCHETYPES = [
   { key: 'tiny-phone', label: 'Uses an old small phone with a slow connection', age: [14, 30], tech: 2, patience: 3, focus: 'plan', device: 'tiny', hours: 1, messy: 0.4, subjects: ['Biology'], rare: true },
   { key: 'tablet-parent', label: 'Parent setting up a plan for a middle schooler on a tablet', age: [30, 50], tech: 2, patience: 3, focus: 'plan', device: 'tablet', hours: 1, messy: 0.5, subjects: ['Pre-Algebra', 'Science'], rare: true },
   { key: 'dark-night-owl', label: 'Night owl who studies after 11pm and prefers light-on-dark', age: [16, 24], tech: 4, patience: 3, focus: 'explore', device: 'desktop', hours: 3, messy: 0.2, themeFiddler: true, subjects: ['Organic Chemistry'], rare: true },
+  // harder sessions: each has a journey in journeys.js that checks the result is right. Three of these are in every run, in rotation.
+  { key: 'missed-week', journey: 'missed-week', clock: true, label: 'Student who misses a week and comes back', age: [14, 22], tech: 3, patience: 3, focus: 'plan', device: 'phone', hours: 1, messy: 0, subjects: ['Chemistry'] },
+  { key: 'timer-left-on', journey: 'timer-left-on', clock: true, label: 'Student who forgets to stop the timer', age: [14, 22], tech: 3, patience: 3, focus: 'plan', device: 'phone', hours: 1, messy: 0, subjects: ['Physics'] },
+  { key: 'two-tabs', journey: 'two-tabs', label: 'Student with the app open in two tabs', age: [15, 24], tech: 4, patience: 3, focus: 'plan', device: 'desktop', hours: 2, messy: 0, subjects: ['Chemistry'] },
+  { key: 'keyboard-plan', journey: 'keyboard-plan', label: 'Student who makes a plan with the keyboard only', age: [15, 60], tech: 4, patience: 4, focus: 'plan', device: 'desktop', hours: 2, messy: 0, subjects: ['Statistics'] },
+  { key: 'bad-speller', journey: 'bad-speller', label: 'Student who misspells topic names', age: [13, 20], tech: 3, patience: 3, focus: 'plan', device: 'phone', hours: 1, messy: 0, subjects: ['Finals'] },
+  { key: 'syllabus-paster', journey: 'syllabus-paster', label: 'College student who pastes a whole syllabus', age: [18, 35], tech: 3, patience: 3, focus: 'plan', device: 'desktop', hours: 3, messy: 0, subjects: ['Pharmacology'] },
+  { key: 'own-way-answers', journey: 'own-way-answers', label: 'Student who types answers their own way', age: [14, 55], tech: 3, patience: 3, focus: 'practice', device: 'desktop', hours: 2, messy: 0, subjects: ['Algebra'] },
 ];
 
 const FIRST = ['Maya', 'Jordan', 'Priya', 'Liam', 'Sofia', 'Marcus', 'Aiko', 'Noah', 'Zara', 'Ethan', 'Imani', 'Diego', 'Hana', 'Owen', 'Leila', 'Caleb', 'Mina', 'Theo', 'Ava', 'Kofi', 'Rosa', 'Felix', 'Nadia', 'Sam', 'Tariq', 'Elena', 'Jun', 'Beatriz', 'Omar', 'Ingrid'];
@@ -67,11 +75,15 @@ function messyTopics(rng, base, messy) {
 function generateGroup({ seed, count }) {
   const rng = mulberry32(hashStr(String(seed)));
   const n = count || (5 + Math.floor(rng() * 6)); // 5-10
-  const pool = ARCHETYPES.filter(a => !a.rare).sort(() => rng() - 0.5);
+  const pool = ARCHETYPES.filter(a => !a.rare && !a.journey).sort(() => rng() - 0.5);
   const rare = ARCHETYPES.filter(a => a.rare).sort(() => rng() - 0.5);
   const chosen = [];
-  const rareN = rng() < 0.7 ? 1 + (rng() < 0.3 ? 1 : 0) : 0; // most runs include a novel/edge-case user
+  const rareN = Math.min(Math.floor(n / 4), rng() < 0.7 ? 1 + (rng() < 0.3 ? 1 : 0) : 0); // most runs include a novel/edge-case user
   for (let i = 0; i < rareN && i < rare.length; i++) chosen.push(rare[i]);
+  // hard sessions rotate with the hour, so a few runs cover all of them even when GitHub skips hours
+  const hard = ARCHETYPES.filter(a => a.journey), hm = /^(\d{4})-(\d\d)-(\d\d)T(\d\d)/.exec(String(seed));
+  const turn = hm ? Math.floor(Date.UTC(+hm[1], hm[2] - 1, +hm[3], +hm[4]) / 36e5) : hashStr(String(seed)), hardN = Math.min(3, Math.floor(n / 2));
+  for (let i = 0; i < hardN; i++) chosen.push(hard[(turn * 3 + i) % hard.length]);
   for (const a of pool) { if (chosen.length >= n) break; chosen.push(a); }
   const names = [...FIRST].sort(() => rng() - 0.5);
   return chosen.map((a, i) => {

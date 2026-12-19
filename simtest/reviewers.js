@@ -3,7 +3,7 @@
 // reviews through its own lens, then results are combined. AI-generated interpretation, not fact.
 const { K, DEFAULT } = require('./knowledge');
 const AREA_LENS = {
-  experience: ['cannot-find', 'form-error', 'no-feedback', 'no-questions', 'empty-today', 'no-cta', 'no-hours', 'no-deadline', 'click-failed', 'step-failed', 'tap-target', 'keyboard'],
+  experience: ['cannot-find', 'form-error', 'no-feedback', 'no-questions', 'empty-today', 'no-cta', 'no-hours', 'no-deadline', 'click-failed', 'step-failed', 'tap-target', 'keyboard', 'overloaded-day', 'no-catch-up', 'misspelled-topic', 'admin-topics', 'right-marked-wrong', 'unbelievable-time'],
   product: ['no-deadline', 'schedule-past-deadline', 'procrastination', 'abandon', 'no-hours', 'no-feedback', 'todo-first', 'export'],
   minimal: ['overwhelm', 'no-cta', 'todo-first', 'tap-target', 'small-text', 'contrast', 'layout', 'unlabeled'],
 };

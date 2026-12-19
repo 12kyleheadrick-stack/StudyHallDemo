@@ -8,6 +8,7 @@ const { chromium } = require('playwright');
 const { generateGroup, mulberry32 } = require('./personas');
 const { probe } = require('./probes');
 const { draftReview } = require('./review');
+const { JOURNEYS, saved, planNames, secondsStudied } = require('./journeys');
 
 const arg = (k, d) => { const i = process.argv.indexOf('--' + k); return i > 0 ? process.argv[i + 1] : d; };
 const target = arg('target', 'index.html');
@@ -27,10 +28,11 @@ async function simulate(browser, P) {
   const rng = mulberry32(P.seed);
   const ctx = await browser.newContext(Object.assign({ acceptDownloads: true }, DEVICES[P.device] || DEVICES.desktop));
   const page = await ctx.newPage();
-  const T = { persona: P, device: P.device, steps: [], findings: [], pageErrors: [], clicks: 0, gaveUp: false, probes: {} };
+  if (P.clock) { const d = new Date(); d.setHours(17, 0, 0, 0); await page.clock.install({ time: d }); }
+  const T = { persona: P, device: P.device, steps: [], findings: [], pageErrors: [], clicks: 0, gaveUp: false, probes: {}, startedAt: Date.now() };
   const phone = ['phone', 'tiny', 'tablet'].includes(P.device);
   let budget = P.patience + 1; // failed look-ups tolerated before the student quits
-  page.on('pageerror', e => T.pageErrors.push(e.message));
+  ctx.on('weberror', e => T.pageErrors.push(e.error().message)); // every tab of this student, not only the first
   page.on('console', m => { if (m.type() === 'error') T.pageErrors.push('console: ' + m.text()); });
   page.on('dialog', d => d.accept());
   let curStep = 'start';
@@ -69,7 +71,7 @@ async function simulate(browser, P) {
     if (T.gaveUp) throw new Error('gave-up');
   }
 
-  try {
+  session: try {
     await step('first impression', async () => {
       const t0 = Date.now(); await page.goto(url); await page.waitForLoadState('load');
       T.loadMs = Date.now() - t0; await doProbe('first-screen'); await shot('first');
@@ -80,6 +82,7 @@ async function simulate(browser, P) {
     });
 
     if (!T.steps[0].ok) { T.incomplete = true; find('bug', 'session-crashed', `The app did not load for ${P.name} (${T.steps[0].error}).`); throw new Error('gave-up'); }
+    if (P.journey) { await JOURNEYS[P.journey]({ page, context: ctx, url, P, T, step, find }); break session; }
     let planned = false;
     await step('get a plan', async () => {
       const useSample = P.tech <= 2 && rng() < 0.7;
@@ -179,7 +182,9 @@ async function simulate(browser, P) {
     });
 
     await step('come back later', async () => {
-      await page.reload(); await page.waitForLoadState('load'); await page.waitForTimeout(200);
+      const before = await saved(page); await page.reload(); await page.waitForLoadState('load'); await page.waitForTimeout(200);
+      const after = await saved(page); if (planNames(before).join('|') !== planNames(after).join('|')) find('bug', 'lost-data', `Plans changed after reopening the app: "${planNames(before).join(', ').slice(0, 80)}" became "${planNames(after).join(', ').slice(0, 80)}".`);
+      if (secondsStudied(after) > (Date.now() - T.startedAt) / 1000 + 5) find('bug', 'unbelievable-time', `Progress shows ${Math.round(secondsStudied(after) / 60)} minutes studied in a visit of ${Math.round((Date.now() - T.startedAt) / 1000)} seconds.`);
       const n = await page.evaluate(() => { try { return JSON.parse(localStorage.getItem('studyHallDemo_v1') || localStorage.getItem(Object.keys(localStorage).find(k => /studyhall|state/i.test(k)) || '') || '{}'); } catch (e) { return {}; } });
       if (planned && !((n.subjects && n.subjects.length) || Object.keys(n).length)) find('bug', 'lost-data', 'After closing and reopening the app, the student\'s plan was gone.');
     });

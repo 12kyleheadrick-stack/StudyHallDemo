@@ -337,3 +337,12 @@ Kyle approved up to $3 of the one-time test credit. Haiku cannot be trained thro
 - Tried and dropped: "always separate topics joined by and". It split single topics such as "Basis and dimension". The rule now goes by meaning.
 - The test set and runner are in `C:/workspace/StudyMeadow-AI-Test/tune`, outside this repo. Compare old and new instructions there, on cases neither has seen, before changing them again.
 - The Claude account allows only a limited number of reads at the same moment (24 at once was too many). Check that limit before Premium opens to students.
+
+## 2026-12-19 - Harder simulated students, typed answers and the Enter key
+
+Kyle asked for the four bugs found by the hand-played student test to be fixed and for the hourly simulator to be tougher.
+
+- Enter on Build my schedule did nothing because the Enter shortcut caught every id starting with `ik-`. It now catches only the add-a-topic and link boxes.
+- Right answers written as `x = 8`, `1,000`, `1 1/2`, `50%` or `12 cm` were marked wrong. `1 1/2` was also read as 11/2. A unit or letter counts only if the question itself uses it, so `8x` and `12 kg` stay wrong. Rounded answers such as 0.33 for 1/3 stay wrong on purpose.
+- The simulator averaged 5.0 stars while missing all four bugs, so it now has journeys that check results and limits on the stars. On the code before the fixes it reports all four.
+- The lost plans with two open tabs and the forgotten timer change what is saved, so they are a separate PR that waits for Kyle.

@@ -4,6 +4,11 @@ A system that, every hour, sends 5-10 scripted "students" through the real Study
 
 > Everything the students "think" is AI-generated simulated feedback built from recorded evidence. It is not real student feedback and must never be used as testimonials.
 
+## Harder sessions and stricter stars (2026-12-19)
+Three of the students in every run follow a harder journey from `simtest/journeys.js`, rotating by the hour so a few runs cover all seven: missing a week, leaving the timer on for six days, two open tabs, keyboard only, misspelled topics, a pasted syllabus, and answers typed like `x = 8`. They check that the result is right (is the plan still there, is the study time believable, was the right answer accepted), not only that a button reacted. Every ordinary student now also checks that plans and study time are unchanged after a reload.
+
+Stars have limits: lost work or no plan at all = 1 star, wrong results = at most 2, anything broken or giving up = at most 3, any friction = at most 4. Ratings before and after this date are not comparable: lower averages mean the simulator notices more. Try one run with `node simtest/run.js --target index.html --count 8`.
+
 ## What is real and what is simulated
 | Layer | How it is produced | How much to trust it |
 |---|---|---|

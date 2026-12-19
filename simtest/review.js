@@ -4,7 +4,7 @@
 // where nothing was observed the review says so instead of inventing an opinion.
 const { K, DEFAULT } = require('./knowledge');
 const WEIGHT = { bug: 1.2, friction: 0.5, a11y: 0.4, motivation: 0.3, idea: 0, env: 0 };
-const STYLE = { 'disorganized-hs': 'casual', 'college-overloaded': 'detailed', 'procrastinator': 'blunt', 'efficiency-pro': 'detailed', 'overwhelmed': 'simple', 'visual': 'enthusiastic', 'practice-first': 'enthusiastic', 'flashcard-heavy': 'casual', 'newbie': 'simple', 'techie': 'advanced', 'exam-crunch': 'blunt', 'todo-only': 'simple', 'busy': 'blunt', 'forgetful': 'casual', 'deep-understanding': 'detailed' };
+const STYLE = { 'disorganized-hs': 'casual', 'college-overloaded': 'detailed', 'procrastinator': 'blunt', 'efficiency-pro': 'detailed', 'overwhelmed': 'simple', 'visual': 'enthusiastic', 'practice-first': 'enthusiastic', 'flashcard-heavy': 'casual', 'newbie': 'simple', 'techie': 'advanced', 'exam-crunch': 'blunt', 'todo-only': 'simple', 'busy': 'blunt', 'forgetful': 'casual', 'deep-understanding': 'detailed', 'two-tabs': 'detailed', 'syllabus-paster': 'detailed', 'own-way-answers': 'blunt', 'keyboard-plan': 'advanced' };
 const FEATURE = { 'get a plan': 'creating a plan', 'look at today': 'the Today list', 'practice questions': 'practice questions', 'flashcards': 'flashcards', 'quick to-do list': 'the quick to-do list', 'settings': 'settings (hours and color)', 'stopwatch': 'the stopwatch', 'export data': 'export', 'come back later': 'my plan still being there when I came back' };
 const lc = s => s.charAt(0).toLowerCase() + s.slice(1);
 const info = f => K[f.kind] || DEFAULT;
@@ -13,7 +13,9 @@ function draftReview(T) {
   const P = T.persona, F = T.findings, steps = T.steps;
   let score = 5; for (const f of F) score -= WEIGHT[f.sev] ?? 0.3;
   score -= steps.filter(s => !s.ok).length * 0.4 + (T.gaveUp ? 1.5 : 0);
-  const rating = Math.max(1, Math.min(5, Math.round(score)));
+  // A problem limits the stars, however well the rest went: lost work or no plan = 1, wrong results = 2, anything broken or giving up = 3, any friction = 4.
+  const limit = F.reduce((c, f) => Math.min(c, (K[f.kind] || {}).cap || (f.sev === 'bug' ? 3 : ['friction', 'a11y'].includes(f.sev) ? 4 : 5)), T.gaveUp || steps.some(s => !s.ok) ? 3 : 5);
+  const rating = Math.max(1, Math.min(limit, Math.round(score)));
   const bugs = F.filter(f => f.sev === 'bug'), pain = F.filter(f => ['friction', 'a11y'].includes(f.sev));
   const okSteps = steps.filter(s => s.ok && FEATURE[s.name] && s.newFindings === 0);
   const fav = okSteps.find(s => s.name.includes(P.focus === 'flash' ? 'flash' : P.focus === 'practice' ? 'practice' : P.focus === 'todo' ? 'to-do' : 'plan')) || okSteps[0];
