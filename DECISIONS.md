@@ -270,3 +270,16 @@ Independent QA rejected 458e385. Establish boundaries between lists before split
 Independent QA rejected e202e19. Unknown exclusions should not invalidate a separate affirmative list. Recognize catalog word stems and plurals, check weekly cancellations and separate adjacent exam statements.
 
 Independent QA rejected 9289b5c. Distinguish clauses by their verbs and check each weekly note separately. A cancelled quiz does not cancel a lesson. Recognize additional science aliases.
+
+## 2026-12-18 - Phase 4 release criteria
+
+Kyle confirmed on December 18, 2026 that the app has no users yet. For this combined release and both Phase 4 tasks, this decision supersedes earlier detector acceptance criteria. Only four findings block release during QA.
+
+- A topic disappears without being offered for review.
+- The app crashes.
+- Data is lost.
+- An existing test fails.
+
+A topic offered with the wrong checkbox state is a known limitation. Leave it for later. Stop pursuing rare exam wording. After the d49767d omission, Kyle authorized one fix and one final independent review. If that review fails, stop and ask Kyle. A pass still requires the normal green PR process and live verification.
+
+Known limitations from QA include extra suggestions from weak matches (Mean Value Theorem also suggests mean, median and mode), combined topics that include an excluded subtopic (DNA structure and replication), and unchecked material in mixed or parenthesized exam statements. Weekly reference-only material can be preselected and a cancelled quiz can appear for review. Students must check the list before scheduling.

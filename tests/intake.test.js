@@ -953,4 +953,9 @@ t('excluded noun outside the Statistics catalog',()=>{
   const p=scopeCase('The exam covers confidence intervals but not regression.','Statistics');
   assert.deepStrictEqual(names(p.items.filter(i=>i.include)),['Confidence intervals']);
 });
+// Match the production catalog order for scope collisions.
+for(const [,src] of require('fs').readFileSync(require('path').join(__dirname,'../index.html'),'utf8').matchAll(/src="(catalog\/[^"]+\.js)"/g)) require('../'+src);
+for(const text of ['The exam will not cover chi-square tests but will cover t tests.', 'The exam covers t tests but not ANOVA.', 'The exam covers the normal distribution.']) {
+ t('retain named methods: '+text,()=>assert.ok(scopeCase(text,'Statistics').items.some(i=>/t tests|normal distribution/i.test(i.name))));
+}
 console.log(pass + ' passed, ' + fail + ' failed'); process.exit(fail ? 1 : 0);

@@ -544,7 +544,7 @@ function parseScope(text) {
       const content = match[1].trim().replace(/^(?:only|both)\s+/i,'');
       const topics = topicListMatches(content);
       if (topics) { kept.push(...topics); continue; }
-      if (!QUALIFIED.test(content) && !SCOPE_VERB.test(content)) titles.push(content);
+      if (!QUALIFIED.test(content) && (!SCOPE_VERB.test(content) || /\btests?$/i.test(content))) titles.push(content);
     }
     if (!match && !SCOPE_VERB.test(part)) unresolved = true;
     unclear.push(part);
@@ -680,9 +680,9 @@ function teachingLines(lines) {
       }
       if (label || (!SUBJECT_TITLE.test(body) && isScope(body))) {
         const {kept, omitted, unclear, titles=[], disputed=[]} = parseScope(body);
+        for (const t of titles) out.push({t,h:0,original:line.t,reviewTitle:true,reviewOnly:true});
         if (omitted.length) {
           if (weekly) out.push({t:body,h:0,original:line.t,reviewTitle:true,reviewOnly:true});
-          for (const t of titles) out.push({t,h:0,original:line.t,reviewTitle:true,reviewOnly:true});
           skipped++;
         }
         for (const topic of kept) {
