@@ -1,13 +1,13 @@
 # Premium syllabus reader: what exists and how to turn it on
 
-Built December 18, 2026. Everything is off. Nothing here spends money until every step under "Turning it on" is done.
+Built December 18, 2026. The Worker with the ledger was deployed with AI off on December 19, 2026. Kyle then approved turning AI on with the $5 monthly total, for testing on the owner account. The offer stays hidden from students until `aiPlans` is true (step 7).
 
 ## Kyle's decisions
 - Premium includes **20 study plans a month**. This replaces the 5 a month in the earlier planning notes.
 - Students who use the free syllabus reader see a popup: it can be wrong, we are sorry, we are working on it, and Premium gives better results. The offer is 1 month free.
 - Kyle needs a developer account and a dashboard.
 - December 19, 2026: one Premium member may cost at most **$0.75 of AI per Premium month** (`MEMBER_CAP` in `server/premium.js`). Kyle approved the popup and dashboard screenshots and the privacy policy update.
-- December 19, 2026: at most **$5 of AI a month for everyone together**, every month until Kyle changes it. Set `AI_MONTHLY_BUDGET_USD = "5"` when Premium is turned on; it stays 0 until then. The per-member cap alone does not limit the total, because anyone with a new account can claim a free month.
+- December 19, 2026: at most **$5 of AI a month for everyone together**, every month until Kyle changes it. Set `AI_MONTHLY_BUDGET_USD = "5"` when Premium is turned on. The per-member cap alone does not limit the total, because anyone with a new account can claim a free month.
 
 ## How it works
 - `premium.js` shows the popup and calls the Worker. `server/premium.js` checks the Firebase sign-in, the plan allowance and the budget, then asks Claude Haiku 5.5.

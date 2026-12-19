@@ -10,10 +10,11 @@ preview_urls = false
 # Origins of the site (scheme + host, no path, no trailing slash), comma-separated. The github.io one can be dropped after the move to studymeadow.app.
 ALLOWED_ORIGIN = "https://studymeadow.app,https://12kyleheadrick-stack.github.io"
 
-# Premium syllabus reader (server/premium.js). OFF: turning it on needs Kyle's approval of a monthly amount.
+# Premium syllabus reader (server/premium.js). Kyle approved at most $5 of AI a month in total on 2026-12-19; raising it needs a new yes.
+# To switch AI off: set AI_ENABLED to "false" and deploy.
 # Secrets, never in this file: ANTHROPIC_API_KEY, ADMIN_UIDS (owner account ids for the dashboard).
-AI_ENABLED = "false"
-AI_MONTHLY_BUDGET_USD = "0"
+AI_ENABLED = "true"
+AI_MONTHLY_BUDGET_USD = "5"
 FIREBASE_PROJECT = "studyhall-app"
 
 # Workers Logs stay off: Cloudflare's docs do not say what the Free plan includes since the 2026-12-01 pricing change. Turn on only after checking cost.
