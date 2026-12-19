@@ -122,6 +122,6 @@ await t('the dashboard opens only for the owner, after a recent sign-in, with to
   assert.equal((await call(env, '/admin/stats', { tok: await token() })).status, 403); assert.equal((await call(env, '/admin/stats')).status, 401);
   assert.equal((await call(env, '/admin/stats', { tok: await token({ sub: 'boss', email_verified: false }) })).status, 403); assert.equal((await call(env, '/admin/stats', { tok: await token({ sub: 'boss', auth_time: sec() - 50000 }) })).status, 401);
   assert.equal((await call(mkEnv({ ADMIN_UIDS: '' }), '/admin/stats', { tok: boss })).status, 403); const r = await call(env, '/admin/stats', { tok: boss }); assert.equal(r.status, 200); assert.equal(r.j.aiOn, false); assert.ok(!/user:|stu/.test(JSON.stringify(r.j))); });
-await t('the checked-in Worker settings keep AI off, with no budget and no secrets', () => { const w = readFileSync(new URL('../wrangler.toml', import.meta.url), 'utf8');
-  assert.ok(/^AI_ENABLED = "false"/m.test(w) && /^AI_MONTHLY_BUDGET_USD = "0"/m.test(w)); assert.ok(!/sk-ant|^ANTHROPIC_API_KEY|^ADMIN_UIDS/m.test(w)); });
+await t('the checked-in Worker settings use exactly the approved $5 monthly budget and hold no secrets', () => { const w = readFileSync(new URL('../wrangler.toml', import.meta.url), 'utf8');
+  assert.ok(/^AI_ENABLED = "true"\r?$/m.test(w) && /^AI_MONTHLY_BUDGET_USD = "5"\r?$/m.test(w)); assert.ok(!/sk-ant|^ANTHROPIC_API_KEY|^ADMIN_UIDS/m.test(w)); });
 console.log(n + ' passed, ' + bad + ' failed');
