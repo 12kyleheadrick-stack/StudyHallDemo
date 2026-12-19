@@ -283,3 +283,14 @@ Kyle confirmed on December 18, 2026 that the app has no users yet. For this comb
 A topic offered with the wrong checkbox state is a known limitation. Leave it for later. Stop pursuing rare exam wording. After the d49767d omission, Kyle authorized one fix and one final independent review. If that review fails, stop and ask Kyle. A pass still requires the normal green PR process and live verification.
 
 Known limitations from QA include extra suggestions from weak matches (Mean Value Theorem also suggests mean, median and mode), combined topics that include an excluded subtopic (DNA structure and replication), and unchecked material in mixed or parenthesized exam statements. Weekly reference-only material can be preselected and a cancelled quiz can appear for review. Students must check the list before scheduling.
+
+## Phase 4 release exceptions for dropped topics
+
+Kyle accepts missing topics in these four cases as known limitations for this release only. Defer fixes for these cases.
+
+- "You can't pass this exam without knowing photosynthesis"
+- "The test includes t tests and the normal distribution; ANOVA is extra credit reading only"
+- "Thermochemistry. Chemical bonding." under a unit heading
+- "mean value thm"
+
+The detector may omit topics from the review list in these cases. Students may need to add them manually. Other omissions remain subject to the release criteria above.
