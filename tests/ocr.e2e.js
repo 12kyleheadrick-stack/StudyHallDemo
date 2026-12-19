@@ -38,7 +38,7 @@ const page2 = ['Unit 4 Waves and Light', 'Reflection and refraction of light', '
   ok('OCR: topics from the scanned pages are found (forces and free-body diagrams)', has(/second law/i) && has(/free-body/i), names.join(' | '));
   ok('OCR: topics from the second scanned page are found (light and mirrors)', has(/reflection|mirrors/i) && has(/doppler/i), names.join(' | '));
   ok('OCR: motion topics on the first page are found (friction, momentum)', has(/friction/i) && has(/momentum/i), names.join(' | '));
-  ok('OCR: the scan is shown as "From your material" evidence, not invented', await p.locator('.ik-badge:has-text("From your material")').count() >= 3);
+  ok('OCR: the scan is shown as "From your material" evidence, not invented', await require('./lib/expand-review.js')(p).then(() => p.locator('.ik-item:has-text("From your material")').count()) >= 3);
   await p.goBack().catch(() => {}); await p.goto(base);
   // 2. a blank scan gives a clear message
   await p.click('text=/\\+ New plan|Create my plan/'); await p.fill('#planName', 'Blank'); await p.setInputFiles('#ikfile', { name: 'blank.pdf', mimeType: 'application/pdf', buffer: blankPdf }); await settle();

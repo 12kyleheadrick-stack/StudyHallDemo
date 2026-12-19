@@ -33,9 +33,12 @@ const goalFound = 'Create a schedule that teaches me the foundational algebraic 
     }
     if (extra.subject) await p.fill('#ik-subject', extra.subject); if (extra.course) await p.fill('#ik-course', extra.course); if (extra.typed) await p.fill('#topicsInput', extra.typed); if (extra.goal) await p.fill('#ik-goal', extra.goal); };
   const review = async p => { await p.click('button:has-text("Review topics")'); await p.waitForSelector('h1:has-text("Review your topics")');
+    /* the simpler review hides controls and sources until asked; open everything so the same checks run on both layouts */
+    await require('./lib/expand-review.js')(p);
     if (await p.locator('[data-section="direction"]:not([open])').count()) await p.click('[data-section="direction"] summary');
   };
-  const items = p => p.evaluate(() => [...document.querySelectorAll('.ik-mod .ik-item')].map(e => ({ id: e.dataset.item, name: (e.querySelector('.ik-name').value !== undefined ? e.querySelector('.ik-name').value : e.querySelector('.ik-name').textContent), badge: (e.querySelector('.ik-badge') || {}).innerText || '', info: (e.querySelector('.ik-info') || {}).innerText || '', on: e.classList.contains('ik-off') ? false : true, cb: e.querySelector('.ik-cb') ? e.querySelector('.ik-cb').checked : null })));
+  const items = async p => { await require('./lib/expand-review.js')(p); return rows(p); };
+  const rows = p => p.evaluate(() => [...document.querySelectorAll('.ik-mod .ik-item')].map(e => ({ id: e.dataset.item, name: (e.querySelector('.ik-name').value !== undefined ? e.querySelector('.ik-name').value : e.querySelector('.ik-name').textContent), badge: (e.querySelector('.ik-badge') || {}).innerText || '', info: [...e.querySelectorAll('.ik-info')].map(x => x.innerText).join(' '), on: e.classList.contains('ik-off') ? false : true, cb: e.querySelector('.ik-cb') ? e.querySelector('.ik-cb').checked : null })));
   const sugg = p => p.evaluate(() => [...document.querySelectorAll('.ik-sugg .ik-opt')].map(e => ({ id: e.dataset.item, name: e.querySelector('b').innerText, info: e.querySelector('.small').innerText, cb: e.querySelector('input').checked })));
   const mods = p => p.evaluate(() => [...document.querySelectorAll('.ik-mod')].map(m => ({ name: m.querySelector('.ik-modname').value, topics: [...m.querySelectorAll('.ik-name')].map(i => i.value) })));
   const build = async p => { await p.click('#ik-build'); await p.waitForFunction(() => document.querySelector('h1') && !/Review your topics|New plan/.test(document.querySelector('h1').innerText)); };
@@ -45,7 +48,7 @@ const goalFound = 'Create a schedule that teaches me the foundational algebraic 
   // Run the original flows twice. Rollback retains the previous wording and
   // alias collapsing. The default preserves objectives and separates opt-ins.
   for (const classic of [true, false]) {
-  const mk = (opts, qs = '', routes) => openPage(opts, classic ? qs + (qs ? '&' : '?') + 'flag=coverage:off&flag=planFlow:off' : qs, routes);
+  const mk = (opts, qs = '', routes) => openPage(opts, classic ? qs + (qs ? '&' : '?') + 'flag=coverage:off&flag=planFlow:off&flag=calmReview:off' : qs, routes);
   const draftKey = classic ? 'studyHallDemo_intake_v1' : 'studyHallDemo_intake_v1_coverage_studyHallDemo_v1';
   const ordered = classic ? 'Limits|Continuity|Derivatives|Chain rule|Related rates' : '1. Limits|2. Continuity|Derivatives|Chain rule|3) Related rates';
   // ===== A. typed topics =====
@@ -97,7 +100,7 @@ const goalFound = 'Create a schedule that teaches me the foundational algebraic 
   txt = await p.innerText('#ik-sources'); ok('C: a PDF is read in the browser and reports what it read', /review-packet\.pdf/.test(txt) && /1 page read/.test(txt), txt);
   await review(p); it = await items(p); let nm = it.map(x => x.name);
   ok('C: the PDF review packet becomes an organised topic list', ['Limits', 'Understanding derivatives', 'Power rule', 'Chain rule', 'Related rates', 'Optimization', 'Critical points and extrema'].every(x => nm.includes(x)), nm.join('|'));
-  ok('C: topics from the file are labelled and show a real quote and its file', it.filter(x => /From your material/.test(x.badge)).length >= 7 && it.find(x => x.name === 'Chain rule').info.includes('chain rule') && /review-packet\.pdf/.test(it.find(x => x.name === 'Chain rule').info));
+  ok('C: topics from the file are labelled and show a real quote and its file', it.filter(x => /From your material/.test(x.badge + x.info)).length >= 7 && it.find(x => x.name === 'Chain rule').info.includes('chain rule') && /review-packet\.pdf/.test(it.find(x => x.name === 'Chain rule').info));
   ok('C: nothing was invented: no integrals, logs or biology', !nm.some(x => /integral|logarithm|photosyn|quadratic formula/i.test(x)), nm.join('|'));
   ok('C: the review shows modules and a list of what was read', (await mods(p)).length >= 3 && /review-packet\.pdf/.test(await p.innerText(classic ? '.ik-goalbox' : '#app')));
   await p.ctx.close();
@@ -166,7 +169,7 @@ const goalFound = 'Create a schedule that teaches me the foundational algebraic 
   await review(p); it = await items(p); nm = it.map(x => x.name);
   ok('F: topics come from the page text (limits, derivatives, product/quotient rule), not from the grading policy', ['Limits', 'Continuity', 'Understanding derivatives', 'Product rule', 'Quotient rule', 'Chain rule'].every(x => nm.includes(x)) && !it.some(x => x.on && /grading|homework|policy/i.test(x.name)), nm.join('|'));
   ok('F: link topics show which link they came from', it.find(x => x.name === 'Limits').info.includes('Calc I Syllabus'));
-  ok('G: failed links are reported on the review screen as not read', /2 files? or links? could not be read|4 files? or links? could not be read|could not be read/.test(await p.innerText('#app')) && /not read:/.test(await p.innerText(classic ? '.ik-goalbox' : '#app')));
+  ok('G: failed links are reported on the review screen as not read', /2 files? or links? could not be read|4 files? or links? could not be read|could not be read/.test(await p.innerText('#app')) && /not read:/.test(await p.innerText(classic ? '.ik-goalbox' : '.ik-calm > .notice[role=alert]')));
   await p.ctx.close();
   p = await mk({}, '', { 'https://school.edu/private': { json: { ok: false, reason: 'private' } } });
   await newPlan(p, 'Only a bad link', { showLink:true }); await p.fill('#ik-link', 'https://school.edu/private'); await p.click('button:has-text("Read link")'); await settle(p); await p.click('button:has-text("Review topics")');
@@ -182,7 +185,7 @@ const goalFound = 'Create a schedule that teaches me the foundational algebraic 
   const idOf = async name => (await items(p)).find(x => x.name === name).id;
   await p.fill('#ik-n-' + await idOf('Optimization'), 'Max and min problems'); await p.press('#ik-n-' + await idOf('Max and min problems'), 'Tab').catch(() => {});
   it = await items(p); ok('H: a topic can be renamed', it.some(x => x.name === 'Max and min problems') && !it.some(x => x.name === 'Optimization'), JSON.stringify(it.map(x => x.name)));
-  await p.click('[data-item="' + await idOf('Chain rule') + '"] .xbtn'); ok('H: a topic can be removed', !(await items(p)).some(x => x.name === 'Chain rule'));
+  await p.click('[data-item="' + await idOf('Chain rule') + '"] :is(.xbtn, .ik-rm)'); ok('H: a topic can be removed', !(await items(p)).some(x => x.name === 'Chain rule'));
   await p.fill('#ik-add-' + (await p.evaluate(() => document.querySelector('.ik-mod input[id^="ik-add-"]').id.replace('ik-add-', ''))), 'Continuity'); await p.keyboard.press('Enter'); await p.waitForFunction(() => [...document.querySelectorAll('.ik-name')].some(i => i.value === 'Continuity'));
   ok('H: a missing topic can be added', (await items(p)).some(x => x.name === 'Continuity'));
   await p.click('[data-item="' + await idOf('Continuity') + '"] button[aria-label^="Move"][aria-label$="up"]'); await p.click('[data-item="' + await idOf('Continuity') + '"] button[aria-label^="Move"][aria-label$="up"]');
@@ -206,7 +209,7 @@ const goalFound = 'Create a schedule that teaches me the foundational algebraic 
   txt = await p.innerText('.ik-goalbox'); it = await items(p);
   ok('J: "I already understand the basics" -> advanced; basics from the material are listed as skipped, not silently dropped', await p.locator('.ik-dir.on').innerText() === 'Advanced, skip the basics' && (await sugg(p)).some(x => x.name === 'Solving linear equations' && /Skipped because you said/.test(x.info) && x.cb === false), JSON.stringify(await sugg(p)));
   ok('J: no prerequisite suggestions appear for an advanced plan, advanced topics stay in', !it.some(x => /Suggested prerequisite/.test(x.badge)) && it.some(x => x.name === 'Chain rule' && x.on));
-  ok('I: typed, material topics are combined in one list with different labels', it.some(x => /You typed/.test(x.badge) && x.name === 'Related rates') && it.some(x => /From your material/.test(x.badge)));
+  ok('I: typed, material topics are combined in one list with different labels', it.some(x => /You typed/.test(x.badge) && x.name === 'Related rates') && it.some(x => /From your material/.test(x.badge + x.info)));
   ok('J: an exam is mentioned, so the plan gets more practice and says so', /more practice than watching/.test(txt));
   await p.click('.ik-dir:has-text("Build up from the foundations")'); await p.waitForFunction(() => document.querySelectorAll('.ik-badge.b-pre').length > 3); it = await items(p);
   ok('K: switching to "foundations" in the review screen adds the prerequisites and brings the skipped basics back', it.filter(x => /Suggested prerequisite/.test(x.badge)).length > 5 && it.find(x => x.name === 'Solving linear equations').on, JSON.stringify(it.map(x => [x.name, x.on])));
@@ -352,6 +355,7 @@ const goalFound = 'Create a schedule that teaches me the foundational algebraic 
     await q.evaluate(() => goEdit(state.subjects[0].id));
     await q.fill('#topicsInput', 'Photosynthesis in aquatic plants');
     await q.click('button:has-text("Review new topics")');
+    await q.waitForSelector('h1:has-text("Review your topics")'); await require('./lib/expand-review.js')(q);
     ok('coverage ' + width + ': editing previews without writes', (await card.innerText()).includes('4 of 4') && JSON.stringify((await st(q)).subjects) === JSON.stringify(savedBio.subjects));
     await q.goto(base.replace('index.html','privacy.html'));
     ok('default '+width+': privacy has the shared landscape and no scripts', await scenery() && await q.locator('script').count()===0);
@@ -420,7 +424,7 @@ const goalFound = 'Create a schedule that teaches me the foundational algebraic 
     await review(q);
     const card = q.locator('.ik-coverage');
     ok('coverage: a rest day on the only available date leaves both topics late', /2 late/.test(await card.innerText()));
-    await q.locator('.ik-mod .ik-item .xbtn').first().press('Space');
+    await q.locator('.ik-mod .ik-item :is(.xbtn, .ik-rm)').first().press('Space');
     ok('coverage: keyboard removal moves to the remaining objective', await q.evaluate(()=>document.activeElement.classList.contains('ik-name')) && /1 late/.test(await card.innerText()));
     await q.ctx.close();
   }
