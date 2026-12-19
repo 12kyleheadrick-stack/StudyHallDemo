@@ -10,7 +10,7 @@
   const base = () => String((root.STUDYHALL_CONFIG || {}).videoApi || '').replace(/\/+$/, '');
   const acct = () => root.StudyHallAccounts;
   const day = t => new Date(t).toLocaleDateString(undefined, { month: 'long', day: 'numeric' });
-  const SENT = '<p class="small">Premium sends the text of your files to StudyMeadow’s server and to Anthropic, whose AI reads it. Leave out anything private.</p>';
+  const SENT = '<p class="small">Premium sends the text of your files to StudyMeadow’s server and to Anthropic, whose AI reads it. Leave out anything private. <a href="privacy.html" target="_blank" rel="noopener">Privacy policy</a></p>';
   const SORRY = '<p>The free reader can miss topics or pick the wrong ones. We’re sorry about that, and we’re working to improve it. Please check the list before you build your plan.</p>';
 
   async function call(path, body) {
@@ -24,8 +24,8 @@
     const enc = new TextEncoder(), size = t => Math.max(enc.encode(t).length, enc.encode(t.normalize('NFKC')).length); let left = MAX_BYTES, cut = false; const out = [];
     for (const s of sources) {
       const lines = [];
-      for (const l of s.lines) { let t = (l.h ? '# ' : '') + (l.full || l.t); if (!l.full && l.t.length >= 400) cut = true;
-        let n = size(t) + 1; if (n > left - 60) { cut = true; if (left < 400) break; t = t.slice(0, Math.floor((left - 60) / Math.ceil(n / t.length))); n = size(t) + 1; left -= n; lines.push(t); break; } left -= n; lines.push(t); }
+      for (const l of s.lines) { let t = (l.h ? '# ' : '') + (l.full || l.t);
+        let n = size(t) + 1; if (n > left - 60) { cut = true; if (left < 400) break; let lo = 0, hi = t.length; while (lo < hi) { const mid = (lo + hi + 1) >> 1; if (size(t.slice(0, mid)) + 1 <= left - 60) lo = mid; else hi = mid - 1; } t = t.slice(0, lo); n = size(t) + 1; left -= n; lines.push(t); break; } left -= n; lines.push(t); }
       left -= 60; if (lines.length) out.push({ name: s.name, text: lines.join('\n') });
     }
     const texts = out.map(s => s.text), send = texts.slice(0, 19); if (texts.length > 19) send.push(texts.slice(19).join('\n'));
@@ -51,6 +51,7 @@
     member_cap: i => 'Premium has reached its reading limit for your account this month.' + (i.resets < i.until ? ' It starts again on ' + day(i.resets) + '.' : '') + ' This did not use up a plan.',
     budget: () => 'Premium is paused right now. This did not use up a plan.',
     off: () => 'Premium is paused right now. This did not use up a plan.',
+    too_long: () => 'These files are too long for Premium. Remove some and try again. This did not use up a plan.',
     no_topics: () => 'Premium found no topics in this material. This did not use up a plan.',
     trial_used: () => 'This account has already used its free month.',
     in_progress: () => 'Premium is still reading these files. Wait a minute, then try again.'

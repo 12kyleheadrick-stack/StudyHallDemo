@@ -23,11 +23,14 @@ const b64 = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), 
 const part = s => JSON.parse(new TextDecoder().decode(b64(s)));
 async function publicKey(kid, fetchFn, now) {
   if (now >= keyCache.until || !keyCache.keys.some(k => k.kid === kid)) {
-    if (now < keyCache.retry) { if (keyCache.keys.length) return null; throw new Error('keys'); } // an unknown key id or an outage must not cause a download per request
-    keyCache.retry = now + 10000;
-    const r = await fetchFn(JWKS); if (!r.ok) throw new Error('keys ' + r.status);
-    const age = /max-age=(\d+)/.exec(r.headers.get('Cache-Control') || '');
-    keyCache = { keys: (await r.json()).keys || [], until: now + (age ? Math.min(+age[1], 86400) : 300) * 1000, retry: now + MIN };
+    // An unknown key id or an outage must not cause a download per request. Requests that overlap a download each fetch for themselves,
+    // because a Worker request must not wait on another request's network call.
+    if (now < keyCache.retry) { if (now < keyCache.until) return null; throw new Error('keys'); }
+    try {
+      const r = await fetchFn(JWKS); if (!r.ok) throw new Error('keys ' + r.status);
+      const age = /max-age=(\d+)/.exec(r.headers.get('Cache-Control') || ''), keys = (await r.json()).keys; if (!Array.isArray(keys) || !keys.length) throw new Error('keys');
+      keyCache = { keys, until: now + (age ? Math.min(+age[1], 86400) : 300) * 1000, retry: now + MIN };
+    } catch (e) { keyCache.retry = Math.max(keyCache.retry, now + 10000); throw e; }
   }
   const jwk = keyCache.keys.find(k => k.kid === kid);
   return jwk ? crypto.subtle.importKey('jwk', { kty: jwk.kty, n: jwk.n, e: jwk.e }, { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, ['verify']) : null;
@@ -218,7 +221,7 @@ export async function handlePremium(req, env, cors, { fetchFn = fetch, clock = D
     const at = clock(); // after the upload: a slow upload must not use an earlier day, month or membership
     const held = await ledgerCall(env, 'reserve', { ...base, now: at, id: b.requestId, hash, worst, budget }); if (held.error) return json(held, STATUS_CODE[held.error] || 400);
     const work = readSyllabus(env, course, sources, fetchFn, worst).then(async res => ({ res, usage: await ledgerCall(env, 'settle', { ...base, now: clock(), id: b.requestId, ok: res.ok, cost: res.cost, worst, startedAt: at }) }));
-    waitUntil(work.catch(() => {})); // the price is settled even if the student closes the page
+    waitUntil(work.catch(() => {})); // if the student closes the page, Cloudflare allows about 30 more seconds to settle; after that the highest price stays held
     const { res, usage } = await work;
     return res.ok ? json({ topics: res.topics, usage }) : json({ error: res.empty ? 'no_topics' : 'unreadable', usage }, 502);
   } catch { return json({ error: 'upstream' }, 502); }

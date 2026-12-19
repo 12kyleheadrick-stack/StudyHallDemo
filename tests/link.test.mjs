@@ -8,6 +8,7 @@ const resp = (status, body, h = {}) => ({ status, ok: status >= 200 && status < 
 const page = (html, ct = 'text/html; charset=utf-8') => async () => resp(200, html, { 'Content-Type': ct });
 
 await t('public https pages pass the address check', () => { assert.ok(checkUrl('https://www.khanacademy.org/math/calculus-1').ok); assert.ok(checkUrl('http://example.edu/syllabus.pdf').ok); assert.equal(checkUrl('http://example.edu/x').url.protocol, 'https:'); });
+await t('a long paragraph is passed on whole, so Premium can read its end', () => assert.ok(htmlToLines('<p>' + 'word '.repeat(300) + 'meiosis</p>').lines[0].t.endsWith('meiosis')));
 await t('internal and private addresses are refused', () => {
   for (const u of ['https://127.0.0.1/', 'https://10.0.0.5/a', 'https://192.168.1.1', 'https://169.254.169.254/latest/meta-data', 'https://2130706433/', 'https://0x7f.0.0.1/', 'https://0177.0.0.1/', 'https://[::1]/', 'https://[fd00::1]/', 'https://localhost/', 'https://printer.local/', 'https://db.internal/', 'https://intranet/', 'https://a.b.c.1/', 'https://user:pw@example.com/', 'https://example.com:8080/', 'https://exa mple.com/', 'file:///etc/passwd', 'ftp://example.com/x', 'javascript:alert(1)', 'https://xn--/', 'https://-bad.example.com/'])
     assert.equal(checkUrl(u).ok, false, u);

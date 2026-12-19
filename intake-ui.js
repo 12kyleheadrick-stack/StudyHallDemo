@@ -74,7 +74,7 @@ async function docxLines(buf) {
   Array.from(doc.getElementsByTagName('*')).filter(e => e.localName === 'p').forEach(p => {
     const t = txt(p); if (!t) return; let h = 0; const st = Array.from(p.getElementsByTagName('*')).find(e => e.localName === 'pStyle'); const v = st ? (st.getAttribute('w:val') || st.getAttribute('val') || '') : '';
     const m = v.match(/^(heading|title|subtitle)\s*(\d)?/i); if (m) h = /^title/i.test(m[1]) ? 1 : Math.min(3, +m[2] || 1); else h = lineKind(t, 0, 0);
-    lines.push({ t: t.slice(0, 400), h });
+    lines.push(longLine(t, h));
   });
   return lines.slice(0, MAX_LINES);
 }
@@ -98,7 +98,7 @@ async function pptxLines(buf) {
   if (!names.length) throw new Error('empty'); const lines = [];
   const sparse = [];
   names.forEach((n, index) => { const start = lines.length; const doc = xmlDoc(z[n]); Array.from(doc.getElementsByTagName('*')).filter(e => e.localName === 'sp').forEach(sp => { const ph = Array.from(sp.getElementsByTagName('*')).find(e => e.localName === 'ph'); const type = ph ? (ph.getAttribute('type') || '') : ''; const isTitle = /title/i.test(type);
-    Array.from(sp.getElementsByTagName('*')).filter(e => e.localName === 'p').forEach(p => { const t = Array.from(p.getElementsByTagName('*')).filter(x => x.localName === 't').map(x => x.textContent).join('').replace(/\s+/g, ' ').trim(); if (t) lines.push({ t: t.slice(0, 400), h: isTitle ? 2 : 0 }); }); });
+    Array.from(sp.getElementsByTagName('*')).filter(e => e.localName === 'p').forEach(p => { const t = Array.from(p.getElementsByTagName('*')).filter(x => x.localName === 't').map(x => x.textContent).join('').replace(/\s+/g, ' ').trim(); if (t) lines.push(longLine(t, isTitle ? 2 : 0)); }); });
     if (coverageOn() && !lines.slice(start, MAX_LINES).some(l => /\p{L}/u.test(l.t))) sparse.push(index + 1);
   });
   return readingReport(lines.slice(0, MAX_LINES), 'slide', names.length, names.length, sparse, 'slides read');
@@ -134,7 +134,7 @@ async function pdfLines(buf) {
       if (cumulative * 2 > total) { med = Math.min(med, size); break; }
     }
   }
-  const lines = raw.map(l => ({ t: l.t.slice(0, 400), h: lineKind(l.t, l.size, med) })).slice(0, MAX_LINES);
+  const lines = raw.map(l => longLine(l.t, lineKind(l.t, l.size, med))).slice(0, MAX_LINES);
   return { lines, pages: doc.numPages, read: pages, doc, sparse };
 }
 
@@ -154,7 +154,7 @@ async function ocrCanvas(w, canvas) {
   (d.blocks || []).forEach(b => (b.paragraphs || []).forEach(p => (p.lines || []).forEach(l => { const t = String(l.text || '').replace(/\s+/g, ' ').trim(); if (t.length >= 2 && (l.confidence == null || l.confidence >= 30)) rows.push({ t, size: l.bbox ? Math.abs(l.bbox.y1 - l.bbox.y0) : 0 }); })));
   if (!rows.length && d.text) String(d.text).split(/\n+/).forEach(x => { const t = x.replace(/\s+/g, ' ').trim(); if (t.length >= 2) rows.push({ t, size: 0 }); });
   const sz = rows.map(x => x.size).filter(Boolean).sort((a, b) => a - b); const med = sz.length ? sz[Math.floor(sz.length / 2)] : 0;
-  return rows.map(x => ({ t: x.t.slice(0, 400), h: lineKind(x.t, x.size, med) }));
+  return rows.map(x => longLine(x.t, lineKind(x.t, x.size, med)));
 }
 async function ocrPdf(doc, total, prog) {
   const pages = Math.min(total, OCR_MAX_PAGES); const w = await ocrStart(prog); const lines = [], sparse = [];
@@ -255,7 +255,7 @@ async function readLink(url) {
     let j = null; try { j = await r.json(); } catch (e) { /* fall through */ }
     if (!j || (j.ok === undefined && !j.reason)) throw new Error('Link reading is not switched on yet (the StudyMeadow link reader has not been updated). Upload the file or type the topics instead.');
     if (!j.ok) throw new Error(LINK_MSG[j.reason] || 'StudyMeadow could not read that link.');
-    const lines = (j.lines || []).slice(0, MAX_LINES).map(l => ({ t: String(l.t || '').slice(0, 400), h: Math.min(3, +l.h || 0) })).filter(l => l.t);
+    const lines = (j.lines || []).slice(0, MAX_LINES).map(l => longLine(String(l.t || ''), Math.min(3, +l.h || 0))).filter(l => l.t);
     if (lines.reduce((a, l) => a + l.t.length, 0) < 200) throw new Error(LINK_MSG.empty);
     return { lines, title: String(j.title || '').slice(0, 120), note: 'page read' };
   }

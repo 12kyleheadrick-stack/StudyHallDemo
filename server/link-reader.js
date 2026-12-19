@@ -34,6 +34,7 @@ export function googleExport(u) {
   return null;
 }
 
+const LINE_MAX = 90000; // the browser shows the free reader 400 characters of a paragraph and keeps the rest for Premium
 const ENT = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', ndash: '-', mdash: '-', hellip: '...', rsquo: "'", lsquo: "'", ldquo: '"', rdquo: '"' };
 const decode = s => s.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (m, e) => { if (e[0] === '#') { const n = e[1].toLowerCase() === 'x' ? parseInt(e.slice(2), 16) : parseInt(e.slice(1), 10); return n > 31 && n < 1114112 ? String.fromCodePoint(n) : ' '; } return ENT[e.toLowerCase()] ?? ' '; });
 export function htmlToLines(html) {
@@ -45,13 +46,13 @@ export function htmlToLines(html) {
   const lines = [];
   for (const raw of decode(t).split('\n')) {
     let s = raw.replace(/\s+/g, ' ').trim(); if (!s) continue; let h = 0; const m = s.match(/^@@H(\d)@@\s*(.*)$/); if (m) { h = +m[1] === 1 ? 1 : +m[1] === 2 ? 2 : 3; s = m[2].trim(); }
-    if (s.length < 2) continue; lines.push({ t: s.slice(0, 400), h });
+    if (s.length < 2) continue; lines.push({ t: s.slice(0, LINE_MAX), h });
     if (lines.length >= 20000) break;
   }
   return { title, lines };
 }
 export function textToLines(text) {
-  const lines = []; for (const raw of String(text).slice(0, 2_000_000).replace(/\r/g, '').split('\n')) { const s = raw.replace(/\s+/g, ' ').trim(); if (!s) continue; const m = s.match(/^(#{1,3})\s+(.*)$/); lines.push(m ? { t: m[2].slice(0, 400), h: m[1].length } : { t: s.slice(0, 400), h: 0 }); if (lines.length >= 20000) break; }
+  const lines = []; for (const raw of String(text).slice(0, 2_000_000).replace(/\r/g, '').split('\n')) { const s = raw.replace(/\s+/g, ' ').trim(); if (!s) continue; const m = s.match(/^(#{1,3})\s+(.*)$/); lines.push(m ? { t: m[2].slice(0, LINE_MAX), h: m[1].length } : { t: s.slice(0, LINE_MAX), h: 0 }); if (lines.length >= 20000) break; }
   return lines;
 }
 

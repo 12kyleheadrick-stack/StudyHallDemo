@@ -1,7 +1,7 @@
 // Premium reader: sign-in tokens, allowance, budget, the AI call and owner access. No network: fake Google keys and fake Anthropic.
 // Usage: node tests/premium.test.mjs   -> prints "N passed, M failed"
 import worker, { PremiumLedger } from '../server/youtube-proxy.js';
-import { Ledger, cleanTopics, addMonths, worstCase, PLANS_PER_MONTH, MEMBER_CAP, MAX_BYTES, _resetKeys } from '../server/premium.js';
+import { Ledger, cleanTopics, addMonths, worstCase, PLANS_PER_MONTH, MEMBER_CAP, MAX_BYTES, verifyToken, _resetKeys } from '../server/premium.js';
 import { readFileSync } from 'node:fs';
 import assert from 'node:assert';
 let n = 0, bad = 0;
@@ -114,6 +114,10 @@ await t('a slow upload is counted when it finishes, not when it starts', async (
   } finally { Date.now = real; } });
 await t('closing the page does not leave the price unsettled', async () => { const env = mkEnv(), tok = await token(); await call(env, '/ai/trial', { tok, body: {} }); const kept = []; await worker.fetch(new Request('https://w.test/ai/plan', { method: 'POST', headers: { Origin: 'https://s.test', Authorization: 'Bearer ' + tok }, body: JSON.stringify(plan()) }), env, { waitUntil: p => kept.push(p) }); assert.equal(kept.length, 1); await kept[0]; assert.equal([...env.store.m].find(([k]) => k.startsWith('month:'))[1].held, 0); assert.ok(env.store.alarm > Date.now(), 'cleanup is scheduled'); });
 await t('an outage of the key service is not hammered', async () => { _resetKeys(); const f = globalThis.fetch; let hits = 0; globalThis.fetch = async () => { hits++; return new Response('', { status: 500 }); }; const tok = await token(); try { for (let i = 0; i < 5; i++) assert.equal((await call(mkEnv(), '/ai/status', { tok })).status, 502); assert.equal(hits, 1); } finally { globalThis.fetch = f; _resetKeys(); } });
+await t('sign-ins that overlap a key download all work, also when the keys expire', async () => { const ok = k => { let n = 0; return async () => { n++; await new Promise(r => setTimeout(r, 30)); return k(n); }; }, good = () => Response.json({ keys: [jwk] }, { headers: { 'Cache-Control': 'max-age=100' } });
+  _resetKeys(); const tok = await token(), now = Date.now(), three = (f, at) => Promise.all([1, 2, 3].map(() => verifyToken(tok, 'proj', f, at).then(x => !!x, e => e.message)));
+  assert.deepEqual(await three(ok(good), now), [true, true, true]); assert.deepEqual(await three(ok(good), now + 200000), [true, true, true]);
+  const down = async () => new Response('', { status: 500 }); for (const at of [400000, 401000]) await assert.rejects(verifyToken(tok, 'proj', down, now + at), /keys/, 'an outage is an error, not a refused sign-in'); assert.ok(await verifyToken(tok, 'proj', good, now + 411000)); _resetKeys(); });
 await t('the dashboard opens only for the owner, after a recent sign-in, with totals only', async () => { const env = mkEnv({ AI_ENABLED: 'false' }), boss = await token({ sub: 'boss' });
   assert.equal((await call(env, '/admin/stats', { tok: await token() })).status, 403); assert.equal((await call(env, '/admin/stats')).status, 401);
   assert.equal((await call(env, '/admin/stats', { tok: await token({ sub: 'boss', email_verified: false }) })).status, 403); assert.equal((await call(env, '/admin/stats', { tok: await token({ sub: 'boss', auth_time: sec() - 50000 }) })).status, 401);
