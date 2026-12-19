@@ -1,0 +1,177 @@
+{
+ "persona": {
+  "key": "todo-only",
+  "label": "Only wants a simple to-do list",
+  "age": 22,
+  "tech": 2,
+  "patience": 2,
+  "focus": "todo",
+  "device": "phone",
+  "hours": 1,
+  "messy": 0.4,
+  "subjects": [
+   "Homework"
+  ],
+  "id": "SIM-0261219T11-05",
+  "name": "Imani",
+  "planName": "Homework",
+  "topicsText": "chapter 1 review, lecture 3 notes, practice test, chapter 1 review",
+  "daysToDeadline": 16,
+  "seed": 313716050
+ },
+ "device": "phone",
+ "steps": [
+  {
+   "name": "first impression",
+   "ok": true,
+   "ms": 1400,
+   "clicks": 0,
+   "newFindings": 0
+  },
+  {
+   "name": "get a plan",
+   "ok": true,
+   "ms": 8260,
+   "clicks": 5,
+   "newFindings": 1
+  },
+  {
+   "name": "look at today",
+   "ok": true,
+   "ms": 5,
+   "clicks": 0,
+   "newFindings": 1
+  },
+  {
+   "name": "quick to-do list",
+   "ok": true,
+   "ms": 3186,
+   "clicks": 1,
+   "newFindings": 1
+  },
+  {
+   "name": "stopwatch",
+   "ok": true,
+   "ms": 2761,
+   "clicks": 0,
+   "newFindings": 1
+  },
+  {
+   "name": "come back later",
+   "ok": true,
+   "ms": 425,
+   "clicks": 0,
+   "newFindings": 0
+  }
+ ],
+ "findings": [
+  {
+   "sev": "bug",
+   "kind": "click-failed",
+   "area": "get a plan",
+   "text": "Tapping \"Build my schedule\" did not work: locator.click: Timeout 4000ms exceeded."
+  },
+  {
+   "sev": "friction",
+   "kind": "empty-today",
+   "area": "look at today",
+   "text": "After creating a plan, the first screen showed no tasks for today."
+  },
+  {
+   "sev": "friction",
+   "kind": "cannot-find",
+   "area": "quick to-do list",
+   "text": "Looked for \"quick task box\" and could not find it on this screen."
+  },
+  {
+   "sev": "friction",
+   "kind": "cannot-find",
+   "area": "stopwatch",
+   "text": "Looked for \"Start timer\" and could not find it on this screen."
+  }
+ ],
+ "pageErrors": [],
+ "clicks": 6,
+ "gaveUp": false,
+ "probes": {
+  "first-screen": {
+   "horizontalOverflow": false,
+   "controls": 7,
+   "smallTargets": [],
+   "unnamedControls": [],
+   "inputsWithoutLabel": 0,
+   "imagesNoAlt": 0,
+   "lowContrast": [],
+   "minFontPx": 12,
+   "visibleTextChars": 513
+  },
+  "plan-form": {
+   "horizontalOverflow": false,
+   "controls": 20,
+   "smallTargets": [
+    "Privacy policy"
+   ],
+   "unnamedControls": [],
+   "inputsWithoutLabel": 0,
+   "imagesNoAlt": 0,
+   "lowContrast": [],
+   "minFontPx": 12.48,
+   "visibleTextChars": 332
+  },
+  "today": {
+   "horizontalOverflow": false,
+   "controls": 14,
+   "smallTargets": [],
+   "unnamedControls": [],
+   "inputsWithoutLabel": 0,
+   "imagesNoAlt": 0,
+   "lowContrast": [],
+   "minFontPx": 12,
+   "visibleTextChars": 1374
+  }
+ },
+ "loadMs": 1321,
+ "firstScreenButtons": 5,
+ "tasksOnToday": 0,
+ "misses": 2,
+ "totalMs": 16037,
+ "review": {
+  "label": "AI-GENERATED SIMULATED FEEDBACK — not a real student review",
+  "draft": false,
+  "rating": 2,
+  "short": "★★☆☆☆ I liked my plan still being there when I came back; it was simple. I got stuck: tapping \"Build my schedule\" did not work: locator.click: Timeout 4000ms exceeded. I would not keep using it.",
+  "favoriteFeature": "my plan still being there when I came back",
+  "biggestFrustration": "Tapping \"Build my schedule\" did not work: locator.click: Timeout 4000ms exceeded.",
+  "mostImportantSuggestion": "Check overlays, z-index and disabled states on that control.",
+  "wouldContinue": "no",
+  "answers": {
+   "1 liked most": "My plan still being there when I came back worked smoothly for me.",
+   "2 disliked": "After creating a plan, the first screen showed no tasks for today.",
+   "3 confused": "Looked for \"quick task box\" and could not find it on this screen. Looked for \"Start timer\" and could not find it on this screen.",
+   "4 unnecessary": "The planning features were more than I needed; I only wanted a list.",
+   "5 hard to find": "I looked for \"quick task box\", \"Start timer\" and could not find it.",
+   "6 worked well": "my plan still being there when I came back.",
+   "7 slow/frustrating": "get a plan took 8s; tapping \"Build my schedule\" did not work: locator.click: Timeout 4000ms exceeded",
+   "8 expected but missing": "Nothing I expected was missing in the parts I tried.",
+   "9 use again if": "If this got fixed: Check overlays, z-index and disabled states on that control.",
+   "10 stop using if": "It keeps breaking or loses my work.",
+   "11 would change": "Check overlays, z-index and disabled states on that control.",
+   "12 recommend": "Not yet, because of the problems above."
+  },
+  "completedSteps": "6/6",
+  "liked": [
+   "My plan still being there when I came back worked smoothly."
+  ],
+  "disliked": [
+   "After creating a plan, the first screen showed no tasks for today.",
+   "Looked for \"quick task box\" and could not find it on this screen.",
+   "Looked for \"Start timer\" and could not find it on this screen.",
+   "Tapping \"Build my schedule\" did not work: locator.click: Timeout 4000ms exceeded."
+  ],
+  "suggestions": [
+   "Check overlays, z-index and disabled states on that control.",
+   "Land on Today with the first task visible.",
+   "Use the plain word students expect and keep it near the related content."
+  ]
+ }
+}
