@@ -327,3 +327,13 @@ Kyle's first live test (a 5-page Calculus II syllabus) gave wrong module names, 
 - An exact topic name in the material counts as evidence when the AI's quotation is slightly off.
 - With real Haiku the same syllabus was right 4 of 4 times (27 topics, units and order), both ordering cases 2 of 2, and the 10 earlier cases 10 of 10. These runs used the one-time test budget, about $0.02.
 - The simpler review screen is behind `calmReview`, off until Kyle approves it.
+
+## 2026-12-19 - Premium reader instructions tuned on harder made-up syllabi
+
+Kyle approved up to $3 of the one-time test credit. Haiku cannot be trained through Anthropic's API, so only the instructions in `server/premium.js` changed. Every case was made up.
+
+- Fixed: review sheets for an exam that is not cumulative ticked older topics; "part 1 / part 2" lectures became two topics; a course description without topics produced words like "power"; chapter-only schedules could lose the chapter number.
+- New rule: topics only for some students (honors, graduate) are listed as unsure.
+- Tried and dropped: "always separate topics joined by and". It split single topics such as "Basis and dimension". The rule now goes by meaning.
+- The test set and runner are in `C:/workspace/StudyMeadow-AI-Test/tune`, outside this repo. Compare old and new instructions there, on cases neither has seen, before changing them again.
+- The Claude account allows only a limited number of reads at the same moment (24 at once was too many). Check that limit before Premium opens to students.
