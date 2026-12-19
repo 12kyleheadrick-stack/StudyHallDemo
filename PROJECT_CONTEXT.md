@@ -122,6 +122,9 @@ New plans start from the form (subject, class, typed topics, files, links, goal)
 ## 9e-2. Premium syllabus reader and developer dashboard (flags `detectorNotice` and `aiPlans`, both off)
 - `premium.js` asks before files are read. Typed topics alone never trigger it. The answer (free or Premium) is remembered per draft and per set of files, in memory only.
 - `startReview(choice)` passes `choice.ai` to `buildProposal({ai})`. Those topics replace the rule-based reading of the same files. Typed topics, goals and prerequisites work as before. No saved data shape changes.
+- Premium items carry `seq` (the file's order) and `modName` (its unit). `arrange()` keeps both and never uses catalog modules for them; prerequisites go first in one `Prerequisites` module. Catalog links are limited to the course's own subject.
+- `joinTableRows()` in `intake-ui.js` rebuilds PDF table rows whose cells wrap and stores them in `line.row` (null on a joined line). Only `premium.js` `pack()` uses it; the free reader is unchanged.
+- Flag `calmReview` (off until Kyle approves screenshots): the simpler review screen, `calmHTML()`. One line per topic, controls behind Edit, optional prerequisites and extras below the topics.
 - `server/premium.js` holds the sign-in check, the 20-plan allowance, the budget ledger (Durable Object) and the Haiku call. `admin.html`, `admin.js` and `admin.css` are the read-only owner dashboard. See PREMIUM_LAUNCH.md.
 
 ## 9f. Design refresh (flag `design`, ON by default since 2026-12-13; `FLAG_DEFAULTS.design=false` rolls back)

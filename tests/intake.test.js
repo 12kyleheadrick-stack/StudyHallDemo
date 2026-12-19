@@ -958,4 +958,14 @@ for(const [,src] of require('fs').readFileSync(require('path').join(__dirname,'.
 for(const text of ['The exam will not cover chi-square tests but will cover t tests.', 'The exam covers t tests but not ANOVA.', 'The exam covers the normal distribution.']) {
  t('retain named methods: '+text,()=>assert.ok(scopeCase(text,'Statistics').items.some(i=>/t tests|normal distribution/i.test(i.name))));
 }
+{
+  const row = (name, unit, status) => ({ name, unit, status: status || 'included', quote: name, src: 'calc.pdf' });
+  const ai = [row('Strategy for integration', 'Chapter 7: Integration'), row('Approximate integration', 'Chapter 7: Integration'), row('Volumes', 'Chapter 6: Volumes'), row('Strategy for testing series', 'Chapter 11: Series'), row('Power series', 'Chapter 11: Series', 'uncertain'), row('Polar coordinates', 'Chapter 10: Polar')];
+  const make = more => I.buildProposal({ ai, coverage: true, typed: [], goal: '', course: '', subject: '', planName: 'Plan', sources: [{ name: 'calc.pdf', kind: 'file', lines: L(['MAC 2312 Calculus II syllabus', 'Volumes']) }], ...more });
+  const mods = (p, o) => I.arrange(p.items.filter(i => i.include || i.origin === 'material'), o);
+  t('Premium: modules are the units of the file, in its order, with or without a goal', () => {
+    for (const goal of ['', 'I want to master these and pass the final']) for (const keepOrder of [true, false]) assert.deepStrictEqual(mods(make({ goal }), { keepOrder }).map(m => m.name).filter(n => n !== 'Prerequisites'), ['Chapter 7: Integration', 'Chapter 6: Volumes', 'Chapter 11: Series', 'Chapter 10: Polar']); });
+  t('Premium: a calculus topic is never linked to another subject', () => make().items.filter(i => i.origin === 'material').forEach(i => i.nodeIds.forEach(id => assert.strictEqual(I.BY[id].kind, 'math', i.name + ' -> ' + id))));
+  t('Premium: prerequisites come first in one module, and typed topics before the file', () => { const m = mods(make({ goal: foundGoal, typed: ['My own topic'] }), {}); assert.deepStrictEqual(m.slice(0, 3).map(x => x.name), ['Prerequisites', 'Your topics', 'Chapter 7: Integration']); assert.strictEqual(m.filter(x => /Prerequisites/.test(x.name)).length, 1); });
+}
 console.log(pass + ' passed, ' + fail + ' failed'); process.exit(fail ? 1 : 0);

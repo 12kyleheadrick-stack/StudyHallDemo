@@ -6,7 +6,7 @@
   "kbQuestions": 2563,
   "syncPassed": 27,
   "accountsPassed": 46,
-  "intakePassed": 338,
+  "intakePassed": 341,
   "phase4Passed": 39,
   "intakeE2ePassed": 267,
   "linkPassed": 10,
@@ -30,6 +30,6 @@
   "dashboardPassed": 130,
   "autonomyPassed": 90,
   "welcomePassed": 33,
-  "premiumPassed": 32,
-  "premiumE2ePassed": 57
+  "premiumPassed": 34,
+  "premiumE2ePassed": 76
 }

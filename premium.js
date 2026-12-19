@@ -18,13 +18,14 @@
     const r = await fetch(base() + path, { method: body ? 'POST' : 'GET', headers: Object.assign({ Authorization: 'Bearer ' + token }, body ? { 'Content-Type': 'application/json' } : {}), body: body ? JSON.stringify(body) : undefined });
     const j = await r.json().catch(() => ({ error: 'upstream' })); if (!r.ok || j.error) { const e = new Error(j.error || 'upstream'); e.info = j; throw e; } return j;
   }
-  const flat = s => String(s).replace(/\s+/g, ' ').toLowerCase();
+  const flat = s => String(s).normalize('NFKC').replace(/[|\s]+/g, ' ').toLowerCase().trim();
   /* The text the app read, with long paragraphs whole. Anything left out sets cut, so the student is told. The Worker takes at most 20 sources. */
   function pack(sources) {
     const enc = new TextEncoder(), size = t => Math.max(enc.encode(t).length, enc.encode(t.normalize('NFKC')).length); let left = MAX_BYTES, cut = false; const out = [];
     for (const s of sources) {
       const lines = [];
-      for (const l of s.lines) { let t = (l.h ? '# ' : '') + (l.full || l.t);
+      for (const l of s.lines) { if (l.row === null) continue; let t = l.row || (l.h ? '# ' : '') + (l.full || l.t); // row: a table row put back together (intake-ui.js)
+       
         let n = size(t) + 1; if (n > left - 60) { cut = true; if (left < 400) break; let lo = 0, hi = t.length; while (lo < hi) { const mid = (lo + hi + 1) >> 1; if (size(t.slice(0, mid)) + 1 <= left - 60) lo = mid; else hi = mid - 1; } t = t.slice(0, lo); n = size(t) + 1; left -= n; lines.push(t); break; } left -= n; lines.push(t); }
       left -= 60; if (lines.length) out.push({ name: s.name, text: lines.join('\n') });
     }
@@ -63,7 +64,7 @@
     if (!aiOn() && !root.flag('detectorNotice')) return false;
     const sent = pack(sources), key = JSON.stringify([course || '', sent.sources]); let memo = seen.get(draft);
     if (!memo || memo.key !== key) seen.set(draft, memo = { key, id: crypto.randomUUID ? crypto.randomUUID() : 'r' + Date.now() + Math.random().toString(36).slice(2) });
-    if (memo.topics) { next({ ai: memo.topics, cut: sent.cut }); return true; }
+    if (memo.topics) { next({ ai: memo.topics, order: memo.order, cut: sent.cut }); return true; }
     if (memo.free) return false;
     const free = { label: 'Use the free reader', go: () => { memo.free = true; next({ ai: null }); } }, back = { label: 'Go back', back: true };
     if (!aiOn()) { dialog('Please check your topics', SORRY, [{ ...free, label: 'Continue' }, back]); return true; }
@@ -71,13 +72,13 @@
     const failed = e => dialog('Premium could not finish', '<p>' + E(why(e)) + '</p>', [free, back]);
     let live = 0;
     const read = async trial => {
-      const me = ++live; dialog('Reading your files…', '<p role="status">This usually takes a few seconds.</p>', [{ label: 'Go back', back: true, go: () => { live++; } }]);
+      const me = ++live; dialog('Reading your files…', '<p role="status">This can take up to half a minute.</p>', [{ label: 'Go back', back: true, go: () => { live++; } }]);
       try {
         if (trial) await call('/ai/trial', {});
         const r = await call('/ai/plan', { requestId: memo.id, consent: true, course: course || '', sources: sent.send.map(text => ({ text })) });
         const texts = sent.sources.map(s => flat(s.text)), from = q => (sent.sources[Math.max(0, texts.findIndex(x => x.includes(flat(q))))] || sent.sources[0]).name;
-        memo.topics = r.topics.map(t => ({ name: t.name, status: t.status, quote: t.quote, src: from(t.quote) }));
-        if (me !== live) return; closeNow(); next({ ai: memo.topics, cut: sent.cut });
+        memo.topics = r.topics.map(t => ({ name: t.name, status: t.status, quote: t.quote, unit: t.unit || '', src: from(t.quote) })); memo.order = r.order || '';
+        if (me !== live) return; closeNow(); next({ ai: memo.topics, order: memo.order, cut: sent.cut });
         if (r.usage && r.usage.limit) root.toast(r.usage.remaining + ' of ' + r.usage.limit + ' Premium plans left this month.');
       } catch (e) { if (e.message === 'conflict') memo.id = 'r' + Date.now() + Math.random().toString(36).slice(2); if (me === live) failed(e); }
     };

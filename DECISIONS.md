@@ -318,3 +318,12 @@ Kyle set the most one Premium member may cost to $0.75 of AI a month, approved t
 ## 2026-12-19 - One place to add files on a new plan
 
 Kyle noticed two places to add files on the New plan screen. The Course materials section under Customize is gone there. Files and links added beside Topics were already kept in the plan's Materials tab when the plan is built, and files dropped anywhere on the page now join that same list. The edit screen and Materials tab are unchanged, because that is where saved materials are managed. Boxes under Customize no longer stick out past the right edge.
+
+## 2026-12-19 - Premium: units, order and wrapped tables
+
+Kyle's first live test (a 5-page Calculus II syllabus) gave wrong module names, a random order and clear topics marked unclear. Causes: PDF table rows were flattened, so the quotation check failed on wrapped cells; units were never read; the built-in catalog then guessed subjects ("integration" matched chemistry) and sorted by them.
+
+- The order and units now come from the material. A stated schedule wins over chapter numbers; without one, the lowest section number comes first.
+- An exact topic name in the material counts as evidence when the AI's quotation is slightly off.
+- With real Haiku the same syllabus was right 4 of 4 times (27 topics, units and order), both ordering cases 2 of 2, and the 10 earlier cases 10 of 10. These runs used the one-time test budget, about $0.02.
+- The simpler review screen is behind `calmReview`, off until Kyle approves it.

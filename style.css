@@ -294,6 +294,31 @@ fieldset.opts{border:0;padding:0;margin:0}
 .ik-cb{width:18px;height:18px}
 .ik-foot{margin-top:var(--s4);position:sticky;bottom:8px}
 .ik-resume{margin-bottom:var(--s3)}
+/* simpler topic review (flag calmReview) */
+.ik-lead{margin:-4px 0 14px;color:var(--muted)}
+.ik-lead span{color:var(--text)}
+.ik-cmod{padding:0 16px}
+.ik-cmod>summary{display:flex;align-items:center;gap:12px;min-height:56px;padding:10px 0;cursor:pointer;list-style:none}
+.ik-cmod>summary::-webkit-details-marker,.ik-medit>summary::-webkit-details-marker{display:none}
+.ik-cmod>summary:after{content:"+";margin-left:auto;font-size:20px}
+.ik-cmod[open]>summary:after{content:"\2212"}
+.ik-ctitle{display:flex;flex-wrap:wrap;gap:2px 10px;align-items:baseline;min-width:0;flex:1}
+.ik-peek{flex-basis:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ik-cmod[open] .ik-peek{display:none}
+.ik-calm .ik-item{padding:4px 0}
+.ik-calm .ik-row{flex-wrap:nowrap;align-items:center}
+.ik-calm .ik-cb{flex:none;width:20px;height:20px;margin:0 4px 0 0}
+.ik-calm .ik-row .ik-name{min-width:0;background:transparent;border-color:transparent;padding-inline:8px;text-overflow:ellipsis}
+.ik-calm .ik-row input.ik-name:hover,.ik-calm .ik-row input.ik-name:focus{border-color:var(--border)}
+.ik-calm .ik-off .ik-name{opacity:1;color:var(--muted);text-decoration:none}
+.ik-calm .ik-info{margin:0 0 6px 36px}
+.ik-calm .ik-ctl{margin:4px 0 8px 36px}
+.ik-calm .ik-edit{flex:none;min-height:44px;border-color:transparent}
+.ik-calm .ik-badge{align-self:center}
+.ik-medit{border-top:1px solid var(--border);padding:4px 0 12px}
+.ik-medit>summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-size:14px;color:var(--muted);list-style:none}
+.ik-calm>.p4-fold{padding-inline:14px;background:var(--card);border:1px solid var(--border);border-radius:12px;margin-bottom:12px}
+.ik-calm .p4-fold .ik-sugg{border:0;padding:0;margin:0}
 @media (max-width:520px){.ik-mv{max-width:100%;flex:1}.ik-row{align-items:stretch}.ik-badge{align-self:flex-start}}
 /* very long names (a 200-character plan name, an unbroken pasted string) must wrap instead of widening the page */
 .trow2 .grow,.trow,.trow>*,.upnext li,.ik-resume,.tc-h,.tlist li{min-width:0;overflow-wrap:anywhere}
