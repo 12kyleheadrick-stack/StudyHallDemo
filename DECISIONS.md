@@ -1,5 +1,11 @@
 # Decision and knowledge log
 
+## 2026-12-18 · Phase 4 release approval
+
+Kyle approved the integrated screenshots and the combined website release via PR after checks pass (A-20261218-9bv0). Enable planFlow by default for new plans. The flag restores the previous form when off. Revert the PR to roll back both the detector and the interface. Keep the Worker, product AI, install hint, storage formats and existing schedules unchanged.
+
+In eight additional simulations, one exam sentence lost a required topic when another topic was excluded. T-20261218-22uo now separates explicit affirmative clauses, retains their source evidence and warns when an exclusion is detected. Independent QA found that substring matches could select excluded or conditional topics and passive inclusions were missed. Require complete catalog labels or aliases in mixed clauses, including passive lists. Leave qualified alternatives such as "instead of" for manual review. A second review found that splitting before checking qualifications could reverse an exclusion. Validate complete statements before selecting topics, preserve explicit clauses joined by conjunctions, and keep the included label in long quotes. Course-specific wording, unclear negations and heading order still need student review.
+
 ## 2026-12-17 Enable Topic first
 
 Kyle approved the integrated Phase 3 preview with Review.html open (T-20261217-fol1, A-20261217-1kcq). Enable topicFirst by default with design2 and retain the previous dashboard behind the off override. Use the usual independent QA and PR checks. No data migration, new services or spending. The old sidebar test still covers rollback. The default layout test checks Today, the plan grid and both follow-up cards.
@@ -234,3 +240,61 @@ A measured 390 px audit listed controls under 44 px (`.xbtn`, `.tlink`, `.btn-sm
 - Keep the existing sky and hills across all preset palettes and app views. Use each palette background where no custom sky colors are defined. The illustrated welcome keeps its own scene. The meadowBackdrop override still turns off the shared scenery.
 
 - 2026-12-17: The unrecognised-topics list (KV `GAPS`) was empty, so no catalog topics were added. Made the opt-in on the review screen clearer (still off by default, anonymous, names only). Rejected: a live counter in the weekly QA report, because reading KV from GitHub Actions needs a Cloudflare API token stored as a secret (or a new authenticated Worker route); the QA issue instead carries a one-line reminder of how to check. Revert: revert the PR.
+
+## 2026-12-18 · Phase 4 local implementation
+
+Kyle asked to implement the prototype and test topic quality with simulated course materials. A-20261218-qsm2 covers local work. Deployment and enabling planFlow by default remain undecided.
+
+The compact new-plan view is opt-in. Students must review topics before saving. Preserve a single explicit course outline in source order by default. Mixed inputs and learning goals can call for prerequisite ordering.
+
+Earlier attempts treated exam headings as administrative text and lost actual assessed material. Selecting every short remainder also picked up exam formats. The current approach requires catalog evidence or explicit selection for titles following exam labels. Ambiguous labels stay available for review. A short statistics PDF also exposed that counting lines can misidentify the normal font size. Use text volume to refine that estimate.
+
+## 2026-12-18 - Phase 4 assessment wording
+
+Independent QA rejected 8c336a4. Filtering whole lines by negative keywords lost course titles and let unfamiliar qualifications select topics. Split weekly cells first, require complete affirmative catalog matches for assessment statements and keep ambiguous matches unchecked for review. Keep the original citation and the exclusion heading boundary. The form and detector still ship together under A-20261218-9bv0.
+
+Independent QA rejected 00625f6 despite passing simulations. A quiz reminder could swallow a whole weekly row. Split semicolon-separated weekly objectives before checking assessment wording. Keep ordinary titles available, recognize explicit midterm, final and passive statements, and keep known omissions out of uncertain evidence. Check the new wording against both layouts.
+
+Independent QA rejected 0c94042. Separate contrasting clauses and comma-linked predicates while preserving lists. Recognize negative labels and parenthetical exclusions, and restart a list at a positive topic heading. Repeat the checks with the website catalogs available.
+
+Independent QA rejected 36b4932. Treat short midterm and final labels as assessments. Keep uncertain negative instructions and ambiguous course titles unchecked. Match articles and compound topic names, and recognize annotated exclusion headings before processing bullets.
+
+Independent QA rejected 4f2d217. A catalog match can refer to a subtopic. Compare the included and excluded terms, retain uncertain matches for review, check exclusions in later weekly columns and separate parenthetical exceptions before splitting a list.
+
+Independent QA rejected a6fd0aa. Parse parenthetical exclusions and explicit alternatives before splitting lists. Preserve uncertain section entries for review and distinguish weekly reminders from deferred material.
+
+Diff review of 35dd08a identified additional exclusion headings, statistics titles and administrative reminders. Reproduced nine cases and added regression checks. Formal QA did not return a verdict before the plan limit.
+
+Independent QA rejected 458e385. Establish boundaries between lists before splitting individual topics. Treat weekly restrictions consistently after semicolons and in columns, keep other exams unchecked, and read topics enclosed in an exam label.
+
+Independent QA rejected e202e19. Unknown exclusions should not invalidate a separate affirmative list. Recognize catalog word stems and plurals, check weekly cancellations and separate adjacent exam statements.
+
+Independent QA rejected 9289b5c. Distinguish clauses by their verbs and check each weekly note separately. A cancelled quiz does not cancel a lesson. Recognize additional science aliases.
+
+## 2026-12-18 - Phase 4 release criteria
+
+Kyle confirmed on December 18, 2026 that the app has no users yet. For this combined release and both Phase 4 tasks, this decision supersedes earlier detector acceptance criteria. Only four findings block release during QA.
+
+- A topic disappears without being offered for review.
+- The app crashes.
+- Data is lost.
+- An existing test fails.
+
+A topic offered with the wrong checkbox state is a known limitation. Leave it for later. Stop pursuing rare exam wording. After the d49767d omission, Kyle authorized one fix and one final independent review. If that review fails, stop and ask Kyle. A pass still requires the normal green PR process and live verification.
+
+Known limitations from QA include extra suggestions from weak matches (Mean Value Theorem also suggests mean, median and mode), combined topics that include an excluded subtopic (DNA structure and replication), and unchecked material in mixed or parenthesized exam statements. Weekly reference-only material can be preselected and a cancelled quiz can appear for review. Students must check the list before scheduling.
+
+## Phase 4 release exceptions for dropped topics
+
+Kyle accepts missing topics in these four cases as known limitations for this release only. Defer fixes for these cases.
+
+- "You can't pass this exam without knowing photosynthesis"
+- "The test includes t tests and the normal distribution; ANOVA is extra credit reading only"
+- "Thermochemistry. Chemical bonding." under a unit heading
+- "mean value thm"
+
+The detector may omit topics from the review list in these cases. Students may need to add them manually. Other omissions remain subject to the release criteria above.
+
+## 2026-12-18 - Release owner and wider wording exception
+
+Kyle transferred the Phase 4 release from Codex to Claude Code and accepted all missed-topic wording in the detector as a known limitation for this release. This replaces the four-case list above. Students can add a missed topic by hand on the review screen. A crash, lost data or a failing existing test still blocks release. No further detector wording fixes belong in this release.

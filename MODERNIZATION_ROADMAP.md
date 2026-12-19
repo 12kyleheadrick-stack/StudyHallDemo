@@ -121,3 +121,7 @@ Derived suggestion of which unfinished blocks fit 15/30/60 minutes. Nothing stor
 - **Adding an LLM** for vocabulary: would add cost, safety and accuracy work with no verified free API fit; the current library plus "add your own terms" is honest. Revisit only if students ask.
 - **Frameworks or a build step:** no problem they would solve here yet.
 - **Paid YouTube quota or Workers Paid plan:** not needed at this scale.
+
+## Phase 4 release
+
+A-20261218-9bv0 covers both the default compact form and the topic detector. The detector is independent of the planFlow flag. Keep existing schedules, offline caching and install prompts unchanged.

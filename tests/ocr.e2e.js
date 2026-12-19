@@ -25,7 +25,7 @@ const page2 = ['Unit 4 Waves and Light', 'Reflection and refraction of light', '
   p.on('dialog', d => { errs.push('dialog'); d.dismiss(); });
   await p.goto(base);
   const settle = async () => { await p.waitForFunction(() => { const e = document.getElementById('ik-sources'); return e && e.innerText.trim() && !/Reading|Getting the page reader|scanned page \d/.test(e.innerText); }, null, { timeout: 180000 }); };
-  await p.click('text=/\\+ New plan|Create my plan/'); await p.fill('#planName', 'Physics scans'); await p.fill('#ik-subject', 'Physics');
+  await p.click('text=/\\+ New plan|Create my plan/'); await p.fill('#planName', 'Physics scans'); await p.click('[data-section="date"] summary'); await p.fill('#ik-subject', 'Physics');
   // 1. scanned PDF
   const t0 = Date.now(); await p.setInputFiles('#ikfile', { name: 'review-scan.pdf', mimeType: 'application/pdf', buffer: scanned });
   await p.waitForFunction(() => /Getting the page reader|Reading scanned page|Reading/.test((document.getElementById('ik-sources') || {}).innerText || ''), null, { timeout: 15000 });

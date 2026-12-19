@@ -27,3 +27,7 @@
 | Make the hourly simtest every 3 hours | Actions minutes only matter if repo goes private | Trivial | Reports fewer | Optional |
 
 No paid dependency is recommended. Paid alternatives (higher YouTube quota via Google's audit form, Workers Paid) are not needed at this scale.
+
+## Phase 4 simulations
+
+Browser tests use local synthetic files and intercept the link request. The existing reader receives simulated HTML or PDF bytes. Estimated incremental cloud spend for these checks is $0. Local files and typed lists remain available without a reader request.

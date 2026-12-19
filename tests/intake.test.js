@@ -372,4 +372,590 @@ t('coverage: standalone math and logic operators remain available as topics', ()
     assert.deepStrictEqual(I.parseList(line+'  ',{coverage:true}),line.split(', '));
   }
 });
+t('coverage: dates and optional readings stay out of weekly objectives, original lines remain cited', () => {
+  const row = 'Week 3 | 9/15 | Mitosis; Meiosis | Read Chapter 4';
+  const p = coverage({course:'Biology',sources:[{name:'Autumn',lines:L([row,'Week 4: Final exam'])}]});
+  assert.deepStrictEqual(names(p.items.filter(i=>i.include)),['Mitosis','Meiosis']);
+  assert.ok(p.items.filter(i=>i.include).every(i=>i.from[0].quote===row));
+});
+t('coverage: explicit exclusions stop at the next week and do not erase previously included topics', () => {
+  const p = coverage({course:'Biology',sources:[{name:'Exam',lines:L([
+    'Week 2: Mitosis','Not on this exam:','Meiosis','Week 3: Cell respiration','Photosynthesis (not on this exam)'
+  ])}]});
+  assert.deepStrictEqual(names(p.items.filter(i=>i.include)),['Mitosis','Cell respiration']);
+});
+t('coverage: duplicate short and full labels keep both sources without merging specific objectives', () => {
+  const a = {name:'Syllabus',lines:L(['Week 1: Cell respiration','Week 2: Mitosis in plants'])};
+  const b = file('Deck',['Cellular respiration','Mitosis in animals']);
+  for (const sources of [[a,b],[b,a]]) {
+    const selected = coverage({course:'Biology',sources}).items.filter(i=>i.include);
+    assert.strictEqual(selected.length,3);
+    const found = selected.find(i=>/respiration/i.test(i.name));
+    assert.deepStrictEqual(found.from.map(f=>f.src).sort(),['Deck','Syllabus']);
+    assert.ok(selected.some(i=>i.name==='Mitosis in plants') && selected.some(i=>i.name==='Mitosis in animals'));
+  }
+});
+t('coverage: assignment instructions and short prose do not become new objectives', () => {
+  for (const lines of [['- Submit by Friday','- Bring your notes'],['You should be ready','We will discuss it']]) {
+    const p = coverage({sources:[{name:'Notice',lines:L(lines)}]});
+    assert.ok(!p.items.some(i=>i.include));
+  }
+});
+t('coverage: plain-text exclusions stop at assessment headings and warn the student', () => {
+  for (const heading of ['Topics covered on this exam:', 'Topics on the final:', 'Midterm topics:', 'Exam 2 topics:', 'On this exam:']) {
+    const p = coverage({course:'Biology',sources:[{name:'Handout',lines:L([
+      'Not on this exam:', 'Meiosis',heading,'- Photosynthesis','- Cell respiration'
+    ])}]});
+    assert.deepStrictEqual(names(p.items.filter(i=>i.include)),['Photosynthesis','Cell respiration'],heading);
+    assert.match(p.warnings.join(' '),/excluded in Handout/);
+  }
+});
+t('coverage: an unformatted exclusion does not consume subsequent paragraphs', () => {
+  for (const list of [['Meiosis','Mitosis'],['- Meiosis','- Mitosis'],['1. Meiosis','2. Mitosis']]) {
+    const p = coverage({course:'Biology',sources:[{name:'Guide',lines:L([
+      'Excluded topics:', ...list, 'We will focus on photosynthesis in the lab.'
+    ])}]});
+    assert.deepStrictEqual(names(p.items.filter(i=>i.include)),['Photosynthesis']);
+  }
+});
+t('coverage: exams distinguish logistics from assessed topics with the same prefix', () => {
+  const cases = [
+    ['Final exam: photosynthesis and cellular respiration', ['Cellular respiration','Photosynthesis']],
+    ['Midterm exam covers meiosis and DNA replication.', ['DNA structure and replication','Meiosis']],
+    ['Final exam review: Photosynthesis', ['Photosynthesis']],
+    ['Week 9: Final exam: Photosynthesis', ['Photosynthesis']],
+    ['Final exam: December 13 at 09:00', []],
+    ['Midterm exam: 25% of the course grade', []]
+  ];
+  for (const [line,topics] of cases) {
+    const p = coverage({course:'Biology',sources:[{name:'Exam',lines:L(['Week 1: Mitosis',line])}]});
+    const picks=p.items.filter(i=>i.include);
+    assert.deepStrictEqual(names(picks).sort(),['Mitosis',...topics].sort(),line);
+    assert.ok(picks.filter(i=>i.name!=='Mitosis').every(i=>i.from.some(f=>f.quote===line)),line);
+  }
+});
+t('coverage: a final exam heading restarts custom bullet lists without stripping subject words', () => {
+  const p = coverage({course:'Design',sources:[{name:'Final',lines:L([
+    'Not on this exam:', 'Maps', 'Final exam topics:', '- Test driven development','- Final assembly'
+  ])}]});
+  assert.deepStrictEqual(names(p.items.filter(i=>i.include)),['Test driven development','Final assembly']);
+});
+t('coverage: compound or ambiguous exam titles remain reviewable with source evidence', () => {
+  for (const title of ['Tactile signage and accessible paths','Time-lapse photography','Weight distribution','Bauhaus, De Stijl']) {
+    for (const h of [0,2]) {
+      const line = 'Final exam (Dec 13): '+title;
+      const p = coverage({course:'Studio',sources:[{name:'Exam',lines:[{t:line,h}]}]});
+      const match = p.items.find(i=>i.name===title);
+      assert.ok(match && !match.include && match.status==='ok',title);
+      assert.ok(match.from.some(f=>f.src==='Exam' && f.quote===line));
+    }
+  }
+});
+t('coverage: exam format and negations do not create assignments', () => {
+  for (const text of ['online','in person','take-home','in class','multiple choice','does not include meiosis','will not cover meiosis','not including meiosis','excluding DNA replication']) {
+    const p = coverage({course:'Biology',sources:[{name:'Exam',lines:L(['Final exam: '+text])}]});
+    assert.ok(!p.items.some(i=>i.include),text);
+  }
+  const p = coverage({course:'Biology',sources:[{name:'Final',lines:L(['Final exam: Photosynthesis, not meiosis'])}]});
+  assert.deepStrictEqual(names(p.items.filter(i=>i.include)),['Photosynthesis']);
+});
+t('coverage: exam labels alone cannot select unknown titles or negated prose', () => {
+  for (const line of ['Final exam: Bring a calculator','Midterm exam: second floor','The final exam will not cover meiosis.',"The test won't include photosynthesis."]) {
+    const p = coverage({course:'Biology',sources:[{name:'Notice',lines:L([line])}]});
+    assert.ok(!p.items.some(i=>i.include),line);
+  }
+});
+t('mixed assessment clauses: keep explicit inclusions with original evidence in either order', () => {
+  for (const text of [
+    'The final exam will not cover meiosis but will cover photosynthesis.',
+    'The test covers photosynthesis, but does not include meiosis.',
+    'We will include photosynthesis; we will not include meiosis.',
+    'The exam won’t cover meiosis. It will cover photosynthesis.'
+  ]) {
+    const p = coverage({course:'Biology',sources:[{name:'Scope',lines:L([text])}]});
+    const picks = p.items.filter(i=>i.include);
+    assert.deepStrictEqual(names(picks),['Photosynthesis'],text);
+    assert.strictEqual(picks[0].from[0].quote,text);
+    assert.ok(p.warnings.some(w=>w.includes('excluded')));
+  }
+});
+t('mixed assessment clauses: never infer inclusion from contrast alone', () => {
+  for (const text of [
+    'The final exam will not cover meiosis or photosynthesis.',
+    'We will not cover meiosis but might discuss photosynthesis.',
+    'We will not cover meiosis but will not cover photosynthesis either.',
+    'We will not cover meiosis but will cover neither photosynthesis nor mitosis.'
+  ]) {
+    const p = coverage({course:'Biology',sources:[{name:'Scope',lines:L([text])}]});
+    assert.deepStrictEqual(names(p.items.filter(i=>i.include)),[],text);
+  }
+});
+for (const [text, expected] of [
+  ['The exam will not cover meiosis but will cover no photosynthesis.', []],
+  ['The exam will not cover meiosis. It will cover everything other than photosynthesis.', []],
+  ['The exam will not cover meiosis but will cover photosynthesis instead of mitosis.', []],
+  ['The exam will not cover meiosis but will cover photosynthesis only if we finish the unit.', []],
+  ['Meiosis will not be covered but photosynthesis will be covered.', ['Photosynthesis']],
+  ['Photosynthesis will be covered but meiosis will not be covered.', ['Photosynthesis']],
+  ['Meiosis is not covered but photosynthesis is covered.', ['Photosynthesis']],
+  ['Meiosis will not be tested but photosynthesis will be tested if time permits.', []],
+  ['Photosynthesis and meiosis will be included, but mitosis will not be included.', ['Photosynthesis','Meiosis']]
+]) {
+  t('mixed assessment scope: ' + text, () => {
+    const p = coverage({course:'Biology',sources:[{name:'Scope',lines:L([text])}]});
+    const selected = p.items.filter(i=>i.include);
+    assert.deepStrictEqual(names(selected).sort(), expected.slice().sort());
+    for (const item of selected) assert.strictEqual(item.from[0].quote, text);
+    assert.ok(p.warnings.some(w=>w.includes('excluded')));
+  });
+}
+t('mixed scope keeps an exact finance topic even when it contains the word time', () => {
+  require('../catalog/business.js');
+  const text = 'We will not cover bonds but will cover time value of money.';
+  const p = coverage({course:'Finance',sources:[{name:'Scope',lines:L([text])}]});
+  assert.deepStrictEqual(names(p.items.filter(i=>i.include)), ['Time value of money']);
+});
+t('mixed scope keeps one catalog item and the original quote for an alias', () => {
+  const text = 'We will not cover meiosis but will cover cell respiration.';
+  const p = coverage({course:'Biology',sources:[{name:'Scope',lines:L([text])}]});
+  assert.deepStrictEqual(names(p.items.filter(i=>i.include)), ['Cellular respiration']);
+  const cited = p.items.filter(i=>i.from.some(f=>f.quote===text));
+  assert.deepStrictEqual(names(cited), ['Cellular respiration']);
+});
+t('contracted exclusions cannot vote for a topic', () => {
+  for (const negative of ["won't cover","don't include","didn't test","shouldn't cover","can't test","wasn't covered","weren't included","aren't tested"]) {
+    const subject = /ed$/.test(negative) ? 'Meiosis ' + negative : 'We ' + negative + ' meiosis';
+    const text = subject + ' but photosynthesis will be covered.';
+    const p = coverage({course:'Biology',sources:[{name:'Scope',lines:L([text])}]});
+    assert.deepStrictEqual(names(p.items.filter(i=>i.include)), ['Photosynthesis'],text);
+  }
+});
+t('judge the entire scope before accepting a positive clause', () => {
+  for (const text of [
+    'Meiosis will not be covered. Photosynthesis will be covered, but only if time permits.',
+    'The exam will cover photosynthesis but not on this test; it will not cover meiosis.',
+    'All topics but photosynthesis will be covered. Meiosis will not be tested.',
+    'All topics but photosynthesis will be covered.',
+    'The exam will not cover photosynthesis but will cover photosynthesis.',
+    'The exam covers photosynthesis but photosynthesis is not included.',
+    'Photosynthesis will not be covered but the exam covers photosynthesis.',
+    'The test will cover photosynthesis but not on this test.',
+    'Meiosis will not be covered. Photosynthesis will be covered; only if time permits.',
+    'The exam will not cover meiosis. It covers photosynthesis. Unless we run out of time.',
+    'The exam will cover photosynthesis only if time permits.',
+    'The exam will cover no photosynthesis.',
+    'Office hours will not cover meiosis but will cover mitosis.',
+    'Homework 3 does not include meiosis. It covers mitosis.',
+    'The exam never covers photosynthesis.',
+    'The exam cannot cover photosynthesis.',
+    'The exam excludes photosynthesis.'
+  ]) {
+    const p = coverage({course:'Biology',sources:[{name:'Scope',lines:L([text])}]});
+    assert.deepStrictEqual(names(p.items.filter(i=>i.include)),[],text);
+  }
+});
+t('each explicit clause needs a predicate, including conjunctions and passive exam labels', () => {
+  for (const text of [
+    'The exam covers photosynthesis and does not cover meiosis.',
+    'The exam does not cover meiosis and covers photosynthesis.',
+    'Meiosis will not be covered while photosynthesis will be covered on the exam.',
+    'Photosynthesis will be covered whereas meiosis will not be covered.',
+    'The exam excludes meiosis but covers photosynthesis.',
+    'The exam never covers meiosis but covers photosynthesis.',
+    'The exam cannot cover meiosis but will cover photosynthesis.',
+    'The exam will not cover meiosis but will cover photosynthesis; it will cover photosynthesis.'
+  ]) {
+    const p = coverage({course:'Biology',sources:[{name:'Scope',lines:L([text])}]});
+    const picks = p.items.filter(i=>i.include);
+    assert.deepStrictEqual(names(picks),['Photosynthesis'],text);
+    assert.strictEqual(picks[0].from[0].quote,text);
+    assert.ok(p.warnings.some(w=>w.includes('excluded')));
+  }
+});
+t('a long mixed scope quotes the included topic within the existing evidence limit', () => {
+  const text = 'The exam will not cover ' + 'advanced topics, '.repeat(8) + 'but will cover photosynthesis.';
+  const p = coverage({course:'Biology',sources:[{name:'Scope',lines:L([text])}]});
+  const quote = p.items.find(i=>i.include).from[0].quote;
+  assert.ok(quote.includes('will cover photosynthesis') && text.includes(quote) && quote.length<=140);
+});
+t('short negatives cannot select an omitted topic or contradict its alias', () => {
+  for (const [text,expected] of [
+    ['The exam covers photosynthesis but not meiosis.', ['Photosynthesis']],
+    ['The exam covers photosynthesis, not meiosis.', ['Photosynthesis']],
+    ['The exam will cover photosynthesis but not mitosis or meiosis.', ['Photosynthesis']],
+    ['The exam will cover photosynthesis but never meiosis.', ['Photosynthesis']],
+    ['The exam covers photosynthesis, not on this test.', []],
+    ['The exam does not actually cover photosynthesis.', []],
+    ['The exam will not cover cellular respiration but will cover cell respiration.', []],
+    ['The exam will not cover cell respiration but will cover cellular respiration.', []]
+  ]) {
+    const p = coverage({course:'Biology',sources:[{name:'Scope',lines:L([text])}]});
+    assert.deepStrictEqual(names(p.items.filter(i=>i.include)),expected,text);
+    assert.ok(p.warnings.some(w=>w.includes('excluded')));
+  }
+});
+t('long original quotes survive rebuilt conjunctions and spaces', () => {
+  const text = 'The exam excludes ' + 'other units, '.repeat(13) + 'but covers photosynthesis   AND   meiosis.';
+  const selected = scopeCase(text).items.filter(i=>i.include);
+  assert.deepStrictEqual(names(selected).sort(),['Meiosis','Photosynthesis']);
+  for (const i of selected) {
+    const quote = i.from[0].quote;
+    assert.ok(quote.length<=140 && text.includes(quote) && quote.toLowerCase().includes(i.name.toLowerCase()));
+  }
+});
+t('a separate negative predicate after and cannot erase the affirmative', () => {
+  const p = scopeCase("The exam covers photosynthesis and meiosis isn't on it.");
+  assert.deepStrictEqual(names(p.items.filter(i=>i.include)),['Photosynthesis']);
+});
+t('a qualification without a topic cannot confirm the preceding clause', () => {
+  const p = scopeCase('The exam covers photosynthesis but not always.');
+  assert.ok(!p.items.some(i=>i.include));
+  assert.ok(names(p.items).includes('Photosynthesis'));
+});
+for (const [row, topics] of [
+  ['Campus wayfinding; Tactile signage; quiz Friday',['Campus wayfinding','Tactile signage']],
+  ['Pedestrian desire lines; midterm review',['Pedestrian desire lines']],
+  ['Confidence intervals; quiz on regression',['Confidence intervals']],
+  ['Photosynthesis; quiz Friday',['Photosynthesis']],
+  ...['How the skin covers and protects the body','How zoning covers mixed use',
+    'Materials tested in the studio','Chi-square test (not exact test)',
+    'Covered call strategy','Covered interest parity','Cross-examination',
+    'Physical examination of the abdomen','Quiz strategies'].map(t=>[t,[t]])
+]) t('retain weekly titles: '+row, () => {
+  const p = scopeCase('Week 3: '+row,'Urban design');
+  if (row.includes(';')) assert.deepStrictEqual(names(p.items.filter(i=>i.include)),topics);
+  else assert.ok(names(p.items).includes(row));
+  assert.doesNotMatch(p.warnings.join(' '),/excluded/);
+});
+for (const text of [
+  'The midterm will cover photosynthesis but not meiosis.',
+  'The final includes photosynthesis but not meiosis.',
+  'Photosynthesis will be on the exam but meiosis will not.',
+  'You will be tested on photosynthesis but not on meiosis.',
+  'The midterm covers photosynthesis.',
+  'The exam covers photosynthesis. Bring a pencil.',
+  'Topics covered: photosynthesis',
+  'This course covers photosynthesis.'
+]) t('affirmative scope: '+text, () => {
+  assert.deepStrictEqual(names(scopeCase(text).items.filter(i=>i.include)),['Photosynthesis']);
+});
+t('review uncertain material separately from an explicit exclusion', () => {
+  const p = scopeCase('We will not cover meiosis but might discuss photosynthesis.');
+  assert.ok(names(p.items).includes('Photosynthesis') && !names(p.items).includes('Meiosis'));
+});
+t('topic names containing negative words stay reviewable', () => {
+  for (const title of ['not-for-profit accounting','skip lists and hash tables','Relief printing']) {
+    const p = scopeCase('Final exam: '+title,'Studio');
+    assert.ok(p.items.some(i=>!i.include && i.name===title));
+    assert.doesNotMatch(p.warnings.join(' '),/excluded/);
+  }
+});
+t('explicit study exclusions are not evidence', () => {
+  for (const text of ["Don't study photosynthesis.",'You can skip photosynthesis.','We are skipping photosynthesis this term.']) {
+    assert.ok(!scopeCase(text).items.some(i=>i.include));
+  }
+});
+t('multi-topic statements keep all confirmed matches despite supply reminders', () => {
+  for (const text of ['The exam covers photosynthesis and mitosis. Bring a pencil.',
+    'Topics covered: photosynthesis, mitosis','This course covers photosynthesis, mitosis and meiosis.']) {
+    const p = scopeCase(text);
+    const expected = ['Mitosis and the cell cycle','Photosynthesis'];
+    if (text.includes('meiosis')) expected.unshift('Meiosis');
+    assert.deepStrictEqual(names(p.items.filter(i=>i.include)).sort(),expected);
+    assert.strictEqual(p.warnings.length,0);
+  }
+});
+t('a date after not on qualifies the exam, not another topic', () => {
+  assert.ok(!scopeCase('The exam covers photosynthesis but not on Friday.').items.some(i=>i.include));
+});
+function scopeCase(text, course='Biology') {
+  return coverage({course,sources:[{name:'Scope',lines:L([text])}]});
+}
+for (const text of [
+  "The exam will cover mitosis but photosynthesis won't be on it.",
+  "Meiosis was excluded but photosynthesis will be covered.",
+  "The exam omits photosynthesis but covers mitosis.",
+  "The exam skips photosynthesis but covers mitosis.",
+  "The exam leaves out photosynthesis but covers mitosis.",
+  "The exam covers mitosis and will probably cover photosynthesis.",
+  "The exam covers mitosis, and photosynthesis when time permits.",
+  "The quiz covers mitosis and could include photosynthesis.",
+  "Final exam: mitosis and possibly photosynthesis"
+]) t('check uncertain scope: '+text, () => {
+  const p = scopeCase(text);
+  const risk = text.startsWith('Meiosis') ? 'Meiosis' : 'Photosynthesis';
+  assert.ok(!names(p.items.filter(i=>i.include)).includes(risk));
+  assert.ok(p.warnings.length);
+  if (/probably|permits|could|possibly/.test(text)) assert.ok(names(p.items).includes(risk));
+});
+for (const text of [
+  "Week 4 | Photosynthesis | Test 1, no class Friday",
+  "Exam 1 covers photosynthesis and meiosis. No calculators.",
+  "The exam covers photosynthesis (ch. 4) but not meiosis.",
+  "The exam covers photosynthesis but not the lab practical."
+]) t('retain positive evidence: '+text, () => {
+  const p = scopeCase(text);
+  const expected = text.includes('and meiosis') ? ['Meiosis','Photosynthesis'] : ['Photosynthesis'];
+  assert.deepStrictEqual(names(p.items.filter(i=>i.include)).sort(),expected);
+  if (!text.includes('but not')) assert.doesNotMatch(p.warnings.join(' '),/excluded/);
+});
+for (const text of [
+  "Week 7: Hypothesis tests (no calculator)",
+  "Week 5: Regression (includes diagnostics, not residual plots)",
+  "Tests of independence if counts are small",
+  "Week 2: Hypothesis tests without calculators",
+  "Week 6: Statistical tests if samples are small",
+  "Use the ratio test if the series has factorials."
+]) t('ordinary teaching content: '+text, () => {
+  const p = scopeCase(text,text.startsWith('Use')?'Calculus':'Statistics');
+  assert.doesNotMatch(p.warnings.join(' '),/excluded/);
+  if (!text.startsWith('Use')) assert.ok(p.items.some(i=>i.name===text.replace(/^Week \d+: /,'')));
+});
+for (const text of [
+  'Photosynthesis will be covered, meiosis will not be covered.',
+  'Meiosis will not be covered, photosynthesis will be covered.',
+  'Photosynthesis is on the final, mitosis is not.',
+  'The exam covers photosynthesis, although meiosis is not included.',
+  'Final exam: photosynthesis (not meiosis)',
+  'Not covered: meiosis. Photosynthesis is included.',
+  'Not on the exam: meiosis, but photosynthesis is included.',
+  'Excluded topics: meiosis; included topics: photosynthesis.',
+  'Do not study meiosis but the exam covers photosynthesis.',
+  'The exam covers photosynthesis but not chapter 7.',
+  'Only photosynthesis will be covered, not meiosis.',
+  'Photosynthesis is included on the final but meiosis is excluded.',
+  'Not included: meiosis. Included: photosynthesis.',
+  'Exam: photosynthesis - not meiosis',
+  'The exam covers photosynthesis except meiosis.',
+  'You should study photosynthesis but not meiosis.',
+  'The exam covers photosynthesis. Homework 3 is due Friday.',
+  'The exam covers kinematics, momentum will not be covered.'
+]) t('separate assessment clauses: '+text, () => {
+  const physics = text.includes('kinematics');
+  const p = scopeCase(text, physics ? 'Physics' : 'Biology');
+  const picks = p.items.filter(i=>i.include);
+  assert.deepStrictEqual(names(picks),[physics ? 'Kinematics' : 'Photosynthesis']);
+  assert.strictEqual(picks[0].from[0].quote,text);
+});
+for (const text of [
+  'Topics not covered: photosynthesis, meiosis', 'Topics not included: photosynthesis',
+  'Not covered: photosynthesis', 'Not tested: photosynthesis', 'Photosynthesis (not covered)',
+  'Photosynthesis - excluded', 'Photosynthesis not on the final', 'Topics not covered: momentum'
+]) t('negative labels: '+text, () => {
+  const p = scopeCase(text,text.includes('momentum') ? 'Physics' : 'Biology');
+  assert.ok(!p.items.some(i=>i.include));
+  assert.match(p.warnings.join(' '),/excluded/);
+});
+t('a positive list heading ends an exclusion', () => {
+  const p = coverage({course:'Biology',sources:[{name:'Exam',lines:L([
+    'Topics not covered:', '- Meiosis', 'Topics covered:', '- Photosynthesis'
+  ])}]});
+  assert.ok(!names(p.items).some(n=>/meiosis|topics covered/i.test(n)));
+  assert.deepStrictEqual(names(p.items.filter(i=>i.include)),['Photosynthesis']);
+});
+for (const text of ['What we test in a null hypothesis','Students will run a t test','Costs are included in pricing',
+  'Gaussian elimination','Sampling without replacement','Hypothesis test on a population mean']) {
+  t('weekly title without assessment scope: '+text, () => {
+    const p = scopeCase('Week 4: '+text,'Statistics');
+    assert.ok(p.items.some(i=>i.name===text));
+    assert.strictEqual(p.warnings.length,0);
+  });
+}
+for (const text of [
+  'Midterm: photosynthesis, not meiosis','Midterm: photosynthesis (not meiosis)',
+  'Final: no meiosis','Midterm 1: everything except photosynthesis',
+  'Midterm: mitosis and possibly photosynthesis','Midterm: kinematics (not momentum)',
+  'Midterm: chain rule (not optimization)','The exam covers the chain rule but not integrals.',
+  'You are responsible for meiosis but not photosynthesis.'
+]) t('assessment introductions: '+text, () => {
+  const course = text.includes('kinematics') ? 'Physics' : text.includes('chain rule') ? 'Calculus' : 'Biology';
+  const actual = names(scopeCase(text,course).items.filter(i=>i.include));
+  if (text.includes('possibly')) assert.ok(!actual.includes('Photosynthesis'));
+  else assert.deepStrictEqual(actual, text.includes('no meiosis') || text.includes('except') ? [] :
+    [course==='Physics' ? 'Kinematics' : course==='Calculus' ? 'Chain rule' : text.startsWith('You') ? 'Meiosis' : 'Photosynthesis']);
+});
+for (const text of [
+  'You are not responsible for photosynthesis.', 'You will not be asked about photosynthesis.',
+  "You don't need to know photosynthesis.", 'No need to study photosynthesis.',
+  'Omit photosynthesis.', 'Photosynthesis will be skipped.', 'Ignore photosynthesis.',
+  'Everything except photosynthesis.', 'Photosynthesis is optional.', 'Possibly photosynthesis.'
+]) t('non-affirmative study instruction: '+text, () => {
+  const p = scopeCase(text);
+  assert.ok(!p.items.some(i=>i.include) && p.warnings.length);
+});
+for (const text of ['People excluded from the vote','Territories not included in the treaty',
+  'Variables omitted from the model','Land excluded from development']) {
+  t('ambiguous weekly title: '+text, () => {
+    const p = scopeCase('Week 3: '+text,'History');
+    assert.ok(p.items.some(i=>i.name===text));
+    assert.doesNotMatch(p.warnings.join(' '),/excluded/);
+  });
+}
+for (const text of ['Not on the exam (extra reading and labs):','Not on the exam (reading, labs)',
+  'Topics not covered on this exam:', 'Not on the exam','Excluded from the final:', 'Not covered this semester:', 'Omitted material']) {
+  t('exclusion heading: '+text, () => {
+    for (const h of [0,2]) {
+      const p = coverage({course:'Biology',sources:[{name:'Exam',lines:L([{t:text,h},'- Meiosis','Topics covered:', '- Photosynthesis'])}]});
+      assert.deepStrictEqual(names(p.items.filter(i=>i.include)),['Photosynthesis']);
+    }
+  });
+}
+t('keep complete compound names inside a list', () => {
+  const p = scopeCase('The exam covers photosynthesis and mitosis and the cell cycle.');
+  assert.deepStrictEqual(names(p.items.filter(i=>i.include)).sort(),['Mitosis and the cell cycle','Photosynthesis']);
+});
+t('offer an unknown affirmative title when a separate clause excludes something else', () => {
+  const p = scopeCase('The final covers correlation but not regression.','Statistics');
+  assert.ok(p.items.some(i=>i.name.toLowerCase()==='correlation' && !i.include));
+});
+for (const text of [
+  'The exam covers photosynthesis but not the Calvin cycle.',
+  'The final exam will not cover the Calvin cycle but will cover photosynthesis.',
+  'Final exam: photosynthesis (not the Calvin cycle)',
+  'The exam covers mitosis but not cytokinesis.',
+  'The exam covers photosynthesis and cellular respiration but not the Krebs cycle.',
+  'Final exam: photosynthesis, meiosis (not mitosis)',
+  'Final exam: photosynthesis and meiosis (excluding mitosis)',
+  'The exam covers photosynthesis, meiosis (except mitosis)',
+  'Covered: photosynthesis. Not covered: meiosis.',
+  'Expect questions on photosynthesis but none on meiosis.'
+]) t('separate a related exception: '+text, () => {
+  const p = scopeCase(text);
+  const expected = text.includes('cytokinesis') ? ['Mitosis and the cell cycle'] : ['Photosynthesis'];
+  if (text.includes('cellular respiration')) expected.push('Cellular respiration');
+  if (text.includes('meiosis (')) expected.push('Meiosis');
+  assert.deepStrictEqual(names(p.items.filter(i=>i.include)).sort(),expected.sort());
+});
+for (const text of ['Nothing on meiosis.', 'There will be zero questions on meiosis.', 'Everything besides meiosis.',
+  'Meiosis is postponed until next term.', 'Leave meiosis out.', 'Week 8 | Meiosis | Not on the exam',
+  'Week 8 | Meiosis | not tested', 'Week 8 | Meiosis | Excluded from exam', 'Week 8 | Meiosis | Skip']) {
+  t('no automatic pick: '+text, () => {
+    const p = scopeCase(text);
+    assert.ok(!p.items.some(i=>i.include) && p.warnings.length);
+  });
+}
+t('negative sentence heading governs the list below it', () => {
+  const p = coverage({course:'Biology',sources:[{name:'Exam',lines:L([
+    'The final exam will not cover:', '- Meiosis', 'Topics covered:', '- Photosynthesis'
+  ])}]});
+  assert.deepStrictEqual(names(p.items.filter(i=>i.include)),['Photosynthesis']);
+});
+t('contradictory evidence stays reviewable', () => {
+  const p = scopeCase('The exam will cover cell respiration but will not cover cellular respiration.');
+  assert.ok(p.items.some(i=>i.name==='Cellular respiration' && !i.include));
+});
+for (const text of [
+  'The exam covers photosynthesis (no meiosis).',
+  'The exam covers photosynthesis (meiosis excluded).',
+  'Final exam: photosynthesis, mitosis, cellular respiration (meiosis not tested)',
+  'The final covers photosynthesis and mitosis (meiosis not included).',
+  'The exam does not cover photosynthesis or meiosis, only mitosis.',
+  "The exam won't include meiosis, just photosynthesis.",
+  'Meiosis is not on the exam, only photosynthesis is.',
+  'The exam covers not only photosynthesis but also meiosis.',
+  "The exam covers photosynthesis (you won't need a calculator)."
+]) t('keep explicit alternatives: '+text, () => {
+  const p=scopeCase(text), expected=[];
+  if (!text.includes('only mitosis')) expected.push('Photosynthesis');
+  if (text.includes('mitosis')) expected.push('Mitosis and the cell cycle');
+  if (text.includes('respiration')) expected.push('Cellular respiration');
+  if (text.includes('also')) expected.push('Meiosis');
+  assert.deepStrictEqual(names(p.items.filter(i=>i.include)).sort(),expected.sort());
+});
+for (const text of ['Meiosis is off the syllabus.', 'Meiosis has been taken off the syllabus.', 'Forget about meiosis.', 'Everything from unit 3 minus meiosis.',
+  'We ran out of time for meiosis.', 'Meiosis material has been pushed to the next unit.',
+  'Week 12 | Meiosis | covered after the final']) t('no positive evidence: '+text, () => {
+  const p = scopeCase(text);
+  assert.ok(!p.items.some(i=>i.include) && p.warnings.length);
+});
+for (const note of ['Last day to drop','Drop deadline Friday','Quiz 2 cancelled','Office hours cancelled','No quiz','Lab not required','Review for next exam','Reading due after class','Project proposal due after spring break','Optional lab','Quiz after lecture',"Read ch. 3 if you haven't",'Homework not due','Lab report after break','Late work not accepted','Quiz 1 | Not graded','Lab: do not bring food',
+  'Do problems 1-9, skip 7',"Don't forget the lab",'Not cumulative']) {
+  t('administrative note: '+note, () => {
+    const p=scopeCase('Week 6 | Photosynthesis | '+note);
+    assert.deepStrictEqual(names(p.items.filter(i=>i.include)),['Photosynthesis']);
+  });
+}
+for (const label of ['Topics that may be covered:', 'Topics you may be asked about:', 'Optional topics:']) {
+  t('uncertain section: '+label, () => {
+    const p=coverage({course:'Biology',sources:[{name:'Exam',lines:L([label,'- Meiosis','Topics covered:', '- Photosynthesis'])}]});
+    assert.ok(p.items.some(i=>i.name==='Meiosis' && !i.include));
+    assert.deepStrictEqual(names(p.items.filter(i=>i.include)),['Photosynthesis']);
+  });
+}
+for (const text of ['Final exam: Room 204, 2:00pm','Midterm exam: Monday in room 204, closed book, 30% of grade',
+  'Final exam: Thursday 2pm, room B12, closed book']) {
+  t('exam logistics only: '+text, () => {
+    const p=scopeCase(text);
+    assert.strictEqual(p.items.length,0);
+    assert.strictEqual(p.warnings.length,0);
+  });
+}
+for (const text of [
+  'The exam covers photosynthesis and mitosis excluding meiosis and DNA replication.',
+  'Final exam - photosynthesis and mitosis - excludes meiosis',
+  'The exam covers photosynthesis and mitosis / not meiosis',
+  'Exam 2 (photosynthesis and mitosis)',
+  'The exam covers photosynthesis and mitosis (but not meiosis).',
+  'The exam covers mitosis and photosynthesis without meiosis.',
+  'The exam covers photosynthesis and mitosis except for meiosis and DNA replication.'
+]) t('preserve full exam list: '+text,()=>{
+  assert.deepStrictEqual(names(scopeCase(text).items.filter(i=>i.include)).sort(),['Mitosis and the cell cycle','Photosynthesis']);
+});
+for (const note of ['if time permits','time permitting','tentative','moved to next semester','will be covered next semester','pushed to next week','cancelled','removed from syllabus','no longer on the exam','dropped','not on the exam','not tested','excluded from the final','will not be on the final','skip','optional','next exam']) {
+  for (const sep of ['; ',' | ']) t('weekly scope: '+sep+note,()=>{
+    const p=scopeCase('Week 8: Meiosis'+sep+note);
+    assert.ok(!p.items.some(i=>i.include) && p.warnings.length);
+  });
+}
+for (const text of ['Meiosis will be covered on a later exam.', 'Meiosis was on the last exam.']) {
+  t('different exam: '+text,()=>assert.ok(!scopeCase(text).items.some(i=>i.include)));
+}
+for (const text of ['Do not forget to study the following:', 'Topics you should never skip:', 'Be sure not to miss these topics:']) {
+  t('affirmative reminder: '+text,()=>{
+    const p=coverage({course:'Biology',sources:[{name:'Exam',lines:L([text,'- Meiosis','- Photosynthesis'])}]});
+    assert.ok(['Meiosis','Photosynthesis'].every(n=>names(p.items).includes(n)));
+    assert.doesNotMatch(p.warnings.join(' '),/excluded/);
+  });
+}
+for(const [course,text,expected] of [
+ ['Biology','Meiosis is not covered; photosynthesis is.',['Photosynthesis']],
+ ['Biology','The exam covers both photosynthesis and mitosis but not meiosis.',['Photosynthesis','Mitosis and the cell cycle']],
+ ['Biology','The exam covers mitosis but not plant hormones.',['Mitosis and the cell cycle']],
+ ['Calculus','Exam 1 covers limits and continuity, excluding epsilon-delta proofs.',['Limits','Continuity']],
+ ['Calculus','The exam covers the chain rule, not proofs.',['Chain rule']],
+ ['Chemistry','Midterm: stoichiometry, gas laws, thermochemistry',['Moles and stoichiometry','Gas laws','Thermochemistry']],
+ ['Biology','Exam 1 covers mitosis and cell membranes.',['Mitosis and the cell cycle','Membrane transport']],
+ ['Biology','Exam 1 does not cover meiosis but covers cell membranes.',['Membrane transport']],
+ ['Algebra','The exam covers proportions.',['Ratios and proportions']],
+ ['Biology','The exam covers mitosis. Photosynthesis will be on the next exam.',['Mitosis and the cell cycle']],
+ ['Biology','Midterm: mitosis; final: photosynthesis',['Mitosis and the cell cycle','Photosynthesis']],
+ ['Biology','The next exam covers photosynthesis.',['Photosynthesis']]
+]) t('independent exam evidence: '+text,()=>{
+  assert.deepStrictEqual(names(scopeCase(text,course).items.filter(i=>i.include)).sort(),expected.sort());
+});
+for (const text of [
+ 'The exam will focus on photosynthesis and will not cover meiosis.',
+ 'The exam will not cover meiosis and will focus on photosynthesis.',
+ "The exam is about photosynthesis and won't cover meiosis.",
+ 'The exam will assess photosynthesis and will not assess meiosis.',
+ 'Photosynthesis will appear on the exam and meiosis will not.',
+ 'The exam will ask about photosynthesis and will not cover meiosis.',
+ 'Photosynthesis will be assessed but meiosis will not.'
+]) t('alternative scope predicate: '+text,()=>assert.deepStrictEqual(names(scopeCase(text).items.filter(i=>i.include)),['Photosynthesis']));
+for(const [course,text] of [['Biology',"Mendel's laws"],['Physics',"Newton's laws"],['Biology','DNA structure'],['Chemistry','limiting reactants']]) {
+ t('subject alias: '+text,()=>assert.ok(scopeCase('The exam covers '+text+'.',course).items.some(i=>i.include)));
+}
+for(const text of ['Meiosis is non-examinable.','Meiosis is background reading only.', 'The exam covers meiosis, not finalized.', 'The exam covers meiosis, not likely.']) {
+ t('no firm scope: '+text,()=>assert.ok(!scopeCase(text).items.some(i=>i.include)));
+}
+t('excluded noun outside the Statistics catalog',()=>{
+  require('../catalog/math.js');
+  const p=scopeCase('The exam covers confidence intervals but not regression.','Statistics');
+  assert.deepStrictEqual(names(p.items.filter(i=>i.include)),['Confidence intervals']);
+});
+// Match the production catalog order for scope collisions.
+for(const [,src] of require('fs').readFileSync(require('path').join(__dirname,'../index.html'),'utf8').matchAll(/src="(catalog\/[^"]+\.js)"/g)) require('../'+src);
+for(const text of ['The exam will not cover chi-square tests but will cover t tests.', 'The exam covers t tests but not ANOVA.', 'The exam covers the normal distribution.']) {
+ t('retain named methods: '+text,()=>assert.ok(scopeCase(text,'Statistics').items.some(i=>/t tests|normal distribution/i.test(i.name))));
+}
 console.log(pass + ' passed, ' + fail + ' failed'); process.exit(fail ? 1 : 0);

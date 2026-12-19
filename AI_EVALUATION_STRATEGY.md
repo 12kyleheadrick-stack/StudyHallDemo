@@ -45,3 +45,7 @@ There is no model output to score, so the baseline is what exists. Compare futur
 | Video suggestions | Relevance not yet measured (needs golden set R3); latency and cache-hit rate not recorded (needs R1/E3) |
 | Instruction following, consistency, hallucination, token use, tool accuracy, retrieval | Not applicable: no model, no tools, no retrieval |
 | Human evaluation | Not done. Needed for: factual accuracy of library entries (a teacher review) and video picks |
+
+## Phase 4 deterministic baseline
+
+The 39 simulations in tests/lib/phase4-cases.js are regression cases for the local detector. They cover topic omissions, unsupported additions, duplicates, explicit exclusions and review before scheduling. The cases have been used during tuning. Evaluate unseen courses separately before making broader accuracy claims. Product AI remains off.

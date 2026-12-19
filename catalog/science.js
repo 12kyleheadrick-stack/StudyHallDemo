@@ -69,7 +69,7 @@ matter|States and properties of matter|1|Matter||states of matter;physical prope
 mixtures|Mixtures and separation techniques|1|Matter|matter|homogeneous mixtures;heterogeneous mixtures;separating mixtures;filtration;distillation;chromatography
 labskills|Lab safety, measurement and error|1|Lab skills||lab safety;laboratory equipment;percent error;accuracy and precision;graduated cylinder;scientific method
 atomhist|History of the atom and atomic models|2|Atomic structure|atoms|dalton;thomson;rutherford;bohr model;plum pudding;gold foil;atomic models;quantum mechanical model
-isotopes|Isotopes and average atomic mass|2|Atomic structure|atoms|average atomic mass;mass number;atomic number;ions;relative abundance
+isotopes|Isotopes and average atomic mass|2|Atomic structure|atoms|isotope;average atomic mass;mass number;atomic number;relative abundance
 econfig|Electron configurations and orbitals|3|Atomic structure|periodic|orbitals;aufbau;hund's rule;pauli exclusion;quantum numbers;noble gas configuration;energy sublevels
 periodtrends|Periodic trends|2|Atomic structure|periodic|atomic radius;ionization energy;electronegativity;metals and nonmetals;groups and periods;alkali metals;halogens;noble gases;transition metals
 ionic|Ionic compounds and lattices|2|Bonding|bonding|ionic bonds;ionic compounds;crystal lattice;lattice energy;formula units;ionic properties

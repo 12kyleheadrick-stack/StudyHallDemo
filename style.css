@@ -1139,3 +1139,70 @@ html.topic-first.meadow-backdrop .tf-hero::after{
   background-position:right bottom,right top,center;background-size:400px 70px,auto 72px,cover;background-repeat:no-repeat;
   mask-image:linear-gradient(to right,transparent 0%,#000 65%);border-radius:0 10px 0 0}
 html.topic-first .todo .md-play{display:inline-block;width:14px;height:14px;fill:currentColor;margin-right:5px}
+
+/* Compact plan form and review (planFlow). */
+.p4-title,.p4-bar,.p4-names{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.p4-title h1{margin:6px 0 12px;outline:none}.p4-title h1:focus-visible{outline:2px solid var(--accent)}
+.p4-bar span,.p4-sample{font-size:14px;color:var(--accent);font-weight:700}
+.p4-sample{border:0;background:transparent;min-height:44px;text-decoration:underline;text-underline-offset:3px}
+html .p4.card{padding:16px;border-top:4px solid var(--accent)}
+.p4 .label{margin:0 0 5px;font-weight:700}
+.p4 .p4-names{margin-top:12px}
+.p4 #topicsInput{min-height:84px;height:84px;font-size:16px;line-height:1.45;resize:vertical}
+.p4-attach{display:grid;grid-template-columns:1.15fr 1fr;gap:9px;margin-top:8px}
+.p4-attach>*{display:flex;align-items:center;justify-content:center;min-height:44px;font-weight:650;font-size:14px;padding:5px;cursor:pointer}
+.p4-attach label:focus-within{outline:2px solid var(--accent);outline-offset:2px}
+.p4-note,.p4-read p{font-size:13px;line-height:1.45;margin:9px 0}
+.p4-note a{color:var(--accent);text-decoration:underline}
+.p4-action{margin:14px 0 10px}
+.p4-action .btn{display:block;width:100%;min-height:46px;font-size:16px}
+.p4-fold{margin:0;border-top:1px solid var(--border);padding:0}
+.p4-fold>summary{min-height:46px;display:flex;align-items:center;justify-content:space-between;font-weight:600;font-size:14px;cursor:pointer;list-style:none}
+.p4-fold>summary:after{content:"+";font-size:19px;color:var(--accent)}
+.p4-fold[open]>summary:after{content:"−"}
+.p4-fold[open]{padding-bottom:10px}
+.p4-extras .more{margin-top:0}
+.p4-read{padding:14px 16px;background:var(--panel);border:1px solid var(--border);border-left:4px solid var(--accent);border-radius:14px;margin:12px 0}
+.p4-source{padding-left:22px;overflow-wrap:anywhere}
+#app>.p4-fold{padding-inline:14px;background:var(--card);border:1px solid var(--border);border-radius:12px;margin-bottom:12px}
+.p4 :is(input,textarea,button,summary){scroll-margin-block:78px}
+#app:has(.p4) {padding-top:8px}
+@media(max-width:360px){html .p4.card{padding:12px}.p4 #topicsInput{height:68px;min-height:68px}.p4-note{font-size:12px}.p4-action{margin-top:8px}.p4-title h1{font-size:22px}.p4-title,.p4-bar{min-height:44px}}
+html .card.form.p4 .p4-entry>.label,html .card.form.p4 .p4-names .label{margin-top:0}
+html .card.form.p4 .p4-entry>.p4-names{margin-top:7px}
+
+@media(max-width:360px){
+  #app:has(.p4){display:grid;grid-template-columns:auto 1fr;gap:3px 6px}
+  #app:has(.p4)>.p4-bar{grid-column:1}
+  .p4-bar span{display:none}
+  #app:has(.p4)>.p4-title{grid-column:2}
+  #app:has(.p4)>.p4-title h1{font-size:18px;margin:0;line-height:1.2}
+  .p4-sample{font-size:12px;padding:0 2px}
+  #app:has(.p4)>.p4{grid-column:1/-1;min-width:0;margin:4px 0}
+
+  .p4-note{line-height:1.3;margin:6px 0}
+  .p4 .p4-attach{margin-top:4px}
+}
+
+@media(min-width:680px) and (max-height:500px){
+  html .card.form.p4{display:grid;grid-template-columns:1fr 1fr;gap:4px 22px;max-width:100%;padding:10px 16px}
+  .p4 .p4-entry,.p4 .p4-input{min-width:0}
+  .p4 .p4-attach{margin-top:0}
+  .p4-action{margin:6px 0 0}
+  .p4-extras,.p4>.flex{grid-column:1/-1}
+  .p4-title h1{margin:0 0 0 82px;font-size:23px}
+  .p4-bar{margin-bottom:-44px}
+  .p4-bar span{display:none}
+  .p4-bar .tf-back{position:relative;z-index:1}
+  .p4-title{margin-bottom:8px}
+  .p4 #topicsInput{height:70px;min-height:70px}
+}
+@media(min-width:900px) and (min-height:501px){
+  #app:has(.p4) {max-width:670px;margin-inline:auto}
+  html .card.form.p4{max-width:100%}
+}
+.p4-bar span,.p4-sample,.p4-note a,.p4-fold>summary:after{color:var(--text)}
+
+
+.p4-read,.p4 #ik-sources{overflow-wrap:anywhere}
+#p4-link input{min-width:0}

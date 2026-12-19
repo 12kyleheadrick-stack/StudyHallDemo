@@ -24,3 +24,15 @@ Not bugs (checked, fine; phone tap flow in `flow`: nav tabs, subject, flashcards
 | MB-12 | S4 | Welcome text left one short line ("by when") | fixed in code (plain wrapping on those two lines); likely cause `text-wrap:pretty`; needs Kyle's phone to verify |
 | MB-13 | S4 | Day-changer date field looked like a plain text box | fixed in code (calendar icon, same field) |
 | MB-14 | S4 | Dashboard Today list: long plan and topic names (e.g. "US History — The Constitution") break into odd columns on a phone | seen in emulation while testing; existed before; open |
+
+## December 17 · First-plan audit
+
+- MB-15 · S3 · Open. Building a plan leaves Start above the viewport in 12 of 12 portrait phone runs. Reset to Today on creation and preserve Edit return behavior.
+- MB-16 · S3 · Open. Three Biology lines produce three typed topics and two file topics. Verify coverage and help students compare the original before saving. See [the audit](reports/2026-12-17.md).
+
+### Phase 4 follow-up · T-20261218-zhm8
+
+MB-15 and MB-16 passed the emulated release checks in T-20261218-miy7. New plans now use the compact form, source comparison and return to Today by default. Use `?flag=planFlow:off` to try the previous layout. Clear the override with `?flag=planFlow:default`. Editing uses the existing interface. The detector changes apply to material analysis independently of the visual flag. No existing schedule is reprocessed.
+
+- Run `node tests/phase4.e2e.js index.html` to compare selected, saved and scheduled topics using synthetic files and intercepted link requests. The reader runs locally. A fixture match does not guarantee coverage of an unseen syllabus. Review uncertain titles and missing topics manually. The comparison shows the first 30 extracted lines per source during the current session.
+- Run `node qa/phase4-mobile.cjs index.html OUTPUT_DIRECTORY --journeys-only` for Chromium and WebKit emulation. Repeat with `--previous-layout` to check rollback. Check the same journeys on physical phones before closing device-specific issues. The install hint and cache policy are unchanged.

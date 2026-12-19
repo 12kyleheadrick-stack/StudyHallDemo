@@ -1,0 +1,833 @@
+{
+  "base": "8e1d3d5",
+  "fixture": "Mitosis\nPhotosynthesis\nCell respiration",
+  "deviceProfiles": [
+    "iPhone SE (320)",
+    "iPhone 13 (390)",
+    "Pixel 7 (412)",
+    "iPad (820)",
+    "iPhone 13 landscape"
+  ],
+  "metrics": {
+    "domContentLoadedMs": 447,
+    "loadMs": 447,
+    "lcpMs": 484,
+    "scripts": 81,
+    "scriptBytes": 2016482,
+    "requests": 87,
+    "storagePersisted": false
+  },
+  "localNetwork": {
+    "fast (no throttle)": {
+      "firstRenderMs": 469
+    },
+    "Slow 4G (1.6 Mbps, 150 ms)": {
+      "firstRenderMs": 24133
+    },
+    "3G (0.4 Mbps, 400 ms)": {
+      "firstRenderMs": 77399
+    }
+  },
+  "offline": {
+    "res": [
+      {
+        "mode": "warm",
+        "ms": 361,
+        "serviceWorker": true,
+        "offline": false,
+        "retained": true,
+        "today": true
+      },
+      {
+        "mode": "offline",
+        "ms": 219,
+        "serviceWorker": true,
+        "offline": true,
+        "retained": true,
+        "today": true
+      },
+      {
+        "mode": "reconnected",
+        "ms": 337,
+        "serviceWorker": true,
+        "offline": false,
+        "retained": true,
+        "today": true
+      }
+    ],
+    "errors": []
+  },
+  "install": [
+    {
+      "device": "iPhone 13",
+      "dismissed": true
+    },
+    {
+      "device": "Pixel 7",
+      "dismissed": true
+    }
+  ],
+  "sweep": {
+    "date": "2026-12-18T01:29:08.631Z",
+    "screenshots": 156,
+    "problems": [],
+    "consoleErrors": []
+  },
+  "prototypeAxe": {
+    "checked": 32,
+    "issues": [],
+    "errors": []
+  },
+  "journeys": [
+    {
+      "engine": "chromium",
+      "width": 320,
+      "height": 568,
+      "mode": "type",
+      "topics": [
+        "Mitosis",
+        "Photosynthesis",
+        "Cell respiration"
+      ],
+      "release": {
+        "upload": 1312,
+        "review": 2284,
+        "scroll": 915,
+        "start": -639,
+        "startVisible": false,
+        "started": true,
+        "priorPlans": 0,
+        "plan": [
+          1,
+          3
+        ]
+      },
+      "prototype": {
+        "upload": 321,
+        "review": 410,
+        "scroll": 0,
+        "start": 276,
+        "startVisible": true,
+        "started": true,
+        "priorPlans": 0,
+        "plan": [
+          1,
+          3
+        ]
+      }
+    },
+    {
+      "engine": "chromium",
+      "width": 320,
+      "height": 568,
+      "mode": "file",
+      "topics": [
+        "Mitosis and the cell cycle",
+        "Photosynthesis"
+      ],
+      "release": {
+        "upload": 1312,
+        "review": 2284,
+        "readyVisible": false,
+        "scroll": 939,
+        "start": -651,
+        "startVisible": false,
+        "started": true,
+        "priorPlans": 0,
+        "plan": [
+          1,
+          2
+        ]
+      },
+      "prototype": {
+        "upload": 321,
+        "review": 410,
+        "readyVisible": true,
+        "scroll": 0,
+        "start": 288,
+        "startVisible": true,
+        "started": true,
+        "priorPlans": 0,
+        "plan": [
+          1,
+          2
+        ]
+      }
+    },
+    {
+      "engine": "chromium",
+      "width": 390,
+      "height": 844,
+      "mode": "type",
+      "topics": [
+        "Mitosis",
+        "Photosynthesis",
+        "Cell respiration"
+      ],
+      "release": {
+        "upload": 1224,
+        "review": 2081,
+        "scroll": 523,
+        "start": -268,
+        "startVisible": false,
+        "started": true,
+        "priorPlans": 0,
+        "plan": [
+          1,
+          3
+        ]
+      },
+      "prototype": {
+        "upload": 387,
+        "review": 492,
+        "scroll": 0,
+        "start": 255,
+        "startVisible": true,
+        "started": true,
+        "priorPlans": 0,
+        "plan": [
+          1,
+          3
+        ]
+      }
+    },
+    {
+      "engine": "chromium",
+      "width": 390,
+      "height": 844,
+      "mode": "file",
+      "topics": [
+        "Mitosis and the cell cycle",
+        "Photosynthesis"
+      ],
+      "release": {
+        "upload": 1224,
+        "review": 2081,
+        "readyVisible": true,
+        "scroll": 523,
+        "start": -268,
+        "startVisible": false,
+        "started": true,
+        "priorPlans": 0,
+        "plan": [
+          1,
+          2
+        ]
+      },
+      "prototype": {
+        "upload": 387,
+        "review": 492,
+        "readyVisible": true,
+        "scroll": 0,
+        "start": 255,
+        "startVisible": true,
+        "started": true,
+        "priorPlans": 0,
+        "plan": [
+          1,
+          2
+        ]
+      }
+    },
+    {
+      "engine": "chromium",
+      "width": 412,
+      "height": 915,
+      "mode": "type",
+      "topics": [
+        "Mitosis",
+        "Photosynthesis",
+        "Cell respiration"
+      ],
+      "release": {
+        "upload": 1203,
+        "review": 2004,
+        "scroll": 452,
+        "start": -197,
+        "startVisible": false,
+        "started": true,
+        "priorPlans": 0,
+        "plan": [
+          1,
+          3
+        ]
+      },
+      "prototype": {
+        "upload": 387,
+        "review": 492,
+        "scroll": 0,
+        "start": 255,
+        "startVisible": true,
+        "started": true,
+        "priorPlans": 0,
+        "plan": [
+          1,
+          3
+        ]
+      }
+    },
+    {
+      "engine": "chromium",
+      "width": 412,
+      "height": 915,
+      "mode": "file",
+      "topics": [
+        "Mitosis and the cell cycle",
+        "Photosynthesis"
+      ],
+      "release": {
+        "upload": 1203,
+        "review": 2004,
+        "readyVisible": true,
+        "scroll": 452,
+        "start": -197,
+        "startVisible": false,
+        "started": true,
+        "priorPlans": 0,
+        "plan": [
+          1,
+          2
+        ]
+      },
+      "prototype": {
+        "upload": 387,
+        "review": 492,
+        "readyVisible": true,
+        "scroll": 0,
+        "start": 255,
+        "startVisible": true,
+        "started": true,
+        "priorPlans": 0,
+        "plan": [
+          1,
+          2
+        ]
+      }
+    },
+    {
+      "engine": "chromium",
+      "width": 820,
+      "height": 1180,
+      "mode": "type",
+      "topics": [
+        "Mitosis",
+        "Photosynthesis",
+        "Cell respiration"
+      ],
+      "release": {
+        "upload": 1182,
+        "review": 1964,
+        "scroll": 0,
+        "start": 268,
+        "startVisible": true,
+        "started": true,
+        "priorPlans": 0,
+        "plan": [
+          1,
+          3
+        ]
+      },
+      "prototype": {
+        "upload": 450,
+        "review": 535,
+        "scroll": 0,
+        "start": 268,
+        "startVisible": true,
+        "started": true,
+        "priorPlans": 0,
+        "plan": [
+          1,
+          3
+        ]
+      }
+    },
+    {
+      "engine": "chromium",
+      "width": 820,
+      "height": 1180,
+      "mode": "file",
+      "topics": [
+        "Mitosis and the cell cycle",
+        "Photosynthesis"
+      ],
+      "release": {
+        "upload": 1182,
+        "review": 1964,
+        "readyVisible": true,
+        "scroll": 0,
+        "start": 268,
+        "startVisible": true,
+        "started": true,
+        "priorPlans": 0,
+        "plan": [
+          1,
+          2
+        ]
+      },
+      "prototype": {
+        "upload": 450,
+        "review": 535,
+        "readyVisible": true,
+        "scroll": 0,
+        "start": 268,
+        "startVisible": true,
+        "started": true,
+        "priorPlans": 0,
+        "plan": [
+          1,
+          2
+        ]
+      }
+    },
+    {
+      "engine": "chromium",
+      "width": 844,
+      "height": 390,
+      "mode": "type",
+      "topics": [
+        "Mitosis",
+        "Photosynthesis",
+        "Cell respiration"
+      ],
+      "release": {
+        "upload": 1031,
+        "review": 1811,
+        "scroll": 0,
+        "start": 258,
+        "startVisible": true,
+        "started": true,
+        "priorPlans": 0,
+        "plan": [
+          1,
+          3
+        ]
+      },
+      "prototype": {
+        "upload": 138,
+        "review": 238,
+        "scroll": 0,
+        "start": 258,
+        "startVisible": true,
+        "started": true,
+        "priorPlans": 0,
+        "plan": [
+          1,
+          3
+        ]
+      }
+    },
+    {
+      "engine": "chromium",
+      "width": 844,
+      "height": 390,
+      "mode": "file",
+      "topics": [
+        "Mitosis and the cell cycle",
+        "Photosynthesis"
+      ],
+      "release": {
+        "upload": 1031,
+        "review": 1811,
+        "readyVisible": false,
+        "scroll": 0,
+        "start": 258,
+        "startVisible": true,
+        "started": true,
+        "priorPlans": 0,
+        "plan": [
+          1,
+          2
+        ]
+      },
+      "prototype": {
+        "upload": 138,
+        "review": 238,
+        "readyVisible": true,
+        "scroll": 0,
+        "start": 258,
+        "startVisible": true,
+        "started": true,
+        "priorPlans": 0,
+        "plan": [
+          1,
+          2
+        ]
+      }
+    },
+    {
+      "engine": "webkit",
+      "width": 320,
+      "height": 568,
+      "mode": "type",
+      "topics": [
+        "Mitosis",
+        "Photosynthesis",
+        "Cell respiration"
+      ],
+      "release": {
+        "upload": 1309,
+        "review": 2281,
+        "scroll": 915,
+        "start": -639,
+        "startVisible": false,
+        "started": true,
+        "priorPlans": 0,
+        "plan": [
+          1,
+          3
+        ]
+      },
+      "prototype": {
+        "upload": 320,
+        "review": 410,
+        "scroll": 0,
+        "start": 276,
+        "startVisible": true,
+        "started": true,
+        "priorPlans": 0,
+        "plan": [
+          1,
+          3
+        ]
+      }
+    },
+    {
+      "engine": "webkit",
+      "width": 320,
+      "height": 568,
+      "mode": "file",
+      "topics": [
+        "Mitosis and the cell cycle",
+        "Photosynthesis"
+      ],
+      "release": {
+        "upload": 1309,
+        "review": 2281,
+        "readyVisible": false,
+        "scroll": 939,
+        "start": -651,
+        "startVisible": false,
+        "started": true,
+        "priorPlans": 0,
+        "plan": [
+          1,
+          2
+        ]
+      },
+      "prototype": {
+        "upload": 320,
+        "review": 410,
+        "readyVisible": true,
+        "scroll": 0,
+        "start": 288,
+        "startVisible": true,
+        "started": true,
+        "priorPlans": 0,
+        "plan": [
+          1,
+          2
+        ]
+      }
+    },
+    {
+      "engine": "webkit",
+      "width": 390,
+      "height": 844,
+      "mode": "type",
+      "topics": [
+        "Mitosis",
+        "Photosynthesis",
+        "Cell respiration"
+      ],
+      "release": {
+        "upload": 1222,
+        "review": 2078,
+        "scroll": 523,
+        "start": -268,
+        "startVisible": false,
+        "started": true,
+        "priorPlans": 0,
+        "plan": [
+          1,
+          3
+        ]
+      },
+      "prototype": {
+        "upload": 387,
+        "review": 491,
+        "scroll": 0,
+        "start": 255,
+        "startVisible": true,
+        "started": true,
+        "priorPlans": 0,
+        "plan": [
+          1,
+          3
+        ]
+      }
+    },
+    {
+      "engine": "webkit",
+      "width": 390,
+      "height": 844,
+      "mode": "file",
+      "topics": [
+        "Mitosis and the cell cycle",
+        "Photosynthesis"
+      ],
+      "release": {
+        "upload": 1222,
+        "review": 2078,
+        "readyVisible": true,
+        "scroll": 523,
+        "start": -268,
+        "startVisible": false,
+        "started": true,
+        "priorPlans": 0,
+        "plan": [
+          1,
+          2
+        ]
+      },
+      "prototype": {
+        "upload": 387,
+        "review": 491,
+        "readyVisible": true,
+        "scroll": 0,
+        "start": 255,
+        "startVisible": true,
+        "started": true,
+        "priorPlans": 0,
+        "plan": [
+          1,
+          2
+        ]
+      }
+    },
+    {
+      "engine": "webkit",
+      "width": 412,
+      "height": 915,
+      "mode": "type",
+      "topics": [
+        "Mitosis",
+        "Photosynthesis",
+        "Cell respiration"
+      ],
+      "release": {
+        "upload": 1201,
+        "review": 2001,
+        "scroll": 452,
+        "start": -197,
+        "startVisible": false,
+        "started": true,
+        "priorPlans": 0,
+        "plan": [
+          1,
+          3
+        ]
+      },
+      "prototype": {
+        "upload": 387,
+        "review": 491,
+        "scroll": 0,
+        "start": 255,
+        "startVisible": true,
+        "started": true,
+        "priorPlans": 0,
+        "plan": [
+          1,
+          3
+        ]
+      }
+    },
+    {
+      "engine": "webkit",
+      "width": 412,
+      "height": 915,
+      "mode": "file",
+      "topics": [
+        "Mitosis and the cell cycle",
+        "Photosynthesis"
+      ],
+      "release": {
+        "upload": 1201,
+        "review": 2001,
+        "readyVisible": true,
+        "scroll": 452,
+        "start": -197,
+        "startVisible": false,
+        "started": true,
+        "priorPlans": 0,
+        "plan": [
+          1,
+          2
+        ]
+      },
+      "prototype": {
+        "upload": 387,
+        "review": 491,
+        "readyVisible": true,
+        "scroll": 0,
+        "start": 255,
+        "startVisible": true,
+        "started": true,
+        "priorPlans": 0,
+        "plan": [
+          1,
+          2
+        ]
+      }
+    },
+    {
+      "engine": "webkit",
+      "width": 820,
+      "height": 1180,
+      "mode": "type",
+      "topics": [
+        "Mitosis",
+        "Photosynthesis",
+        "Cell respiration"
+      ],
+      "release": {
+        "upload": 1179,
+        "review": 1961,
+        "scroll": 0,
+        "start": 268,
+        "startVisible": true,
+        "started": true,
+        "priorPlans": 0,
+        "plan": [
+          1,
+          3
+        ]
+      },
+      "prototype": {
+        "upload": 449,
+        "review": 535,
+        "scroll": 0,
+        "start": 268,
+        "startVisible": true,
+        "started": true,
+        "priorPlans": 0,
+        "plan": [
+          1,
+          3
+        ]
+      }
+    },
+    {
+      "engine": "webkit",
+      "width": 820,
+      "height": 1180,
+      "mode": "file",
+      "topics": [
+        "Mitosis and the cell cycle",
+        "Photosynthesis"
+      ],
+      "release": {
+        "upload": 1179,
+        "review": 1961,
+        "readyVisible": false,
+        "scroll": 0,
+        "start": 268,
+        "startVisible": true,
+        "started": true,
+        "priorPlans": 0,
+        "plan": [
+          1,
+          2
+        ]
+      },
+      "prototype": {
+        "upload": 449,
+        "review": 535,
+        "readyVisible": true,
+        "scroll": 0,
+        "start": 268,
+        "startVisible": true,
+        "started": true,
+        "priorPlans": 0,
+        "plan": [
+          1,
+          2
+        ]
+      }
+    },
+    {
+      "engine": "webkit",
+      "width": 844,
+      "height": 390,
+      "mode": "type",
+      "topics": [
+        "Mitosis",
+        "Photosynthesis",
+        "Cell respiration"
+      ],
+      "release": {
+        "upload": 1029,
+        "review": 1808,
+        "scroll": 0,
+        "start": 258,
+        "startVisible": true,
+        "started": true,
+        "priorPlans": 0,
+        "plan": [
+          1,
+          3
+        ]
+      },
+      "prototype": {
+        "upload": 138,
+        "review": 238,
+        "scroll": 0,
+        "start": 258,
+        "startVisible": true,
+        "started": true,
+        "priorPlans": 0,
+        "plan": [
+          1,
+          3
+        ]
+      }
+    },
+    {
+      "engine": "webkit",
+      "width": 844,
+      "height": 390,
+      "mode": "file",
+      "topics": [
+        "Mitosis and the cell cycle",
+        "Photosynthesis"
+      ],
+      "release": {
+        "upload": 1029,
+        "review": 1808,
+        "readyVisible": false,
+        "scroll": 0,
+        "start": 258,
+        "startVisible": true,
+        "started": true,
+        "priorPlans": 0,
+        "plan": [
+          1,
+          2
+        ]
+      },
+      "prototype": {
+        "upload": 138,
+        "review": 238,
+        "readyVisible": true,
+        "scroll": 0,
+        "start": 258,
+        "startVisible": true,
+        "started": true,
+        "priorPlans": 0,
+        "plan": [
+          1,
+          2
+        ]
+      }
+    }
+  ]
+}
