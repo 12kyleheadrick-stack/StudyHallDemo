@@ -1,0 +1,153 @@
+{
+ "persona": {
+  "key": "forgetful",
+  "label": "Student who frequently forgets assignments",
+  "age": 14,
+  "tech": 3,
+  "patience": 3,
+  "focus": "todo",
+  "device": "phone",
+  "hours": 1.5,
+  "messy": 0.5,
+  "revisitsOften": true,
+  "subjects": [
+   "Geometry",
+   "Spanish"
+  ],
+  "id": "SIM-0261219T06-01",
+  "name": "Priya",
+  "planName": "Geometry",
+  "topicsText": "Pythagorean theorem\ntriangle congruence\nCircles\n   ",
+  "daysToDeadline": 19,
+  "seed": 9612228
+ },
+ "device": "phone",
+ "steps": [
+  {
+   "name": "first impression",
+   "ok": true,
+   "ms": 8322,
+   "clicks": 0,
+   "newFindings": 0
+  },
+  {
+   "name": "get a plan",
+   "ok": true,
+   "ms": 4332,
+   "clicks": 5,
+   "newFindings": 0
+  },
+  {
+   "name": "look at today",
+   "ok": true,
+   "ms": 6,
+   "clicks": 0,
+   "newFindings": 0
+  },
+  {
+   "name": "quick to-do list",
+   "ok": true,
+   "ms": 228,
+   "clicks": 3,
+   "newFindings": 1
+  },
+  {
+   "name": "stopwatch",
+   "ok": true,
+   "ms": 1728,
+   "clicks": 1,
+   "newFindings": 0
+  },
+  {
+   "name": "come back later",
+   "ok": true,
+   "ms": 431,
+   "clicks": 0,
+   "newFindings": 0
+  }
+ ],
+ "findings": [
+  {
+   "sev": "idea",
+   "kind": "todo-first",
+   "area": "quick to-do list",
+   "text": "Priya only wanted a to-do list; the study-plan machinery around it is more than they need."
+  }
+ ],
+ "pageErrors": [],
+ "clicks": 9,
+ "gaveUp": false,
+ "probes": {
+  "first-screen": {
+   "horizontalOverflow": false,
+   "controls": 7,
+   "smallTargets": [],
+   "unnamedControls": [],
+   "inputsWithoutLabel": 0,
+   "imagesNoAlt": 0,
+   "lowContrast": [],
+   "minFontPx": 12,
+   "visibleTextChars": 513
+  },
+  "plan-form": {
+   "horizontalOverflow": false,
+   "controls": 20,
+   "smallTargets": [
+    "Privacy policy"
+   ],
+   "unnamedControls": [],
+   "inputsWithoutLabel": 0,
+   "imagesNoAlt": 0,
+   "lowContrast": [],
+   "minFontPx": 12.48,
+   "visibleTextChars": 332
+  },
+  "today": {
+   "horizontalOverflow": false,
+   "controls": 26,
+   "smallTargets": [],
+   "unnamedControls": [],
+   "inputsWithoutLabel": 0,
+   "imagesNoAlt": 0,
+   "lowContrast": [],
+   "minFontPx": 12,
+   "visibleTextChars": 555
+  }
+ },
+ "loadMs": 8248,
+ "firstScreenButtons": 5,
+ "tasksOnToday": 2,
+ "totalMs": 15047,
+ "review": {
+  "label": "AI-GENERATED SIMULATED FEEDBACK — not a real student review",
+  "draft": false,
+  "rating": 5,
+  "short": "★★★★★ ok so creating a plan was actually fine. But priya only wanted a to-do list; the study-plan machinery around it is more than they need. Would use again.",
+  "favoriteFeature": "creating a plan",
+  "biggestFrustration": "Priya only wanted a to-do list; the study-plan machinery around it is more than they need.",
+  "mostImportantSuggestion": "Make the quick to-do list prominent on Today instead of creating a new mode.",
+  "wouldContinue": "yes",
+  "answers": {
+   "1 liked most": "Creating a plan worked smoothly for me.",
+   "2 disliked": "Nothing bothered me enough to mention.",
+   "3 confused": "Nothing confused me in the parts I tried.",
+   "4 unnecessary": "The planning features were more than I needed; I only wanted a list.",
+   "5 hard to find": "Everything I looked for was findable.",
+   "6 worked well": "creating a plan, the Today list, the stopwatch, my plan still being there when I came back.",
+   "7 slow/frustrating": "first impression took 8s",
+   "8 expected but missing": "Nothing I expected was missing in the parts I tried.",
+   "9 use again if": "If this got fixed: Make the quick to-do list prominent on Today instead of creating a new mode.",
+   "10 stop using if": "I would only stop if it started losing my plan.",
+   "11 would change": "Make the quick to-do list prominent on Today instead of creating a new mode.",
+   "12 recommend": "Yes, to friends who want something simple."
+  },
+  "completedSteps": "6/6",
+  "liked": [
+   "Creating a plan worked smoothly."
+  ],
+  "disliked": [],
+  "suggestions": [
+   "Make the quick to-do list prominent on Today instead of creating a new mode."
+  ]
+ }
+}
