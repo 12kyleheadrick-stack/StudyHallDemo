@@ -19,3 +19,7 @@ Kyle confirmed on December 18, 2026 that the app has no users yet. For this comb
 A topic offered with the wrong checkbox state is a known limitation. Leave it for later. Stop pursuing rare exam wording. After the d49767d omission, Kyle authorized one fix and one final independent review. If that review fails, stop and ask Kyle. A pass still requires the normal green PR process and live verification.
 
 Known limitations from QA include extra suggestions from weak matches (Mean Value Theorem also suggests mean, median and mode), combined topics that include an excluded subtopic (DNA structure and replication), and unchecked material in mixed or parenthesized exam statements. Weekly reference-only material can be preselected and a cancelled quiz can appear for review. Students must check the list before scheduling.
+
+## Revised December 18, 2026
+
+Kyle accepted all missed-topic wording as a known limitation for this release and transferred the release to Claude Code. A missing topic no longer blocks release. These still block it: a crash, lost data, or a failing existing test.

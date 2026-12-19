@@ -294,3 +294,7 @@ Kyle accepts missing topics in these four cases as known limitations for this re
 - "mean value thm"
 
 The detector may omit topics from the review list in these cases. Students may need to add them manually. Other omissions remain subject to the release criteria above.
+
+## 2026-12-18 - Release owner and wider wording exception
+
+Kyle transferred the Phase 4 release from Codex to Claude Code and accepted all missed-topic wording in the detector as a known limitation for this release. This replaces the four-case list above. Students can add a missed topic by hand on the review screen. A crash, lost data or a failing existing test still blocks release. No further detector wording fixes belong in this release.
