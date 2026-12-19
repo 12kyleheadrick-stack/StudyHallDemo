@@ -298,3 +298,15 @@ The detector may omit topics from the review list in these cases. Students may n
 ## 2026-12-18 - Release owner and wider wording exception
 
 Kyle transferred the Phase 4 release from Codex to Claude Code and accepted all missed-topic wording in the detector as a known limitation for this release. This replaces the four-case list above. Students can add a missed topic by hand on the review screen. A crash, lost data or a failing existing test still blocks release. No further detector wording fixes belong in this release.
+
+## 2026-12-18 - Premium syllabus reader, 20 plans a month, developer dashboard
+
+Kyle asked to start building the Haiku reader, set Premium to 20 study plans a month, asked for a popup on the free syllabus reader (it may be wrong, we are sorry, Premium is better, 1 month free) and asked for a developer account and dashboard. The 20 replaces the earlier plan of 5.
+
+- Claude Haiku 5.5 instead of Sonnet 5.5. On 32 made-up cases Haiku was right 96 of 96 times, Sonnet 32 of 32 and the rule-based detector 5 of 32, at about one sixteenth of Sonnet's price.
+- Everything ships switched off. Turning it on needs an approved monthly amount, approved screenshots and the privacy text in PREMIUM_LAUNCH.md.
+- The limit and the budget live in one Durable Object. KV and the Cache API cannot count reliably when two requests arrive together.
+- Firebase custom claims and the student's own Firestore record were rejected for the allowance. Claims need a server key, and students can edit their own record.
+- The first dashboard shows totals only and can change nothing, because it is protected by a password sign-in.
+- New plan now opens the older form if a browser mixes cached files from two versions (found in the Phase 4 review).
+- The review also found that a file with tens of thousands of exam sentences can freeze the detector. Real syllabi are not affected. Left for later.

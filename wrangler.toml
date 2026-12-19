@@ -10,9 +10,23 @@ preview_urls = false
 # Origins of the site (scheme + host, no path, no trailing slash), comma-separated. The github.io one can be dropped after the move to studymeadow.app.
 ALLOWED_ORIGIN = "https://studymeadow.app,https://12kyleheadrick-stack.github.io"
 
+# Premium syllabus reader (server/premium.js). OFF: turning it on needs Kyle's approval of a monthly amount.
+# Secrets, never in this file: ANTHROPIC_API_KEY, ADMIN_UIDS (owner account ids for the dashboard).
+AI_ENABLED = "false"
+AI_MONTHLY_BUDGET_USD = "0"
+FIREBASE_PROJECT = "studyhall-app"
+
 # Workers Logs stay off: Cloudflare's docs do not say what the Free plan includes since the 2026-12-01 pricing change. Turn on only after checking cost.
 [observability]
 enabled = false
+
+# Allowance and budget ledger. SQLite-backed Durable Objects are included in the Workers Free plan (pricing page checked 2026-12-18).
+[[durable_objects.bindings]]
+name = "PREMIUM"
+class_name = "PremiumLedger"
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["PremiumLedger"]
 
 # Anonymous counter of topic names the app did not recognise (POST /gaps). Free KV namespace, created 2026-12-13.
 # Read the list with: npx wrangler kv key list --binding GAPS     (and: npx wrangler kv key get --binding GAPS "g:topic name")

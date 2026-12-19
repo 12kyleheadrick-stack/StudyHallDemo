@@ -231,6 +231,6 @@
     if (session) setTimeout(function () { if (!session) return; lookup().then(function (ok) { if (ok) { return syncNow({ force: true, adoptAlways: !getEngine().baseExists() }); } host.render(); }, function () {}); }, 1200);
     return api;
   }
-  var api = { init: init, storage: storage, card: card, act: function (a, b) { var f = acts[a]; if (f) return f(b); }, changed: function () { if (session && session.emailVerified) schedule(); }, active: function () { return !!session; }, wantsSettings: function () { return !!(ui.verifyCode || ui.resetCode); } };
+  var api = { init: init, storage: storage, card: card, act: function (a, b) { var f = acts[a]; if (f) return f(b); }, changed: function () { if (session && session.emailVerified) schedule(); }, active: function () { return !!session; }, verified: function () { return !!(session && session.emailVerified); }, token: function () { return refresh(false); }, wantsSettings: function () { return !!(ui.verifyCode || ui.resetCode); } };
   root.StudyHallAccounts = api;
 })(window);

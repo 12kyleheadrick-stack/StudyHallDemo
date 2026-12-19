@@ -19,7 +19,7 @@ jobs:
       - name: Stage site files only
         run: |
           mkdir _site
-          cp index.html app.js sync.js accounts.js mastery.js intake.js intake-ui.js privacy.html style.css sw.js manifest.webmanifest _site/
+          cp index.html app.js sync.js accounts.js mastery.js intake.js premium.js intake-ui.js admin.html admin.js admin.css privacy.html style.css sw.js manifest.webmanifest _site/
           cp -r icons _site/icons
           cp -r vendor _site/vendor
           cp -r catalog _site/catalog

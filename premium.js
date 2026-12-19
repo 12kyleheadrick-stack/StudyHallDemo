@@ -1,0 +1,93 @@
+/* StudyMeadow Premium reader and the "free reader can make mistakes" notice. Loaded before intake-ui.js; does nothing unless a flag is on.
+   Flags: detectorNotice = the notice alone. aiPlans = the notice plus the Premium offer (needs the Worker's /ai routes, server/premium.js).
+   Course text leaves the device only after the student presses a Premium button that says so. */
+(function (root) {
+  'use strict';
+  const MAX_BYTES = 88000;            // the Worker refuses more than 90,000
+  const seen = new WeakMap();         // draft -> {key, free, topics, cut, id}: one answer per set of files, kept in memory only
+  const E = s => root.esc(String(s));
+  const aiOn = () => root.flag('aiPlans') && root.flag('coverage') && root.flag('accounts') && !!base();
+  const base = () => String((root.STUDYHALL_CONFIG || {}).videoApi || '').replace(/\/+$/, '');
+  const acct = () => root.StudyHallAccounts;
+  const day = t => new Date(t).toLocaleDateString(undefined, { month: 'long', day: 'numeric' });
+  const SENT = '<p class="small">Premium sends the text of your files to StudyMeadow’s server and to Anthropic, whose AI reads it. Leave out anything private.</p>';
+  const SORRY = '<p>The free reader can miss topics or pick the wrong ones. We’re sorry about that, and we’re working to improve it. Please check the list before you build your plan.</p>';
+
+  async function call(path, body) {
+    const token = await acct().token();
+    const r = await fetch(base() + path, { method: body ? 'POST' : 'GET', headers: Object.assign({ Authorization: 'Bearer ' + token }, body ? { 'Content-Type': 'application/json' } : {}), body: body ? JSON.stringify(body) : undefined });
+    const j = await r.json().catch(() => ({ error: 'upstream' })); if (!r.ok || j.error) { const e = new Error(j.error || 'upstream'); e.info = j; throw e; } return j;
+  }
+  /* The same text the student sees, cut at a whole line if it is too long for one read. */
+  function pack(sources) {
+    const enc = new TextEncoder(); let left = MAX_BYTES, cut = false; const out = [];
+    for (const s of sources) {
+      const lines = [];
+      for (const l of s.lines) { const t = (l.h ? '# ' : '') + l.t, n = enc.encode(t).length + 1; if (n > left - 60) { cut = true; break; } left -= n; lines.push(t); }
+      left -= 60; if (lines.length) out.push({ name: s.name, text: lines.join('\n') });
+    }
+    return { sources: out, cut };
+  }
+
+  /* ---- One dialog, redrawn per step. Escape presses #cbNo (see app.js). ---- */
+  let closeNow = null;
+  function dialog(title, html, buttons) {
+    const box = document.getElementById('confirmBox'), back = box.classList.contains('show') ? dialog.back : document.activeElement; dialog.back = back;
+    box.innerHTML = '<div class="cb pm" role="dialog" aria-modal="true" aria-labelledby="pmT" aria-describedby="pmB"><h2 id="pmT" tabindex="-1">' + E(title) + '</h2><div id="pmB">' + html + '</div><div class="pm-btns">' + buttons.map((b, i) => '<button type="button" ' + (b.back ? 'id="cbNo" ' : '') + 'class="' + (i || b.back ? 'btn-ghost' : 'btn') + '" data-pm="' + i + '">' + E(b.label) + '</button>').join('') + '</div></div>';
+    box.classList.add('show');
+    closeNow = () => { box.classList.remove('show'); box.innerHTML = ''; closeNow = null; if (back && back.isConnected) back.focus(); };
+    buttons.forEach((b, i) => box.querySelector('[data-pm="' + i + '"]').addEventListener('click', () => { if (b.keep) return b.go(); closeNow(); if (b.go) b.go(); }));
+    box.firstChild.addEventListener('keydown', e => { if (e.key !== 'Tab') return; const f = [...box.querySelectorAll('button,a[href]')], a = document.activeElement; if (e.shiftKey && (a === f[0] || a.id === 'pmT')) { e.preventDefault(); f[f.length - 1].focus(); } else if (!e.shiftKey && a === f[f.length - 1]) { e.preventDefault(); f[0].focus(); } });
+    document.getElementById('pmT').focus();
+  }
+
+  const WHY = {
+    limit: i => 'You have used all ' + i.limit + ' Premium plans for this month.' + (i.resets < i.until ? ' You get ' + i.limit + ' more on ' + day(i.resets) + '.' : ''),
+    too_many: () => 'Too many tries today. Try Premium again tomorrow.',
+    budget: () => 'Premium is paused right now. This did not use up a plan.',
+    off: () => 'Premium is paused right now. This did not use up a plan.',
+    no_topics: () => 'Premium found no topics in this material. This did not use up a plan.',
+    trial_used: () => 'This account has already used its free month.',
+    in_progress: () => 'Premium is still reading these files. Wait a minute, then try again.'
+  };
+  const why = e => (WHY[e.message] || (() => 'Premium could not read this right now. Check your connection, or try again in a minute.'))(e.info || {});
+
+  /* Asks before files are read. Returns false when there is nothing to ask. next({ai:null}) = free reader, next({ai:[...]}) = Premium answer. */
+  function gate({ draft, sources, course, next }) {
+    if (!aiOn() && !root.flag('detectorNotice')) return false;
+    const sent = pack(sources), key = JSON.stringify([course || '', sent.sources]); let memo = seen.get(draft);
+    if (!memo || memo.key !== key) seen.set(draft, memo = { key, id: crypto.randomUUID ? crypto.randomUUID() : 'r' + Date.now() + Math.random().toString(36).slice(2) });
+    if (memo.topics) { next({ ai: memo.topics, cut: sent.cut }); return true; }
+    if (memo.free) return false;
+    const free = { label: 'Use the free reader', go: () => { memo.free = true; next({ ai: null }); } }, back = { label: 'Go back', back: true };
+    if (!aiOn()) { dialog('Please check your topics', SORRY, [{ ...free, label: 'Continue' }, back]); return true; }
+
+    const failed = e => dialog('Premium could not finish', '<p>' + E(why(e)) + '</p>', [free, back]);
+    let live = 0;
+    const read = async trial => {
+      const me = ++live; dialog('Reading your files…', '<p role="status">This usually takes a few seconds.</p>', [{ label: 'Go back', back: true, go: () => { live++; } }]);
+      try {
+        if (trial) await call('/ai/trial', {});
+        const r = await call('/ai/plan', { requestId: memo.id, consent: true, course: course || '', sources: sent.sources.map(s => ({ text: s.text })) });
+        memo.topics = r.topics.map(t => ({ name: t.name, status: t.status, quote: t.quote, src: (sent.sources[t.src] || sent.sources[0]).name }));
+        if (me !== live) return; closeNow(); next({ ai: memo.topics, cut: sent.cut });
+        if (r.usage && r.usage.limit) root.toast(r.usage.remaining + ' of ' + r.usage.limit + ' Premium plans left this month.');
+      } catch (e) { if (e.message === 'conflict') memo.id = 'r' + Date.now() + Math.random().toString(36).slice(2); if (me === live) failed(e); }
+    };
+    const offer = canStart => dialog('Want more accurate topics?', SORRY + '<p><b>Premium reads your files with AI and gives better results.</b> Your first month is free, with up to 20 study plans. No card needed, and it ends by itself.</p>' + (canStart ? SENT : ''),
+      [canStart ? { label: 'Start my free month', keep: true, go: () => read(true) } : { label: 'Get 1 month free', keep: true, go: needAccount }, free, back]);
+    const needAccount = () => dialog('Premium needs an account', '<p>Create an account or sign in from Settings, and confirm your email. Accounts are for ages 18 and up.</p><p>Then start your plan again. You will need to add your files again too.</p>', [{ label: 'Open Settings', go: () => root.go('settings') }, free, back]);
+    if (!acct().active()) { offer(false); return true; }
+    if (!acct().verified()) { needAccount(); return true; }
+    const me = ++live; dialog('Checking your account…', '<p role="status">One moment.</p>', [free, { label: 'Go back', back: true, go: () => { live++; } }]);
+    call('/ai/status').then(s => {
+      if (me !== live || !closeNow) return;
+      if (s.tier === 'free') return s.trialAvailable ? offer(true) : dialog('Please check your topics', SORRY + '<p>Your free Premium month has ended.</p>', [free, back]);
+      if (s.remaining === 0) return failed(Object.assign(new Error('limit'), { info: s }));
+      dialog('Read these files with Premium?', '<p>' + (s.limit ? 'You have <b>' + s.remaining + ' of ' + s.limit + '</b> Premium plans left this month. This uses one.' : 'Developer account: no plan limit.') + '</p>' + SENT, [{ label: 'Read with Premium', keep: true, go: () => read(false) }, free, back]);
+    }, e => { if (me === live && closeNow) failed(e); });
+    return true;
+  }
+  const filesNote = () => aiOn() ? 'Files stay on this device unless you choose Premium.' : 'Files stay on this device.';
+  root.StudyHallPremium = { gate, filesNote, pack };
+})(window);

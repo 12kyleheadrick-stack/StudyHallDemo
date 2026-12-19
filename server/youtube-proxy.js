@@ -73,6 +73,8 @@ export async function allowNewSearch(edge, env, ip, now = new Date()) {
 
 import { handleLink } from './link-reader.js';
 import { handleGaps } from './gaps.js';
+import { handlePremium } from './premium.js';
+export { PremiumLedger } from './premium.js';
 
 export default {
   async fetch(req, env) {
@@ -80,8 +82,9 @@ export default {
     const allowed = String(env.ALLOWED_ORIGIN || '').split(',').map(x => x.trim()).filter(Boolean);
     const reqOrigin = req.headers.get('Origin') || '';
     const cors = { 'Access-Control-Allow-Origin': allowed.includes(reqOrigin) ? reqOrigin : (allowed[0] || 'null'), 'Vary': 'Origin' };
-    if (req.method === 'OPTIONS') return new Response(null, { headers: { ...cors, 'Access-Control-Allow-Methods': 'GET, POST', 'Access-Control-Allow-Headers': 'Content-Type' } });
+    if (req.method === 'OPTIONS') return new Response(null, { headers: { ...cors, 'Access-Control-Allow-Methods': 'GET, POST', 'Access-Control-Allow-Headers': 'Content-Type, Authorization' } });
     const u = new URL(req.url);
+    if (/^\/(ai|admin)\//.test(u.pathname)) return handlePremium(req, env, cors, { originOk: allowed.includes(reqOrigin) });
     if (u.pathname === '/link') return handleLink(req, env, cors, { bump, edge: typeof caches !== 'undefined' ? caches.default : null });
     if (u.pathname === '/gaps') return handleGaps(req, env, cors, { bump, edge: typeof caches !== 'undefined' ? caches.default : null });
     if (!env.YT_API_KEY) return new Response(JSON.stringify({ error: 'not configured' }), { status: 503, headers: cors });

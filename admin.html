@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="studyhall-video-api" content="https://studyhall-youtube-proxy.12kyleheadrick.workers.dev">
+<meta name="studyhall-firebase" content='{"apiKey":"AIzaSyBximjfo7dO1ZjPhFoLDfzXiPOIxnrUaFM","projectId":"studyhall-app"}'>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src https://studyhall-youtube-proxy.12kyleheadrick.workers.dev https://identitytoolkit.googleapis.com; base-uri 'none'; form-action 'none'">
+<title>StudyMeadow developer dashboard</title>
+<link rel="icon" href="icons/meadow-books.svg" type="image/svg+xml">
+<link rel="stylesheet" href="admin.css">
+</head>
+<body>
+<header><b>StudyMeadow</b><span>Developer dashboard</span><button type="button" id="out" hidden>Sign out</button></header>
+<main>
+<p id="msg" role="status"></p>
+<form id="login">
+<h1>Sign in</h1>
+<p>Use your StudyMeadow owner account. You are signed out when you close or reload this page.</p>
+<label for="email">Email</label><input id="email" type="email" autocomplete="username" required>
+<label for="pw">Password</label><input id="pw" type="password" autocomplete="current-password" required>
+<button type="submit">Sign in</button>
+</form>
+<div id="dash" hidden></div>
+</main>
+<noscript>This page needs JavaScript.</noscript>
+<script src="admin.js"></script>
+</body>
+</html>
