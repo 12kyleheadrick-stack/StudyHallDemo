@@ -27,6 +27,20 @@ async function exerciseForm(p,btn,check) {
   await p.fill('#ik-course','Algebra II');
   await p.locator('[data-section="modules"] summary').click();
   await p.fill('#planModule','Unit 2');
+  await p.locator('.p4-extras details.more summary').click();
+  check(await p.locator('.card.form.p4 input[type=file]').count()===1 && !await p.locator('#planDrop, #matName, #webLink').count(),'more than one place to add files');
+  for (const width of [390,820,1280]) {
+    await p.setViewportSize({width,height:844});
+    const spill = await p.evaluate(()=>{const box=document.querySelector('.p4-extras details.more'), right=box.getBoundingClientRect().right;
+      return [...box.querySelectorAll('input,select,button')].filter(e=>e.getBoundingClientRect().right>right-8).map(e=>e.dataset.k||e.id);});
+    check(!spill.length,'options spill out at '+width+': '+spill);
+  }
+  await p.setViewportSize({width:390,height:844});
+  await p.evaluate(()=>{const d=new DataTransfer();d.items.add(new File(['Mitosis'],'dropped.txt',{type:'text/plain'}));
+    window.dispatchEvent(new DragEvent('drop',{dataTransfer:d,bubbles:true,cancelable:true}));});
+  await p.waitForFunction(()=>draft.ik.sources.length===1 && draft.ik.sources[0].status!=='reading',null,{timeout:3000}).catch(()=>{});
+  check(await p.evaluate(()=>draft.ik.sources[0]?.name==='dropped.txt' && !draft.materials.length),'dropped file missed the upload list');
+  await p.evaluate(()=>{draft.ik.sources=[];draft.materials.length=0;render();});
   await accessibility(p,check);
   await btn('Review topics').click();
   check(await p.locator('#ik-build').isDisabled(),'unresolved broad topic');
@@ -128,6 +142,7 @@ function score(expected, actual) {
             if (await build.isEnabled()) {
               await build.click();
               await p.waitForFunction(()=>state.subjects.length===1);
+              if (c.type!=='typed') check(await p.waitForFunction(()=>state.subjects[0].materials.length===1).then(()=>true,()=>false),'upload or link not kept in Materials');
               await p.reload();
               const result = await p.evaluate(()=>{
                 const s=state.subjects[0];

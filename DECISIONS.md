@@ -314,3 +314,7 @@ Kyle asked to start building the Haiku reader, set Premium to 20 study plans a m
 ## 2026-12-19 - Premium: $0.75 per member, screenshots and privacy policy approved
 
 Kyle set the most one Premium member may cost to $0.75 of AI a month, approved the popup and dashboard screenshots, and agreed to update the privacy policy. The cap runs on the member's Premium month, like the 20 plans, so one free month cannot use two caps. The owner account is not a member and only obeys the total budget. Kyle then approved a total of $5 of AI a month for everyone together, continuing each month until changed, and approved merging the Premium code switched off once independent review passes. The setting stays 0 until Premium is turned on.
+
+## 2026-12-19 - One place to add files on a new plan
+
+Kyle noticed two places to add files on the New plan screen. The Course materials section under Customize is gone there. Files and links added beside Topics were already kept in the plan's Materials tab when the plan is built, and files dropped anywhere on the page now join that same list. The edit screen and Materials tab are unchanged, because that is where saved materials are managed. Boxes under Customize no longer stick out past the right edge.
