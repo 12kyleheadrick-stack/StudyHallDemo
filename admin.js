@@ -34,7 +34,7 @@
     e.preventDefault(); const pw = $('pw').value; $('pw').value = ''; say('Signing in…');
     try {
       const r = await fetch('https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=' + encodeURIComponent(fb.apiKey), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: $('email').value.trim(), password: pw, returnSecureToken: true }) });
-      const j = await r.json(); if (!r.ok) return say(/TOO_MANY/.test((j.error || {}).message) ? 'Too many tries. Wait a few minutes.' : 'Wrong email or password.'); token = j.idToken; await load();
+      const j = await r.json(); if (!r.ok) { const m = (j.error || {}).message || ''; return say(/TOO_MANY/.test(m) ? 'Too many tries. Wait a few minutes.' : /PASSWORD|CREDENTIALS|EMAIL/.test(m) ? 'Wrong email or password.' : 'Google did not accept sign-in from this page. Open it on studymeadow.app.'); } token = j.idToken; await load();
     } catch (err) { say('Could not sign in. Check your connection.'); }
   });
   $('out').addEventListener('click', () => signOut('Signed out.'));

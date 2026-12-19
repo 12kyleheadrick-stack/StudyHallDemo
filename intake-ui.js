@@ -41,12 +41,14 @@ function lineKind(t, size, med) {
   if (/^[A-Z][A-Z0-9 ,:&'\-]{4,60}$/.test(s) && /[A-Z]{3}/.test(s)) return 2;
   return 0;
 }
+/* The free reader uses the first 400 characters of a paragraph. The whole paragraph is kept for Premium. */
+const longLine = (t, h) => t.length > 400 ? { t: t.slice(0, 400), h, full: t.slice(0, 90000) } : { t, h };
 function textToLines(text) {
   const raw = String(text || '').replace(/\r/g, '').split('\n'); const out = [];
   raw.forEach((ln, i) => {
     let t = ln.trim(); if (!t) return; let h = 0; const md = t.match(/^(#{1,4})\s+(.*)$/); if (md) { h = Math.min(3, md[1].length); t = md[2].trim(); }
     else { h = lineKind(t, 0, 0); if (!h && t.length < 60 && !/[.,;?!]$/.test(t) && !/^[-*•\d]/.test(t) && t.split(/\s+/).length <= 7 && (i === 0 || !raw[i - 1].trim()) && (i + 1 >= raw.length || !raw[i + 1].trim())) h = 3; }
-    out.push({ t: t.slice(0, 400), h });
+    out.push(longLine(t, h));
   });
   return out.slice(0, MAX_LINES);
 }
@@ -448,7 +450,7 @@ function startReview(choice) {
   }
   if (choice && choice.ai) {
     p.warnings.unshift('Premium read your files. AI can make mistakes, so check the list before you build your plan.');
-    if (choice.cut) p.warnings.push('Your files were too long for one Premium read, so the end was left out. Add the rest as a separate plan.');
+    if (choice.cut) p.warnings.push('Some of your text was too long for Premium, so part of it was left out. Check for missing topics.');
   }
   namesApply(p.items);
   const pm = ((document.getElementById('planModule') || {}).value || '').trim(); const typedSet = new Set(I.parseList(el ? el.value : '', {coverage: coverageOn()}));

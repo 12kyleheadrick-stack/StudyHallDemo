@@ -10,7 +10,8 @@ class Store {
   constructor() { this.m = new Map(); }
   async get(k) { await 0; const v = this.m.get(k); return v && structuredClone(v); }
   async put(k, v) { await 0; this.m.set(k, structuredClone(v)); }
-  async delete(k) { this.m.delete(k); }
+  async getAlarm() { return this.alarm || null; }
+  async setAlarm(t) { this.alarm = t; }
   async list({ prefix }) { return new Map([...this.m].filter(([k]) => k.startsWith(prefix)).sort().map(([k, v]) => [k, structuredClone(v)])); }
 }
 const T0 = Date.UTC(2027, 0, 31, 12), W = 10000, BIG = 1e9;
@@ -28,16 +29,19 @@ await t('exactly 20 plans a month, even when requested at once', async () => { c
   const r = await Promise.all(Array.from({ length: 30 }, (_, i) => res(l, 'a', 'j' + i))); assert.equal(r.filter(x => x.ok).length, 20); assert.equal(r.find(x => x.error).error, 'limit'); });
 await t('a failed read gives the plan back but its cost still counts', async () => { const { s, l } = await trial(); await res(l, 'a', 'x');
   assert.equal((await set(l, 'a', 'x', { ok: false, cost: 70 })).remaining, 20); const m = s.m.get('month:2027-01'); assert.deepEqual([m.spent, m.held, m.failed, m.plans], [70, 0, 1, 0]); });
-await t('a lost answer can be fetched again twice without using another plan', async () => { const { l } = await trial();
-  for (let i = 0; i < 3; i++) { assert.ok((await res(l, 'a', 'x')).ok); assert.equal((await set(l, 'a', 'x')).remaining, 19); } assert.equal((await res(l, 'a', 'x')).error, 'conflict'); });
+await t('a lost answer can be fetched once more without using another plan', async () => { const { l } = await trial();
+  for (let i = 0; i < 2; i++) { assert.ok((await res(l, 'a', 'x')).ok); assert.equal((await set(l, 'a', 'x')).remaining, 19); } assert.equal((await res(l, 'a', 'x')).error, 'conflict'); });
 await t('one request id cannot be reused for other text, or run twice at once', async () => { const { l } = await trial(); await res(l, 'a', 'x');
   assert.equal((await res(l, 'a', 'x')).error, 'in_progress'); assert.equal((await res(l, 'a', 'x', { hash: 'other' })).error, 'conflict'); });
 await t('the budget is never passed, across accounts and at once', async () => { const l = new Ledger(new Store()); for (const uid of 'abcdefgh') await l.run('trial', { uid, now: T0 });
   const r = await Promise.all([...'abcdefgh'].map(u => res(l, u, 'x', { budget: W * 3 }))); assert.equal(r.filter(x => x.ok).length, 3); assert.equal(r.filter(x => x.error === 'budget').length, 5); });
 await t('a call that never reports back stays counted at its highest price', async () => { const l = new Ledger(new Store()); for (const uid of 'ab') await l.run('trial', { uid, now: Date.UTC(2027, 0, 10) });
   const now = Date.UTC(2027, 0, 10), later = now + 6 * 36e5; assert.ok((await res(l, 'a', 'x', { budget: W, now })).ok); assert.equal((await res(l, 'b', 'y', { budget: W, now: later })).error, 'budget'); assert.equal((await l.run('status', { uid: 'a', now: later })).remaining, 20, 'the plan itself comes back'); });
-await t('repeated failures stop at 40 calls a day', async () => { const { l } = await trial();
-  for (let i = 0; i < 40; i++) { assert.ok((await res(l, 'a', 'f' + i)).ok); await set(l, 'a', 'f' + i, { ok: false }); } assert.equal((await res(l, 'a', 'f41')).error, 'too_many'); });
+await t('one account cannot drain the budget: 20 failed reads a month, 40 calls a day', async () => { const { l } = await trial();
+  for (let i = 0; i < 20; i++) { assert.ok((await res(l, 'a', 'f' + i)).ok); await set(l, 'a', 'f' + i, { ok: false }); } assert.equal((await res(l, 'a', 'f21')).error, 'too_many_failed'); assert.ok((await res(l, 'a', 'f22', { now: T0 + 864e5 })).ok, 'next month works');
+  const d = new Ledger(new Store()); for (let i = 0; i < 40; i++) assert.ok((await res(d, 'd', 'x' + i, { dev: true })).ok); assert.equal((await res(d, 'd', 'x41', { dev: true })).error, 'too_many'); });
+await t('a year after Premium ends only the used free month is remembered', async () => { const { s, l } = await trial(); await res(l, 'a', 'x'); await set(l, 'a', 'x'); const later = T0 + 400 * 864e5; await l.run('purge', { now: T0 + 300 * 864e5 }); assert.ok(s.m.get('user:a').until);
+  await l.run('purge', { now: later }); assert.deepEqual(s.m.get('user:a'), { trial: T0, jobs: {} }); assert.equal((await l.run('trial', { uid: 'a', now: later })).error, 'trial_used'); assert.equal((await l.run('status', { uid: 'a', now: later })).trialAvailable, false); });
 await t('the free month ends on the same day next month, or on its last day', async () => {
   assert.equal(new Date(addMonths(T0, 1)).toISOString().slice(0, 10), '2027-02-28'); assert.equal(new Date(addMonths(T0, 2)).toISOString().slice(0, 10), '2027-03-31');
   const { l } = await trial(); assert.equal((await res(l, 'a', 'x', { now: addMonths(T0, 1) })).error, 'premium_required'); });
@@ -89,10 +93,18 @@ await t('a read needs consent and a free month, then returns topics and the coun
   assert.equal(sent.headers['x-api-key'], 'secret-key'); assert.ok(!JSON.stringify(r.j).includes('secret-key')); assert.equal(JSON.parse(sent.body).model, 'claude-haiku-5-5');
   assert.ok(!/photosynthesis|Biology/i.test(JSON.stringify([...env.store.m])), 'course text must not be stored'); });
 await t('oversized text is refused before any cost', async () => { const env = mkEnv(), tok = await token(), before = ai; await call(env, '/ai/trial', { tok, body: {} });
-  for (const text of ['x'.repeat(MAX_BYTES + 1), '\u6f22'.repeat(MAX_BYTES / 2), 'x'.repeat(MAX_BYTES * 3)]) assert.equal((await call(env, '/ai/plan', { tok, body: plan({ sources: [{ text }] }) })).status, 413); assert.equal(ai, before); });
+  for (const text of ['x'.repeat(MAX_BYTES + 1), '\u6f22'.repeat(MAX_BYTES / 2), 'x'.repeat(MAX_BYTES * 3), '\ufdfa'.repeat(20000)]) assert.equal((await call(env, '/ai/plan', { tok, body: plan({ sources: [{ text }] }) })).status, 413); assert.equal(ai, before); });
 await t('refusals, cut-off answers, errors and timeouts never use up a plan', async () => { const env = mkEnv(), tok = await token(); await call(env, '/ai/trial', { tok, body: {} }); let i = 0;
   for (const x of [{ ...good, stop_reason: 'refusal' }, { ...good, stop_reason: 'max_tokens' }, { ...good, content: [{ type: 'text', text: 'not json' }] }, new Response('', { status: 429 }), new Response('', { status: 529 }), new Error('timeout')]) { reply = x; const r = await call(env, '/ai/plan', { tok, body: plan({ requestId: 'request-f' + i++ }) }); assert.equal(r.status, 502); assert.equal(r.j.usage.remaining, 20); }
   reply = null; const m = [...env.store.m].find(([k]) => k.startsWith('month:'))[1]; assert.equal(m.held, 0); assert.equal(m.failed, 6); assert.ok(m.spent > 0); });
+await t('a slow upload is counted when it finishes, not when it starts', async () => { const env = mkEnv(), tok = await token({ exp: sec() + 5e6 }); let now = Date.now(); const real = Date.now; Date.now = () => now;
+  try { await call(env, '/ai/trial', { tok, body: {} }); const go = [], open = [];
+    for (let i = 0; i < 25; i++) { let finish; const gate = new Promise(r => { finish = r; }); const text = JSON.stringify(plan({ requestId: 'request-s' + i })); const body = new ReadableStream({ async start(c) { c.enqueue(new TextEncoder().encode(text.slice(0, 9))); await gate; c.enqueue(new TextEncoder().encode(text.slice(9))); c.close(); } });
+      go.push(finish); open.push(worker.fetch(new Request('https://w.test/ai/plan', { method: 'POST', duplex: 'half', headers: { Origin: 'https://s.test', Authorization: 'Bearer ' + tok }, body }), env)); await new Promise(r => setTimeout(r, 2)); now += 121000; }
+    go.forEach(f => f()); const st = (await Promise.all(open)).map(r => r.status); assert.equal(st.filter(x => x === 200).length, 20); assert.equal(st.filter(x => x === 429).length, 5);
+  } finally { Date.now = real; } });
+await t('closing the page does not leave the price unsettled', async () => { const env = mkEnv(), tok = await token(); await call(env, '/ai/trial', { tok, body: {} }); const kept = []; await worker.fetch(new Request('https://w.test/ai/plan', { method: 'POST', headers: { Origin: 'https://s.test', Authorization: 'Bearer ' + tok }, body: JSON.stringify(plan()) }), env, { waitUntil: p => kept.push(p) }); assert.equal(kept.length, 1); await kept[0]; assert.equal([...env.store.m].find(([k]) => k.startsWith('month:'))[1].held, 0); assert.ok(env.store.alarm > Date.now(), 'cleanup is scheduled'); });
+await t('an outage of the key service is not hammered', async () => { _resetKeys(); const f = globalThis.fetch; let hits = 0; globalThis.fetch = async () => { hits++; return new Response('', { status: 500 }); }; const tok = await token(); try { for (let i = 0; i < 5; i++) assert.equal((await call(mkEnv(), '/ai/status', { tok })).status, 502); assert.equal(hits, 1); } finally { globalThis.fetch = f; _resetKeys(); } });
 await t('the dashboard opens only for the owner, after a recent sign-in, with totals only', async () => { const env = mkEnv({ AI_ENABLED: 'false' }), boss = await token({ sub: 'boss' });
   assert.equal((await call(env, '/admin/stats', { tok: await token() })).status, 403); assert.equal((await call(env, '/admin/stats')).status, 401);
   assert.equal((await call(env, '/admin/stats', { tok: await token({ sub: 'boss', email_verified: false }) })).status, 403); assert.equal((await call(env, '/admin/stats', { tok: await token({ sub: 'boss', auth_time: sec() - 50000 }) })).status, 401);

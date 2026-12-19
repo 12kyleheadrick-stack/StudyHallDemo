@@ -18,15 +18,18 @@
     const r = await fetch(base() + path, { method: body ? 'POST' : 'GET', headers: Object.assign({ Authorization: 'Bearer ' + token }, body ? { 'Content-Type': 'application/json' } : {}), body: body ? JSON.stringify(body) : undefined });
     const j = await r.json().catch(() => ({ error: 'upstream' })); if (!r.ok || j.error) { const e = new Error(j.error || 'upstream'); e.info = j; throw e; } return j;
   }
-  /* The same text the student sees, cut at a whole line if it is too long for one read. */
+  const flat = s => String(s).replace(/\s+/g, ' ').toLowerCase();
+  /* The text the app read, with long paragraphs whole. Anything left out sets cut, so the student is told. The Worker takes at most 20 sources. */
   function pack(sources) {
-    const enc = new TextEncoder(); let left = MAX_BYTES, cut = false; const out = [];
+    const enc = new TextEncoder(), size = t => Math.max(enc.encode(t).length, enc.encode(t.normalize('NFKC')).length); let left = MAX_BYTES, cut = false; const out = [];
     for (const s of sources) {
       const lines = [];
-      for (const l of s.lines) { const t = (l.h ? '# ' : '') + l.t, n = enc.encode(t).length + 1; if (n > left - 60) { cut = true; break; } left -= n; lines.push(t); }
+      for (const l of s.lines) { let t = (l.h ? '# ' : '') + (l.full || l.t); if (!l.full && l.t.length >= 400) cut = true;
+        let n = size(t) + 1; if (n > left - 60) { cut = true; if (left < 400) break; t = t.slice(0, Math.floor((left - 60) / Math.ceil(n / t.length))); n = size(t) + 1; left -= n; lines.push(t); break; } left -= n; lines.push(t); }
       left -= 60; if (lines.length) out.push({ name: s.name, text: lines.join('\n') });
     }
-    return { sources: out, cut };
+    const texts = out.map(s => s.text), send = texts.slice(0, 19); if (texts.length > 19) send.push(texts.slice(19).join('\n'));
+    return { sources: out, send, cut };
   }
 
   /* ---- One dialog, redrawn per step. Escape presses #cbNo (see app.js). ---- */
@@ -44,6 +47,7 @@
   const WHY = {
     limit: i => 'You have used all ' + i.limit + ' Premium plans for this month.' + (i.resets < i.until ? ' You get ' + i.limit + ' more on ' + day(i.resets) + '.' : ''),
     too_many: () => 'Too many tries today. Try Premium again tomorrow.',
+    too_many_failed: () => 'Premium could not read your files many times this month, so it is paused for your account until next month.',
     budget: () => 'Premium is paused right now. This did not use up a plan.',
     off: () => 'Premium is paused right now. This did not use up a plan.',
     no_topics: () => 'Premium found no topics in this material. This did not use up a plan.',
@@ -68,8 +72,9 @@
       const me = ++live; dialog('Reading your files…', '<p role="status">This usually takes a few seconds.</p>', [{ label: 'Go back', back: true, go: () => { live++; } }]);
       try {
         if (trial) await call('/ai/trial', {});
-        const r = await call('/ai/plan', { requestId: memo.id, consent: true, course: course || '', sources: sent.sources.map(s => ({ text: s.text })) });
-        memo.topics = r.topics.map(t => ({ name: t.name, status: t.status, quote: t.quote, src: (sent.sources[t.src] || sent.sources[0]).name }));
+        const r = await call('/ai/plan', { requestId: memo.id, consent: true, course: course || '', sources: sent.send.map(text => ({ text })) });
+        const texts = sent.sources.map(s => flat(s.text)), from = q => (sent.sources[Math.max(0, texts.findIndex(x => x.includes(flat(q))))] || sent.sources[0]).name;
+        memo.topics = r.topics.map(t => ({ name: t.name, status: t.status, quote: t.quote, src: from(t.quote) }));
         if (me !== live) return; closeNow(); next({ ai: memo.topics, cut: sent.cut });
         if (r.usage && r.usage.limit) root.toast(r.usage.remaining + ' of ' + r.usage.limit + ' Premium plans left this month.');
       } catch (e) { if (e.message === 'conflict') memo.id = 'r' + Date.now() + Math.random().toString(36).slice(2); if (me === live) failed(e); }

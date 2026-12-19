@@ -935,7 +935,7 @@ function buildProposal(input) {
       if (a.excluded) warnings.push('We skipped material marked as excluded in ' + ok[i].name + '. Check where the list ends and add any missing topics.');
       if (a.skippedTitles) warnings.push('We skipped ' + a.skippedTitles + (a.skippedTitles === 1 ? ' heading in ' : ' headings in ') + ok[i].name + '. Check the original for missing topics and add them manually.');
     });
-    for (const source of ok) {
+    for (const source of input.ai ? [] : ok) {
       if (source.lines.length >= (source.kind === 'link' ? 20000 : 60000) || source.lines.some(l => l.t.length >= 400) ||
           source.lines.reduce((n, l) => n + l.t.length + 1, 0) > 700000) {
         warnings.push(source.name + ' reached a reading limit. Check for missing text or add smaller sections.');

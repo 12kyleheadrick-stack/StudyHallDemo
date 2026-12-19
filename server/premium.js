@@ -10,7 +10,7 @@
 export const PLANS_PER_MONTH = 20;          // Kyle, 2026-12-18
 export const MAX_BYTES = 90000;             // a token is at least one byte, so a prompt always stays below Haiku's 100,000-token price step
 const MAX_TOKENS = 8000, OVERHEAD_TOKENS = 3000, MODEL = 'claude-haiku-5-5', IN = 0.1, OUT = 0.5; // millionths of a dollar per token (checked 2026-12-18)
-const MIN = 60000, DAY = 86400000, CALLS_PER_DAY = 40;
+const MIN = 60000, DAY = 86400000, CALLS_PER_DAY = 40, FAILS_PER_MONTH = 20, MAX_TOPICS = 150;
 export const cost = (i, o) => Math.ceil((i * IN + o * OUT) * (i > 100000 ? 5 : 1));
 export const worstCase = bytes => cost(bytes + OVERHEAD_TOKENS, MAX_TOKENS);
 
@@ -22,7 +22,8 @@ const b64 = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), 
 const part = s => JSON.parse(new TextDecoder().decode(b64(s)));
 async function publicKey(kid, fetchFn, now) {
   if (now >= keyCache.until || !keyCache.keys.some(k => k.kid === kid)) {
-    if (now < keyCache.retry) return null;   // an unknown key id must not cause a download per request
+    if (now < keyCache.retry) { if (keyCache.keys.length) return null; throw new Error('keys'); } // an unknown key id or an outage must not cause a download per request
+    keyCache.retry = now + 10000;
     const r = await fetchFn(JWKS); if (!r.ok) throw new Error('keys ' + r.status);
     const age = /max-age=(\d+)/.exec(r.headers.get('Cache-Control') || '');
     keyCache = { keys: (await r.json()).keys || [], until: now + (age ? Math.min(+age[1], 86400) : 300) * 1000, retry: now + MIN };
@@ -78,11 +79,12 @@ export class Ledger {
     for (const [k, j] of Object.entries(u.jobs)) if (a.now - j.at > 62 * DAY) delete u.jobs[k];
     const day = Math.floor(a.now / DAY), calls = u.day === day ? u.calls : 0, old = u.jobs[a.id];
     if (calls >= CALLS_PER_DAY) return { error: 'too_many' };
+    if (u.failMonth === monthKey(a.now) && u.fails >= FAILS_PER_MONTH) return { error: 'too_many_failed' }; // one account cannot drain the budget with reads that fail
     if (old && old.hash !== a.hash) return { error: 'conflict' };
     if (old && old.state === 'held' && a.now - old.at < 2 * MIN) return { error: 'in_progress' };
     // A lost answer can be fetched again for the same text without using a second plan.
     const replay = !!old && old.state === 'done';
-    if (replay && (a.now - old.at > 30 * MIN || old.replays >= 2)) return { error: 'conflict' };
+    if (replay && (a.now - old.at > 30 * MIN || old.replays >= 1)) return { error: 'conflict' };
     if (!replay && v.remaining !== null && v.remaining < 1) return { error: 'limit', limit: v.limit, resets: v.resets, until: v.until };
     if (m.spent + m.held + a.worst > a.budget) return { error: 'budget' };
     if (replay) old.replays++; else u.jobs[a.id] = { hash: a.hash, state: 'held', at: a.now, replays: 0 };
@@ -91,25 +93,31 @@ export class Ledger {
   }
   /* A call that never reports back keeps its worst-case price held, so the budget can only be under-used, never passed. */
   async op_settle(a) {
-    const u = await this.user(a.uid), m = await this.month(a.startedAt); if (!u || !u.jobs[a.id]) return { error: 'unknown' };
-    const j = u.jobs[a.id], first = j.state === 'held';
+    const u = (await this.user(a.uid)) || { jobs: {} }, m = await this.month(a.startedAt), key = monthKey(a.startedAt);
+    const j = u.jobs[a.id], first = !!j && j.state === 'held';
     m.held = Math.max(0, m.held - a.worst); m.spent += a.cost;
-    if (a.ok) { if (first) { j.state = 'done'; m.plans++; } } else { m.failed++; if (first) delete u.jobs[a.id]; }
+    if (a.ok) { if (first) { j.state = 'done'; m.plans++; } } else { m.failed++; u.fails = (u.failMonth === key ? u.fails : 0) + 1; u.failMonth = key; if (first) delete u.jobs[a.id]; }
     await this.store.put('user:' + a.uid, u); await this.store.put(monthKey(a.startedAt), m); return this.view(u, a);
   }
   async op_stats(a) {
     const months = Object.fromEntries([...(await this.store.list({ prefix: 'month:' }))].slice(-12)); let trials = 0, premium = 0, ever = 0;
-    for (const [k, u] of await this.store.list({ prefix: 'user:' })) {
-      if (u.until && a.now - u.until > 365 * DAY) { await this.store.delete(k); continue; }
+    for (const u of (await this.store.list({ prefix: 'user:' })).values()) {
       if (u.trial) ever++; if (u.until > a.now) { if (u.tier === 'trial') trials++; else premium++; }
     }
     return { months, activeTrials: trials, activePremium: premium, trialsEver: ever };
   }
+  /* A year after Premium ends, only the date of the free month is kept, so it cannot be claimed twice. */
+  async op_purge(a) { for (const [k, u] of await this.store.list({ prefix: 'user:' })) if (u.until && a.now - u.until > 365 * DAY) await this.store.put(k, { trial: u.trial || u.start, jobs: {} }); return {}; }
 }
 /* Durable Object shell (SQLite storage, available on the free plan). Only this Worker can reach it. */
 export class PremiumLedger {
-  constructor(ctx) { this.ledger = new Ledger(ctx.storage); }
-  async fetch(req) { const { op, args } = await req.json(); return Response.json(await this.ledger.run(op, args)); }
+  constructor(ctx) { this.storage = ctx.storage; this.ledger = new Ledger(ctx.storage); }
+  async fetch(req) {
+    const { op, args } = await req.json(), r = await this.ledger.run(op, args);
+    if (op === 'trial' && !(await this.storage.getAlarm())) await this.storage.setAlarm(args.now + 30 * DAY);
+    return Response.json(r);
+  }
+  async alarm() { await this.ledger.run('purge', { now: Date.now() }); await this.storage.setAlarm(Date.now() + 30 * DAY); }
 }
 async function ledgerCall(env, op, args) {
   const stub = env.PREMIUM.get(env.PREMIUM.idFromName('ledger'));
@@ -140,7 +148,7 @@ export function cleanTopics(raw, sources) {
     // Without a real quotation there is no evidence, so the student decides.
     const row = { name, status: src < 0 || !STATUS.includes(t.status) ? 'uncertain' : t.status, quote: src < 0 ? '' : quote.slice(0, 140), src: Math.max(0, src) };
     const key = name.toLowerCase(); if (!out.has(key)) out.set(key, row); else if (out.get(key).status !== row.status) out.get(key).status = 'uncertain';
-    if (out.size >= 300) break;
+    if (out.size >= MAX_TOPICS) break;
   }
   return [...out.values()];
 }
@@ -159,7 +167,7 @@ export async function readSyllabus(env, course, sources, fetchFn, worst) {
 }
 
 /* ---------- Routes ---------- */
-const STATUS_CODE = { premium_required: 402, trial_used: 409, already_premium: 409, limit: 429, too_many: 429, budget: 503, conflict: 409, in_progress: 409 };
+const STATUS_CODE = { premium_required: 402, trial_used: 409, already_premium: 409, limit: 429, too_many: 429, too_many_failed: 429, budget: 503, conflict: 409, in_progress: 409 };
 async function readBody(req, max) {
   if (+(req.headers.get('Content-Length') || 0) > max) return null;
   const rd = req.body && req.body.getReader(); if (!rd) return null; const parts = []; let n = 0;
@@ -167,7 +175,8 @@ async function readBody(req, max) {
   const all = new Uint8Array(n); let o = 0; for (const p of parts) { all.set(p, o); o += p.length; } return new TextDecoder().decode(all);
 }
 const METHODS = { '/ai/status': 'GET', '/ai/trial': 'POST', '/ai/plan': 'POST', '/admin/stats': 'GET' };
-export async function handlePremium(req, env, cors, { fetchFn = fetch, now = Date.now(), originOk = false } = {}) {
+export async function handlePremium(req, env, cors, { fetchFn = fetch, clock = Date.now, originOk = false, waitUntil = () => {} } = {}) {
+  const now = clock();
   const json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { ...cors, 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
   const path = new URL(req.url).pathname, budget = Math.floor((Number(env.AI_MONTHLY_BUDGET_USD) || 0) * 1e6);
   const aiOn = env.AI_ENABLED === 'true' && !!env.ANTHROPIC_API_KEY && budget > 0 && !!env.PREMIUM;
@@ -193,11 +202,15 @@ export async function handlePremium(req, env, cors, { fetchFn = fetch, now = Dat
     let b; try { b = JSON.parse(raw); } catch { return json({ error: 'invalid' }, 400); }
     if (!b || b.consent !== true || !/^[\w-]{8,64}$/.test(b.requestId || '') || !Array.isArray(b.sources) || !b.sources.length || b.sources.length > 20 || b.sources.some(s => !s || typeof s.text !== 'string' || !s.text.trim())) return json({ error: 'invalid' }, 400);
     const course = squash(b.course || '').slice(0, 120), sources = b.sources.map(s => ({ text: s.text }));
-    const body = new TextEncoder().encode(requestBody(course, sources).messages[0].content); if (body.length > MAX_BYTES) return json({ error: 'too_long' }, 413);
-    const hash = [...new Uint8Array(await crypto.subtle.digest('SHA-256', body))].slice(0, 16).map(x => x.toString(16).padStart(2, '0')).join(''), worst = worstCase(body.length);
-    const held = await ledgerCall(env, 'reserve', { ...base, id: b.requestId, hash, worst, budget }); if (held.error) return json(held, STATUS_CODE[held.error] || 400);
-    const res = await readSyllabus(env, course, sources, fetchFn, worst);
-    const usage = await ledgerCall(env, 'settle', { ...base, id: b.requestId, ok: res.ok, cost: res.cost, worst, startedAt: now });
+    const prompt = requestBody(course, sources).messages[0].content, body = new TextEncoder().encode(prompt);
+    // Some characters expand when text is normalized, so the larger size is the one that counts.
+    const size = Math.max(body.length, new TextEncoder().encode(prompt.normalize('NFKC')).length); if (size > MAX_BYTES) return json({ error: 'too_long' }, 413);
+    const hash = [...new Uint8Array(await crypto.subtle.digest('SHA-256', body))].slice(0, 16).map(x => x.toString(16).padStart(2, '0')).join(''), worst = worstCase(size);
+    const at = clock(); // after the upload: a slow upload must not use an earlier day, month or membership
+    const held = await ledgerCall(env, 'reserve', { ...base, now: at, id: b.requestId, hash, worst, budget }); if (held.error) return json(held, STATUS_CODE[held.error] || 400);
+    const work = readSyllabus(env, course, sources, fetchFn, worst).then(async res => ({ res, usage: await ledgerCall(env, 'settle', { ...base, now: clock(), id: b.requestId, ok: res.ok, cost: res.cost, worst, startedAt: at }) }));
+    waitUntil(work.catch(() => {})); // the price is settled even if the student closes the page
+    const { res, usage } = await work;
     return res.ok ? json({ topics: res.topics, usage }) : json({ error: res.empty ? 'no_topics' : 'unreadable', usage }, 502);
   } catch { return json({ error: 'upstream' }, 502); }
 }
