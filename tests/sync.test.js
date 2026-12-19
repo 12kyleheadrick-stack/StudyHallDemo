@@ -74,7 +74,9 @@ const backend = () => { const db = {}; let calls = 0; return { db, get calls() {
 
   // flag and inertness
   const app = fs.readFileSync(path.join(__dirname, '..', 'app.js'), 'utf8');
-  ok('app.js reaches sync only through accounts.js (behind the accounts flag)', !/StudyHallSync/.test(app) && /flag\('accounts'\)/.test(app));
+  // Since 2026-12-19 app.js may use the pure merge for two open tabs (flag tabSync). Syncing over the network still goes only through accounts.js.
+  const used = [...new Set([...app.matchAll(/StudyHallSync\.(\w+)/g)].map(m => m[1]))].sort().join();
+  ok('app.js uses only the pure merge from sync.js; network sync stays in accounts.js (behind the accounts flag)', used === 'SYNC_KEYS,merge' && !/createEngine/.test(app) && /flag\('accounts'\)/.test(app) && /flag\('tabSync'\)/.test(app), used);
   ok('sync.js makes no network calls', !/fetch\(|XMLHttpRequest|WebSocket/.test(fs.readFileSync(path.join(__dirname, '..', 'sync.js'), 'utf8')));
   console.log(`${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);
 })();

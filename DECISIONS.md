@@ -346,3 +346,9 @@ Kyle asked for the four bugs found by the hand-played student test to be fixed a
 - Right answers written as `x = 8`, `1,000`, `1 1/2`, `50%` or `12 cm` were marked wrong. `1 1/2` was also read as 11/2. A unit or letter counts only if the question itself uses it, so `8x` and `12 kg` stay wrong. Rounded answers such as 0.33 for 1/3 stay wrong on purpose.
 - The simulator averaged 5.0 stars while missing all four bugs, so it now has journeys that check results and limits on the stars. On the code before the fixes it reports all four.
 - The lost plans with two open tabs and the forgotten timer change what is saved, so they are a separate PR that waits for Kyle.
+
+## 2026-12-19 - Two open tabs and the forgotten timer (waits for Kyle)
+
+- Two tabs: the last tab to save used to erase what the other one had saved, including whole plans. Reused the tested merge from account sync rather than writing a second one, so the guard in `tests/sync.test.js` now allows `app.js` to use the pure merge only. Flag `tabSync`.
+- Timer: chosen limit is 4 hours without a tap or key press. A shorter limit would cut real study from a book with the phone locked. The alternative, asking the student how long they studied, needs a new screen and Kyle's approval.
+- Old wrong totals are left alone: the app cannot tell which ones were real.
