@@ -117,6 +117,9 @@ function score(expected, actual) {
           await build.waitFor();
           check(await p.evaluate(()=>!state.subjects.length),'saved before confirmation');
           row.review = await p.locator('.ik-mod .ik-item:not(.ik-off) .ik-name').evaluateAll(items=>items.map(i=>i.value));
+          if(c.id==='original-file') await accessibility(p,check);
+          /* open every fold and Edit panel: controls and sources are hidden until asked */
+          await require('./lib/expand-review.js')(p);
           if (c.id==='weekly-syllabus') {
             const optional = p.locator('.ik-sugg [data-item] input[type=checkbox]').first();
             await optional.evaluate(el=>el.scrollIntoView({block:'center'}));
@@ -130,8 +133,8 @@ function score(expected, actual) {
             await toggle.click();
           }
           if (row.source) {
-            const preview = p.locator('.p4-read details');
-            await preview.locator('summary').click();
+            const preview = p.locator('.p4-read details').first();
+            if (!await preview.evaluate(d=>d.open)) await preview.locator('summary').click();
             check(JSON.stringify(await preview.locator('li').allTextContents())===JSON.stringify(row.source.lines.slice(0,30)),'source comparison mismatch');
             if(c.id==='original-file') await accessibility(p,check);
             const evidence = await p.locator('.ik-mod .ik-item:not(.ik-off)').allTextContents();

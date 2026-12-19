@@ -326,7 +326,7 @@ Kyle's first live test (a 5-page Calculus II syllabus) gave wrong module names, 
 - The order and units now come from the material. A stated schedule wins over chapter numbers; without one, the lowest section number comes first.
 - An exact topic name in the material counts as evidence when the AI's quotation is slightly off.
 - With real Haiku the same syllabus was right 4 of 4 times (27 topics, units and order), both ordering cases 2 of 2, and the 10 earlier cases 10 of 10. These runs used the one-time test budget, about $0.02.
-- The simpler review screen is behind `calmReview`, off until Kyle approves it.
+- The simpler review screen (`calmReview`) was built behind a flag. Kyle approved it for everyone, free users included, the same day. `FLAG_DEFAULTS.calmReview=false` brings the old screen back.
 
 ## 2026-12-19 - Premium reader instructions tuned on harder made-up syllabi
 
