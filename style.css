@@ -1206,3 +1206,10 @@ html .card.form.p4 .p4-entry>.p4-names{margin-top:7px}
 
 .p4-read,.p4 #ik-sources{overflow-wrap:anywhere}
 #p4-link input{min-width:0}
+
+/* Reader notice and Premium choice (detectorNotice, aiPlans). */
+#confirmBox .pm{max-width:440px;max-height:calc(100dvh - 40px);overflow:auto}
+#confirmBox .pm h2{margin:0 0 10px;font-size:20px;line-height:1.25;outline:none}
+#confirmBox .pm p{margin:0 0 12px;line-height:1.5}
+.pm-btns{display:grid;gap:8px;margin-top:4px}
+.pm-btns button{min-height:46px;width:100%;font-size:16px}

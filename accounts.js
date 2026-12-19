@@ -145,8 +145,9 @@
       ui.confirmDelete = false; ui.busy = true; host.render(); var sess = session;
       return fsFetch('DELETE', docUrl(session.uid)).then(function () { return refresh(true); }).then(function (t) { return post(IT + 'accounts:delete?key=' + encodeURIComponent(cfg.apiKey), { idToken: t }); })
         .then(function () {
-          var msg = 'Your account and cloud data were deleted. Plans on this device were kept.';
-          if (!sess.shared) { try { if (!hasData(guestState())) root.localStorage.setItem(S.keys.guest, JSON.stringify(host.getState())); } catch (e) {} } else msg = 'Your account and cloud data were deleted. Plans from this shared session were not kept.';
+          var kept = typeof root.flag === 'function' && root.flag('aiPlans') ? ' If you used Premium, a small record of it stays for about a year (see the privacy policy).' : '';
+          var msg = 'Your account and cloud data were deleted. Plans on this device were kept.' + kept;
+          if (!sess.shared) { try { if (!hasData(guestState())) root.localStorage.setItem(S.keys.guest, JSON.stringify(host.getState())); } catch (e) {} } else msg = 'Your account and cloud data were deleted. Plans from this shared session were not kept.' + kept;
           try { store(sess.shared).removeItem(S.keys.account(sess.uid)); store(sess.shared).removeItem(S.keys.base(sess.uid)); } catch (e) {}
           ui.busy = false; return signOut(true, msg);
         }, function (e) { sess.pendingDelete = true; ui.busy = false; ui.err = nice(e && e.code) + ' Your cloud copy was removed but the account was not, so syncing is paused. Sign out, sign in again, then delete again.'; ui.msg = ''; host.render(); });
@@ -231,6 +232,6 @@
     if (session) setTimeout(function () { if (!session) return; lookup().then(function (ok) { if (ok) { return syncNow({ force: true, adoptAlways: !getEngine().baseExists() }); } host.render(); }, function () {}); }, 1200);
     return api;
   }
-  var api = { init: init, storage: storage, card: card, act: function (a, b) { var f = acts[a]; if (f) return f(b); }, changed: function () { if (session && session.emailVerified) schedule(); }, active: function () { return !!session; }, wantsSettings: function () { return !!(ui.verifyCode || ui.resetCode); } };
+  var api = { init: init, storage: storage, card: card, act: function (a, b) { var f = acts[a]; if (f) return f(b); }, changed: function () { if (session && session.emailVerified) schedule(); }, active: function () { return !!session; }, verified: function () { return !!(session && session.emailVerified); }, token: function () { return refresh(false); }, wantsSettings: function () { return !!(ui.verifyCode || ui.resetCode); } };
   root.StudyHallAccounts = api;
 })(window);

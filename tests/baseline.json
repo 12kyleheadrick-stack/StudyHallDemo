@@ -9,7 +9,7 @@
   "intakePassed": 338,
   "phase4Passed": 39,
   "intakeE2ePassed": 267,
-  "linkPassed": 9,
+  "linkPassed": 10,
   "catalogPassed": 43,
   "catalogTopics": 1644,
   "ocrPassed": 9,
@@ -29,5 +29,7 @@
   "pwaPassed": 19,
   "dashboardPassed": 130,
   "autonomyPassed": 90,
-  "welcomePassed": 33
+  "welcomePassed": 33,
+  "premiumPassed": 32,
+  "premiumE2ePassed": 57
 }

@@ -41,12 +41,14 @@ function lineKind(t, size, med) {
   if (/^[A-Z][A-Z0-9 ,:&'\-]{4,60}$/.test(s) && /[A-Z]{3}/.test(s)) return 2;
   return 0;
 }
+/* The free reader uses the first 400 characters of a paragraph. The whole paragraph is kept for Premium. */
+const longLine = (t, h) => t.length > 400 ? { t: t.slice(0, 400), h, full: t.slice(0, 90000) } : { t, h };
 function textToLines(text) {
   const raw = String(text || '').replace(/\r/g, '').split('\n'); const out = [];
   raw.forEach((ln, i) => {
     let t = ln.trim(); if (!t) return; let h = 0; const md = t.match(/^(#{1,4})\s+(.*)$/); if (md) { h = Math.min(3, md[1].length); t = md[2].trim(); }
     else { h = lineKind(t, 0, 0); if (!h && t.length < 60 && !/[.,;?!]$/.test(t) && !/^[-*•\d]/.test(t) && t.split(/\s+/).length <= 7 && (i === 0 || !raw[i - 1].trim()) && (i + 1 >= raw.length || !raw[i + 1].trim())) h = 3; }
-    out.push({ t: t.slice(0, 400), h });
+    out.push(longLine(t, h));
   });
   return out.slice(0, MAX_LINES);
 }
@@ -72,7 +74,7 @@ async function docxLines(buf) {
   Array.from(doc.getElementsByTagName('*')).filter(e => e.localName === 'p').forEach(p => {
     const t = txt(p); if (!t) return; let h = 0; const st = Array.from(p.getElementsByTagName('*')).find(e => e.localName === 'pStyle'); const v = st ? (st.getAttribute('w:val') || st.getAttribute('val') || '') : '';
     const m = v.match(/^(heading|title|subtitle)\s*(\d)?/i); if (m) h = /^title/i.test(m[1]) ? 1 : Math.min(3, +m[2] || 1); else h = lineKind(t, 0, 0);
-    lines.push({ t: t.slice(0, 400), h });
+    lines.push(longLine(t, h));
   });
   return lines.slice(0, MAX_LINES);
 }
@@ -96,7 +98,7 @@ async function pptxLines(buf) {
   if (!names.length) throw new Error('empty'); const lines = [];
   const sparse = [];
   names.forEach((n, index) => { const start = lines.length; const doc = xmlDoc(z[n]); Array.from(doc.getElementsByTagName('*')).filter(e => e.localName === 'sp').forEach(sp => { const ph = Array.from(sp.getElementsByTagName('*')).find(e => e.localName === 'ph'); const type = ph ? (ph.getAttribute('type') || '') : ''; const isTitle = /title/i.test(type);
-    Array.from(sp.getElementsByTagName('*')).filter(e => e.localName === 'p').forEach(p => { const t = Array.from(p.getElementsByTagName('*')).filter(x => x.localName === 't').map(x => x.textContent).join('').replace(/\s+/g, ' ').trim(); if (t) lines.push({ t: t.slice(0, 400), h: isTitle ? 2 : 0 }); }); });
+    Array.from(sp.getElementsByTagName('*')).filter(e => e.localName === 'p').forEach(p => { const t = Array.from(p.getElementsByTagName('*')).filter(x => x.localName === 't').map(x => x.textContent).join('').replace(/\s+/g, ' ').trim(); if (t) lines.push(longLine(t, isTitle ? 2 : 0)); }); });
     if (coverageOn() && !lines.slice(start, MAX_LINES).some(l => /\p{L}/u.test(l.t))) sparse.push(index + 1);
   });
   return readingReport(lines.slice(0, MAX_LINES), 'slide', names.length, names.length, sparse, 'slides read');
@@ -132,7 +134,7 @@ async function pdfLines(buf) {
       if (cumulative * 2 > total) { med = Math.min(med, size); break; }
     }
   }
-  const lines = raw.map(l => ({ t: l.t.slice(0, 400), h: lineKind(l.t, l.size, med) })).slice(0, MAX_LINES);
+  const lines = raw.map(l => longLine(l.t, lineKind(l.t, l.size, med))).slice(0, MAX_LINES);
   return { lines, pages: doc.numPages, read: pages, doc, sparse };
 }
 
@@ -152,7 +154,7 @@ async function ocrCanvas(w, canvas) {
   (d.blocks || []).forEach(b => (b.paragraphs || []).forEach(p => (p.lines || []).forEach(l => { const t = String(l.text || '').replace(/\s+/g, ' ').trim(); if (t.length >= 2 && (l.confidence == null || l.confidence >= 30)) rows.push({ t, size: l.bbox ? Math.abs(l.bbox.y1 - l.bbox.y0) : 0 }); })));
   if (!rows.length && d.text) String(d.text).split(/\n+/).forEach(x => { const t = x.replace(/\s+/g, ' ').trim(); if (t.length >= 2) rows.push({ t, size: 0 }); });
   const sz = rows.map(x => x.size).filter(Boolean).sort((a, b) => a - b); const med = sz.length ? sz[Math.floor(sz.length / 2)] : 0;
-  return rows.map(x => ({ t: x.t.slice(0, 400), h: lineKind(x.t, x.size, med) }));
+  return rows.map(x => longLine(x.t, lineKind(x.t, x.size, med)));
 }
 async function ocrPdf(doc, total, prog) {
   const pages = Math.min(total, OCR_MAX_PAGES); const w = await ocrStart(prog); const lines = [], sparse = [];
@@ -253,7 +255,7 @@ async function readLink(url) {
     let j = null; try { j = await r.json(); } catch (e) { /* fall through */ }
     if (!j || (j.ok === undefined && !j.reason)) throw new Error('Link reading is not switched on yet (the StudyMeadow link reader has not been updated). Upload the file or type the topics instead.');
     if (!j.ok) throw new Error(LINK_MSG[j.reason] || 'StudyMeadow could not read that link.');
-    const lines = (j.lines || []).slice(0, MAX_LINES).map(l => ({ t: String(l.t || '').slice(0, 400), h: Math.min(3, +l.h || 0) })).filter(l => l.t);
+    const lines = (j.lines || []).slice(0, MAX_LINES).map(l => longLine(String(l.t || ''), Math.min(3, +l.h || 0))).filter(l => l.t);
     if (lines.reduce((a, l) => a + l.t.length, 0) < 200) throw new Error(LINK_MSG.empty);
     return { lines, title: String(j.title || '').slice(0, 120), note: 'page read' };
   }
@@ -286,7 +288,7 @@ function materialFields(k, compact) {
 function materialsHTML() {
   const k = ikDraft(); if (!k) return '';
   const {upload, link, sources, goal} = materialFields(k, false);
-  return '<div class="ik-box"><h2 class="ik-h">Add your materials <span class="opt">optional</span></h2><div class="small">Upload ' + KINDS_NOTE + ', or paste a link. StudyMeadow reads them and proposes topics. You review everything before a schedule is made.</div><div class="small">Files are read on your device and are not uploaded. A link you paste is sent to StudyMeadow\u2019s reader service, which fetches the page for you. <a href="privacy.html" target="_blank" rel="noopener">Privacy policy</a></div>'
+  return '<div class="ik-box"><h2 class="ik-h">Add your materials <span class="opt">optional</span></h2><div class="small">Upload ' + KINDS_NOTE + ', or paste a link. StudyMeadow reads them and proposes topics. You review everything before a schedule is made.</div><div class="small">' + (root.StudyHallPremium && /Premium/.test(root.StudyHallPremium.filesNote()) ? 'Files are read on your device and are not uploaded unless you choose Premium.' : 'Files are read on your device and are not uploaded.') + ' A link you paste is sent to StudyMeadow\u2019s reader service, which fetches the page for you. <a href="privacy.html" target="_blank" rel="noopener">Privacy policy</a></div>'
     + '<div class="flex mt" style="gap:8px;flex-wrap:wrap">' + upload + '</div>'
     + '<div class="label">Or paste a link to a document, syllabus or course page</div>' + link
     + sources + readyHTML(k) + '</div>' + goal;
@@ -320,7 +322,7 @@ function newPlanHTML({subject,date,modules,added,messages,options}) {
     + '<div class="p4-input"><div class="p4-attach">' + upload
     + '<button class="btn-ghost" type="button" aria-expanded="' + linkOpen + '" aria-controls="p4-link">Add link</button></div>'
     + '<div id="p4-link"' + (linkOpen ? '' : ' hidden') + '><p class="small">Use a public course page or document. Read link sends its address to StudyMeadow’s reader service.</p>' + link + '</div>'
-    + sources + added + '<div class="p4-note">PDF, Word, slides, text or images. 25 MB per file. Files stay on this device. <a href="privacy.html" target="_blank" rel="noopener">Privacy policy</a></div>'
+    + sources + added + '<div class="p4-note">PDF, Word, slides, text or images. 25 MB per file. ' + (root.StudyHallPremium ? root.StudyHallPremium.filesNote() : 'Files stay on this device.') + ' <a href="privacy.html" target="_blank" rel="noopener">Privacy policy</a></div>'
     + messages + '<div class="p4-action">' + (ready ? '<div class="ik-ready">' + review + '</div>' : review) + '</div></div>'
     + '<div class="p4-extras">' + foldStart('date','Due date &amp; class details') + date + '</details>'
     + foldStart('modules','Group topics by module') + modules + '</details>'
@@ -424,7 +426,7 @@ function tooLong(text) {
   }
   return long;
 }
-function startReview() {
+function startReview(choice) {
   const d = draft; if (!d) return; const k = ikDraft(); const edit = !!d.isEdit;
   const goodNow = k.sources.filter(s => s.status === 'ok');
   if (!(d.name || '').trim() && goodNow.length && !edit) { const f0 = goodNow.find(s => s.kind === 'file') || goodNow[0]; d.name = String(f0.name || 'My study plan').replace(/\.[a-z0-9]+$/i, '').replace(/[_-]+/g, ' ').trim().slice(0, 60) || 'My study plan'; const pn = document.getElementById('planName'); if (pn) pn.value = d.name; }
@@ -436,14 +438,19 @@ function startReview() {
   const typed = I.parseList(typedText, {coverage: coverageOn()});
   if (!typed.length && !good.length && !(edit && (k.goal || '').trim() && (k.goal || '') !== ((state.subjects.find(x => x.id === d.id) || {}).goal || {}).text)) { d.err = edit ? 'Add a topic, a file or a link to bring in new topics. Your existing topics are not changed.' : 'Add at least one topic, a file or a link so StudyMeadow has something to work from.'; repaint(); const f = document.getElementById('topicsInput'); if (f) f.focus(); return; }
   d.err = '';
+  if (!choice && good.length && root.StudyHallPremium && root.StudyHallPremium.gate({ draft: d, sources: good, course: k.course, next: c => { if (typeof draft !== 'undefined' && draft === d) startReview(c); } })) return;
   const sbj = edit ? state.subjects.find(x => x.id === d.id) : null;
   const existing = sbj ? (sbj.topics || []).map(t => ({ name: t, module: (sbj.topicMeta && sbj.topicMeta[t] && sbj.topicMeta[t].module) || '' })) : [];
-  const p = I.buildProposal({ coverage: coverageOn(), existing, typed, sources: good.map(s => ({ name: s.name, kind: s.kind, lines: s.lines })), goal: k.goal, course: k.course, subject: k.subject, planName: name });
+  const p = I.buildProposal({ ai: (choice && choice.ai) || null, coverage: coverageOn(), existing, typed, sources: good.map(s => ({ name: s.name, kind: s.kind, lines: s.lines })), goal: k.goal, course: k.course, subject: k.subject, planName: name });
   if (coverageOn()) {
     for (const src of good) {
       if (src.warning) p.warnings.push(src.name + ' was only partly read. ' + src.warning);
       else if (/first [0-9]+ of [0-9]+/.test(src.msg)) p.warnings.push(src.name + ' was only partly read. Add the remaining pages separately.');
     }
+  }
+  if (choice && choice.ai) {
+    p.warnings.unshift('Premium read your files. AI can make mistakes, so check the list before you build your plan.');
+    if (choice.cut) p.warnings.push('Some of your text was too long for Premium, so part of it was left out. Check for missing topics.');
   }
   namesApply(p.items);
   const pm = ((document.getElementById('planModule') || {}).value || '').trim(); const typedSet = new Set(I.parseList(el ? el.value : '', {coverage: coverageOn()}));
@@ -454,7 +461,7 @@ function startReview() {
   /* keep what the student typed in order unless something else (material, goal) calls for reordering */
   const reorder = !edit && ((good.length > 0 && !p.sourceOrder) || !!p.goal.text || p.items.some(i => i.auto === 'prereq' && i.include));
   rv.keepTyped = !reorder; rebuildMods(rv, !reorder);
-  if (root.planFlow()) planInputs.set(d, {topicsInput: el.value, planModule: pm});
+  if (root.planFlow?.()) planInputs.set(d, {topicsInput: el.value, planModule: pm});
   IK.rv = rv; state.view = 'review'; persist(); repaint(); window.scrollTo(0, 0);
 }
 function persist() { try { const rv = IK.rv, d = draft; if (!rv || !d || d.isEdit) return; const st = typeof STORE !== 'undefined' ? STORE : localStorage; st.setItem(draftKey(), JSON.stringify({ rv: Object.assign({}, rv, { map: undefined, items: undefined, all: coverageOn() ? rv.all.map(it => ({ ...it, from: it.from?.slice(0, 3) })) : rv.all }), draft: { name: d.name, endDate: d.endDate, mode: d.mode, difficulty: d.difficulty, topicsPerDay: d.topicsPerDay, learnBalance: d.learnBalance, vocabBalance: d.vocabBalance, reviewAmount: d.reviewAmount, ik: { subject: d.ik.subject, course: d.ik.course, goal: d.ik.goal } } })); } catch (e) { /* storage full: the review still works, it just cannot be resumed */ } }
@@ -564,7 +571,7 @@ function reviewHTML() {
     + m.items.map(id => rv.map[id]).filter(i => i && i.status === 'ok' && !isOptional(i)).map((it, ii) => itemHTML(rv, it, mi, ii, m)).join('')
     + '<div class="flex mt" style="gap:8px"><input id="ik-add-' + m.id + '" placeholder="Add a topic to this module" aria-label="Add a topic to ' + E(m.name) + '" style="flex:1"><button class="btn-ghost btn-small" onclick="ikAddTopic(\'' + m.id + '\')">Add</button></div></div>').join('');
   const pending = coverageOn() && rv.all.some(i => i.status === 'unclear' || i.status === 'broad');
-  const compact = root.planFlow() && !rv.edit;
+  const compact = root.planFlow?.() && !rv.edit;
   const nIn = inc.length, nMod = new Set(inc.map(i => (rv.mods.find(m => m.items.includes(i.id)) || {}).id)).size;
   return '<h1>Review your topics</h1><div class="small" style="margin:-4px 0 12px">' + (rv.edit ? 'Nothing is changed yet. Your existing topics and progress stay as they are; review the new topics below, then update your plan.' : 'Step 2 of 2. Nothing is scheduled yet. Edit, remove, add or reorder anything, then build your schedule.') + '</div>'
     + (compact ? comparisonHTML(nIn) : '')
@@ -721,7 +728,7 @@ function ikBuild() {
   k.sources.filter(s => s.kind === 'link' && s.status === 'ok').forEach(s => { const u = (/^[a-z]+:\/\//i.test(s.url) ? s.url : 'https://' + s.url); if (root.safeUrl && root.safeUrl(u)) d.materials.push({ id: 'l' + uid(), name: s.name.slice(0, 80), url: u, isFile: false }); });
   resources.forEach(r => d.materials.push({ id: 'r' + uid(), name: r.slice(0, 80) + ' (not scheduled)', size: 0, isFile: false }));
   const typedEl = document.getElementById('topicsInput'); if (typedEl) typedEl.value = '';
-  const returnToToday = root.planFlow() && !rv.edit;
+  const returnToToday = root.planFlow?.() && !rv.edit;
   const before = state.subjects.length; const saved = root.savePlan(); if (!saved || (!rv.edit && state.subjects.length === before)) { repaint(); return; }
   saved.course = (k.course || '').trim().slice(0, 60); saved.subjectArea = (k.subject || '').trim().slice(0, 60);
   saved.goal = { text: rv.goal.text.slice(0, 600), direction: rv.goal.direction, reasons: rv.goal.reasons.slice(0, 4), tweaks: tw.map(t => ({ k: t.k, v: t.v })), at: root.todayISO ? root.todayISO() : '' };

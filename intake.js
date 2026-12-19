@@ -826,7 +826,7 @@ function buildProposal(input) {
   const level = courseLevel(input.course || '') || courseLevel(input.planName || '');
   const baseCtx = { kind: ctxKind, level, course: clean1(input.course), hscope: histScope(ctxText) };
   const ok = (input.sources || []).filter(s => s.lines && s.lines.length);
-  const analyses = ok.map(s => analyzeLines(s.lines, s.name, baseCtx, { strictHeads: s.kind === 'link', coverage }));
+  const analyses = input.ai ? [] : ok.map(s => analyzeLines(s.lines, s.name, baseCtx, { strictHeads: s.kind === 'link', coverage }));
   if (ctxKind === 'other' && analyses.length) { const ks = analyses.map(a => a.kind).filter(k => k && k !== 'other'); if (ks.length) { ctxKind = ks[0]; baseCtx.kind = ctxKind; } }
   const matEv = new Map(); /* node id -> {count, quotes[], srcs[]} */
   const headTopics = [];
@@ -837,7 +837,7 @@ function buildProposal(input) {
   const typed = parseList((input.typed || []).join('\n'), { coverage, onLong: () => { clipped = true; } });
   const typedKnown = new Set(); typed.forEach(t => aliasHits(t, kindsFor(ctxKind, baseCtx.hscope)).forEach(h => typedKnown.add(h.node.id)));
   const evidence = new Map(); typedKnown.forEach(id => evidence.set(id, 'Another topic in your plan is about this.')); goalHits.forEach(id => evidence.set(id, 'Your learning goal mentions this.')); matEv.forEach((e, id) => evidence.set(id, 'Your uploaded material mentions this (' + e.count + ' time' + (e.count === 1 ? '' : 's') + ').'));
-  const hasMaterial = analyses.length > 0;
+  const hasMaterial = ok.length > 0;
   const ctx = Object.assign({}, baseCtx, { evidenceIds: evidence, hasMaterial });
   const items = []; const notes = []; const warnings = [];
   if (coverage && clipped) warnings.push('Some typed topics exceeded 120 characters. Split long entries before continuing.');
@@ -876,6 +876,12 @@ function buildProposal(input) {
     }
     const mat = !coverage && r.nodeIds.map(id => matEv.get(id)).find(Boolean);
     add({ id: nid(), name: r.name, orig: t, origin: r.renamed ? 'interpreted' : 'typed', status: 'ok', include: true, nodeIds: r.nodeIds, note: r.note, conf: r.conf, count: mat ? mat.count : 0, from: mat ? mat.quotes.map(q => ({ src: q.src, quote: q.q })) : [] });
+  });
+  // Topics read by the Premium reader replace the rule-based reading of the same files. The student still reviews every one.
+  if (input.ai) input.ai.forEach(t => {
+    const r = interpretEntry(t.name, ctx);
+    add({ id: nid(), name: t.name, orig: t.name, origin: 'material', status: 'ok', include: t.status === 'included', nodeIds: r.status === 'ok' ? r.nodeIds : [], conf: t.status === 'uncertain' ? 'low' : 'high', count: 1,
+      note: t.status === 'excluded' ? 'Your material seems to leave this out. Select it if you need it.' : t.status === 'uncertain' ? 'Your material is unclear about this. Select it if you need it.' : '', from: t.quote ? [{ src: t.src, quote: t.quote }] : [] });
   });
   // Prefer specific headings over generic catalog labels for the same evidence.
   const related = new Set();
@@ -929,7 +935,7 @@ function buildProposal(input) {
       if (a.excluded) warnings.push('We skipped material marked as excluded in ' + ok[i].name + '. Check where the list ends and add any missing topics.');
       if (a.skippedTitles) warnings.push('We skipped ' + a.skippedTitles + (a.skippedTitles === 1 ? ' heading in ' : ' headings in ') + ok[i].name + '. Check the original for missing topics and add them manually.');
     });
-    for (const source of ok) {
+    for (const source of input.ai ? [] : ok) {
       if (source.lines.length >= (source.kind === 'link' ? 20000 : 60000) || source.lines.some(l => l.t.length >= 400) ||
           source.lines.reduce((n, l) => n + l.t.length + 1, 0) > 700000) {
         warnings.push(source.name + ' reached a reading limit. Check for missing text or add smaller sections.');
@@ -970,7 +976,7 @@ function buildProposal(input) {
   // A single explicit course outline or list already supplies a study order.
   // Leave mixed sources and directed plans to the prerequisite sorter.
   const sourceOrder = coverage && ok.length === 1 && !typed.length && !goal.text &&
-    headTopics.filter(h => h.objective && !h.filtered && !h.repeated).length >= 2;
+    (input.ai ? input.ai.filter(t => t.status === 'included') : headTopics.filter(h => h.objective && !h.filtered && !h.repeated)).length >= 2;
   return { items, goal, sourceOrder, ctx: { kind: ctxKind, level, course: baseCtx.course }, notes, warnings, matIds: [...matEv.keys()] };
 }
 
