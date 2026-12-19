@@ -310,3 +310,7 @@ Kyle asked to start building the Haiku reader, set Premium to 20 study plans a m
 - The first dashboard shows totals only and can change nothing, because it is protected by a password sign-in.
 - New plan now opens the older form if a browser mixes cached files from two versions (found in the Phase 4 review).
 - The review also found that a file with tens of thousands of exam sentences can freeze the detector. Real syllabi are not affected. Left for later.
+
+## 2026-12-19 - Premium: $0.75 per member, screenshots and privacy policy approved
+
+Kyle set the most one Premium member may cost to $0.75 of AI a month, approved the popup and dashboard screenshots, and agreed to update the privacy policy. The cap runs on the member's Premium month, like the 20 plans, so one free month cannot use two caps. The owner account is not a member and only obeys the total budget. The total monthly budget for all members is not decided and stays 0, so AI stays off.

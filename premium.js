@@ -48,6 +48,7 @@
     limit: i => 'You have used all ' + i.limit + ' Premium plans for this month.' + (i.resets < i.until ? ' You get ' + i.limit + ' more on ' + day(i.resets) + '.' : ''),
     too_many: () => 'Too many tries today. Try Premium again tomorrow.',
     too_many_failed: () => 'Premium could not read your files many times this month, so it is paused for your account until next month.',
+    member_cap: i => 'Premium has reached its reading limit for your account this month.' + (i.resets < i.until ? ' It starts again on ' + day(i.resets) + '.' : '') + ' This did not use up a plan.',
     budget: () => 'Premium is paused right now. This did not use up a plan.',
     off: () => 'Premium is paused right now. This did not use up a plan.',
     no_topics: () => 'Premium found no topics in this material. This did not use up a plan.',

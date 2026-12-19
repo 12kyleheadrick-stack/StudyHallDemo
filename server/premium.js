@@ -8,6 +8,7 @@
 // Course text is sent to Anthropic, returned to the student and not stored or logged here.
 
 export const PLANS_PER_MONTH = 20;          // Kyle, 2026-12-18
+export const MEMBER_CAP = 750000;             // $0.75 of AI per member per Premium month, in millionths of a dollar (Kyle, 2026-12-19)
 export const MAX_BYTES = 90000;             // a token is at least one byte, so a prompt always stays below Haiku's 100,000-token price step
 const MAX_TOKENS = 8000, OVERHEAD_TOKENS = 3000, MODEL = 'claude-haiku-5-5', IN = 0.1, OUT = 0.5; // millionths of a dollar per token (checked 2026-12-18)
 const MIN = 60000, DAY = 86400000, CALLS_PER_DAY = 40, FAILS_PER_MONTH = 20, MAX_TOPICS = 150;
@@ -49,6 +50,8 @@ export function addMonths(t, n) { // keeps the day of the month, or uses the las
   const d = new Date(t), day = d.getUTCDate(); d.setUTCDate(1); d.setUTCMonth(d.getUTCMonth() + n);
   d.setUTCDate(Math.min(day, new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0)).getUTCDate())); return d.getTime();
 }
+/* Start of the Premium month that contains t. The plan allowance and the member's spending cap both run on it. */
+function periodStart(u, t) { let n = 0; while (addMonths(u.start, n + 1) <= t) n++; return addMonths(u.start, n); }
 const monthKey = now => 'month:' + new Date(now).toISOString().slice(0, 7);
 const newMonth = () => ({ spent: 0, held: 0, calls: 0, plans: 0, failed: 0, trials: 0 });
 export class Ledger {
@@ -60,7 +63,7 @@ export class Ledger {
     const active = !!u && u.start <= now && now < u.until;
     if (!active && !dev) return { tier: 'free', trialAvailable: !(u && u.trial), limit: 0, used: 0, remaining: 0 };
     let n = 0; if (active) while (addMonths(u.start, n + 1) <= now) n++;
-    const start = active ? addMonths(u.start, n) : 0, resets = active ? Math.min(addMonths(u.start, n + 1), u.until) : 0;
+    const start = active ? periodStart(u, now) : 0, resets = active ? Math.min(addMonths(u.start, n + 1), u.until) : 0;
     const used = Object.values((u && u.jobs) || {}).filter(j => j.at >= start && (j.state === 'done' || (j.state === 'held' && now - j.at < 2 * MIN))).length;
     if (dev) return { tier: 'developer', trialAvailable: false, limit: null, used, remaining: null };
     return { tier: u.tier, trialAvailable: false, limit: PLANS_PER_MONTH, used, remaining: Math.max(0, PLANS_PER_MONTH - used), resets, until: u.until };
@@ -86,7 +89,12 @@ export class Ledger {
     const replay = !!old && old.state === 'done';
     if (replay && (a.now - old.at > 30 * MIN || old.replays >= 1)) return { error: 'conflict' };
     if (!replay && v.remaining !== null && v.remaining < 1) return { error: 'limit', limit: v.limit, resets: v.resets, until: v.until };
+    if (!a.dev) {
+      const from = periodStart(u, a.now); if (!u.money || u.money.from !== from) u.money = { from, spent: 0, held: 0 };
+      if (u.money.spent + u.money.held + a.worst > MEMBER_CAP) return { error: 'member_cap', resets: v.resets, until: v.until };
+    }
     if (m.spent + m.held + a.worst > a.budget) return { error: 'budget' };
+    if (!a.dev) u.money.held += a.worst;
     if (replay) old.replays++; else u.jobs[a.id] = { hash: a.hash, state: 'held', at: a.now, replays: 0 };
     u.day = day; u.calls = calls + 1; m.held += a.worst; m.calls++;
     await this.store.put('user:' + a.uid, u); await this.store.put(monthKey(a.now), m); return { ok: true };
@@ -96,6 +104,7 @@ export class Ledger {
     const u = (await this.user(a.uid)) || { jobs: {} }, m = await this.month(a.startedAt), key = monthKey(a.startedAt);
     const j = u.jobs[a.id], first = !!j && j.state === 'held';
     m.held = Math.max(0, m.held - a.worst); m.spent += a.cost;
+    if (!a.dev && u.money && u.money.from === periodStart(u, a.startedAt)) { u.money.held = Math.max(0, u.money.held - a.worst); u.money.spent += a.cost; }
     if (a.ok) { if (first) { j.state = 'done'; m.plans++; } } else { m.failed++; u.fails = (u.failMonth === key ? u.fails : 0) + 1; u.failMonth = key; if (first) delete u.jobs[a.id]; }
     await this.store.put('user:' + a.uid, u); await this.store.put(monthKey(a.startedAt), m); return this.view(u, a);
   }
@@ -167,7 +176,7 @@ export async function readSyllabus(env, course, sources, fetchFn, worst) {
 }
 
 /* ---------- Routes ---------- */
-const STATUS_CODE = { premium_required: 402, trial_used: 409, already_premium: 409, limit: 429, too_many: 429, too_many_failed: 429, budget: 503, conflict: 409, in_progress: 409 };
+const STATUS_CODE = { premium_required: 402, trial_used: 409, already_premium: 409, limit: 429, too_many: 429, too_many_failed: 429, member_cap: 429, budget: 503, conflict: 409, in_progress: 409 };
 async function readBody(req, max) {
   if (+(req.headers.get('Content-Length') || 0) > max) return null;
   const rd = req.body && req.body.getReader(); if (!rd) return null; const parts = []; let n = 0;
@@ -192,7 +201,7 @@ export async function handlePremium(req, env, cors, { fetchFn = fetch, clock = D
       if (!dev) return json({ error: 'forbidden' }, 403);
       if (now - who.authTime > 12 * 60 * MIN) return json({ error: 'sign_in_again' }, 401);
       const s = env.PREMIUM ? await ledgerCall(env, 'stats', { now }) : { months: {}, activeTrials: 0, activePremium: 0, trialsEver: 0 };
-      return json({ ...s, aiOn, budget, limit: PLANS_PER_MONTH, now });
+      return json({ ...s, aiOn, budget, limit: PLANS_PER_MONTH, memberCap: MEMBER_CAP, now });
     }
     if (!who.verified) return json({ error: 'verify_email' }, 403);
     const base = { uid: who.uid, dev, now };

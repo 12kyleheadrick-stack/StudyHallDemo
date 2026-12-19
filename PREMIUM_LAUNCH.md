@@ -6,6 +6,8 @@ Built December 18, 2026. Everything is off. Nothing here spends money until ever
 - Premium includes **20 study plans a month**. This replaces the 5 a month in the earlier planning notes.
 - Students who use the free syllabus reader see a popup: it can be wrong, we are sorry, we are working on it, and Premium gives better results. The offer is 1 month free.
 - Kyle needs a developer account and a dashboard.
+- December 19, 2026: one Premium member may cost at most **$0.75 of AI per Premium month** (`MEMBER_CAP` in `server/premium.js`). Kyle approved the popup and dashboard screenshots and the privacy policy update.
+- Still open: the total monthly amount for all members together (`AI_MONTHLY_BUDGET_USD`, now 0). The per-member cap does not limit the total, because anyone with a new account can claim a free month.
 
 ## How it works
 - `premium.js` shows the popup and calls the Worker. `server/premium.js` checks the Firebase sign-in, the plan allowance and the budget, then asks Claude Haiku 5.5.
@@ -22,13 +24,13 @@ Built December 18, 2026. Everything is off. Nothing here spends money until ever
 | Short syllabus | about $0.0003 |
 | About 25 pages | about $0.0025 |
 | Highest possible for one read | under $0.02 |
-| A member using all 20 plans | usually under $0.05 a month. The most one account can cost is about $0.80 (20 plans, one repeat of each, 20 failed reads, all at the highest price) |
+| A member using all 20 plans | usually under $0.05 a month. The server stops at $0.75 per member per Premium month. 20 plans at the highest price cost about $0.27, so normal use never reaches it |
 
 Cloudflare: the ledger uses a SQLite Durable Object, which the Workers Free plan includes.
 
 ## Turning it on
-1. Kyle approves the popup screenshots and a monthly AI amount.
-2. Update `privacy.html` with the text below in the same PR that turns the flag on.
+1. Kyle approves a total monthly AI amount. (Popup and dashboard screenshots: approved December 19, 2026.)
+2. Privacy policy: done, `privacy.html` covers the Premium reader. It has not been reviewed by a lawyer.
 3. Kyle, on the Windows PC: create an API key in the Claude Console with a spending limit, then run `npx wrangler secret put ANTHROPIC_API_KEY`. Never paste the key in chat or in a file.
 4. Kyle: run `npx wrangler secret put ADMIN_UIDS` with the owner's account id from Firebase (Authentication, Users, User UID). The dashboard works after this step and a deploy, even with AI off.
 5. Set `AI_ENABLED = "true"` and `AI_MONTHLY_BUDGET_USD` to the approved amount in `wrangler.toml`, then run `npx wrangler deploy`.
@@ -44,10 +46,7 @@ Undo: set `AI_ENABLED` to "false" and deploy, or set the flag to false. The free
 ## Developer dashboard
 `admin.html` on the live site. It is read-only, hidden from search and not linked. It shows AI spending against the cap, plans read, failures, free months and members. The Worker checks the owner's account id, so finding the page gives no access. Sign-in lasts about an hour, or until the page is closed or reloaded. The owner account has no plan limit but still obeys the cap.
 
-## Privacy text to publish when Premium goes live
-> **Premium reader (optional).** If you choose Premium for a study plan, the text of the files and links you added, and your class name if you entered one, is sent to our service on Cloudflare and to Anthropic, whose AI reads it and returns a list of topics. We do not store that text. Anthropic deletes it within 30 days, or keeps it longer if it is flagged for breaking its usage rules or if the law requires it. We keep your account id, the dates of your Premium month how many plans you used, and a fingerprint of the text that cannot be turned back into it. A year after Premium ends we delete these, except the date of your free month. Files are never sent unless you press a Premium button.
-
 ## Not built yet
 - Payments. After the free month there is nothing to buy, so the popup makes no mention of a price.
 - A stronger owner sign-in such as a passkey. Add it before the dashboard can change anything or show student records.
-- Removing the Premium record when a student deletes their account. Build this before launch, or say clearly in the privacy policy that it stays for a year.
+- Removing the Premium record automatically when a student deletes their account. The privacy policy says it stays for about a year.

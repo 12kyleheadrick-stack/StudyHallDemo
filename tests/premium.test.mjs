@@ -1,7 +1,7 @@
 // Premium reader: sign-in tokens, allowance, budget, the AI call and owner access. No network: fake Google keys and fake Anthropic.
 // Usage: node tests/premium.test.mjs   -> prints "N passed, M failed"
 import worker, { PremiumLedger } from '../server/youtube-proxy.js';
-import { Ledger, cleanTopics, addMonths, worstCase, PLANS_PER_MONTH, MAX_BYTES, _resetKeys } from '../server/premium.js';
+import { Ledger, cleanTopics, addMonths, worstCase, PLANS_PER_MONTH, MEMBER_CAP, MAX_BYTES, _resetKeys } from '../server/premium.js';
 import { readFileSync } from 'node:fs';
 import assert from 'node:assert';
 let n = 0, bad = 0;
@@ -40,6 +40,15 @@ await t('a call that never reports back stays counted at its highest price', asy
 await t('one account cannot drain the budget: 20 failed reads a month, 40 calls a day', async () => { const { l } = await trial();
   for (let i = 0; i < 20; i++) { assert.ok((await res(l, 'a', 'f' + i)).ok); await set(l, 'a', 'f' + i, { ok: false }); } assert.equal((await res(l, 'a', 'f21')).error, 'too_many_failed'); assert.ok((await res(l, 'a', 'f22', { now: T0 + 864e5 })).ok, 'next month works');
   const d = new Ledger(new Store()); for (let i = 0; i < 40; i++) assert.ok((await res(d, 'd', 'x' + i, { dev: true })).ok); assert.equal((await res(d, 'd', 'x41', { dev: true })).error, 'too_many'); });
+await t('one member never costs more than $0.75 in a Premium month, even at once and across a calendar month', async () => { const { l } = await trial(); assert.equal(MEMBER_CAP, 750000); const worst = 100000;
+  const r = await Promise.all(Array.from({ length: 12 }, (_, i) => res(l, 'a', 'c' + i, { worst }))); assert.equal(r.filter(x => x.ok).length, 7); assert.equal(r.filter(x => x.error === 'member_cap').length, 5);
+  for (let i = 0; i < 7; i++) await set(l, 'a', 'c' + i, { worst, cost: worst }); const feb = Date.UTC(2027, 1, 10); assert.equal((await res(l, 'a', 'd', { worst, now: feb })).error, 'member_cap', 'a new calendar month does not reset it');
+  assert.ok((await res(l, 'a', 'e', { worst: 50000, now: feb })).ok, 'exactly 75 cents fits'); });
+await t('cheap reads release the money set aside, and the cap resets with the Premium month', async () => { const s = new Store(), l = new Ledger(s); await s.put('user:a', { tier: 'premium', start: T0, until: addMonths(T0, 12), jobs: {} }); const worst = 700000;
+  for (let i = 0; i < 5; i++) { assert.ok((await res(l, 'a', 'c' + i, { worst })).ok); await set(l, 'a', 'c' + i, { worst, cost: 10 }); } assert.deepEqual(s.m.get('user:a').money, { from: T0, spent: 50, held: 0 });
+  assert.ok((await res(l, 'a', 'x', { worst })).ok); assert.equal((await res(l, 'a', 'y', { worst })).error, 'member_cap'); const next = addMonths(T0, 1); assert.ok((await res(l, 'a', 'z', { worst, now: next })).ok);
+  await set(l, 'a', 'x', { worst, cost: worst, now: next }); assert.deepEqual(s.m.get('user:a').money, { from: next, spent: 0, held: worst }, 'a late result from last month does not touch this month'); });
+await t('20 of the largest possible plans fit under the member cap', () => assert.ok(20 * worstCase(MAX_BYTES) < MEMBER_CAP));
 await t('a year after Premium ends only the used free month is remembered', async () => { const { s, l } = await trial(); await res(l, 'a', 'x'); await set(l, 'a', 'x'); const later = T0 + 400 * 864e5; await l.run('purge', { now: T0 + 300 * 864e5 }); assert.ok(s.m.get('user:a').until);
   await l.run('purge', { now: later }); assert.deepEqual(s.m.get('user:a'), { trial: T0, jobs: {} }); assert.equal((await l.run('trial', { uid: 'a', now: later })).error, 'trial_used'); assert.equal((await l.run('status', { uid: 'a', now: later })).trialAvailable, false); });
 await t('the free month ends on the same day next month, or on its last day', async () => {
