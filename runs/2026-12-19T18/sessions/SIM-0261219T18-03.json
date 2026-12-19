@@ -1,0 +1,116 @@
+{
+ "persona": {
+  "key": "two-tabs",
+  "journey": "two-tabs",
+  "label": "Student with the app open in two tabs",
+  "age": 21,
+  "tech": 4,
+  "patience": 2,
+  "focus": "plan",
+  "device": "desktop",
+  "hours": 2,
+  "messy": 0,
+  "subjects": [
+   "Chemistry"
+  ],
+  "id": "SIM-0261219T18-03",
+  "name": "Sam",
+  "planName": "Chemistry",
+  "topicsText": "electron configuration, acids and bases, stoichiometry",
+  "daysToDeadline": 44,
+  "seed": 620020342
+ },
+ "device": "desktop",
+ "steps": [
+  {
+   "name": "first impression",
+   "ok": true,
+   "ms": 1737,
+   "clicks": 0,
+   "newFindings": 0
+  },
+  {
+   "name": "get a plan",
+   "ok": true,
+   "ms": 563,
+   "clicks": 0,
+   "newFindings": 0
+  },
+  {
+   "name": "use a second tab",
+   "ok": true,
+   "ms": 2007,
+   "clicks": 0,
+   "newFindings": 2
+  }
+ ],
+ "findings": [
+  {
+   "sev": "bug",
+   "kind": "lost-data",
+   "area": "use a second tab",
+   "text": "Two plans were made in two open tabs and only \"Second class\" was still there."
+  },
+  {
+   "sev": "bug",
+   "kind": "lost-data",
+   "area": "use a second tab",
+   "text": "A quick task added in one tab was erased by the other tab."
+  }
+ ],
+ "pageErrors": [],
+ "clicks": 0,
+ "gaveUp": false,
+ "probes": {
+  "first-screen": {
+   "horizontalOverflow": false,
+   "controls": 7,
+   "smallTargets": [],
+   "unnamedControls": [],
+   "inputsWithoutLabel": 0,
+   "imagesNoAlt": 0,
+   "lowContrast": [],
+   "minFontPx": 12,
+   "visibleTextChars": 513
+  }
+ },
+ "startedAt": 1797724294268,
+ "loadMs": 1638,
+ "firstScreenButtons": 5,
+ "totalMs": 4307,
+ "review": {
+  "label": "AI-GENERATED SIMULATED FEEDBACK — not a real student review",
+  "draft": false,
+  "rating": 1,
+  "short": "★☆☆☆☆ I used it as student with the app open in two tabs. Creating a plan was the strongest part. My main issue: two plans were made in two open tabs and only \"Second class\" was still there. Suggestion: check save()/load() and storage-key handling. I would not rely on it as it stands.",
+  "favoriteFeature": "creating a plan",
+  "biggestFrustration": "Two plans were made in two open tabs and only \"Second class\" was still there.",
+  "mostImportantSuggestion": "Check save()/load() and storage-key handling.",
+  "wouldContinue": "no",
+  "answers": {
+   "1 liked most": "Creating a plan worked smoothly for me.",
+   "2 disliked": "Two plans were made in two open tabs and only \"Second class\" was still there.",
+   "3 confused": "Nothing confused me in the parts I tried.",
+   "4 unnecessary": "Nothing felt unnecessary in what I used.",
+   "5 hard to find": "Everything I looked for was findable.",
+   "6 worked well": "creating a plan.",
+   "7 slow/frustrating": "Nothing felt slow.",
+   "8 expected but missing": "Nothing I expected was missing in the parts I tried.",
+   "9 use again if": "If this got fixed: Check save()/load() and storage-key handling.",
+   "10 stop using if": "It keeps breaking or loses my work.",
+   "11 would change": "Check save()/load() and storage-key handling.",
+   "12 recommend": "Not yet, because of the problems above."
+  },
+  "completedSteps": "3/3",
+  "liked": [
+   "Creating a plan worked smoothly."
+  ],
+  "disliked": [
+   "Two plans were made in two open tabs and only \"Second class\" was still there.",
+   "A quick task added in one tab was erased by the other tab."
+  ],
+  "suggestions": [
+   "Check save()/load() and storage-key handling."
+  ]
+ }
+}
