@@ -11,6 +11,7 @@ Built December 18, 2026. The Worker with the ledger was deployed with AI off on 
 
 ## How it works
 - `premium.js` shows the popup and calls the Worker. `server/premium.js` checks the Firebase sign-in, the plan allowance and the budget, then asks Claude Haiku 5.5.
+- The AI also returns each topic's unit and whether the material states a study order. A stated order (such as a weekly schedule) is kept; otherwise the lowest section number comes first.
 - The student reviews every topic before anything is scheduled. Excluded and uncertain topics are listed unselected.
 - A plan counts only when topics come back. Failed reads are free to the student, up to 20 a month. Reviewing the same files again does not use another plan.
 - The free month can be claimed once per account and ends by itself. The month runs from the day it started.
@@ -21,10 +22,11 @@ Built December 18, 2026. The Worker with the ledger was deployed with AI off on 
 ## Cost (measured with made-up material, December 18, 2026)
 | | Cost |
 |---|---|
-| Short syllabus | about $0.0003 |
-| About 25 pages | about $0.0025 |
+| Short syllabus | about $0.0005 |
+| 5-page syllabus with 27 topics | about $0.002 |
+| About 25 pages | about $0.003 |
 | Highest possible for one read | under $0.02 |
-| A member using all 20 plans | usually under $0.05 a month. The server stops at $0.75 per member per Premium month. 20 plans at the highest price cost about $0.27, so normal use never reaches it |
+| A member using all 20 plans | usually under $0.05 a month. The server stops at $0.75 per member per Premium month. 20 plans at the highest price cost about $0.31, so normal use never reaches it |
 
 Cloudflare: the ledger uses a SQLite Durable Object, which the Workers Free plan includes.
 

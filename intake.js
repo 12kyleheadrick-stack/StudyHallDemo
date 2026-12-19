@@ -831,6 +831,7 @@ function buildProposal(input) {
   const matEv = new Map(); /* node id -> {count, quotes[], srcs[]} */
   const headTopics = [];
   analyses.forEach(a => { a.found.forEach(f => { const e = matEv.get(f.id) || { count: 0, quotes: [], srcs: [] }; e.count += f.count; f.quotes.forEach(q => { if (e.quotes.length < 3) e.quotes.push({ src: f.src, q }); }); if (!e.srcs.includes(f.src)) e.srcs.push(f.src); matEv.set(f.id, e); }); a.heads.forEach(h => headTopics.push(h)); });
+  if (input.ai && ctxKind === 'other') { ctxKind = kindOf(ok.map(s => s.name + ' ' + s.lines.slice(0, 5).map(l => l.t).join(' ')).join(' ')); baseCtx.kind = ctxKind; }
   const goal = parseGoal(input.goal, baseCtx);
   const goalHits = aliasHits(input.goal || '', kindsFor(ctxKind, baseCtx.hscope)).map(h => h.node.id);
   let clipped = false;
@@ -878,10 +879,14 @@ function buildProposal(input) {
     add({ id: nid(), name: r.name, orig: t, origin: r.renamed ? 'interpreted' : 'typed', status: 'ok', include: true, nodeIds: r.nodeIds, note: r.note, conf: r.conf, count: mat ? mat.count : 0, from: mat ? mat.quotes.map(q => ({ src: q.src, quote: q.q })) : [] });
   });
   // Topics read by the Premium reader replace the rule-based reading of the same files. The student still reviews every one.
-  if (input.ai) input.ai.forEach(t => {
-    const r = interpretEntry(t.name, ctx);
-    add({ id: nid(), name: t.name, orig: t.name, origin: 'material', status: 'ok', include: t.status === 'included', nodeIds: r.status === 'ok' ? r.nodeIds : [], conf: t.status === 'uncertain' ? 'low' : 'high', count: 1,
+  // The file's own order (seq) and units (modName) win. The catalog may only link a topic to its own subject: "integration" is not chemistry in a calculus course.
+  const ownKinds = kindsFor(ctxKind, baseCtx.hscope);
+  if (input.ai) input.ai.forEach((t, i) => {
+    const r = interpretEntry(t.name, ctx); r.nodeIds = (r.nodeIds || []).filter(id => !ownKinds || ownKinds.has(BY[id].kind));
+    const own = { seq: i, modName: t.unit || 'From your material' };
+    const it = add({ ...own, id: nid(), name: t.name, orig: t.name, origin: 'material', status: 'ok', include: t.status === 'included', nodeIds: r.status === 'ok' ? r.nodeIds : [], conf: t.status === 'uncertain' ? 'low' : 'high', count: 1,
       note: t.status === 'excluded' ? 'Your material seems to leave this out. Select it if you need it.' : t.status === 'uncertain' ? 'Your material is unclear about this. Select it if you need it.' : '', from: t.quote ? [{ src: t.src, quote: t.quote }] : [] });
+    if (it.seq == null && !it.locked) { it.seq = i; it.modName = it.modName || own.modName; }
   });
   // Prefer specific headings over generic catalog labels for the same evidence.
   const related = new Set();
@@ -1016,7 +1021,16 @@ function applyDirection(rv, goal, ctx, direction, depthExtra) {
 
 /* Put items in study order and group them into modules. Returns [{name, items:[...]}]. */
 function arrange(items, opts) {
-  opts = opts || {}; const order = {}; items.forEach((it, i) => { order[it.id] = i; });
+  opts = opts || {};
+  /* Premium read the order and units from the student's file: keep them. Prerequisites come first in one module, then typed topics. */
+  if (items.some(i => i.seq != null)) {
+    const rest = items.filter(i => i.seq == null && i.origin !== 'applied'), pre = rest.filter(i => i.origin === 'prereq' && i.status === 'ok');
+    const ids = topoSort([...new Set(pre.map(i => i.nodeIds[0]))], {}), first = rest.filter(i => i.origin === 'existing'), typed = rest.filter(i => !pre.includes(i) && !first.includes(i) && i.status !== 'resource');
+    const seq = [...first, ...ids.flatMap(id => pre.filter(i => i.nodeIds[0] === id)), ...typed, ...items.filter(i => i.seq != null).sort((a, b) => a.seq - b.seq), ...items.filter(i => i.seq == null && i.origin === 'applied')];
+    const mods = [], times = {}; let last = null;
+    seq.forEach(it => { const name = it.modName || (it.origin === 'prereq' ? 'Prerequisites' : it.origin === 'applied' ? 'Apply it' : 'Your topics'); if (name !== last) { times[name] = (times[name] || 0) + 1; mods.push({ name: times[name] > 1 ? name + ' (continued)' : name, items: [] }); last = name; } mods[mods.length - 1].items.push(it); });
+    return mods;
+  } const order = {}; items.forEach((it, i) => { order[it.id] = i; });
   const nodeItems = items.filter(i => i.nodeIds && i.nodeIds.length && i.status !== 'broad' && i.status !== 'resource');
   const plain = items.filter(i => !nodeItems.includes(i));
   const keyOf = {}; nodeItems.forEach((it, i) => { keyOf[it.nodeIds[0]] = keyOf[it.nodeIds[0]] != null ? keyOf[it.nodeIds[0]] : i; });

@@ -1,7 +1,7 @@
 // Premium reader: sign-in tokens, allowance, budget, the AI call and owner access. No network: fake Google keys and fake Anthropic.
 // Usage: node tests/premium.test.mjs   -> prints "N passed, M failed"
 import worker, { PremiumLedger } from '../server/youtube-proxy.js';
-import { Ledger, cleanTopics, addMonths, worstCase, PLANS_PER_MONTH, MEMBER_CAP, MAX_BYTES, verifyToken, _resetKeys } from '../server/premium.js';
+import { Ledger, cleanTopics, orderTopics, addMonths, worstCase, PLANS_PER_MONTH, MEMBER_CAP, MAX_BYTES, verifyToken, _resetKeys } from '../server/premium.js';
 import { readFileSync } from 'node:fs';
 import assert from 'node:assert';
 let n = 0, bad = 0;
@@ -61,6 +61,17 @@ await t('the developer account has no plan limit but obeys the budget', async ()
 await t('answers without a real quotation are left for the student to decide', () => {
   const c = cleanTopics([{ name: 'Mitosis', status: 'included', quote: 'covers  MITOSIS' }, { name: 'Invented', status: 'included', quote: 'nowhere' }, { name: '<img src=x>', status: 'included', quote: 'mitosis' }, { name: 'mitosis', status: 'excluded', quote: 'no mitosis' }, { name: '!!' }, null], [{ text: 'x' }, { text: 'Exam covers\nmitosis. no mitosis' }]);
   assert.equal(c.length, 3); assert.equal(c[0].src, 1); assert.equal(c[0].status, 'uncertain'); assert.equal(c[1].status, 'uncertain'); assert.equal(c[1].quote, ''); assert.ok(!/[<>]/.test(c[2].name)); });
+await t('an exact topic name in the material counts as evidence, and table marks or dash styles do not matter', () => {
+  const src = [{ text: '7 | Feb 22\u201325 | 11.3 Integral test; 11.4 Comparison tests | Quiz 4' }, { text: 'Seriesology' }], one = x => cleanTopics([{ status: 'included', unit: 'Chapter 11', section: '11.4', ...x }], src)[0];
+  assert.equal(one({ name: 'Comparison tests', quote: '11.4 Quiz 4 Comparison tests' }).status, 'included'); assert.equal(one({ name: 'Comparison tests', quote: 'made up' }).quote, 'Comparison tests');
+  assert.equal(one({ name: 'Integral test', quote: 'Feb 22-25 11.3 Integral test' }).status, 'included'); assert.ok(!one({ name: 'Integral test', quote: '25 | 11.3 Integral test' }).quote.includes('|'));
+  assert.equal(one({ name: 'Series', quote: 'made up' }).status, 'uncertain', 'part of a longer word is not evidence'); assert.equal(one({ name: 'Comparison tests', status: 'excluded', quote: 'made up' }).status, 'uncertain');
+  assert.equal(one({ name: 'Integral test', section: '<b>1', quote: '11.3' }).section, ''); });
+await t('topics follow the stated order, or the lowest section number first', () => {
+  const r = (section, status = 'included', unit = 'Chapter ' + section.split('.')[0]) => ({ name: 'T' + section, section, status, unit }), ids = (list, o) => orderTopics(list, o).map(x => x.name.slice(1)).join(' ');
+  const list = [r('7.1'), r('6.2'), r('11.10'), r('11.2')]; assert.equal(ids(list, 'stated'), '7.1 6.2 11.10 11.2'); assert.equal(ids(list, 'numbers'), '6.2 7.1 11.2 11.10');
+  assert.equal(orderTopics([{ name: 'B', section: '', status: 'included' }, { name: 'A', section: '', status: 'included' }], 'numbers').map(x => x.name).join(''), 'BA', 'no numbers: as written');
+  assert.equal(ids([r('1.1'), r('2.1'), r('1.2', 'excluded'), r('9.1', 'uncertain')], 'stated'), '1.1 1.2 2.1 9.1', 'left-out topics stay with their unit'); });
 await t('the highest possible price of one read is under 2 cents', () => assert.ok(worstCase(MAX_BYTES) < 20000));
 
 // ---- whole Worker, with real signatures ----
@@ -98,7 +109,7 @@ await t('unconfirmed email and other websites are refused', async () => {
 await t('a read needs consent and a free month, then returns topics and the count', async () => { const env = mkEnv(), tok = await token();
   assert.equal((await call(env, '/ai/plan', { tok, body: plan({ consent: false }) })).status, 400); assert.equal((await call(env, '/ai/plan', { tok, body: plan() })).status, 402); assert.equal(ai, 0);
   assert.equal((await call(env, '/ai/trial', { tok, body: {} })).j.remaining, 20); const r = await call(env, '/ai/plan', { tok, body: plan() });
-  assert.equal(r.status, 200); assert.deepEqual(r.j.topics, [{ name: 'Photosynthesis', status: 'included', quote: 'knowing photosynthesis', src: 0 }]); assert.equal(r.j.usage.remaining, 19); assert.equal(ai, 1);
+  assert.equal(r.status, 200); assert.deepEqual(r.j.topics, [{ name: 'Photosynthesis', unit: '', section: '', status: 'included', quote: 'knowing photosynthesis', src: 0 }]); assert.equal(r.j.usage.remaining, 19); assert.equal(ai, 1);
   assert.equal(sent.headers['x-api-key'], 'secret-key'); assert.ok(!JSON.stringify(r.j).includes('secret-key')); assert.equal(JSON.parse(sent.body).model, 'claude-haiku-5-5');
   assert.ok(!/photosynthesis|Biology/i.test(JSON.stringify([...env.store.m])), 'course text must not be stored'); });
 await t('oversized text is refused before any cost', async () => { const env = mkEnv(), tok = await token(), before = ai; await call(env, '/ai/trial', { tok, body: {} });

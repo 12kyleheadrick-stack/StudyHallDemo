@@ -314,3 +314,12 @@ Kyle asked to start building the Haiku reader, set Premium to 20 study plans a m
 ## 2026-12-19 - Premium: $0.75 per member, screenshots and privacy policy approved
 
 Kyle set the most one Premium member may cost to $0.75 of AI a month, approved the popup and dashboard screenshots, and agreed to update the privacy policy. The cap runs on the member's Premium month, like the 20 plans, so one free month cannot use two caps. The owner account is not a member and only obeys the total budget. Kyle then approved a total of $5 of AI a month for everyone together, continuing each month until changed, and approved merging the Premium code switched off once independent review passes. The setting stays 0 until Premium is turned on.
+
+## 2026-12-19 - Premium: units, order and wrapped tables
+
+Kyle's first live test (a 5-page Calculus II syllabus) gave wrong module names, a random order and clear topics marked unclear. Causes: PDF table rows were flattened, so the quotation check failed on wrapped cells; units were never read; the built-in catalog then guessed subjects ("integration" matched chemistry) and sorted by them.
+
+- The order and units now come from the material. A stated schedule wins over chapter numbers; without one, the lowest section number comes first.
+- An exact topic name in the material counts as evidence when the AI's quotation is slightly off.
+- With real Haiku the same syllabus was right 4 of 4 times (27 topics, units and order), both ordering cases 2 of 2, and the 10 earlier cases 10 of 10. These runs used the one-time test budget, about $0.02.
+- The simpler review screen is behind `calmReview`, off until Kyle approves it.
