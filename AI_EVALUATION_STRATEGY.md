@@ -8,7 +8,7 @@ What *can* be wrong, and what checks it:
 |---|---|---|---|
 | Accuracy of terms and answer keys | `KB`, `QLIB` | `tests/kb-integrity.js`: structure, duplicate terms, answer index in range, distinct options, explanation present. It cannot judge scientific truth. | Added |
 | Correct subject routing (no equations in History) | `subjectKind`, `kbFor` | Existing e2e assertions | Exists |
-| Relevance of video suggestions | `score()` / `rank()` in the Worker | Unit tests in `tests/proxy.test.mjs` cover mechanics only. A golden set of topic -> expected-good titles is proposed (R3). | Partial |
+| Relevance of video suggestions | `server/video-rank.js` in the Worker | Golden set in `tests/videos.test.mjs` (offline), including the wrong videos reported on 2026-12-20 | Exists |
 | Reliability and error recovery | Proxy, storage | e2e covers proxy off, mocked failures, empty results | Exists |
 | Safety | Videos for students | Worker uses `safeSearch=strict`, embeddable only; client validates ids and thumbnails | Exists |
 | Latency | Video search | Cache hit path is cheap; no measurement stored | Gap |
@@ -20,7 +20,7 @@ What *can* be wrong, and what checks it:
 - Content changes (new `KB` entries) must pass `kb-integrity.js` and be reviewed by a human for factual accuracy; the test cannot.
 
 ## Proposed next evaluations (not built)
-1. **R3 golden video set:** 20 topics with 2-3 known-good and known-bad titles each; assert `rank()` puts good first. Runs offline, free.
+1. **R3 golden video set (first version built 2026-12-20, `tests/videos.test.mjs`; grow it with each bad suggestion reported):** 20 topics with 2-3 known-good and known-bad titles each; assert `rank()` puts good first. Runs offline, free.
 2. **Latency log:** record proxy `X-Cache` hit rate and response time from simtest runs.
 3. **Expert review pass** of `KB` by a teacher for the library topics, tracked in a checklist.
 
@@ -42,7 +42,7 @@ There is no model output to score, so the baseline is what exists. Compare futur
 | Library | 63 entries, 474 terms, 159 questions, 0 structural problems |
 | Proxy unit tests | pass |
 | Page weight (gzip) | app.js 66.9 KB, style.css 4.7 KB, index.html 1.4 KB; about 73 KB total |
-| Video suggestions | Relevance not yet measured (needs golden set R3); latency and cache-hit rate not recorded (needs R1/E3) |
+| Video suggestions | 44 topics checked on real results 2026-12-20, every first pick on topic (author's reading); latency and cache-hit rate not recorded (needs R1/E3) |
 | Instruction following, consistency, hallucination, token use, tool accuracy, retrieval | Not applicable: no model, no tools, no retrieval |
 | Human evaluation | Not done. Needed for: factual accuracy of library entries (a teacher review) and video picks |
 
