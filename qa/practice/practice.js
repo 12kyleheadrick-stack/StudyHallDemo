@@ -30,7 +30,7 @@
     try {
       var r = await fetch('https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=' + encodeURIComponent(cfg.apiKey), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: email, password: $('pw').value, returnSecureToken: true }) });
       j = await r.json(); $('pw').value = '';
-      if (!r.ok) { var m = (j.error && j.error.message) || 'HTTP ' + r.status; say(AUTH[m] || (/referer|blocked/i.test(m) ? 'Google does not allow sign-in from this address yet. Add it to the key\'s allowed list, then wait a few minutes.' : 'Sign-in failed: ' + m)); return; }
+      if (!r.ok) { var m = (j.error && j.error.message) || 'HTTP ' + r.status; say(AUTH[m] || (/referer|blocked|permission denied/i.test(m) ? 'Google does not allow sign-in from this address yet. Add it to the key\'s allowed list, then wait a few minutes.' : 'Sign-in failed: ' + m)); return; }
       session = { email: email, idToken: j.idToken }; sessionStorage.setItem(KEY, JSON.stringify(session)); show();
     } catch (x) { say('Could not reach Google. Try again.'); return; } finally { busy(false); }
     go('refresh');
