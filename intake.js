@@ -354,9 +354,10 @@ function edits(a, b, max) {
 function nearWords(word) {
   const book = spellWords(), s = sound(word), out = []; if (word.length < 5) return out;
   for (let len = s.length - 2; len <= s.length + 2; len++) (book.byLen[len] || []).forEach(e => {
-    if (plainEnd(e.w) === plainEnd(word) && e.w !== word + 'e' && e.w !== word.replace(/s$/, 'es')) return; /* only the ending differs: a plural or another language ("planetas"), not a misspelling */
-    if (s[0] !== e.s[0] || NOT_TYPOS.has(word)) return; const raw = edits(word, e.w, 4), d = Math.min(edits(s, e.s, 2), raw), vowelsOnly = consonants(s) === consonants(e.s);
-    if (d > 2 || (d === 2 && (word.length < 8 || !vowelsOnly))) return; /* two slips only when they are vowels: "cosmetology" is not "cosmology" */
+    if (s[0] !== e.s[0]) return; const near = edits(s, e.s, 2), close = edits(word, e.w, 2), d = Math.min(near, close); if (d > 2) return; /* nearly every word stops here */
+    if (NOT_TYPOS.has(word) || (plainEnd(e.w) === plainEnd(word) && e.w !== word + 'e' && e.w !== word.replace(/s$/, 'es'))) return; /* only the ending differs: a plural or another language ("planetas"), not a misspelling */
+    const raw = close > 2 ? edits(word, e.w, 4) : close, vowelsOnly = consonants(s) === consonants(e.s);
+    if (d === 2 && (word.length < 8 || !vowelsOnly)) return; /* two slips only when they are vowels: "cosmetology" is not "cosmology" */
     if (d && raw > 2) return; const short = word.length < 6 || (d > 0 && s.length < (vowelsOnly ? 7 : 8)); /* short words have too many real neighbours: see whole */
     out.push({ w: e.w, d: d + raw / 10 + (short ? 1 : 0), short, named: e.named });
   });
@@ -365,11 +366,11 @@ function nearWords(word) {
 /* Returns {name, nodeIds} or null. ctx = {kind, hscope} as in interpretEntry. */
 function suggestSpelling(name, ctx) {
   ctx = ctx || {}; const orig = clean1(name); if (orig.length < 6 || orig.length > 80 || ctx.kind === 'lang' || FOREIGN.test(orig)) return null; /* words in another language are not misspelled English */
-  const kinds = kindsFor(ctx.kind || 'other', ctx.hscope); if (aliasHits(orig, kinds).length) return null;
+  const kinds = kindsFor(ctx.kind || 'other', ctx.hscope);
   const known = spellWords().words, parts = orig.split(/([A-Za-z]+)/); /* odd places hold the words */
   const isKnown = w => known.has(w) || known.has(w.replace(/s$/, '')) || STOP.has(w); let tries = [{ parts, fixed: [], whole: false }], strange = 0;
   for (let i = 1; i < parts.length; i += 2) { const w = parts[i].toLowerCase(); if (w.length < 4 || isKnown(w)) continue; const near = nearWords(w); if (!near.length) { strange++; continue; } tries = tries.flatMap(t => near.map(n => { const p = t.parts.slice(); p[i] = n.w; return { parts: p, fixed: t.fixed.concat(n.w), whole: t.whole || n.short }; })).slice(0, 16); }
-  if (strange || !tries[0].fixed.length) return null;
+  if (strange || !tries[0].fixed.length || aliasHits(orig, kinds).length) return null; /* nothing to correct, or the name is already a topic */
   for (const t of tries) {
     /* a short word counts only when the topic's wording is the whole name, so the other words back it up: "binary serch", but not "toners" */
     if (t.whole && parts.length < 5) continue;
@@ -890,8 +891,8 @@ function courseInfoLine(line, at) {
   if (NO_CLASS.test(t) || WEIGHT.test(t) || DUE.test(t) || TIME_ONLY.test(t)) return { row, info: true };
   if (row) return { row, info: false }; /* a lesson of the week: "Week 3 Academic integrity and citation" */
   if ((at === 0 && COURSE_TITLE.test(t)) || (at < 5 && TEACHER.test(t))) return { row, info: true }; /* only at the top of the page: "Fahrenheit 451" is a book */
-  if (explicitNode(t)) return { row, info: false };
-  return { row, info: PERSON_OR_PLACE.test(t) || RULES_TEXT.test(t) || (CLOCK.test(t) && MEETS.test(t)) };
+  /* the catalog is asked only about a line a rule picked: asking about every line is slow */
+  return { row, info: (PERSON_OR_PLACE.test(t) || RULES_TEXT.test(t) || (CLOCK.test(t) && MEETS.test(t))) && !explicitNode(t) };
 }
 /* Returns the typed entries (lower case) that are course information. An entry that is also on a lesson line stays a topic. */
 function courseInfoEntries(text) {
