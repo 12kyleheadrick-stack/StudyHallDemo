@@ -327,7 +327,7 @@ document.addEventListener('toggle', e => {
   const open = sections();
   if (el.open) open.add(el.dataset.section); else open.delete(el.dataset.section);
 }, true);
-function newPlanHTML({subject,date,modules,added,messages,options}) {
+function newPlanHTML({subject,date,calendar,modules,added,messages,options}) {
   const k = ikDraft(), linkOpen = sections().has('link');
   const {upload, link, sources, goal} = materialFields(k, true);
   const review = '<button class="btn" onclick="ikStartReview()">Review topics</button>';
@@ -342,7 +342,7 @@ function newPlanHTML({subject,date,modules,added,messages,options}) {
     + '<div id="p4-link"' + (linkOpen ? '' : ' hidden') + '><p class="small">Use a public course page or document. Read link sends its address to StudyMeadow’s reader service.</p>' + link + '</div>'
     + sources + added + '<div class="p4-note">PDF, Word, slides, text or images. 25 MB per file. ' + (root.StudyHallPremium ? root.StudyHallPremium.filesNote() : 'Files stay on this device.') + ' <a href="privacy.html" target="_blank" rel="noopener">Privacy policy</a></div>'
     + messages + '<div class="p4-action">' + (ready ? '<div class="ik-ready">' + review + '</div>' : review) + '</div></div>'
-    + '<div class="p4-extras">' + foldStart('date','Due date &amp; class details') + date + '</details>'
+    + '<div class="p4-extras">' + foldStart('date','Due date &amp; class details') + date + '</details>' + calendar
     + foldStart('modules','Group topics by module') + modules + '</details>'
     + foldStart('goal','Learning goal') + goal + '</details>' + options + '</div>'
     + '<div class="flex mt"><button class="btn-ghost" onclick="closeEditor()">Cancel</button></div></div>';
@@ -483,7 +483,7 @@ function startReview(choice) {
   if (root.planFlow?.()) planInputs.set(d, {topicsInput: el.value, planModule: pm});
   IK.rv = rv; state.view = 'review'; persist(); repaint(); window.scrollTo(0, 0);
 }
-function persist() { try { const rv = IK.rv, d = draft; if (!rv || !d || d.isEdit) return; const st = typeof STORE !== 'undefined' ? STORE : localStorage; st.setItem(draftKey(), JSON.stringify({ rv: Object.assign({}, rv, { map: undefined, items: undefined, all: coverageOn() ? rv.all.map(it => ({ ...it, from: it.from?.slice(0, 3) })) : rv.all }), draft: { name: d.name, endDate: d.endDate, mode: d.mode, difficulty: d.difficulty, topicsPerDay: d.topicsPerDay, learnBalance: d.learnBalance, vocabBalance: d.vocabBalance, reviewAmount: d.reviewAmount, ik: { subject: d.ik.subject, course: d.ik.course, goal: d.ik.goal } } })); } catch (e) { /* storage full: the review still works, it just cannot be resumed */ } }
+function persist() { try { const rv = IK.rv, d = draft; if (!rv || !d || d.isEdit) return; const st = typeof STORE !== 'undefined' ? STORE : localStorage; st.setItem(draftKey(), JSON.stringify({ rv: Object.assign({}, rv, { map: undefined, items: undefined, all: coverageOn() ? rv.all.map(it => ({ ...it, from: it.from?.slice(0, 3) })) : rv.all }), draft: { name: d.name, endDate: d.endDate, mode: d.mode, difficulty: d.difficulty, topicsPerDay: d.topicsPerDay, dayMins: d.dayMins, learnBalance: d.learnBalance, vocabBalance: d.vocabBalance, reviewAmount: d.reviewAmount, ik: { subject: d.ik.subject, course: d.ik.course, goal: d.ik.goal } } })); } catch (e) { /* storage full: the review still works, it just cannot be resumed */ } }
 function savedDraft() { try { const st = typeof STORE !== 'undefined' ? STORE : localStorage; const r = st.getItem(draftKey()); return r ? JSON.parse(r) : null; } catch (e) { return null; } }
 function clearSaved() { try { (typeof STORE !== 'undefined' ? STORE : localStorage).removeItem(draftKey()); } catch (e) { /* ignore */ } }
 function resumeCardHTML() { const s = savedDraft(); if (!s || !s.rv) return ''; return '<div class="card ik-resume" role="status"><b>You have an unfinished plan: “' + E(s.rv.name || 'New plan') + '”</b><div class="small">Its topic review was not finished, so nothing was scheduled.</div><div class="flex mt"><button class="btn btn-small" onclick="ikResume()">Resume review</button><button class="btn-ghost btn-small" onclick="ikDiscard()">Discard</button></div></div>'; }
@@ -546,7 +546,7 @@ function previewCoverage(rv, inc) {
     subjectArea: (draft.ik.subject || '').trim().slice(0, 60),
     schedule: previous ? JSON.parse(JSON.stringify(previous.schedule || {})) : {},
     topicMeta: previous ? JSON.parse(JSON.stringify(previous.topicMeta || {})) : {} };
-  for (const key of ['mode','endDate','difficulty','scheduleGoal','learnBalance','vocabBalance','reviewAmount','topicsPerDay','offDays'])
+  for (const key of ['mode','endDate','difficulty','scheduleGoal','learnBalance','vocabBalance','reviewAmount','topicsPerDay','offDays','dayMins'])
     s[key] = draft[key];
   if (!rv.edit) goalTweaks(rv).forEach(t => { s[t.k] = t.v; });
   root.generateSchedule(s);
@@ -572,6 +572,7 @@ function coverageHTML(s, rv) {
     c.planned.length + (s.endDate ? ' within deadline' : ' planned') + ' &middot; ' +
     c.late.length + ' late &middot; ' + c.missed.length + ' missed &middot; ' + c.unplaced.length + ' unplaced</div>' +
     (rv ? '<div class="small">' + unresolved + ' pending review &middot; ' + excluded + ' excluded &middot; ' + suggested + ' optional prerequisites</div>' : '') +
+    (rv && s.scheduleNote && root.futurePicks(s).length ? '<p class="ik-picknote">' + E(s.scheduleNote) + '</p>' : '') +
     (rv && rv.srcs.length ? '<p>Check the topics against your materials. Headings and text can be missed.</p>' : '') +
     (c.late.length || c.missed.length || c.unplaced.length ? '<p>Prioritize topics, allow more study days or split the plan. Check the estimated workload before deciding.</p>' : '') +
     list('After the deadline', c.late) + list('Missed work to reschedule', c.missed) + list('No scheduled activities', c.unplaced) +
