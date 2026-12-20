@@ -130,6 +130,17 @@ const KNOWN = new Set([]); const check = (n, c, d) => { if (!c && KNOWN.has(n)) 
     check('storage full: the notice stays on screen and offers a backup download', await p.evaluate(() => { const t = document.getElementById('toast'); return t.style.display !== 'none' && /Download backup/.test(t.innerText); }));
     check('storage full: a later message does not replace the notice', await p.evaluate(() => { toast('Completed: x'); const t = document.getElementById('toast'); return /could not be saved/.test(t.innerText) && t.getAttribute('role') === 'alert'; }));
     await p.context().close(); }
+  // ---- two tabs open at once: each tab's saves must keep what the other tab added (issue #257), and a deleted item stays deleted
+  { const a = await qa.newPage('', Q.emptyState()); const ctx = a.context(); const b = await ctx.newPage(); await b.goto(qa.url); await b.waitForTimeout(400);
+    const addPlan = (pg, id) => pg.evaluate(i => { state.subjects.push({ id: i, name: 'Plan ' + i, topics: [], schedule: {}, materials: [] }); save(); }, id);
+    await addPlan(a, 'pa'); await addPlan(b, 'pb');
+    const names = pg => pg.evaluate(() => JSON.parse(localStorage.getItem('studyHallDemo_v1')).subjects.map(x => x.id).sort().join(','));
+    check('two tabs: a plan made in each tab is still there afterwards', (await names(b)) === 'pa,pb', await names(b));
+    await a.evaluate(() => { state.quickTasks.push({ id: 'qa1', text: 'from a', done: false }); save(); }); await b.evaluate(() => { state.quickTasks.push({ id: 'qb1', text: 'from b', done: false }); save(); });
+    check('two tabs: quick tasks from both tabs survive', await b.evaluate(() => JSON.parse(localStorage.getItem('studyHallDemo_v1')).quickTasks.map(x => x.id).sort().join(',')) === 'qa1,qb1');
+    await a.evaluate(() => { state.subjects = state.subjects.filter(x => x.id !== 'pa'); save(); });
+    check('two tabs: a plan deleted in one tab is not brought back by a later save in that tab', (await names(a)) === 'pb', await names(a));
+    await ctx.close(); }
   check('no unexpected console errors', qa.errors.length === 0, qa.errors.slice(0, 2).join(' | '));
   await qa.stop(); process.exit(t.done());
 })();

@@ -346,3 +346,8 @@ Kyle asked for the four bugs found by the hand-played student test to be fixed a
 - Right answers written as `x = 8`, `1,000`, `1 1/2`, `50%` or `12 cm` were marked wrong. `1 1/2` was also read as 11/2. A unit or letter counts only if the question itself uses it, so `8x` and `12 kg` stay wrong. Rounded answers such as 0.33 for 1/3 stay wrong on purpose.
 - The simulator averaged 5.0 stars while missing all four bugs, so it now has journeys that check results and limits on the stars. On the code before the fixes it reports all four.
 - The lost plans with two open tabs and the forgotten timer change what is saved, so they are a separate PR that waits for Kyle.
+
+## 2026-12-20: Two open tabs no longer overwrite each other (issue #257)
+- Cause: `save()` wrote this tab's whole state, so a tab that had not seen the other tab's new plans or quick tasks erased them.
+- Fix: before writing, `save()` re-reads the stored data and adds plans, quick tasks and assignments (by id) that another tab created and this tab never saw. Items this tab knew about and deleted stay deleted. No data shape or migration changed.
+- Not covered: two tabs editing the same item (last save wins), and a deletion made in one tab while the other tab still shows the item (it can come back on that tab's next save).
