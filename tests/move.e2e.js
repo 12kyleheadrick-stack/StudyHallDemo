@@ -123,6 +123,62 @@ let pass = 0, fail = 0; const ok = (n, c, d) => { if (c) { pass++; console.log('
   ok('overdue with lock on: Move all to today works', await p.evaluate(() => overdueTopics(null).length === 0));
   ok('overdue with lock on: toast says how many moved', /\d topics? moved to today/.test(await p.evaluate(() => document.getElementById('toast').textContent)));
 
+  // ---- the message counts every topic that moved, not only the first one
+  const toastText = p => p.evaluate(() => document.getElementById('toast').textContent);
+  // Slide the whole saved plan back by n days, as if the student had been away that long.
+  const away = (p, n) => p.evaluate(n => { const s = state.subjects[0], o = {}; Object.keys(s.schedule).sort().forEach(d => { o[addDays(d, -n)] = s.schedule[d]; }); s.schedule = o; save(); render(); }, n);
+  p = await mk(); await away(p, 3); await p.evaluate(() => moveAllToToday(''));
+  ok('move all: the message counts all three overdue topics', /^3 topics moved to today/.test(await toastText(p)), await toastText(p));
+  p = await mk(); await away(p, 1); await p.evaluate(() => moveAllToToday(''));
+  ok('move all: one overdue topic is counted as one', /^1 topic moved to today/.test(await toastText(p)), await toastText(p));
+
+  // ---- Spread over my remaining days (flag spreadMissed)
+  const EIGHT = ['T1', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'T8'];
+  const spread = p => p.evaluate(() => spreadMissed(''));
+  const perDayOf = f => Object.values(f).reduce((o, d) => { o[d] = (o[d] || 0) + 1; return o; }, {});
+  const inOrder = (f, names) => names.every((x, i) => i === 0 || f[names[i - 1]] <= f[x]);
+  p = await mk({ topics: EIGHT, end: 21 }); await away(p, 6); await p.evaluate(() => { state.subjects[0].endDate = addDays(todayISO(), 15); save(); }); await spread(p); f = await first(p);
+  ok('spread: the reported case (8 topics, 6 days missed, 15 days left) becomes one topic a day', eq(f, { T1: 0, T2: 1, T3: 2, T4: 3, T5: 4, T6: 5, T7: 6, T8: 7 }), JSON.stringify(f));
+  ok('spread: nothing is overdue afterwards', await p.evaluate(() => overdueTopics(null).length === 0));
+  ok('spread: each topic keeps all its blocks on one day', Object.values(await days(p)).every(d => d.length === 1));
+  ok('spread: the message says how many topics, the pace and the last day', /^8 topics spread/.test(await toastText(p)) && /1 topic a day/.test(await toastText(p)) && (await toastText(p)).includes(await p.evaluate(() => shortDate(addDays(todayISO(), 7)))), await toastText(p));
+  p = await mk({ topics: EIGHT, end: 8 }); await away(p, 6); await p.evaluate(() => { state.subjects[0].endDate = addDays(todayISO(), 4); save(); }); await spread(p); f = await first(p);
+  ok('spread: a close due date evens the load out (2,2,2,1,1) and stays inside it', eq(perDayOf(f), { 0: 2, 1: 2, 2: 2, 3: 1, 4: 1 }) && inOrder(f, EIGHT), JSON.stringify(f));
+  // days off
+  p = await mk({ topics: EIGHT, end: 20 }); await away(p, 6);
+  const off = await p.evaluate(() => { const s = state.subjects[0], wd = n => new Date(addDays(todayISO(), n) + 'T12:00:00Z').getUTCDay(); s.offDays = [wd(0), wd(2)].sort(); s.endDate = addDays(todayISO(), 6); spreadMissed(''); return Object.keys(s.schedule).filter(d => d >= todayISO()).map(d => ({ d, study: studyDay(s, d), n: new Set(s.schedule[d].map(baseTopic)).size, in: d <= s.endDate })); });
+  ok('spread: nothing lands on a day off, even when today is one', off.length === 5 && off.every(x => x.study && x.in), JSON.stringify(off));
+  // finished work, time and videos
+  p = await mk({ end: 20 }); await away(p, 3);
+  const keep = await p.evaluate(() => { const s = state.subjects[0], all = Object.values(s.schedule).flat(), b = (t, y) => all.find(a => baseTopic(a) === t && a.type === y); setTopicComplete(s, 'Alpha', true); const w = b('Beta', 'Watch'); w.done = true; w.actualSec = 900; const g = b('Gamma', 'Watch'); g.actualSec = 300; g.savedVideo = 'https://youtu.be/abcdefghijk'; save(); const dump = () => Object.keys(s.schedule).sort().flatMap(d => s.schedule[d].map(a => [a.id, a.type, a.done, a.actualSec || 0, a.savedVideo || ''].join())).sort().join('|'); const at = t => Object.keys(s.schedule).filter(d => s.schedule[d].some(a => baseTopic(a) === t && a.done)).join(); const before = [dump(), at('Alpha'), at('Beta')]; spreadMissed(''); return { before, after: [dump(), at('Alpha'), at('Beta')], topics: s.topics.join() }; });
+  f = await first(p);
+  ok('spread: no block, time or saved video is lost or changed', keep.before[0] === keep.after[0]);
+  ok('spread: finished topics and finished blocks stay on their day', keep.before[1] === keep.after[1] && keep.before[2] === keep.after[2]);
+  ok('spread: only unfinished topics get a new day, the topic list is unchanged', eq(f, { Beta: 0, Gamma: 1, Delta: 2, Epsilon: 3 }) && keep.topics === 'Alpha,Beta,Gamma,Delta,Epsilon', JSON.stringify(f));
+  // Mastery lock
+  p = await mk({ lock: true, end: 20 }); await p.evaluate(() => { const s = state.subjects[0], t = todayISO(), a = s.schedule[t]; s.schedule[t] = s.schedule[addDays(t, 3)]; s.schedule[addDays(t, 3)] = a; save(); }); await away(p, 2); await spread(p); f = await first(p);
+  ok('spread, lock on: topics follow the plan order even if the saved days did not', eq(f, { Alpha: 0, Beta: 1, Gamma: 2, Delta: 3, Epsilon: 4 }), JSON.stringify(f));
+  // no due date, and a due date that has passed
+  p = await mk({ perDay: 2 }); await away(p, 2); await spread(p); f = await first(p);
+  ok('spread, no due date: uses the pace of the plan from today', eq(f, { Alpha: 0, Beta: 0, Gamma: 1, Delta: 1, Epsilon: 2 }), JSON.stringify(f));
+  p = await mk({ end: 4 }); await away(p, 8); await p.evaluate(() => { state.subjects[0].endDate = addDays(todayISO(), -2); save(); }); await spread(p); f = await first(p);
+  ok('spread, due date passed: uses the pace of the plan and says so', eq(f, { Alpha: 0, Beta: 1, Gamma: 2, Delta: 3, Epsilon: 4 }) && /has passed/.test(await toastText(p)), await toastText(p));
+  // it cannot fit
+  p = await mk({ topics: EIGHT, end: 7 }); await away(p, 7); await p.evaluate(() => { state.subjects[0].endDate = addDays(todayISO(), 0); save(); }); await spread(p); f = await first(p);
+  ok('spread: too much for the days left is said plainly, on screen and in the plan note', /too much|hours/i.test(await toastText(p)) && /later due date/.test(await toastText(p)) && /later due date/.test(await p.evaluate(() => state.subjects[0].scheduleNote)), await toastText(p));
+  p = await mk({ end: 10 }); await away(p, 3); const none = await p.evaluate(() => { const s = state.subjects[0], wd = n => new Date(addDays(todayISO(), n) + 'T12:00:00Z').getUTCDay(); s.offDays = [wd(0), wd(1)].sort(); s.endDate = addDays(todayISO(), 1); save(); const b4 = JSON.stringify(s.schedule); spreadMissed(''); return JSON.stringify(s.schedule) === b4; });
+  ok('spread: no study day left before the due date moves nothing and says so', none && /No study days are left/.test(await toastText(p)), await toastText(p));
+  // other plans, reload, and the button
+  p = await mk({ end: 20 }); await p.evaluate(() => { goAdd(); draft.name = 'Other'; draft.topics = ['Zed', 'Yan']; savePlan(); }); await away(p, 3);
+  const oth = await p.evaluate(() => JSON.stringify(state.subjects[1].schedule)); await spread(p);
+  ok('spread: a plan with nothing overdue is not touched', await p.evaluate(x => JSON.stringify(state.subjects[1].schedule) === x, oth));
+  const was = await p.evaluate(() => JSON.stringify(state.subjects[0].schedule)); await p.waitForTimeout(300); await p.reload();
+  ok('spread: the new days survive a reload', await p.evaluate(x => JSON.stringify(state.subjects[0].schedule) === x, was));
+  const btn = p => p.getByRole('button', { name: 'Spread over my remaining days' });
+  p = await mk({ end: 20 }); await away(p, 3); ok('spread: the button is hidden while the flag is off', await btn(p).count() === 0);
+  await p.goto(URL0 + '?flag=spreadMissed:on'); ok('spread: the button sits next to Move all to today', await btn(p).count() === 1 && await p.getByRole('button', { name: 'Move all to today' }).count() === 1);
+  await btn(p).click(); ok('spread: pressing it clears the Overdue notice', await p.getByRole('region', { name: 'Overdue topics' }).count() === 0 && (await first(p)).Epsilon === 4, JSON.stringify(await first(p)));
+
   // ---- topics outside the plan list and other plans are untouched
   p = await mk(); await p.evaluate(() => { goAdd(); draft.name = 'Other'; draft.topics = ['Zed', 'Yan']; savePlan(); });
   const other = await p.evaluate(() => JSON.stringify(state.subjects[1].schedule)); await p.evaluate(() => moveTopicEx(state.subjects[0].id, 'Beta', addDays(todayISO(), 5)));

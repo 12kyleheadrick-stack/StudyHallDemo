@@ -358,3 +358,11 @@ Kyle asked for the four bugs found by the hand-played student test to be fixed a
 - Timer: chosen limit is 4 hours without a tap or key press. A shorter limit would cut real study from a book with the phone locked. The alternative, asking the student how long they studied, needs a new screen and Kyle's approval.
 - Old wrong totals are left alone: the app cannot tell which ones were real.
 - #258 (another session, same day) kept whole plans and tasks added in another tab. This merge replaces its code, because it did not cover two tabs changing the same plan, the timer or settings. Its tests in tests/edge.e2e.js are kept and pass.
+
+## 2026-12-19 - Missed days: spread the work out (waits for Kyle)
+
+- Problem: after six missed days, "Move all to today" put seven topics (about 7 hours) on one day although the due date was 15 days away, and the message said one topic had moved.
+- The message now counts every topic that moved. This part is on for everyone.
+- New choice "Spread over my remaining days", behind the flag `spreadMissed`, off until Kyle approves the screenshots. It uses plan order, not High priority first, because moves and the Mastery lock use plan order.
+- When the work does not fit at the normal pace, the days are filled evenly rather than past the due date, and the student is told if a day reaches 5 hours. Refusing to move anything would leave the student with the same overdue list.
+- Open question for Kyle: keep the last day before the due date free for review? For now topics may land on the due date itself, the same as when a plan is first built.

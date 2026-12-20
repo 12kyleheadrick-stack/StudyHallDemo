@@ -26,7 +26,9 @@ const JOURNEYS = {
     await step('come back after a missed week', async () => {
       await p.clock.fastForward(6 * DAY); await p.reload(); await p.waitForTimeout(400);
       if (!planNames(await saved(p)).includes(P.planName)) find('bug', 'lost-data', 'After six days away the plan was gone.');
-      const all = p.getByRole('button', { name: /move all to today|spread|catch up/i }).filter({ visible: true }).first();
+      // Prefer the spread option: "Move all to today" is still offered beside it and is meant to fill one day.
+      const btn = re => p.getByRole('button', { name: re }).filter({ visible: true }).first(); const spread = btn(/spread over/i);
+      const all = await spread.count() ? spread : btn(/move all to today|catch up/i);
       if (!await all.count()) { find('friction', 'no-catch-up', 'Six days were missed and the Today screen offered no way to catch up.'); return; }
       await all.click(); await p.waitForTimeout(400);
       const r = await p.evaluate(() => { const d = new Date(), t = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); const l = state.subjects[0].schedule[t] || []; return { topics: l.filter(x => x.type === 'Watch').length, min: l.reduce((a, x) => a + (x.durationMin || 0), 0) }; });
