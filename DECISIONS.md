@@ -388,8 +388,9 @@ Kyle asked for the four bugs found by the hand-played student test to be fixed a
 - Measured on names not used while writing the rules: 25 of 31 unrecognised misspellings got the right suggestion, 6 got none and none were wrong; 3 of 164 correct names outside the catalog got a needless suggestion. Those three are now exceptions and tests, so a new list should be used for the next measurement.
 - Missing a misspelling is cheaper than a silly question, so short single words are left alone.
 
-## 2026-12-20 - Study calendar: pick days and hours (flag `studyCal`, off until Kyle approves)
+## 2026-12-20 - Study calendar: pick days and hours (flag `studyCal`)
 
+- Kyle approved the look and asked for it to go live the same day, so the flag is on.
 - Kyle asked for a calendar in the add and edit plan screens where students pick study days and the hours for each.
 - Picked days are the only study days in that period. Rejected: treating them as extra hours on top of the normal pace, because "I picked Tuesday" would still put work on Monday.
 - Topics that do not fit go after the last picked day with a message. Rejected: overfilling the chosen days (ignores the hours) and dropping topics.

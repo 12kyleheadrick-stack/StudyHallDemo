@@ -5,7 +5,7 @@ window.STUDYHALL_CONFIG=Object.assign({videoApi:((document.querySelector('meta[n
 /* Feature flags (no service, no cost). FLAG_DEFAULTS: name -> true | false | {percent:0-100}. A percent flag is on for that share of browsers,
    by a stable random bucket kept in studyHallDemo_bucket. Overrides for testing and rollback: ?flag=name:on|off in the URL (kept in localStorage
    key studyHallDemo_flags; ?flag=name:default clears it). Not part of saved study data. Unknown flags are off. */
-const FLAG_DEFAULTS={topicFirst:true,meadow:true,meadowBackdrop:true,timeBox:false,studyDays:true,studyCal:false,dueNudge:true,pwa:true,design2:true,accounts:true,intake:true,coverage:true,backupReminder:true,design:true,masterylock:true,themes:true,themePicker:true,countdown:false,welcome2:true,persistStorage:true,installHint:false,planFlow:true,detectorNotice:false,aiPlans:false,calmReview:true,tabSync:true,spellHint:false};
+const FLAG_DEFAULTS={topicFirst:true,meadow:true,meadowBackdrop:true,timeBox:false,studyDays:true,studyCal:true,dueNudge:true,pwa:true,design2:true,accounts:true,intake:true,coverage:true,backupReminder:true,design:true,masterylock:true,themes:true,themePicker:true,countdown:false,welcome2:true,persistStorage:true,installHint:false,planFlow:true,detectorNotice:false,aiPlans:false,calmReview:true,tabSync:true,spellHint:false};
 let STORE=localStorage,STORE_KEY='studyHallDemo_v1';const ACC=(flag('accounts')&&window.StudyHallAccounts)?window.StudyHallAccounts:null;const MAS=(flag('masterylock')&&window.StudyHallMastery)?window.StudyHallMastery:null;if(ACC){const _s=ACC.storage();if(_s){STORE=_s.store;STORE_KEY=_s.key}}
 function flag(name){try{const qs=new URLSearchParams(location.search).getAll('flag');let o={};try{o=JSON.parse(localStorage.getItem('studyHallDemo_flags')||'{}')||{}}catch(e){o={}}
 if(qs.length){qs.forEach(q=>{const m=/^([\w-]+):(on|off|default)$/.exec(q);if(m){if(m[2]==='default')delete o[m[1]];else o[m[1]]=m[2]==='on'}});localStorage.setItem('studyHallDemo_flags',JSON.stringify(o))}
@@ -985,7 +985,7 @@ function offDaysOn(s){return flag('studyDays')&&!!s&&Array.isArray(s.offDays)&&s
 function nextStudyDay(s,iso){let d=iso;for(let i=0,n=pickedDays(s)?800:7;i<n&&!studyDay(s,d);i++)d=addDays(d,1);return d}
 /* gap between two days, counting only study days when days off are set (recall spacing) */
 function studyGap(s,a,b){if(!offDaysOn(s)&&!pickedDays(s))return daysBetween(a,b);let n=0;for(let d=addDays(a,1),g=0;d<=b&&g<800;d=addDays(d,1),g++)if(studyDay(s,d))n++;return n}
-/* Study calendar (flag `studyCal`, off until Kyle approves screenshots): optional s.dayMins = {'YYYY-MM-DD': minutes}. Between the first and last picked day only picked days are study days;
+/* Study calendar (flag `studyCal`, on since 2026-12-20): optional s.dayMins = {'YYYY-MM-DD': minutes}. Between the first and last picked day only picked days are study days;
    outside that range offDays and topicsPerDay apply as before. The result is cached per dayMins object, so replace that object instead of changing it. */
 const pickCache=new WeakMap();
 function pickedDays(s){const src=s&&s.dayMins;if(!flag('studyCal')||!src||typeof src!=='object')return null;if(pickCache.has(src))return pickCache.get(src);const map={};Object.keys(src).sort().forEach(d=>{const m=Math.round(Number(src[d]));if(/^\d{4}-\d{2}-\d{2}$/.test(d)&&isFinite(Date.parse(d+'T12:00:00Z'))&&m>0&&m<=1440)map[d]=m});const k=Object.keys(map),r=k.length?{map,first:k[0],last:k[k.length-1]}:null;pickCache.set(src,r);return r}
