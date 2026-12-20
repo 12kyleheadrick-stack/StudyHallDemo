@@ -358,3 +358,9 @@ Kyle asked for the four bugs found by the hand-played student test to be fixed a
 - Timer: chosen limit is 4 hours without a tap or key press. A shorter limit would cut real study from a book with the phone locked. The alternative, asking the student how long they studied, needs a new screen and Kyle's approval.
 - Old wrong totals are left alone: the app cannot tell which ones were real.
 - #258 (another session, same day) kept whole plans and tasks added in another tab. This merge replaces its code, because it did not cover two tabs changing the same plan, the timer or settings. Its tests in tests/edge.e2e.js are kept and pass.
+
+## 2026-12-19 - "Did you mean ...?" for misspelled topics (flag off until Kyle approves)
+
+- Plain closest-name matching over whole topic names was not enough: it turns correct names into wrong ones (cosmetology into cosmology). Chosen: correct word by word, then suggest only if the corrected name is a real topic.
+- Measured on names not used while writing the rules: 25 of 31 unrecognised misspellings got the right suggestion, 6 got none and none were wrong; 3 of 164 correct names outside the catalog got a needless suggestion. Those three are now exceptions and tests, so a new list should be used for the next measurement.
+- Missing a misspelling is cheaper than a silly question, so short single words are left alone.

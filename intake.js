@@ -322,6 +322,61 @@ function interpretEntry(entry, ctx) {
   return Object.assign(res, { name: cap(stripFiller(orig, true)), conf: 'unknown', note: '' });
 }
 
+/* ---------------- "Did you mean ...?" for a name the catalog does not know ---------------- */
+/* The catalog's own wording is the dictionary. A word the catalog has never seen is replaced by its nearest catalog word, and the result is offered only when the
+   corrected name then matches a topic. Nothing is renamed here: the review screen asks. Correct names from subjects outside the catalog must get nothing. */
+let spellBook = null;
+function spellWords() {
+  if (spellBook && spellBook.size === NODES.length) return spellBook; /* catalog files add topics after this file loads */
+  const words = new Set(), names = new Set();
+  NODES.forEach(n => {
+    /* whole words only: "magnet(ic|ism)" is written out as two words, and other cut-off stems are dropped */
+    const src = n.re.source.toLowerCase().replace(/\[\\s-\]\+/g, ' ').replace(/\\[a-z]/g, ' ').replace(/([a-z]+)\(([a-z]+(?:\|[a-z]+)+)\)(\?)?(?![a-z(\[])/g, (m, a, ends, opt) => ' ' + ends.split('|').map(x => a + x).concat(opt ? a : []).join(' ') + ' ').replace(/[a-z]*\[[^\]]*\]\??[a-z]*/g, ' ').replace(/[a-z]+(?=\((?!\?:))|\)\??[a-z]+/g, ' ');
+    (src.match(/[a-z]{4,}\??/g) || []).forEach(w => { if (w.endsWith('?')) { words.add(w.slice(0, -1)); words.add(w.slice(0, -2)); } else words.add(w); });
+    (n.name.toLowerCase().match(/[a-z]{4,}/g) || []).forEach(w => { words.add(w); names.add(w); });
+  });
+  const byLen = {}; words.forEach(w => { if (w.length < 5) return; const e = { w, s: sound(w), named: names.has(w) }; (byLen[e.s.length] = byLen[e.s.length] || []).push(e); });
+  return (spellBook = { size: NODES.length, words, byLen });
+}
+/* letters that sound alike are written alike, so "fotosinthesis" is close to "photosynthesis" */
+function sound(w) { return w.replace(/ph/g, 'f').replace(/sh[uo]n/g, 'sion').replace(/ch|ck|[kq]/g, 'c').replace(/(?:t|s+|c)ion/g, 'sion').replace(/z/g, 's').replace(/y/g, 'i').replace(/(.)\1+/g, '$1'); }
+const consonants = w => w.replace(/[aeiou]/g, '');
+/* real words that sit one letter from a catalog word */
+const NOT_TYPOS = new Set('etiology aetiology mixology compositing psychometrics braiding mediation'.split(' '));
+const FOREIGN = /^(?:el|la|los|las|un|una|le|les|der|die|das|il|lo|gli)\s|(?:ci[oó]n|ciones|idad|idades|arios?|[bv]ios|[ai]ndo|mente|emas|jektive?n?)$/i;
+const plainEnd = w => w.replace(/[aeo]?s?$/, '');
+/* edits (insert, delete, replace, swap neighbours) between two words, giving up above max */
+function edits(a, b, max) {
+  if (Math.abs(a.length - b.length) > max) return max + 1; let p2 = null, p = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) { const c = [i]; let low = i; for (let j = 1; j <= b.length; j++) { let v = Math.min(p[j] + 1, c[j - 1] + 1, p[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); if (p2 && i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) v = Math.min(v, p2[j - 2] + 1); c.push(v); if (v < low) low = v; } if (low > max) return max + 1; p2 = p; p = c; }
+  return p[b.length];
+}
+function nearWords(word) {
+  const book = spellWords(), s = sound(word), out = []; if (word.length < 5) return out;
+  for (let len = s.length - 2; len <= s.length + 2; len++) (book.byLen[len] || []).forEach(e => {
+    if (plainEnd(e.w) === plainEnd(word) && e.w !== word + 'e' && e.w !== word.replace(/s$/, 'es')) return; /* only the ending differs: a plural or another language ("planetas"), not a misspelling */
+    if (s[0] !== e.s[0] || NOT_TYPOS.has(word)) return; const raw = edits(word, e.w, 4), d = Math.min(edits(s, e.s, 2), raw), vowelsOnly = consonants(s) === consonants(e.s);
+    if (d > 2 || (d === 2 && (word.length < 8 || !vowelsOnly))) return; /* two slips only when they are vowels: "cosmetology" is not "cosmology" */
+    if (d && raw > 2) return; const short = word.length < 6 || (d > 0 && s.length < (vowelsOnly ? 7 : 8)); /* short words have too many real neighbours: see whole */
+    out.push({ w: e.w, d: d + raw / 10 + (short ? 1 : 0), short, named: e.named });
+  });
+  return out.sort((a, b) => a.d - b.d || b.named - a.named || b.w.length - a.w.length).slice(0, 4);
+}
+/* Returns {name, nodeIds} or null. ctx = {kind, hscope} as in interpretEntry. */
+function suggestSpelling(name, ctx) {
+  ctx = ctx || {}; const orig = clean1(name); if (orig.length < 6 || orig.length > 80 || ctx.kind === 'lang' || FOREIGN.test(orig)) return null; /* words in another language are not misspelled English */
+  const kinds = kindsFor(ctx.kind || 'other', ctx.hscope); if (aliasHits(orig, kinds).length) return null;
+  const known = spellWords().words, parts = orig.split(/([A-Za-z]+)/); /* odd places hold the words */
+  const isKnown = w => known.has(w) || known.has(w.replace(/s$/, '')) || STOP.has(w); let tries = [{ parts, fixed: [], whole: false }], strange = 0;
+  for (let i = 1; i < parts.length; i += 2) { const w = parts[i].toLowerCase(); if (w.length < 4 || isKnown(w)) continue; const near = nearWords(w); if (!near.length) { strange++; continue; } tries = tries.flatMap(t => near.map(n => { const p = t.parts.slice(); p[i] = n.w; return { parts: p, fixed: t.fixed.concat(n.w), whole: t.whole || n.short }; })).slice(0, 16); }
+  if (strange || !tries[0].fixed.length) return null;
+  for (const t of tries) {
+    /* a short word counts only when the topic's wording is the whole name, so the other words back it up: "binary serch", but not "toners" */
+    if (t.whole && parts.length < 5) continue;
+    const fixed = t.parts.join(''), hits = aliasHits(fixed, kinds).filter(h => t.fixed.every(w => { const at = fixed.indexOf(w); return Math.min(at + w.length, h.at + h.len) - Math.max(at, h.at) >= w.length * 0.6; }) && (!t.whole || h.len >= fixed.length * 0.9)); /* the topic must be found in the corrected word itself */ if (hits.length) return { name: cap(fixed), nodeIds: hits.sort((a, b) => b.len - a.len).slice(0, 3).map(h => h.node.id) }; }
+  return null;
+}
+
 /* ---------------- Goal prompt ---------------- */
 const KNOWN_W = /\b(already (understand|know|get|have|mastered)|i (understand|know|get|am (good|comfortable|fine|confident))|comfortable with|good at|fine with|mastered|solid (on|with)|confident (in|with))\b/i;
 const WEAK_W = /\b(struggle|struggling|weak|not (good|great) at|bad at|don'?t (understand|get|know|remember)|do not (understand|know)|trouble|hard time|need (help|work|practice)|confus|missing|forgot|rusty|behind|improve)\b/i;
@@ -1072,7 +1127,7 @@ function compareSchedule(topics, schedule, deadline, complete, today) {
   return result;
 }
 
-const API = { compareSchedule, addCatalog, addAliases, addExclusions, kindOf, courseLevel, NODES, BY, BROAD, parseList, interpretEntry, parseGoal, analyzeLines, buildProposal, applyDirection, arrange, ancestors, topoSort, prereqWarnings, sameTopic, hash, stripFiller, aliasHits, tokens };
+const API = { compareSchedule, addCatalog, addAliases, addExclusions, kindOf, courseLevel, NODES, BY, BROAD, parseList, interpretEntry, parseGoal, analyzeLines, buildProposal, applyDirection, arrange, ancestors, topoSort, prereqWarnings, sameTopic, hash, stripFiller, aliasHits, tokens, suggestSpelling };
 root.StudyHallIntake = API;
 if (typeof module !== 'undefined' && module.exports) module.exports = API;
 })(typeof window !== 'undefined' ? window : globalThis);

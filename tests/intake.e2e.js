@@ -580,6 +580,28 @@ const goalFound = 'Create a schedule that teaches me the foundational algebraic 
     ok('coverage: saving pasted lists adds six objectives without stray bullet topics', edited.length===10 && ['1. DNA','2. RNA','3. Cells','4. Proteins','5. Genes','6. Alleles'].every(t=>edited.includes(t)),edited);
     await q.ctx.close();
   }
+  // ===== "Did you mean ...?" for a misspelled topic (flag spellHint) =====
+  {
+    const typed = 'punnet squares\nstochiometry\ncosmetology\nlogarythms', hint = q => q.locator('.ik-spell');
+    let q = await mk(); await newPlan(q, 'Finals', { typed }); await review(q); ok('spelling: no suggestion shows while the flag is off', await hint(q).count() === 0); await q.ctx.close();
+    q = await mk({}, '?flag=spellHint:on'); await newPlan(q, 'Finals', { typed }); await review(q);
+    const on = async () => (await rows(q)).filter(r => r.on).map(r => r.name);
+    ok('spelling: each misspelled name is asked about, the unknown correct one is not', JSON.stringify((await hint(q).allInnerTexts()).map(t => (/Did you mean (.+?)\?/.exec(t.replace(/\s+/g, ' ')) || [])[1])) === JSON.stringify(['Punnett squares', 'Stoichiometry', 'Logarithms']), JSON.stringify(await hint(q).allInnerTexts()));
+    ok('spelling: nothing is renamed before the student answers', JSON.stringify(await on()) === JSON.stringify(['Punnet squares', 'Stochiometry', 'Cosmetology', 'Logarythms']), JSON.stringify(await on()));
+    ok('spelling: an open question does not block Build', await q.locator('#ik-build').isEnabled());
+    await q.getByRole('button', { name: 'Use Punnett squares' }).click();
+    ok('spelling: Use it corrects the name and says so', (await on())[0] === 'Punnett squares' && (await q.innerText('#app')).includes('You wrote “punnet squares”') && await hint(q).count() === 2, JSON.stringify(await on()));
+    ok('spelling: the keyboard stays on the topic', await q.evaluate(() => /^ik-e-/.test(document.activeElement.id)));
+    await q.getByRole('button', { name: 'Keep Stochiometry' }).click();
+    ok('spelling: Keep mine leaves the name and closes the question', (await on())[1] === 'Stochiometry' && await hint(q).count() === 1, JSON.stringify(await on()));
+    await build(q); const s = await st(q); ok('spelling: the plan is built with one question left open', JSON.stringify(s.subjects[0].topics) === JSON.stringify(['Punnett squares', 'Stochiometry', 'Cosmetology', 'Logarythms']), JSON.stringify(s.subjects[0].topics));
+    ok('spelling: the corrected topic now has practice', await q.evaluate(() => hasPractice(state.subjects[0], 'Punnett squares') && !hasPractice(state.subjects[0], 'Logarythms')));
+    await newPlan(q, 'Finals 2', { typed }); await review(q); ok('spelling: answers are remembered, so only the open one is asked again', await hint(q).count() === 1 && (await on())[0] === 'Punnett squares', JSON.stringify(await on())); await q.ctx.close();
+    q = await mk({}, '?flag=spellHint:on'); await newPlan(q, 'Finals', { typed: 'Limits' }); await review(q); await items(q); await q.locator('[id^=ik-add-]').first().fill('derivitives'); await q.locator('[id^=ik-add-]').first().press('Enter');
+    ok('spelling: a topic added on the review screen is checked too', /Did you mean Derivatives/.test(await hint(q).allInnerTexts().then(a => a.join(' ').replace(/\s+/g, ' '))), await q.innerText('.ik-mod')); await q.ctx.close();
+    q = await mk({}, '?flag=spellHint:on'); await newPlan(q, 'Finals', { typed: 'Logarithms\nlogarythms' }); await review(q); await q.getByRole('button', { name: 'Use Logarithms' }).click();
+    ok('spelling: accepting a name that is already listed leaves one topic and Build works', (await rows(q)).filter(r => r.on && r.name === 'Logarithms').length === 1 && await q.locator('#ik-build').isEnabled() && !(await rows(q)).some(r => r.name === 'Logarythms'), JSON.stringify(await rows(q))); await q.ctx.close();
+  }
   ok('no page errors or CSP violations in any session', all.every(x => x.errs.length === 0), all.map(x => x.errs.join(',')).filter(Boolean).join(' || '));
   await b.close(); server.close(); console.log(R.join('\n')); const f = R.filter(x => x.startsWith('FAIL')).length; console.log((R.length - f) + ' passed, ' + f + ' failed'); process.exit(f ? 1 : 0);
 })().catch(e => { console.log(R.join('\n')); console.log('CRASH', e.stack || e); server.close(); process.exit(1); });
