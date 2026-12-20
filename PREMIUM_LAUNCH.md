@@ -19,6 +19,11 @@ Built December 18, 2026. The Worker with the ledger was deployed with AI off on 
 - **Warnings to Kyle:** the dashboard, and a daily check (`.github/workflows/premium-check.yml`) that opens a GitHub issue. "Soon" at half of the month's AI money or 11 members at $5. "Now" at 80%. Buying pauses by itself when less than $0.31 is left.
 - **To raise the AI budget (needs Kyle's yes to the amount):** change `AI_MONTHLY_BUDGET_USD` in `wrangler.toml` and the test that checks it, add credit in the Anthropic account, then deploy.
 
+### Test server
+- `wrangler.test.toml` is a separate copy of the Worker, `studymeadow-test`, with its own ledger and the Stripe sandbox price. Nothing on it reaches the live server.
+- Its `ANTHROPIC_API_KEY` is a made-up value, so it cannot spend AI money. Sandbox keys go only here, always with `-c wrangler.test.toml`.
+- Remove it with `npx wrangler delete -c wrangler.test.toml`.
+
 ### Stripe settings for later (Kyle enters keys himself, never in chat)
 - Notices to send to `/stripe/webhook`, with API version 2025-03-31.basil or later: `checkout.session.completed`, `checkout.session.expired`, `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`, `invoice.paid`, `invoice.payment_failed`, `charge.refunded`, `charge.dispute.created`, `charge.dispute.updated`, `charge.dispute.closed`.
 - Restricted key. Write: Checkout Sessions, Subscriptions, Customer portal. Read: Invoices, Payment Intents, Charges, Disputes.
