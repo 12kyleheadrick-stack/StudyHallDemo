@@ -143,11 +143,20 @@ let pass = 0, fail = 0; const ok = (n, c, d) => { if (c) { pass++; console.log('
   ok('spread: each topic keeps all its blocks on one day', Object.values(await days(p)).every(d => d.length === 1));
   ok('spread: the message says how many topics, the pace and the last day', /^8 topics spread/.test(await toastText(p)) && /1 topic a day/.test(await toastText(p)) && (await toastText(p)).includes(await p.evaluate(() => shortDate(addDays(todayISO(), 7)))), await toastText(p));
   p = await mk({ topics: EIGHT, end: 8 }); await away(p, 6); await p.evaluate(() => { state.subjects[0].endDate = addDays(todayISO(), 4); save(); }); await spread(p); f = await first(p);
-  ok('spread: a close due date evens the load out (2,2,2,1,1) and stays inside it', eq(perDayOf(f), { 0: 2, 1: 2, 2: 2, 3: 1, 4: 1 }) && inOrder(f, EIGHT), JSON.stringify(f));
+  ok('spread: a close due date evens the load out (3,3,2) and keeps the day before it and the due date free', eq(perDayOf(f), { 0: 3, 1: 3, 2: 2 }) && inOrder(f, EIGHT), JSON.stringify(f));
+  ok('spread: the message names the day kept free for review', (await toastText(p)).includes(await p.evaluate(() => shortDate(addDays(todayISO(), 3)) + ' stays free for review')), await toastText(p));
+  // review day: plan of five topics, one a day, due in `end` days; `offs` are day offsets the student never studies
+  const review = async (end, offs = []) => { const q = await mk({ end: 20 }); await away(q, 3); await q.evaluate(([end, offs]) => { const s = state.subjects[0]; s.offDays = offs.map(n => new Date(addDays(todayISO(), n) + 'T12:00:00Z').getUTCDay()).sort(); s.endDate = addDays(todayISO(), end); spreadMissed(''); }, [end, offs]); const r = { f: await first(q), msg: await toastText(q), note: await q.evaluate(() => state.subjects[0].scheduleNote) }; await q.context().close(); return r; };
+  let rv = await review(6); ok('review day: work that just fits ends two days before the due date, at the normal pace', eq(perDayOf(rv.f), { 0: 1, 1: 1, 2: 1, 3: 1, 4: 1 }), JSON.stringify(rv));
+  rv = await review(5); ok('review day: one day less doubles up early instead of using the review day', eq(perDayOf(rv.f), { 0: 2, 1: 1, 2: 1, 3: 1 }), JSON.stringify(rv));
+  rv = await review(5, [4]); ok('review day: if the day before is a day off, the last study day before it is kept free', eq(perDayOf(rv.f), { 0: 2, 1: 2, 2: 1 }), JSON.stringify(rv));
+  rv = await review(2); ok('review day: due in two days, everything goes on today and tomorrow stays free', eq(perDayOf(rv.f), { 0: 5 }) && !/no day left/.test(rv.msg), JSON.stringify(rv));
+  rv = await review(1); ok('review day: due tomorrow, the days left are used and the student is told', eq(perDayOf(rv.f), { 0: 3, 1: 2 }) && /no day left to keep free for review/.test(rv.msg) && /no day left to keep free for review/.test(rv.note), JSON.stringify(rv));
+  rv = await review(0); ok('review day: due today, everything goes on today and the student is told', eq(perDayOf(rv.f), { 0: 5 }) && /no day left to keep free for review/.test(rv.msg), JSON.stringify(rv));
   // days off
   p = await mk({ topics: EIGHT, end: 20 }); await away(p, 6);
   const off = await p.evaluate(() => { const s = state.subjects[0], wd = n => new Date(addDays(todayISO(), n) + 'T12:00:00Z').getUTCDay(); s.offDays = [wd(0), wd(2)].sort(); s.endDate = addDays(todayISO(), 6); spreadMissed(''); return Object.keys(s.schedule).filter(d => d >= todayISO()).map(d => ({ d, study: studyDay(s, d), n: new Set(s.schedule[d].map(baseTopic)).size, in: d <= s.endDate })); });
-  ok('spread: nothing lands on a day off, even when today is one', off.length === 5 && off.every(x => x.study && x.in), JSON.stringify(off));
+  ok('spread: nothing lands on a day off, even when today is one', off.length === 3 && off.every(x => x.study && x.in), JSON.stringify(off));
   // finished work, time and videos
   p = await mk({ end: 20 }); await away(p, 3);
   const keep = await p.evaluate(() => { const s = state.subjects[0], all = Object.values(s.schedule).flat(), b = (t, y) => all.find(a => baseTopic(a) === t && a.type === y); setTopicComplete(s, 'Alpha', true); const w = b('Beta', 'Watch'); w.done = true; w.actualSec = 900; const g = b('Gamma', 'Watch'); g.actualSec = 300; g.savedVideo = 'https://youtu.be/abcdefghijk'; save(); const dump = () => Object.keys(s.schedule).sort().flatMap(d => s.schedule[d].map(a => [a.id, a.type, a.done, a.actualSec || 0, a.savedVideo || ''].join())).sort().join('|'); const at = t => Object.keys(s.schedule).filter(d => s.schedule[d].some(a => baseTopic(a) === t && a.done)).join(); const before = [dump(), at('Alpha'), at('Beta')]; spreadMissed(''); return { before, after: [dump(), at('Alpha'), at('Beta')], topics: s.topics.join() }; });
@@ -175,8 +184,8 @@ let pass = 0, fail = 0; const ok = (n, c, d) => { if (c) { pass++; console.log('
   const was = await p.evaluate(() => JSON.stringify(state.subjects[0].schedule)); await p.waitForTimeout(300); await p.reload();
   ok('spread: the new days survive a reload', await p.evaluate(x => JSON.stringify(state.subjects[0].schedule) === x, was));
   const btn = p => p.getByRole('button', { name: 'Spread over my remaining days' });
-  p = await mk({ end: 20 }); await away(p, 3); ok('spread: the button is hidden while the flag is off', await btn(p).count() === 0);
-  await p.goto(URL0 + '?flag=spreadMissed:on'); ok('spread: the button sits next to Move all to today', await btn(p).count() === 1 && await p.getByRole('button', { name: 'Move all to today' }).count() === 1);
+  p = await mk({ end: 20 }); await away(p, 3); await p.goto(URL0 + '?flag=spreadMissed:off'); ok('spread: turning the flag off hides the button', await btn(p).count() === 0);
+  await p.goto(URL0 + '?flag=spreadMissed:default'); ok('spread: the button sits next to Move all to today', await btn(p).count() === 1 && await p.getByRole('button', { name: 'Move all to today' }).count() === 1);
   await btn(p).click(); ok('spread: pressing it clears the Overdue notice', await p.getByRole('region', { name: 'Overdue topics' }).count() === 0 && (await first(p)).Epsilon === 4, JSON.stringify(await first(p)));
 
   // ---- topics outside the plan list and other plans are untouched

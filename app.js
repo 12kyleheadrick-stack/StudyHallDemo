@@ -5,7 +5,7 @@ window.STUDYHALL_CONFIG=Object.assign({videoApi:((document.querySelector('meta[n
 /* Feature flags (no service, no cost). FLAG_DEFAULTS: name -> true | false | {percent:0-100}. A percent flag is on for that share of browsers,
    by a stable random bucket kept in studyHallDemo_bucket. Overrides for testing and rollback: ?flag=name:on|off in the URL (kept in localStorage
    key studyHallDemo_flags; ?flag=name:default clears it). Not part of saved study data. Unknown flags are off. */
-const FLAG_DEFAULTS={topicFirst:true,meadow:true,meadowBackdrop:true,timeBox:false,studyDays:true,dueNudge:true,pwa:true,design2:true,accounts:true,intake:true,coverage:true,backupReminder:true,design:true,masterylock:true,themes:true,themePicker:true,countdown:false,welcome2:true,persistStorage:true,installHint:false,planFlow:true,detectorNotice:false,aiPlans:false,calmReview:true,tabSync:true,spellHint:false,spreadMissed:false};
+const FLAG_DEFAULTS={topicFirst:true,meadow:true,meadowBackdrop:true,timeBox:false,studyDays:true,dueNudge:true,pwa:true,design2:true,accounts:true,intake:true,coverage:true,backupReminder:true,design:true,masterylock:true,themes:true,themePicker:true,countdown:false,welcome2:true,persistStorage:true,installHint:false,planFlow:true,detectorNotice:false,aiPlans:false,calmReview:true,tabSync:true,spellHint:false,spreadMissed:true};
 let STORE=localStorage,STORE_KEY='studyHallDemo_v1';const ACC=(flag('accounts')&&window.StudyHallAccounts)?window.StudyHallAccounts:null;const MAS=(flag('masterylock')&&window.StudyHallMastery)?window.StudyHallMastery:null;if(ACC){const _s=ACC.storage();if(_s){STORE=_s.store;STORE_KEY=_s.key}}
 function flag(name){try{const qs=new URLSearchParams(location.search).getAll('flag');let o={};try{o=JSON.parse(localStorage.getItem('studyHallDemo_flags')||'{}')||{}}catch(e){o={}}
 if(qs.length){qs.forEach(q=>{const m=/^([\w-]+):(on|off|default)$/.exec(q);if(m){if(m[2]==='default')delete o[m[1]];else o[m[1]]=m[2]==='on'}});localStorage.setItem('studyHallDemo_flags',JSON.stringify(o))}
@@ -993,6 +993,8 @@ function offDaysOn(s){return flag('studyDays')&&!!s&&Array.isArray(s.offDays)&&s
 function nextStudyDay(s,iso){let d=iso;for(let i=0;i<7&&!studyDay(s,d);i++)d=addDays(d,1);return d}
 /* gap between two days, counting only study days when days off are set (recall spacing) */
 function studyGap(s,a,b){if(!offDaysOn(s))return daysBetween(a,b);let n=0;for(let d=addDays(a,1),g=0;d<=b&&g<800;d=addDays(d,1),g++)if(studyDay(s,d))n++;return n}
+/* Days new topics may use before a due date. The due date and the last study day before it stay free for review. If that leaves nothing, every study day left is used and `review` is empty. */
+function learnDays(s,from,end){const all=[];for(let d=from,g=0;d<=end&&g<800;d=addDays(d,1),g++)if(studyDay(s,d))all.push(d);const before=all.filter(d=>d<end),review=before.pop()||'';return before.length?{days:before,review}:{days:all,review:''}}
 function planPace(s){return s.topicsPerDay!=null?Math.min(10,Math.max(1,Number(s.topicsPerDay)||1)):(s.scheduleGoal==='Cram before end date'?2:1)}
 function generateSchedule(s){const t0=todayISO();const oldAll=s.schedule||{};const kept={},oldFuture={};Object.keys(oldAll).forEach(d=>{if(d<t0)kept[d]=oldAll[d];else oldFuture[d]=oldAll[d]});
 const usedT=new Set();Object.values(kept).forEach(l=>l.forEach(a=>{if(a.type==='Watch')usedT.add(baseTopic(a))}));
@@ -1067,12 +1069,12 @@ function moveToToday(sid,t){const r=moveTopicEx(sid,t,todayISO());if(r.msg){toas
 function moveAllToToday(sid){const sub=sid?state.subjects.find(x=>x.id===sid):null,od=overdueTopics(sub);let last='';od.forEach(x=>{const r=moveTopicEx(x.s.id,x.t,todayISO());if(r.blocked)last=r.msg});
 /* One move can pull later overdue topics along, so count what is no longer overdue, not the calls that moved something. */
 const stuck=overdueTopics(sub).length,n=od.length-stuck;toast(n+' topic'+(n===1?'':'s')+' moved to today'+(stuck?'. '+stuck+' could not move: '+last:''),stuck?5200:3000);render()}
-/* Spread over my remaining days (flag `spreadMissed`): every unfinished topic of a plan with overdue work gets a new day, in plan order, on study days only. With a due date the days up to and including it are used: the plan's own pace if that is enough, otherwise an even split with the fuller days first. Without one (or once it has passed) the plan's own pace runs from today. Finished blocks, recorded time and videos are not touched. */
+/* Spread over my remaining days (flag `spreadMissed`): every unfinished topic of a plan with overdue work gets a new day, in plan order, on study days only. With a due date the days from `learnDays` are used (the due date and the last study day before it stay free for review): the plan's own pace if that is enough, otherwise an even split with the fuller days first. Without one (or once it has passed) the plan's own pace runs from today. Finished blocks, recorded time and videos are not touched. */
 function spreadPlan(s){const r={n:0,msg:'',warn:false,moved:false};if(!overdueTopics(s).length)return r;const t0=todayISO(),sched=s.schedule||{},order=s.topics||[];
 const hasEnd=/^\d{4}-\d{2}-\d{2}$/.test(s.endDate||''),end=hasEnd&&s.endDate>=t0?s.endDate:null,rank=t=>{const i=order.indexOf(t);return i<0?1e9:i};
 const open={};Object.keys(sched).sort().forEach(d=>(sched[d]||[]).forEach(a=>{const t=baseTopic(a);if(a.done||topicDone(s,t))return;if(rank(t)===1e9&&d>=t0&&!hasOwn(open,t))return;(open[t]||(open[t]=[])).push({d,a})}));
 const names=Object.keys(open).map((t,i)=>[t,i]).sort((a,b)=>rank(a[0])-rank(b[0])||a[1]-b[1]).map(x=>x[0]);const N=names.length,pace=planPace(s);
-const days=[];for(let d=t0,g=0;end?d<=end:(days.length<Math.ceil(N/pace)&&g<800);d=addDays(d,1),g++)if(studyDay(s,d))days.push(d);
+const ld=end?learnDays(s,t0,end):null,days=ld?ld.days:[];if(!ld)for(let d=t0,g=0;days.length<Math.ceil(N/pace)&&g<800;d=addDays(d,1),g++)if(studyDay(s,d))days.push(d);
 if(!days.length){r.warn=true;r.msg='No study days are left before '+shortDate(end)+', so nothing was moved. Choose a later due date or change your days off in Edit plan.';return r}
 const fits=N<=pace*days.length,low=Math.floor(N/days.length),extra=N%days.length,to={};let i=0;
 days.forEach((d,k)=>{const m=fits?pace:low+(k<extra?1:0);for(let j=0;j<m&&i<N;j++)to[names[i++]]=d});
@@ -1081,7 +1083,9 @@ names.forEach(t=>{const d=to[t];if(open[t].some(x=>x.d!==d))r.n++;landed.add(d);
 landed.forEach(d=>{out[d]=out[d].map((a,i)=>[a,i]).sort((p,q)=>rank(baseTopic(p[0]))-rank(baseTopic(q[0]))||p[1]-q[1]).map(x=>x[0])});
 s.schedule=out;r.moved=true;const top=fits?Math.min(pace,N):low+(extra?1:0);let worst=0;landed.forEach(d=>{worst=Math.max(worst,dayMinutes(out[d].filter(a=>!a.done)))});
 const last=to[names[N-1]];r.msg=r.n+' topic'+(r.n===1?'':'s')+' spread '+(last===t0?'onto today':'from today to '+shortDate(last))+', '+(fits?'':'up to ')+top+' topic'+(top===1?'':'s')+' a day.';s.scheduleNote='';
-if(worst>=300){r.warn=true;s.scheduleNote='This is too much to fit comfortably'+(end?' before '+shortDate(end):'')+': the fullest day is about '+fmtMin(worst)+'. '+(end?'Choose a later due date in Edit plan to lighten it.':'Lower the topics per day in Edit plan to lighten it.');r.msg+=' '+s.scheduleNote}
+if(ld&&ld.review&&!fits)r.msg+=' '+shortDate(ld.review)+' stays free for review.';
+const noReview=ld&&!ld.review?'There is no day left to keep free for review before '+shortDate(end)+'.':'';if(noReview){r.warn=true;s.scheduleNote=noReview;r.msg+=' '+noReview}
+if(worst>=300){r.warn=true;const heavy='This is too much to fit comfortably'+(end?' before '+shortDate(end):'')+': the fullest day is about '+fmtMin(worst)+'. '+(end?'Choose a later due date in Edit plan to lighten it.':'Lower the topics per day in Edit plan to lighten it.');s.scheduleNote=(noReview?noReview+' ':'')+heavy;r.msg+=' '+heavy}
 else if(hasEnd&&!end){s.scheduleNote='Your due date has passed, so topics follow your usual pace from today.';r.msg+=' '+s.scheduleNote}
 return r}
 function spreadMissed(sid){const done=(sid?state.subjects.filter(x=>x.id===sid):state.subjects).map(s=>({s,r:spreadPlan(s)})).filter(x=>x.r.msg);if(!done.length)return;if(done.some(x=>x.r.moved))save();
