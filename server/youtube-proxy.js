@@ -74,6 +74,7 @@ export async function allowNewSearch(edge, env, ip, now = new Date()) {
 import { handleLink } from './link-reader.js';
 import { handleGaps } from './gaps.js';
 import { handlePremium } from './premium.js';
+import { handleBilling } from './billing.js';
 export { PremiumLedger } from './premium.js';
 
 export default {
@@ -85,6 +86,7 @@ export default {
     if (req.method === 'OPTIONS') return new Response(null, { headers: { ...cors, 'Access-Control-Allow-Methods': 'GET, POST', 'Access-Control-Allow-Headers': 'Content-Type, Authorization' } });
     const u = new URL(req.url);
     if (/^\/(ai|admin)\//.test(u.pathname)) return handlePremium(req, env, cors, { originOk: allowed.includes(reqOrigin), waitUntil: p => ctx && ctx.waitUntil(p) });
+    if (u.pathname.startsWith('/premium/') || u.pathname === '/stripe/webhook') return handleBilling(req, env, cors, { originOk: allowed.includes(reqOrigin), origin: reqOrigin });
     if (u.pathname === '/link') return handleLink(req, env, cors, { bump, edge: typeof caches !== 'undefined' ? caches.default : null });
     if (u.pathname === '/gaps') return handleGaps(req, env, cors, { bump, edge: typeof caches !== 'undefined' ? caches.default : null });
     if (!env.YT_API_KEY) return new Response(JSON.stringify({ error: 'not configured' }), { status: 503, headers: cors });

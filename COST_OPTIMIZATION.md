@@ -31,3 +31,9 @@ No paid dependency is recommended. Paid alternatives (higher YouTube quota via G
 ## Phase 4 simulations
 
 Browser tests use local synthetic files and intercept the link request. The existing reader receives simulated HTML or PDF bytes. Estimated incremental cloud spend for these checks is $0. Local files and typed lists remain available without a reader request.
+
+## Premium payments (2026-12-20, selling off)
+- No new service and no fixed cost. Stripe charges only per sale: about $0.66 of $4.99 (2.9% + $0.30, plus 3.5% and 0.7%). Recheck before launch.
+- AI stays under `AI_MONTHLY_BUDGET_USD` ($5). One member can use at most $0.75 a month and leaves about $4.33 after fees, so members pay for a higher budget. Raising it needs Kyle.
+- Cloudflare's Free plan allows 50 outside requests per run. One check of a member needs at most 9, so the daily check does 5 at a time.
+- `premium-check.yml` runs a few seconds a day on GitHub, free for a public repository.

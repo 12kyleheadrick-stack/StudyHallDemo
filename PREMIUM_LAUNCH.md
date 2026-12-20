@@ -9,14 +9,41 @@ Built December 18, 2026. The Worker with the ledger was deployed with AI off on 
 - December 19, 2026: one Premium member may cost at most **$0.75 of AI per Premium month** (`MEMBER_CAP` in `server/premium.js`). Kyle approved the popup and dashboard screenshots and the privacy policy update.
 - December 19, 2026: at most **$5 of AI a month for everyone together**, every month until Kyle changes it. Set `AI_MONTHLY_BUDGET_USD = "5"` when Premium is turned on. The per-member cap alone does not limit the total, because anyone with a new account can claim a free month.
 
+- December 20, 2026: the free month is replaced by a **7-day trial with 3 plans** and no card. Then $4.99 a month with 20 plans. Plans made with Premium become view only when it ends. The full design is `docs/superpowers/specs/2026-12-19-premium-payments-design.md`.
+- December 20, 2026: **no member limit**. Kyle adds AI money as membership grows and is warned when it is time. Each increase above $5 a month still needs Kyle's yes.
+
+## Payments: what exists (server only, selling off)
+- `server/stripe.js` reads Stripe, `server/membership.js` keeps the ledger in step with it, `server/billing.js` has the routes. The ledger in `server/premium.js` decides who has Premium, from paid invoices only.
+- Nothing can be bought or tried until `SALES_ENABLED` is "true" and the Stripe key, webhook secret and price are set. Trials need this too, so nobody gets a trial without a way to continue.
+- The app has no buying screens, no 7-day wording and no view-only plans yet. That is the next plan, and `aiPlans` must stay off until it is done.
+- **Warnings to Kyle:** the dashboard, and a daily check (`.github/workflows/premium-check.yml`) that opens a GitHub issue. "Soon" at half of the month's AI money or 11 members at $5. "Now" at 80%. Buying pauses by itself when less than $0.31 is left.
+- **To raise the AI budget (needs Kyle's yes to the amount):** change `AI_MONTHLY_BUDGET_USD` in `wrangler.toml` and the test that checks it, add credit in the Anthropic account, then deploy.
+
+### Stripe settings for later (Kyle enters keys himself, never in chat)
+- Notices to send to `/stripe/webhook`, with API version 2025-03-31.basil or later: `checkout.session.completed`, `checkout.session.expired`, `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`, `invoice.paid`, `invoice.payment_failed`, `charge.refunded`, `charge.dispute.created`, `charge.dispute.updated`, `charge.dispute.closed`.
+- Restricted key. Write: Checkout Sessions, Subscriptions, Customer portal. Read: Invoices, Payment Intents, Charges, Disputes.
+- Retries: 1 week, then cancel the subscription.
+- Check in the sandbox: ending a subscription also stops its open and draft invoices; cancelling, the card page and refunds work under Managed Payments; each request stays within 10 ms.
+- Known gaps for the app part: a subscription Stripe ended early cannot be kept or bought again until its paid month is over (`keep_premium`, then `ended`). Part refunds and refunds of older months are visible in Stripe only.
+- Secrets: `npx wrangler secret put STRIPE_KEY` and `npx wrangler secret put STRIPE_WEBHOOK_SECRET`. The price id goes in `STRIPE_PRICE_ID`.
+- Undo: set `SALES_ENABLED` to "false" and deploy. Members keep Premium and can still cancel. Existing subscriptions are charged until they are cancelled in Stripe.
+
+### Fix before selling is turned on (independent review, 2026-12-20, all minor)
+- Keep a list of charged deleted accounts and unknown subscriptions. Today only the latest one is shown (`op_note`).
+- Clear a problem once it is handled, such as after the refund is seen. Today it stays for 30 days, and the daily issue opens again if it was closed.
+- A payment page that Stripe never created (no `sessionId`) should not keep a record from being cleaned up after its time has passed.
+- If Stripe does not know an expired page, give an error instead of the old address.
+- Refuse to turn renewal back on while any payment is disputed, also an older one.
+- If Stripe itself gives up before day 7, the extra days end early. The design says 7 days whatever Stripe does.
+
 ## How it works
 - `premium.js` shows the popup and calls the Worker. `server/premium.js` checks the Firebase sign-in, the plan allowance and the budget, then asks Claude Haiku 5.5.
 - The AI also returns each topic's unit and whether the material states a study order. A stated order (such as a weekly schedule) is kept; otherwise the lowest section number comes first.
 - The student reviews every topic before anything is scheduled. Excluded and uncertain topics are listed unselected.
 - A plan counts only when topics come back. Failed reads are free to the student, up to 20 a month. Reviewing the same files again does not use another plan.
-- The free month can be claimed once per account and ends by itself. The month runs from the day it started.
+- The trial can be claimed once per account, lasts 7 times 24 hours and ends by itself. It may use at most $0.10 of AI. Trials and the owner account stop at 80% of the monthly budget, and the rest is for paying members.
 - Before each call the Worker reserves the highest possible price in one place. If it does not fit the monthly cap, no call is made.
-- The Worker stores an account id, dates, counts and cost. It does not store or log course text. It also keeps a random request id and a fingerprint (hash) of the text, which cannot be turned back into text, to avoid charging twice. A year after Premium ends everything is removed except the date of the free month, so it cannot be claimed twice.
+- The Worker stores an account id, dates, counts and cost. It does not store or log course text. It also keeps a random request id and a fingerprint (hash) of the text, which cannot be turned back into text, to avoid charging twice. A year after Premium ends everything is removed except the date of the trial, so it cannot be claimed twice.
 - Accounts are 18+, so Premium is too.
 
 ## Cost (measured with made-up material, December 18, 2026)
@@ -26,7 +53,7 @@ Built December 18, 2026. The Worker with the ledger was deployed with AI off on 
 | 5-page syllabus with 27 topics | about $0.002 |
 | About 25 pages | about $0.003 |
 | Highest possible for one read | under $0.02 |
-| A member using all 20 plans | usually under $0.05 a month. The server stops at $0.75 per member per Premium month. 20 plans at the highest price cost about $0.31, so normal use never reaches it |
+| A member using all 20 plans | usually under $0.05 a month. The server stops at $0.75 per member per Premium month, and per calendar month. 20 plans at the highest price cost about $0.31, so normal use never reaches it |
 
 Cloudflare: the ledger uses a SQLite Durable Object, which the Workers Free plan includes.
 
@@ -46,9 +73,9 @@ The first deploy with the ledger may not be undoable with `npx wrangler rollback
 Undo: set `AI_ENABLED` to "false" and deploy, or set the flag to false. The free reader keeps working either way.
 
 ## Developer dashboard
-`admin.html` on the live site. It is read-only, hidden from search and not linked. It shows AI spending against the cap, plans read, failures, free months and members. The Worker checks the owner's account id, so finding the page gives no access. Sign-in lasts about an hour, or until the page is closed or reloaded. The owner account has no plan limit but still obeys the cap.
+`admin.html` on the live site. It is read-only, hidden from search and not linked. It shows AI spending against the cap, plans read, failures, trials, members, warnings and payment problems. The Worker checks the owner's account id, so finding the page gives no access. Sign-in lasts about an hour, or until the page is closed or reloaded. The owner account has no plan limit but still obeys the cap.
 
 ## Not built yet
-- Payments. After the free month there is nothing to buy, so the popup makes no mention of a price.
+- The app side of payments (see above). The popup in the app still offers one free month and must change before `aiPlans` is turned on.
 - A stronger owner sign-in such as a passkey. Add it before the dashboard can change anything or show student records.
 - Removing the Premium record automatically when a student deletes their account. The privacy policy says it stays for about a year.

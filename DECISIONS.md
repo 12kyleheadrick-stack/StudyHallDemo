@@ -1,5 +1,13 @@
 # Decision and knowledge log
 
+## 2026-12-20 · Premium payments design approved, server part built
+
+Kyle approved the design with two changes: no member limit, because he adds AI money as membership grows, and a warning when it is time. Each budget increase above $5 a month still needs his yes, and so does going live with real charges. Kyle left Stripe details to the builder.
+
+Premium follows paid invoices, not Stripe's subscription status, because Stripe moves a subscription to the next month before it is paid. Notices only start a new lookup. Rejected: trusting the contents of a notice (they arrive late, twice and out of order), one shared limit of $0.75 per Premium month only (a member could use it twice in one calendar month), and a fixed number of member spots (Kyle's choice).
+
+When the AI money is nearly gone, buying pauses by itself and ended trials stay open, so nobody pays for something that does not work or is locked out with no way to pay. The last 20% of the budget is for paying members.
+
 ## 2026-12-18 · Phase 4 release approval
 
 Kyle approved the integrated screenshots and the combined website release via PR after checks pass (A-20261218-9bv0). Enable planFlow by default for new plans. The flag restores the previous form when off. Revert the PR to roll back both the detector and the interface. Keep the Worker, product AI, install hint, storage formats and existing schedules unchanged.
