@@ -1,6 +1,6 @@
 # StudyMeadow Premium payments: design
 
-December 19, 2026. Status: **waiting for Kyle's approval. Nothing has been built.**
+December 19, 2026. Status: **approved by Kyle on December 20, 2026**, with his changes to decisions 3 and 8. Going live still needs a separate yes.
 
 Sections 1 to 5 are for Kyle. Sections 6 to 13 are the rules the builder works from.
 
@@ -13,7 +13,7 @@ Premium reads a student's course files with AI. On 32 made-up test cases it got 
 It works if:
 - A student can try Premium without a card, pay, cancel and come back without help from Kyle.
 - Nobody is charged by surprise, and nobody loses study data.
-- AI spending cannot pass $5 a month, and nobody who paid is turned away because others used it up.
+- AI spending cannot pass the monthly amount Kyle has set ($5 today), and Kyle is warned early enough to raise it before a paying student notices.
 - Guest mode and free plans work exactly as they do now.
 
 It has failed, even if the code works, if a paying student is locked out because our server or Stripe is down, a deleted account keeps being charged, or a free plan ever pauses.
@@ -34,18 +34,18 @@ All **[Decided]**. The trial replaces the free month. Trial plans count as plans
 
 ## 3. Decisions for Kyle
 
-Approving this document approves the recommendation in each row, unless you say otherwise.
+Kyle approved these on December 20, 2026. Rows 3 and 8 are his changes. He left Stripe details to the builder's judgment.
 
 | # | Question | Recommendation | Why, and the alternative |
 |---|---|---|---|
 | 1 | What happens when Premium topics are added to a plan made without Premium? | Premium makes a **separate new plan**. The free plan is not touched. The screen says so before anything is read. | Keeps your rule that free plans never pause, with one mark per plan. If the topics joined the free plan and never paused, a student could type one topic, add the whole class with Premium, then cancel. Pausing only some topics in a plan is possible but confusing and much harder to build. |
 | 2 | What if the student is offline, or our server can't be reached? | Trial or cancelled: pauses on the known end date, even offline. Renewing: stays open 7 days past the paid date, then asks the student to connect. If we have never had an answer: stays open for 7 days. | A paying student is never locked out by our outage on the day before an exam. The cost is at most 7 free days. |
-| 3 | How many members before sales stop? | **6 spots** at the $5 budget. | Six members at $0.75 is $4.50. The other $0.50 covers trials and your own testing. Everyone who paid is then covered even in the worst case. Each sale leaves about $4.33 after fees, so every extra spot pays for its own $0.75. The dashboard warns you at 4 spots used, and more spots need your yes to a higher budget ($10 gives 12 spots). |
+| 3 | How many members can join? | **No member limit.** Kyle adds AI money as membership grows, and is warned when it is time. | Each $4.99 sale leaves about $4.33 after fees, and one member can never use more than $0.75 of AI a month, so members pay for the increase. Warnings are in 7.7. The monthly amount never rises by itself: each increase needs Kyle's yes. |
 | 4 | What if Stripe doesn't approve Managed Payments? | **Don't sell yet.** Ask Stripe what is missing, then look at another company that handles sales tax, such as Paddle. | Selling through ordinary Stripe would make you responsible for sales tax and disputes. That is possible later with an accountant, but not as an automatic backup. |
 | 5 | What is the refund policy? **[New]** | Full refund if asked within 14 days of the **first** payment, or any time we charged by mistake. After that, cancelling stops the next charge and there are no part-month refunds, unless the law says otherwise. | Simple and friendly. Stripe can also refund a student within 60 days on its own, and that can't be turned off completely. You lose the roughly $0.66 fee on each refund, and in some places the sales tax too. |
 | 6 | Is sales tax added to $4.99 or included in it? **[New]** | **Added on top** where it applies. The screen says "$4.99 a month, plus tax where it applies". | Usual in the US, and your share stays the same. Stripe also shows students in other countries a price in their own currency, which can't be turned off. |
 | 7 | How much AI can one trial use? **[New]** | At most **$0.10**. | Three plans at the highest price cost about $0.05, so a normal trial never reaches it. |
-| 8 | What if all spots are taken when a trial ends? **[New]** | That student's plans **stay open until a spot opens**. New trials stop while there are no open spots. | Otherwise they would lose their plans with no way to pay. It costs nothing, because open plans don't use AI. This is the only exception to "plans pause when Premium ends". |
+| 8 | What if buying is paused when a trial ends? | There are no spots to run out of. Buying pauses only if the month's AI money is nearly gone or Kyle turns sales off. During that time, ended trials **keep their plans open**. | Nobody loses their plans with no way to pay. If Kyle adds money when warned, this never happens. |
 
 ## 4. What students see
 
@@ -104,7 +104,7 @@ your topics, schedule, notes and progress.
 | Cancelled | Premium lasts until January 19. You won't be charged again | Keep Premium |
 | Card failed | Your card didn't work. Update it by January 26 to keep Premium | Update card, Cancel Premium |
 | Ended | Ended January 19, 3 plans are view only | Buy Premium |
-| Spots full | Premium is full right now | none |
+| Buying paused | New memberships are paused right now. Your plans stay open | none |
 
 Cancel asks once ("Premium will stay on until January 19, then 3 plans become view only") and then does it. There is no survey and no counter-offer.
 
@@ -152,29 +152,29 @@ The pause runs in the browser, because that is where plans live **[Proposed]**. 
 ## 7. Server rules
 
 ### 7.1 Where it lives
-- Payment code goes in a new file, `server/billing.js`, in the existing Worker. Membership stays in the existing `PremiumLedger` object, so no new Cloudflare storage class or migration is needed.
-- `server/billing.js` is the only file that knows about Stripe. The ledger stores plain facts (paid through, renewing, ended), so another payment company could replace it.
+- Payment code goes in new files in the existing Worker. Membership stays in the existing `PremiumLedger` object, so no new Cloudflare storage class or migration is needed.
+- `server/stripe.js` is the only file that calls Stripe or reads its answers. The ledger stores plain facts (paid through, renewing, ended), so another payment company could replace it.
 - One ledger function works out access. Every route and the dashboard use it.
 
 ### 7.2 Routes
 
 | Route | Does |
 |---|---|
-| `GET /premium/status` | Returns `state` (`none`, `trial`, `member`, `extra`, `ended`), `plansOpen`, `until`, `renews`, plan counts, `trialAvailable`, `canBuy`, `full` |
-| `POST /premium/checkout` | Holds a spot and returns a Stripe payment page address |
+| `GET /premium/status` | Returns `state` (`none`, `trial`, `member`, `extra`, `ended`), `plansOpen`, `until`, `renews`, plan counts, `trialAvailable`, `canBuy` |
+| `POST /premium/checkout` | Returns a Stripe payment page address |
 | `POST /premium/cancel`, `POST /premium/resume` | Turns renewal off or back on |
 | `POST /premium/card` | Returns a Stripe page for updating the card |
 | `POST /premium/refresh` | Asks Stripe for this account's facts now. Used after returning from payment |
 | `POST /premium/leave` | Ends the subscription now. Used only after account deletion |
 | `POST /stripe/webhook` | Receives Stripe's notices |
 
-- All `/premium/*` routes use the existing sign-in, verified-email and origin checks. `refresh` and `checkout` are limited per account.
+- All `/premium/*` routes use the existing sign-in and origin checks. Trials, buying, resuming and the card page also need a verified email. Checking status, cancelling and leaving don't, so nobody is ever stuck with a subscription. `refresh` and `checkout` are limited per account.
 - `/premium/*` and the webhook work while AI is off. Today `/ai/status` answers `off` when AI is off, so membership must not depend on it.
 - The webhook has no sign-in or origin. It checks Stripe's signature over the exact raw body (HMAC-SHA256, any valid `v1` entry, at most 5 minutes old, constant-time comparison) and refuses large bodies and notices whose `livemode` doesn't match this server.
 
 ### 7.3 Settings
 - `SALES_ENABLED` (off by default) stops **new** purchases only. Existing members, cancellations and notices keep working.
-- Sales also stop when AI is off, when no budget is set, or when no spot is open.
+- Sales also stop when AI is off, when no budget is set, or when less than $0.31 of the month's AI money is left (one new member's 20 plans at the highest price).
 - Secrets, entered by Kyle with `wrangler secret put`: a restricted Stripe key with only the permissions needed, and the webhook signing secret. The price id is an ordinary setting. Stripe's API version is pinned at `2025-03-31.basil` or later.
 
 ### 7.4 Stripe notices are only a nudge
@@ -208,20 +208,28 @@ In Stripe's settings, retries are set to 1 week and then cancel. Our own 7-day l
 ### 7.6 Buying
 - Refuse if the account is already a paying member. If cancelled but still paid, offer "Keep Premium" instead.
 - One open payment page per account. Asking again returns the same page, so two tabs can't create two subscriptions. If two ever exist, the dashboard flags it for Kyle. Code never refunds.
-- The spot is held while the page is open (just over 30 minutes, Stripe's minimum) and while a first payment is still processing.
+- The page stays open for just over 30 minutes (Stripe's minimum). While a first payment is processing, a second purchase is refused.
 - The session uses Managed Payments, subscription mode and the one price. It must not send the settings Managed Payments refuses: payment method types, automatic tax, adaptive pricing, or custom text beside the pay button.
 - Stripe receives a random reference, not the account id or email. The student types their email on Stripe's page. The ledger links the reference to the account.
 
-### 7.7 Spots and the budget
-- Spots = (budget − $0.50) ÷ $0.75, rounded down. At $5 that is 6. This follows the budget setting automatically.
-- A spot is used by a member (including cancelled-but-paid and the 7 extra days), a held payment page, or a membership that ended **earlier this calendar month**. That last one matters because the old member may already have used their $0.75. They can retake their own spot.
+### 7.7 The budget and the warnings
+- There is no member limit. The monthly budget setting stays a hard stop, and only Kyle raises it.
+- **Warnings.** The dashboard shows a level, the reason and a suggested new amount. A free daily GitHub check opens an issue when the level changes, which emails Kyle the way the simulated-user report does. The issue is public, so it contains no figures.
+
+| Level | When |
+|---|---|
+| Add money soon | Half the month's AI money is used, or members could use two-thirds of it if all of them read 20 plans at the highest price ($0.31 each). At $5 that is 11 members |
+| Add money now | 80% of the month's AI money is used, or buying is paused because of it |
+
+- The last 20% of the budget is for paying members only. Trials and the owner account stop reading there, and no new trial starts.
 - Member limit: $0.75 per Premium month **and** per calendar month (UTC), kept through a refund and repurchase.
-- Trials and the owner account share whatever the spots don't reserve ($0.50 at the $5 budget). The ledger counts this share separately each calendar month, so they can never use money reserved for members. Trial limit: $0.10 each. A trial starts only if a spot is open and at least $0.10 of that share is left.
+- Trial limit: $0.10 each.
 - Existing rules stay: the highest price is reserved before each call, 20 failed reads a month, 40 tries a day.
-- If Kyle lowers the budget below what members need, sales stop and the dashboard says so. Members keep their spots.
+- If the money does run out, Premium reading pauses for everyone until Kyle adds more or the next month starts. Plans stay open, and a refused reading doesn't use up a plan.
+- Raising the amount takes two steps: the budget setting, and enough credit in the Anthropic account.
 
 ### 7.8 Trial
-7 × 24 hours from pressing the button, 3 plans, once per account, and not available after buying. Claims made under the old one-month offer keep their end date and count as used. Only test accounts could have one, since students have never seen the offer.
+7 × 24 hours from pressing the button, 3 plans, once per account, and not available after buying. A trial starts only while buying is open. Claims made under the old one-month offer keep their end date and count as used. Only test accounts could have one, since students have never seen the offer.
 
 ### 7.9 Deleting an account
 1. The app asks the server to turn off renewal. The server answers "nothing to cancel" for accounts without a subscription. If the server can't be reached, **nothing is deleted**, and the student is told to try again or email us. This applies to every account, even with the flag off, because the app can't know about a purchase made on another device.
@@ -251,7 +259,7 @@ One function answers for the whole app. A plan is paused only if the payments fl
 | Server says not open | View only |
 | Can't reach the server; last answer was a trial or cancelled | Open until the known end |
 | Can't reach the server; last answer was renewing | Open until 7 days past the paid date |
-| Can't reach the server; last answer was "open because Premium is full" (decision 8) | Open for 7 days from that answer |
+| Can't reach the server; last answer was "open because buying is paused" (decision 8) | Open for 7 days from that answer |
 | Can't reach the server; never had an answer | Open for 7 days from the first failed check |
 | Not signed in | View only, with "Sign in to use Premium" |
 
@@ -275,7 +283,7 @@ New flag `premiumPay`, off by default. It covers buying, pausing, the new trial 
 
 ## 9. Dashboard, privacy and terms
 
-- **Dashboard** (still read-only): paying members, spots used and total, members in the 7 extra days, cancellations, the trial share used, the last Stripe notice received, and a Problems list (two subscriptions, failed lookups, over capacity). It warns at two-thirds of spots used. "Free months" becomes "Trials".
+- **Dashboard** (still read-only): paying members, the warning level with its reason and suggested amount, members in the 7 extra days, cancellations, the last Stripe notice received, and a Problems list (two subscriptions, failed lookups). "Free months" becomes "Trials".
 - **Privacy page:** what Stripe and Link receive, what we keep (7.10), Cloudflare instead of GitHub as host, and "trial" instead of "free month". Remove "StudyMeadow is free" where it is no longer true.
 - **Terms:** price and tax, monthly renewal, how to cancel, 7 extra days, view only, limits, the refund policy, 18+, and at least 30 days' notice of a price change. Link them from the buying screen and Stripe's settings.
 - The page says important changes are announced in the app before they take effect, so an in-app notice comes first. None of this text has been reviewed by a lawyer, and that is Kyle's choice before launch.
@@ -298,7 +306,7 @@ Everything here costs $0 and uses made-up accounts and plans.
 
 **Automatic tests, with a fake Stripe:**
 - Every row in 7.5, plus notices that are repeated, late, out of order, badly signed, or from the wrong mode.
-- Spots: two buyers for the last one, abandoned pages, same-month leavers, and a month change. Random activity never passes $5, and a member within their limits is never refused for budget.
+- Budget: buying pauses and reopens at the right amounts, each warning level, the last 20% kept for members, and a month change. Random activity never passes the budget.
 - Every row in 8.2, including wrong clocks and month ends.
 - A check that presses every control on a paused plan and confirms the saved plan didn't change, then restores Premium and confirms everything works.
 - The mark surviving edit, rename, resume, backup, import, sync and two tabs. Plans saved today load unchanged.
@@ -321,7 +329,7 @@ Existing test counts never go down. An independent QA review is required before 
 | 6 | Publish the terms, refund policy, privacy changes and in-app notice | Approval of the wording |
 | 7 | Go live: live keys, sales on, flags on | **A separate yes.** Includes one real $4.99 purchase and refund as a check, which loses about $0.66 in fees |
 
-Step 2 can start while Stripe reviews the account, but nothing after it should. Before step 7, also recheck all fees, confirm the Anthropic account has enough credit for $5 a month, set the support email, turn on Stripe's renewal and failed-card emails, and choose whether Stripe may approve refunds without asking.
+Step 2 can start while Stripe reviews the account, but nothing after it should. Before step 7, also recheck all fees, confirm the Anthropic account has enough credit for the monthly amount, set the support email, turn on Stripe's renewal and failed-card emails, and choose whether Stripe may approve refunds without asking.
 
 **Undo after launch:** turn `SALES_ENABLED` off to stop new sales, or the flag off to reopen every plan. Existing members keep being billed until cancelled in Stripe, so a full shutdown means cancelling and refunding them there.
 
