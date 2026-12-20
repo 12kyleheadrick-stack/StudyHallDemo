@@ -16,7 +16,7 @@ const path = require('path'); const Q = require('./lib/qa'); const t = Q.counter
   const ev = (f, a) => p.evaluate(f, a);
 
   check('flag off: the calendar is not in the editor and picked days are ignored', await ev(() => {
-    goAdd(); const hidden = !document.querySelector('.cal'); const a = mk(6), b = mk(6, { dayMins: { [D(3)]: 60 } }); generateSchedule(a); generateSchedule(b);
+    FLAG_DEFAULTS.studyCal = false; goAdd(); const hidden = !document.querySelector('.cal'); const a = mk(6), b = mk(6, { dayMins: { [D(3)]: 60 } }); generateSchedule(a); generateSchedule(b);
     return hidden && JSON.stringify(days(a)) === JSON.stringify(days(b)); }));
   await ev(() => { FLAG_DEFAULTS.studyCal = true; });
   check('flag on, nothing picked: the schedule is the same as before', await ev(() => { const a = mk(6, { topicsPerDay: 2 }), b = mk(6, { topicsPerDay: 2, dayMins: {} }); generateSchedule(b); FLAG_DEFAULTS.studyCal = false; generateSchedule(a); FLAG_DEFAULTS.studyCal = true; return JSON.stringify(days(a)) === JSON.stringify(days(b)) && a.scheduleNote === b.scheduleNote; }));
