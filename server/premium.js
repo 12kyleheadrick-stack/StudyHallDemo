@@ -1,6 +1,6 @@
 // Premium syllabus reader and owner statistics (part of the same Cloudflare Worker as the video proxy).
 //   GET  /ai/status            -> allowance of the signed-in student
-//   POST /ai/trial             -> starts the one free month of that account
+//   POST /ai/trial             -> starts the one 7-day trial of that account
 //   POST /ai/plan              -> {requestId, consent:true, course, sources:[{text}]} -> {order, topics:[{name,unit,section,status,quote,src}], usage}
 //   GET  /admin/stats          -> totals only, for the account ids listed in ADMIN_UIDS
 // Off unless AI_ENABLED is "true", ANTHROPIC_API_KEY is set (Worker secret) AND AI_MONTHLY_BUDGET_USD is above 0.
@@ -8,12 +8,16 @@
 // Course text is sent to Anthropic, returned to the student and not stored or logged here.
 
 export const PLANS_PER_MONTH = 20;          // Kyle, 2026-12-18
-export const MEMBER_CAP = 750000;             // $0.75 of AI per member per Premium month, in millionths of a dollar (Kyle, 2026-12-19)
+export const MEMBER_CAP = 750000;             // $0.75 of AI per member, per Premium month and per calendar month, in millionths of a dollar (Kyle, 2026-12-19)
+export const TRIAL_PLANS = 3, TRIAL_DAYS = 7, TRIAL_CAP = 100000; // 7 days, 3 plans, at most $0.10 of AI (Kyle, 2026-12-20)
+export const GRACE_DAYS = 7;                // extra days when a renewal has not been paid yet
+export const MEMBERS_ONLY = 0.8;            // trials and the owner account stop here; the rest of the budget is for paying members
 export const MAX_BYTES = 90000;             // a token is at least one byte, so a prompt always stays below Haiku's 100,000-token price step
 const MAX_TOKENS = 12000, OVERHEAD_TOKENS = 3000, MODEL = 'claude-haiku-5-5', IN = 0.1, OUT = 0.5; // millionths of a dollar per token (checked 2026-12-18)
 const MIN = 60000, DAY = 86400000, CALLS_PER_DAY = 40, FAILS_PER_MONTH = 20, MAX_TOPICS = 150;
 export const cost = (i, o) => Math.ceil((i * IN + o * OUT) * (i > 100000 ? 5 : 1));
 export const worstCase = bytes => cost(bytes + OVERHEAD_TOKENS, MAX_TOKENS);
+export const SALE_ROOM = PLANS_PER_MONTH * worstCase(MAX_BYTES); // one new member's plans at the highest price
 
 /* ---------- Firebase ID tokens ---------- */
 const JWKS = 'https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com';
@@ -53,9 +57,22 @@ export function addMonths(t, n) { // keeps the day of the month, or uses the las
   const d = new Date(t), day = d.getUTCDate(); d.setUTCDate(1); d.setUTCMonth(d.getUTCMonth() + n);
   d.setUTCDate(Math.min(day, new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0)).getUTCDate())); return d.getTime();
 }
-/* Start of the Premium month that contains t. The plan allowance and the member's spending cap both run on it. */
-function periodStart(u, t) { let n = 0; while (addMonths(u.start, n + 1) <= t) n++; return addMonths(u.start, n); }
+/* ---------- Who has Premium ----------
+   A subscription is kept as plain facts: {subId, customer, live, renews, paid:{from,to}|null, refunded, disputed, failed, processing}.
+   Access follows the newest paid month, never Stripe's own status. */
+export const factsEnd = f => !f.paid || f.refunded ? 0 : f.paid.to + (f.renews ? GRACE_DAYS * DAY : 0);
+export function access(u, now) {
+  const subs = Object.values((u && u.subs) || {}), paid = subs.filter(f => f.paid), processing = subs.some(f => f.processing);
+  const none = { state: 'none', from: 0, until: 0, end: 0, renews: false, failed: false, processing, limit: 0, cap: 0 };
+  if (paid.length) { // after a purchase the trial no longer counts
+    const f = paid.reduce((a, b) => (factsEnd(b) - factsEnd(a) || b.paid.to - a.paid.to) > 0 ? b : a), end = factsEnd(f), on = now < end;
+    return { ...none, state: on ? 'member' : 'ended', from: f.paid.from, until: f.paid.to, end, renews: on && f.renews, failed: on && f.failed, ...(on ? { limit: PLANS_PER_MONTH, cap: MEMBER_CAP } : {}) };
+  }
+  if (!u || !u.trial) return none;
+  const on = now < u.until; return { ...none, state: on ? 'trial' : 'ended', from: u.start || 0, until: u.until || 0, end: u.until || 0, ...(on ? { limit: TRIAL_PLANS, cap: TRIAL_CAP } : {}) };
+}
 const monthKey = now => 'month:' + new Date(now).toISOString().slice(0, 7);
+const nextMonth = now => { const d = new Date(now); return Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 1); };
 const newMonth = () => ({ spent: 0, held: 0, calls: 0, plans: 0, failed: 0, trials: 0 });
 export class Ledger {
   constructor(store) { this.store = store; this.queue = Promise.resolve(); }
@@ -63,19 +80,17 @@ export class Ledger {
   async user(uid) { return (await this.store.get('user:' + uid)) || null; }
   async month(now) { return (await this.store.get(monthKey(now))) || newMonth(); }
   view(u, { now, dev }) {
-    const active = !!u && u.start <= now && now < u.until;
-    if (!active && !dev) return { tier: 'free', trialAvailable: !(u && u.trial), limit: 0, used: 0, remaining: 0 };
-    let n = 0; if (active) while (addMonths(u.start, n + 1) <= now) n++;
-    const start = active ? periodStart(u, now) : 0, resets = active ? Math.min(addMonths(u.start, n + 1), u.until) : 0;
-    const used = Object.values((u && u.jobs) || {}).filter(j => j.at >= start && (j.state === 'done' || (j.state === 'held' && now - j.at < 2 * MIN))).length;
+    const a = access(u, now), active = a.state === 'trial' || a.state === 'member';
+    const used = Object.values((u && u.jobs) || {}).filter(j => (active || dev) && j.at >= a.from && (j.state === 'done' || (j.state === 'held' && now - j.at < 2 * MIN))).length;
     if (dev) return { tier: 'developer', trialAvailable: false, limit: null, used, remaining: null };
-    return { tier: u.tier, trialAvailable: false, limit: PLANS_PER_MONTH, used, remaining: Math.max(0, PLANS_PER_MONTH - used), resets, until: u.until };
+    if (!active) return { tier: 'free', trialAvailable: a.state === 'none', limit: 0, used: 0, remaining: 0 };
+    return { tier: a.state === 'trial' ? 'trial' : 'premium', trialAvailable: false, limit: a.limit, used, remaining: Math.max(0, a.limit - used), resets: now < a.until ? a.until : a.end, until: a.end };
   }
   async op_status(a) { return this.view(await this.user(a.uid), a); }
   async op_trial(a) {
-    const u = await this.user(a.uid); if (u && u.trial) return { error: 'trial_used' };
-    if (u && a.now < u.until) return { error: 'already_premium' };
-    const n = { ...(u || {}), tier: 'trial', trial: a.now, start: a.now, until: addMonths(a.now, 1), jobs: (u && u.jobs) || {} };
+    const u = await this.user(a.uid), state = access(u, a.now).state; if (state === 'member') return { error: 'already_premium' };
+    if (state !== 'none') return { error: 'trial_used' };
+    const n = { ...(u || {}), tier: 'trial', trial: a.now, start: a.now, until: a.now + TRIAL_DAYS * DAY, jobs: (u && u.jobs) || {} };
     const m = await this.month(a.now); m.trials++;
     await this.store.put('user:' + a.uid, n); await this.store.put(monthKey(a.now), m); return this.view(n, a);
   }
@@ -92,13 +107,16 @@ export class Ledger {
     const replay = !!old && old.state === 'done';
     if (replay && (a.now - old.at > 30 * MIN || old.replays >= 1)) return { error: 'conflict' };
     if (!replay && v.remaining !== null && v.remaining < 1) return { error: 'limit', limit: v.limit, resets: v.resets, until: v.until };
+    const who = access(u, a.now), key = monthKey(a.now);
     if (!a.dev) {
-      const from = periodStart(u, a.now); if (!u.money || u.money.from !== from) u.money = { from, spent: 0, held: 0 };
-      if (u.money.spent + u.money.held + a.worst > MEMBER_CAP) return { error: 'member_cap', resets: v.resets, until: v.until };
+      if (!u.money || u.money.from !== who.from) u.money = { from: who.from, spent: 0, held: 0 };
+      if (!u.cal || u.cal.key !== key) u.cal = { key, spent: 0, held: 0 };
+      if (u.money.spent + u.money.held + a.worst > who.cap) return { error: 'member_cap', resets: v.resets, until: v.until };
+      if (u.cal.spent + u.cal.held + a.worst > MEMBER_CAP) return { error: 'member_cap', resets: nextMonth(a.now), until: v.until };
     }
-    if (m.spent + m.held + a.worst > a.budget) return { error: 'budget' };
-    if (!a.dev) u.money.held += a.worst;
-    if (replay) old.replays++; else u.jobs[a.id] = { hash: a.hash, state: 'held', at: a.now, replays: 0 };
+    if (m.spent + m.held + a.worst > (a.dev || who.state === 'trial' ? Math.floor(a.budget * MEMBERS_ONLY) : a.budget)) return { error: 'budget' };
+    if (!a.dev) { u.money.held += a.worst; u.cal.held += a.worst; }
+    if (replay) { old.replays++; old.from = who.from; } else u.jobs[a.id] = { hash: a.hash, state: 'held', at: a.now, replays: 0, from: who.from };
     u.day = day; u.calls = calls + 1; m.held += a.worst; m.calls++;
     await this.store.put('user:' + a.uid, u); await this.store.put(monthKey(a.now), m); return { ok: true };
   }
@@ -107,19 +125,21 @@ export class Ledger {
     const u = (await this.user(a.uid)) || { jobs: {} }, m = await this.month(a.startedAt), key = monthKey(a.startedAt);
     const j = u.jobs[a.id], first = !!j && j.state === 'held';
     m.held = Math.max(0, m.held - a.worst); m.spent += a.cost;
-    if (!a.dev && u.money && u.money.from === periodStart(u, a.startedAt)) { u.money.held = Math.max(0, u.money.held - a.worst); u.money.spent += a.cost; }
+    const done = x => { x.held = Math.max(0, x.held - a.worst); x.spent += a.cost; };
+    if (!a.dev && u.money && (j ? j.from === u.money.from : a.startedAt >= u.money.from)) done(u.money); // a late result belongs to the month it started in
+    if (!a.dev && u.cal && u.cal.key === key) done(u.cal);
     if (a.ok) { if (first) { j.state = 'done'; m.plans++; } } else { m.failed++; u.fails = (u.failMonth === key ? u.fails : 0) + 1; u.failMonth = key; if (first) delete u.jobs[a.id]; }
     await this.store.put('user:' + a.uid, u); await this.store.put(monthKey(a.startedAt), m); return this.view(u, a);
   }
   async op_stats(a) {
     const months = Object.fromEntries([...(await this.store.list({ prefix: 'month:' }))].slice(-12)); let trials = 0, premium = 0, ever = 0;
     for (const u of (await this.store.list({ prefix: 'user:' })).values()) {
-      if (u.trial) ever++; if (u.until > a.now) { if (u.tier === 'trial') trials++; else premium++; }
+      const { state } = access(u, a.now); if (u.trial) ever++; if (state === 'trial') trials++; if (state === 'member') premium++;
     }
     return { months, activeTrials: trials, activePremium: premium, trialsEver: ever };
   }
-  /* A year after Premium ends, only the date of the free month is kept, so it cannot be claimed twice. */
-  async op_purge(a) { for (const [k, u] of await this.store.list({ prefix: 'user:' })) if (u.until && a.now - u.until > 365 * DAY) await this.store.put(k, { trial: u.trial || u.start, jobs: {} }); return {}; }
+  /* A year after Premium ends, only the date of the trial is kept, so it cannot be claimed twice. */
+  async op_purge(a) { for (const [k, u] of await this.store.list({ prefix: 'user:' })) { const p = access(u, a.now); if (p.state === 'ended' && p.until && a.now - p.until > 365 * DAY) await this.store.put(k, { trial: u.trial || p.from, jobs: {} }); } return {}; }
 }
 /* Durable Object shell (SQLite storage, available on the free plan). Only this Worker can reach it. */
 export class PremiumLedger {

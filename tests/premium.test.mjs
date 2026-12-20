@@ -1,61 +1,86 @@
 // Premium reader: sign-in tokens, allowance, budget, the AI call and owner access. No network: fake Google keys and fake Anthropic.
 // Usage: node tests/premium.test.mjs   -> prints "N passed, M failed"
 import worker, { PremiumLedger } from '../server/youtube-proxy.js';
-import { Ledger, cleanTopics, orderTopics, addMonths, worstCase, PLANS_PER_MONTH, MEMBER_CAP, MAX_BYTES, verifyToken, _resetKeys } from '../server/premium.js';
+import { Ledger, cleanTopics, orderTopics, addMonths, worstCase, PLANS_PER_MONTH, MEMBER_CAP, MAX_BYTES, verifyToken, _resetKeys, access, TRIAL_CAP, SALE_ROOM } from '../server/premium.js';
+import { Store, memberFacts, memberUser } from './lib/ledger-store.mjs';
 import { readFileSync } from 'node:fs';
 import assert from 'node:assert';
 let n = 0, bad = 0;
 const t = async (name, fn) => { try { await fn(); n++; console.log('PASS ' + name); } catch (e) { bad++; process.exitCode = 1; console.log('FAIL ' + name + ' [' + e.message + ']'); } };
-class Store {
-  constructor() { this.m = new Map(); }
-  async get(k) { await 0; const v = this.m.get(k); return v && structuredClone(v); }
-  async put(k, v) { await 0; this.m.set(k, structuredClone(v)); }
-  async getAlarm() { return this.alarm || null; }
-  async setAlarm(t) { this.alarm = t; }
-  async list({ prefix }) { return new Map([...this.m].filter(([k]) => k.startsWith(prefix)).sort().map(([k, v]) => [k, structuredClone(v)])); }
-}
 const T0 = Date.UTC(2027, 0, 31, 12), W = 10000, BIG = 1e9;
 const res = (l, uid, id, o = {}) => l.run('reserve', { uid, id, hash: 'h' + id, worst: W, budget: BIG, now: T0, dev: false, ...o });
 const set = (l, uid, id, o = {}) => l.run('settle', { uid, id, ok: true, cost: 100, worst: W, startedAt: T0, now: T0, dev: false, ...o });
 const trial = async () => { const s = new Store(), l = new Ledger(s); await l.run('trial', { uid: 'a', now: T0 }); return { s, l }; };
+const member = async (...ids) => { const s = new Store(), l = new Ledger(s); for (const id of ids.length ? ids : ['a']) await s.put('user:' + id, memberUser(T0, addMonths(T0, 1))); return { s, l }; };
+const D = 864e5, JAN31 = T0, FEB28 = Date.UTC(2027, 1, 28, 12);
 
-await t('free accounts cannot use the AI reader, and are told about the free month', async () => {
+await t('free accounts cannot use the AI reader, and are told about the trial', async () => {
   const r = await res(new Ledger(new Store()), 'a', 'x'); assert.equal(r.error, 'premium_required'); assert.equal(r.trialAvailable, true); });
-await t('the free month can be claimed once per account', async () => { const { l } = await trial();
+await t('the trial can be claimed once per account', async () => { const { l } = await trial();
   for (const now of [T0, T0 + 90 * 864e5]) assert.equal((await l.run('trial', { uid: 'a', now })).error, 'trial_used'); });
-await t('simultaneous claims start one free month', async () => { const s = new Store(), l = new Ledger(s);
+await t('simultaneous claims start one trial', async () => { const s = new Store(), l = new Ledger(s);
   const r = await Promise.all([1, 2, 3].map(() => l.run('trial', { uid: 'a', now: T0 }))); assert.equal(r.filter(x => !x.error).length, 1); assert.equal(s.m.get('month:2027-01').trials, 1); });
-await t('exactly 20 plans a month, even when requested at once', async () => { const { l } = await trial(); assert.equal(PLANS_PER_MONTH, 20);
+await t('exactly 20 plans a month, even when requested at once', async () => { const { l } = await member(); assert.equal(PLANS_PER_MONTH, 20);
   const r = await Promise.all(Array.from({ length: 30 }, (_, i) => res(l, 'a', 'j' + i))); assert.equal(r.filter(x => x.ok).length, 20); assert.equal(r.find(x => x.error).error, 'limit'); });
-await t('a failed read gives the plan back but its cost still counts', async () => { const { s, l } = await trial(); await res(l, 'a', 'x');
+await t('a failed read gives the plan back but its cost still counts', async () => { const { s, l } = await member(); await res(l, 'a', 'x');
   assert.equal((await set(l, 'a', 'x', { ok: false, cost: 70 })).remaining, 20); const m = s.m.get('month:2027-01'); assert.deepEqual([m.spent, m.held, m.failed, m.plans], [70, 0, 1, 0]); });
-await t('a lost answer can be fetched once more without using another plan', async () => { const { l } = await trial();
+await t('a lost answer can be fetched once more without using another plan', async () => { const { l } = await member();
   for (let i = 0; i < 2; i++) { assert.ok((await res(l, 'a', 'x')).ok); assert.equal((await set(l, 'a', 'x')).remaining, 19); } assert.equal((await res(l, 'a', 'x')).error, 'conflict'); });
 await t('one request id cannot be reused for other text, or run twice at once', async () => { const { l } = await trial(); await res(l, 'a', 'x');
   assert.equal((await res(l, 'a', 'x')).error, 'in_progress'); assert.equal((await res(l, 'a', 'x', { hash: 'other' })).error, 'conflict'); });
-await t('the budget is never passed, across accounts and at once', async () => { const l = new Ledger(new Store()); for (const uid of 'abcdefgh') await l.run('trial', { uid, now: T0 });
+await t('the budget is never passed, across accounts and at once', async () => { const { l } = await member(...'abcdefgh');
   const r = await Promise.all([...'abcdefgh'].map(u => res(l, u, 'x', { budget: W * 3 }))); assert.equal(r.filter(x => x.ok).length, 3); assert.equal(r.filter(x => x.error === 'budget').length, 5); });
-await t('a call that never reports back stays counted at its highest price', async () => { const l = new Ledger(new Store()); for (const uid of 'ab') await l.run('trial', { uid, now: Date.UTC(2027, 0, 10) });
-  const now = Date.UTC(2027, 0, 10), later = now + 6 * 36e5; assert.ok((await res(l, 'a', 'x', { budget: W, now })).ok); assert.equal((await res(l, 'b', 'y', { budget: W, now: later })).error, 'budget'); assert.equal((await l.run('status', { uid: 'a', now: later })).remaining, 20, 'the plan itself comes back'); });
+await t('a call that never reports back stays counted at its highest price', async () => { const { l } = await member('a', 'b');
+  const now = Date.UTC(2027, 1, 10), later = now + 6 * 36e5; assert.ok((await res(l, 'a', 'x', { budget: W, now })).ok); assert.equal((await res(l, 'b', 'y', { budget: W, now: later })).error, 'budget'); assert.equal((await l.run('status', { uid: 'a', now: later })).remaining, 20, 'the plan itself comes back'); });
 await t('one account cannot drain the budget: 20 failed reads a month, 40 calls a day', async () => { const { l } = await trial();
   for (let i = 0; i < 20; i++) { assert.ok((await res(l, 'a', 'f' + i)).ok); await set(l, 'a', 'f' + i, { ok: false }); } assert.equal((await res(l, 'a', 'f21')).error, 'too_many_failed'); assert.ok((await res(l, 'a', 'f22', { now: T0 + 864e5 })).ok, 'next month works');
   const d = new Ledger(new Store()); for (let i = 0; i < 40; i++) assert.ok((await res(d, 'd', 'x' + i, { dev: true })).ok); assert.equal((await res(d, 'd', 'x41', { dev: true })).error, 'too_many'); });
-await t('one member never costs more than $0.75 in a Premium month, even at once and across a calendar month', async () => { const { l } = await trial(); assert.equal(MEMBER_CAP, 750000); const worst = 100000;
+await t('one member never costs more than $0.75 in a Premium month, even at once and across a calendar month', async () => { const { l } = await member(); assert.equal(MEMBER_CAP, 750000); const worst = 100000;
   const r = await Promise.all(Array.from({ length: 12 }, (_, i) => res(l, 'a', 'c' + i, { worst }))); assert.equal(r.filter(x => x.ok).length, 7); assert.equal(r.filter(x => x.error === 'member_cap').length, 5);
   for (let i = 0; i < 7; i++) await set(l, 'a', 'c' + i, { worst, cost: worst }); const feb = Date.UTC(2027, 1, 10); assert.equal((await res(l, 'a', 'd', { worst, now: feb })).error, 'member_cap', 'a new calendar month does not reset it');
   assert.ok((await res(l, 'a', 'e', { worst: 50000, now: feb })).ok, 'exactly 75 cents fits'); });
-await t('cheap reads release the money set aside, and the cap resets with the Premium month', async () => { const s = new Store(), l = new Ledger(s); await s.put('user:a', { tier: 'premium', start: T0, until: addMonths(T0, 12), jobs: {} }); const worst = 700000;
+await t('cheap reads release the money set aside, and the cap resets with the Premium month', async () => { const { s, l } = await member(); const worst = 700000;
   for (let i = 0; i < 5; i++) { assert.ok((await res(l, 'a', 'c' + i, { worst })).ok); await set(l, 'a', 'c' + i, { worst, cost: 10 }); } assert.deepEqual(s.m.get('user:a').money, { from: T0, spent: 50, held: 0 });
-  assert.ok((await res(l, 'a', 'x', { worst })).ok); assert.equal((await res(l, 'a', 'y', { worst })).error, 'member_cap'); const next = addMonths(T0, 1); assert.ok((await res(l, 'a', 'z', { worst, now: next })).ok);
+  assert.ok((await res(l, 'a', 'x', { worst })).ok); assert.equal((await res(l, 'a', 'y', { worst })).error, 'member_cap'); const next = addMonths(T0, 1), u = s.m.get('user:a'); u.subs.s1.paid = { from: next, to: addMonths(T0, 2) }; assert.ok((await res(l, 'a', 'z', { worst, now: next })).ok);
   await set(l, 'a', 'x', { worst, cost: worst, now: next }); assert.deepEqual(s.m.get('user:a').money, { from: next, spent: 0, held: worst }, 'a late result from last month does not touch this month'); });
 await t('20 of the largest possible plans fit under the member cap', () => assert.ok(20 * worstCase(MAX_BYTES) < MEMBER_CAP));
-await t('a year after Premium ends only the used free month is remembered', async () => { const { s, l } = await trial(); await res(l, 'a', 'x'); await set(l, 'a', 'x'); const later = T0 + 400 * 864e5; await l.run('purge', { now: T0 + 300 * 864e5 }); assert.ok(s.m.get('user:a').until);
+await t('a year after Premium ends only the used trial is remembered', async () => { const { s, l } = await trial(); await res(l, 'a', 'x'); await set(l, 'a', 'x'); const later = T0 + 400 * 864e5; await l.run('purge', { now: T0 + 300 * 864e5 }); assert.ok(s.m.get('user:a').until);
   await l.run('purge', { now: later }); assert.deepEqual(s.m.get('user:a'), { trial: T0, jobs: {} }); assert.equal((await l.run('trial', { uid: 'a', now: later })).error, 'trial_used'); assert.equal((await l.run('status', { uid: 'a', now: later })).trialAvailable, false); });
-await t('the free month ends on the same day next month, or on its last day', async () => {
-  assert.equal(new Date(addMonths(T0, 1)).toISOString().slice(0, 10), '2027-02-28'); assert.equal(new Date(addMonths(T0, 2)).toISOString().slice(0, 10), '2027-03-31');
-  const { l } = await trial(); assert.equal((await res(l, 'a', 'x', { now: addMonths(T0, 1) })).error, 'premium_required'); });
-await t('a longer membership gets 20 new plans each month', async () => { const s = new Store(), l = new Ledger(s); await s.put('user:a', { tier: 'premium', start: T0, until: addMonths(T0, 12), jobs: {} });
-  for (let i = 0; i < 20; i++) { await res(l, 'a', 'j' + i); await set(l, 'a', 'j' + i); } assert.equal((await res(l, 'a', 'k')).error, 'limit'); assert.equal((await l.run('status', { uid: 'a', now: addMonths(T0, 1) })).remaining, 20); });
+await t('months keep the day, or use the last day of a shorter month', () => {
+  assert.equal(new Date(addMonths(T0, 1)).toISOString().slice(0, 10), '2027-02-28'); assert.equal(new Date(addMonths(T0, 2)).toISOString().slice(0, 10), '2027-03-31'); });
+await t('the trial lasts exactly 7 days and 3 plans', async () => { const { l } = await trial();
+  for (const id of ['a1', 'a2', 'a3']) { assert.ok((await res(l, 'a', id)).ok); await set(l, 'a', id); } assert.equal((await res(l, 'a', 'a4')).error, 'limit');
+  assert.equal((await l.run('status', { uid: 'a', now: T0 + 7 * D - 1 })).tier, 'trial'); assert.equal((await l.run('status', { uid: 'a', now: T0 + 7 * D })).tier, 'free');
+  assert.equal((await res(l, 'a', 'a5', { now: T0 + 7 * D })).error, 'premium_required'); });
+await t('a one-month claim made under the old offer keeps its end date', () => { const u = { tier: 'trial', trial: T0, start: T0, until: addMonths(T0, 1), jobs: {} };
+  assert.equal(access(u, T0 + 20 * D).state, 'trial'); assert.equal(access(u, addMonths(T0, 1)).state, 'ended'); });
+await t('access follows the paid month', () => { const at = (over, now) => access(memberUser(JAN31, FEB28, over), now).state;
+  assert.equal(at({}, JAN31), 'member'); assert.equal(at({}, FEB28 + 7 * D - 1), 'member', 'extra days while renewing'); assert.equal(at({}, FEB28 + 7 * D), 'ended');
+  assert.equal(at({ renews: false }, FEB28 - 1), 'member'); assert.equal(at({ renews: false }, FEB28), 'ended', 'cancelled: no extra days');
+  assert.equal(at({ refunded: true }, JAN31 + D), 'ended'); assert.equal(at({ paid: null, processing: true }, JAN31), 'none'); assert.equal(access(null, T0).state, 'none'); });
+await t('buying ends the trial for good', () => { const u = { ...memberUser(T0, T0 + D, { renews: false }), tier: 'trial', trial: T0, start: T0, until: T0 + 7 * D };
+  assert.equal(access(u, T0 + 2 * D).state, 'ended'); });
+await t('a payment that is still processing does not end the trial', () => { const u = { ...memberUser(0, 0, { paid: null, processing: true }), tier: 'trial', trial: T0, start: T0, until: T0 + 7 * D };
+  assert.equal(access(u, T0 + D).state, 'trial'); assert.equal(access(u, T0 + D).processing, true); });
+await t('no trial after buying', async () => { const { l } = await member(); assert.equal((await l.run('trial', { uid: 'a', now: T0 })).error, 'already_premium');
+  assert.equal((await l.run('trial', { uid: 'a', now: FEB28 + 8 * D })).error, 'trial_used'); assert.equal((await l.run('status', { uid: 'a', now: FEB28 + 8 * D })).trialAvailable, false); });
+await t('with two subscriptions the one that lasts longest counts', () => { const u = memberUser(JAN31, FEB28, { refunded: true });
+  u.subs.s2 = { ...memberFacts(JAN31, FEB28), subId: 's2', ticket: 1 }; assert.equal(access(u, JAN31 + D).state, 'member'); });
+await t('exactly 20 plans between two paid dates, from January 31', async () => { const { s, l } = await member(), MAR31 = Date.UTC(2027, 2, 31, 12);
+  for (let i = 0; i < 20; i++) { const now = i < 10 ? JAN31 + i : FEB28 - 1; assert.ok((await res(l, 'a', 'j' + i, { now })).ok); await set(l, 'a', 'j' + i, { startedAt: now, now }); }
+  assert.equal((await res(l, 'a', 'k', { now: FEB28 - 1 })).error, 'limit'); assert.equal((await l.run('status', { uid: 'a', now: FEB28 - 1 })).resets, FEB28);
+  s.m.get('user:a').subs.s1.paid = { from: FEB28, to: MAR31 }; assert.equal((await l.run('status', { uid: 'a', now: FEB28 })).remaining, 20); assert.equal((await l.run('status', { uid: 'a', now: MAR31 - 1 })).remaining, 20); });
+await t('extra days add no plans, and plans read then count toward the new month', async () => { const { s, l } = await member();
+  for (let i = 0; i < 19; i++) { await res(l, 'a', 'j' + i); await set(l, 'a', 'j' + i); } const now = FEB28 + D; assert.ok((await res(l, 'a', 'k', { now })).ok); await set(l, 'a', 'k', { startedAt: now, now });
+  assert.equal((await res(l, 'a', 'm', { now })).error, 'limit'); s.m.get('user:a').subs.s1.paid = { from: FEB28, to: FEB28 + 31 * D }; assert.equal((await l.run('status', { uid: 'a', now })).remaining, 19); });
+await t('a trial never uses more than 10 cents', async () => { const { l } = await trial(); assert.equal(TRIAL_CAP, 100000); assert.ok((await res(l, 'a', 'x', { worst: 60000 })).ok); assert.equal((await res(l, 'a', 'y', { worst: 60000 })).error, 'member_cap'); assert.ok((await res(l, 'a', 'z', { worst: 40000 })).ok); });
+await t('75 cents also holds per calendar month', async () => { const s = new Store(), l = new Ledger(s), mar = d => Date.UTC(2027, 2, d, 12), worst = 750000; await s.put('user:a', memberUser(mar(1) - 20 * D, mar(20)));
+  assert.ok((await res(l, 'a', 'x', { worst, now: mar(1) })).ok); await set(l, 'a', 'x', { worst, cost: worst, startedAt: mar(1), now: mar(1) }); s.m.get('user:a').subs.s1.paid = { from: mar(20), to: Date.UTC(2027, 3, 20, 12) };
+  const r = await res(l, 'a', 'y', { now: mar(21) }); assert.equal(r.error, 'member_cap'); assert.equal(r.resets, Date.UTC(2027, 3, 1)); assert.ok((await res(l, 'a', 'z', { worst, now: Date.UTC(2027, 3, 1) })).ok); });
+await t('trials and the owner stop at 80% of the budget, members do not', async () => { const { s, l } = await member('m'), budget = W * 10; await l.run('trial', { uid: 'a', now: T0 }); s.m.get('month:2027-01').spent = W * 8;
+  assert.equal((await res(l, 'a', 'x', { budget })).error, 'budget'); assert.equal((await res(l, 'd', 'x', { budget, dev: true })).error, 'budget');
+  assert.ok((await res(l, 'm', 'x', { budget })).ok); assert.ok((await res(l, 'm', 'y', { budget })).ok); assert.equal((await res(l, 'm', 'z', { budget })).error, 'budget'); });
+await t('the room kept for a new member is 20 plans at the highest price', () => assert.equal(SALE_ROOM, 306000));
 await t('the developer account has no plan limit but obeys the budget', async () => { const l = new Ledger(new Store());
   assert.ok((await res(l, 'd', 'x', { dev: true })).ok); assert.equal((await res(l, 'd', 'y', { dev: true, budget: W })).error, 'budget'); });
 await t('answers without a real quotation are left for the student to decide', () => {
@@ -106,19 +131,19 @@ await t('forged, expired, foreign and unsigned tokens are refused', async () => 
 await t('unknown key ids do not cause a download per request', async () => { _resetKeys(); keyHits = 0; const tok = await token({}, { kid: 'nope' }); for (let i = 0; i < 5; i++) assert.equal((await call(mkEnv(), '/ai/status', { tok })).status, 401); assert.equal(keyHits, 1); _resetKeys(); });
 await t('unconfirmed email and other websites are refused', async () => {
   assert.equal((await call(mkEnv(), '/ai/status', { tok: await token({ email_verified: false }) })).j.error, 'verify_email'); assert.equal((await call(mkEnv(), '/ai/status', { tok: await token(), origin: 'https://evil.test' })).status, 403); });
-await t('a read needs consent and a free month, then returns topics and the count', async () => { const env = mkEnv(), tok = await token();
+await t('a read needs consent and a trial, then returns topics and the count', async () => { const env = mkEnv(), tok = await token();
   assert.equal((await call(env, '/ai/plan', { tok, body: plan({ consent: false }) })).status, 400); assert.equal((await call(env, '/ai/plan', { tok, body: plan() })).status, 402); assert.equal(ai, 0);
-  assert.equal((await call(env, '/ai/trial', { tok, body: {} })).j.remaining, 20); const r = await call(env, '/ai/plan', { tok, body: plan() });
-  assert.equal(r.status, 200); assert.deepEqual(r.j.topics, [{ name: 'Photosynthesis', unit: '', section: '', status: 'included', quote: 'knowing photosynthesis', src: 0 }]); assert.equal(r.j.usage.remaining, 19); assert.equal(ai, 1);
+  assert.equal((await call(env, '/ai/trial', { tok, body: {} })).j.remaining, 3); const r = await call(env, '/ai/plan', { tok, body: plan() });
+  assert.equal(r.status, 200); assert.deepEqual(r.j.topics, [{ name: 'Photosynthesis', unit: '', section: '', status: 'included', quote: 'knowing photosynthesis', src: 0 }]); assert.equal(r.j.usage.remaining, 2); assert.equal(ai, 1);
   assert.equal(sent.headers['x-api-key'], 'secret-key'); assert.ok(!JSON.stringify(r.j).includes('secret-key')); assert.equal(JSON.parse(sent.body).model, 'claude-haiku-5-5');
   assert.ok(!/photosynthesis|Biology/i.test(JSON.stringify([...env.store.m])), 'course text must not be stored'); });
 await t('oversized text is refused before any cost', async () => { const env = mkEnv(), tok = await token(), before = ai; await call(env, '/ai/trial', { tok, body: {} });
   for (const text of ['x'.repeat(MAX_BYTES + 1), '\u6f22'.repeat(MAX_BYTES / 2), 'x'.repeat(MAX_BYTES * 3), '\ufdfa'.repeat(20000)]) assert.equal((await call(env, '/ai/plan', { tok, body: plan({ sources: [{ text }] }) })).status, 413); assert.equal(ai, before); });
 await t('refusals, cut-off answers, errors and timeouts never use up a plan', async () => { const env = mkEnv(), tok = await token(); await call(env, '/ai/trial', { tok, body: {} }); let i = 0;
-  for (const x of [{ ...good, stop_reason: 'refusal' }, { ...good, stop_reason: 'max_tokens' }, { ...good, content: [{ type: 'text', text: 'not json' }] }, new Response('', { status: 429 }), new Response('', { status: 529 }), new Error('timeout')]) { reply = x; const r = await call(env, '/ai/plan', { tok, body: plan({ requestId: 'request-f' + i++ }) }); assert.equal(r.status, 502); assert.equal(r.j.usage.remaining, 20); }
+  for (const x of [{ ...good, stop_reason: 'refusal' }, { ...good, stop_reason: 'max_tokens' }, { ...good, content: [{ type: 'text', text: 'not json' }] }, new Response('', { status: 429 }), new Response('', { status: 529 }), new Error('timeout')]) { reply = x; const r = await call(env, '/ai/plan', { tok, body: plan({ requestId: 'request-f' + i++ }) }); assert.equal(r.status, 502); assert.equal(r.j.usage.remaining, 3); }
   reply = null; const m = [...env.store.m].find(([k]) => k.startsWith('month:'))[1]; assert.equal(m.held, 0); assert.equal(m.failed, 6); assert.ok(m.spent > 0); });
 await t('a slow upload is counted when it finishes, not when it starts', async () => { const env = mkEnv(), tok = await token({ exp: sec() + 5e6 }); let now = Date.now(); const real = Date.now; Date.now = () => now;
-  try { await call(env, '/ai/trial', { tok, body: {} }); const go = [], open = [];
+  try { await env.store.put('user:stu', memberUser(now, addMonths(now, 1))); const go = [], open = [];
     for (let i = 0; i < 25; i++) { let finish; const gate = new Promise(r => { finish = r; }); const text = JSON.stringify(plan({ requestId: 'request-s' + i })); const body = new ReadableStream({ async start(c) { c.enqueue(new TextEncoder().encode(text.slice(0, 9))); await gate; c.enqueue(new TextEncoder().encode(text.slice(9))); c.close(); } });
       go.push(finish); open.push(worker.fetch(new Request('https://w.test/ai/plan', { method: 'POST', duplex: 'half', headers: { Origin: 'https://s.test', Authorization: 'Bearer ' + tok }, body }), env)); await new Promise(r => setTimeout(r, 2)); now += 121000; }
     go.forEach(f => f()); const st = (await Promise.all(open)).map(r => r.status); assert.equal(st.filter(x => x === 200).length, 20); assert.equal(st.filter(x => x === 429).length, 5);
