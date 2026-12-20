@@ -138,6 +138,10 @@ const path = require('path'); const Q = require('./lib/qa'); const t = Q.counter
   }
   const qv = await ev(() => { const s = mk(1, {}, { name: 'Calculus', topics: ['Partial fractions'] }), pr = () => Object.values(s.schedule).flat().filter(a => a.type === 'Practice'); generateSchedule(s); const a = pr()[0]; a.qv = 1; a.correct = { 0: true }; const was = questionsFor(a, s)[0].q; metaOf(s, 'Partial fractions').days = 3; generateSchedule(s); const b = pr().find(x => x.id === a.id); return { qv: b && b.qv, right: b && b.correct[0], same: !!b && questionsFor(b, s)[0].q === was, days: on(s, 'Partial fractions').length }; });
   check('answered calculus questions stay the same questions when a topic is split', qv.qv === 1 && qv.right && qv.same && qv.days === 3, JSON.stringify(qv));
+  const spent = await ev(() => { const s = mk(5, { 0: 3 }); s.dayMins = {}; for (let i = 0; i < 8; i++) s.dayMins[D(i)] = 25; const z = mk(1); generateSchedule(s); const was = show(s); s.schedule[D(0)].forEach(a => setDone(a, true)); generateSchedule(s); generateSchedule(s); return { was, now: show(s) }; });
+  check('finishing one day of a split topic uses up today\'s hours, so saving again adds nothing to today', spent.was === spent.now, JSON.stringify(spent));
+  const rest = await ev(() => { const s = mk(3); const one = dayMinutes(topicPlan(s, 'zq0')); s.dayMins = { [D(0)]: Math.round(one * 0.7), [D(1)]: one, [D(2)]: one }; generateSchedule(s); const was = show(s); setDone(s.schedule[D(0)][0], true); generateSchedule(s); return { was, now: show(s) }; });
+  check('a half-finished topic longer than the day keeps the rest on today', rest.was === '0:zq0 1:zq1 2:zq2' && rest.now === rest.was, JSON.stringify(rest));
   check('no script errors', qa.errors.length === 0, qa.errors.join(' | '));
   await qa.stop(); t.done();
 })().catch(e => { console.error(e); process.exit(1); });
