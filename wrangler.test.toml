@@ -1,0 +1,33 @@
+# The TEST copy of the server, for practice purchases in the Stripe sandbox. No real money moves here.
+# It has its own address and its own ledger, so nothing done here reaches real students or real records.
+# Deploy:  npx wrangler deploy -c wrangler.test.toml        Remove:  npx wrangler delete -c wrangler.test.toml
+# Always pass "-c wrangler.test.toml". Without it, wrangler changes the live server.
+# Secrets, never in this file: STRIPE_KEY (sandbox only) and STRIPE_WEBHOOK_SECRET (sandbox only).
+# ANTHROPIC_API_KEY is set to a made-up value here, so the test copy can never spend AI money.
+name = "studymeadow-test"
+main = "server/youtube-proxy.js"
+compatibility_date = "2025-01-01"
+preview_urls = false
+
+# The private practice page. Only this test server has it. Every other address goes to the Worker.
+[assets]
+directory = "qa/practice"
+
+[vars]
+ALLOWED_ORIGIN = "https://studymeadow-test.12kyleheadrick.workers.dev,http://localhost:8000"
+AI_ENABLED = "true"
+AI_MONTHLY_BUDGET_USD = "5"
+FIREBASE_PROJECT = "studyhall-app"
+SALES_ENABLED = "true"
+# "StudyMeadow Premium", $4.99 a month, in the Stripe sandbox. Price ids are not secret.
+STRIPE_PRICE_ID = "price_1UofAgDFvZKmadMlcL6d2OCX"
+
+[observability]
+enabled = false
+
+[[durable_objects.bindings]]
+name = "PREMIUM"
+class_name = "PremiumLedger"
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["PremiumLedger"]

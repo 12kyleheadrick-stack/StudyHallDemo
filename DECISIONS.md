@@ -1,5 +1,33 @@
 # Decision and knowledge log
 
+## 2026-12-20 · Calculus topics get calculus content
+
+"Partial fractions" in a Calculus plan showed fraction arithmetic, because the first pattern that matched one word of the name won. Fifteen hand-written calculus entries (`first: 1` in `catalog/qlib-math.js`) are now looked up by full topic name before anything else. Each has a description and practice.
+
+- A matched topic gets no library vocabulary. No cards is better than the wrong cards; hand-written calculus vocabulary is a possible next step.
+- "Volumes" is also a geometry topic, so it counts as calculus only when the plan name says calculus.
+- Wrong cards already saved in a plan were left alone. Removing them touches saved data and needs Kyle's yes.
+- Practice already answered keeps its old questions until "New set" or "Retry", because marks are stored by question number. New answers set an optional field `qv` on the block to tell the two apart.
+- `tests/calculus.e2e.js` reads the text of each question and solves it numerically, separately from the generator.
+- Rejected: moving the calculus entries to the front of the list (most of these topics had no entry), and checking the plan name for every topic ("Partial fractions" is the same topic in a plan called "Math").
+- Still matched by a loose word, not fixed here: Power rule, Logarithmic differentiation, Derivatives of inverse trig functions, Definite integrals and area, Second-order linear differential equations, Laplace transforms, Convergence tests.
+
+## 2026-12-20 · Video suggestions: better search, and wrong topics are refused
+
+Kyle reported useless suggestions on a Calculus II plan. Causes: the whole plan name ("MAC 2312 Calculus II syllabus") went into the YouTube search, the ranking only sorted and never refused a result, and YouTube's own relevance order was thrown away. Now `server/video-rank.js` cleans the plan name and topic, and a result is shown only if its title and description are about the topic. No match gives an empty list with search links, never a random video. Same cost: one search per topic, 25 candidates instead of 12. No AI.
+
+Measured on real results for 44 topics in about 20 subjects: every first pick was on topic (read by the author, not by a teacher). When each topic was given the other topics' results, 143 of 47,300 were accepted, mostly from the same chapter. Raw YouTube results are not stored in the repo, because YouTube's terms limit how long they may be kept.
+
+The app replaces a saved video only when the app picked it, nothing was watched and it is no longer suggested. A video the student chose is never replaced. Rejected: replacing every old video, because some were chosen by hand. Rollback: `npx wrangler rollback` for the Worker, revert the PR for the app.
+
+## 2026-12-20 · Premium payments design approved, server part built
+
+Kyle approved the design with two changes: no member limit, because he adds AI money as membership grows, and a warning when it is time. Each budget increase above $5 a month still needs his yes, and so does going live with real charges. Kyle left Stripe details to the builder.
+
+Premium follows paid invoices, not Stripe's subscription status, because Stripe moves a subscription to the next month before it is paid. Notices only start a new lookup. Rejected: trusting the contents of a notice (they arrive late, twice and out of order), one shared limit of $0.75 per Premium month only (a member could use it twice in one calendar month), and a fixed number of member spots (Kyle's choice).
+
+When the AI money is nearly gone, buying pauses by itself and ended trials stay open, so nobody pays for something that does not work or is locked out with no way to pay. The last 20% of the budget is for paying members.
+
 ## 2026-12-18 · Phase 4 release approval
 
 Kyle approved the integrated screenshots and the combined website release via PR after checks pass (A-20261218-9bv0). Enable planFlow by default for new plans. The flag restores the previous form when off. Revert the PR to roll back both the detector and the interface. Keep the Worker, product AI, install hint, storage formats and existing schedules unchanged.

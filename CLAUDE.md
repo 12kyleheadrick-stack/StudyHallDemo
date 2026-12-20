@@ -16,7 +16,7 @@ StudyMeadow is a static study planner served from GitHub Pages. There is no buil
 - Single suites (Playwright is preinstalled in cloud sessions; elsewhere `npm i -g playwright`). None has a single-test flag; each prints PASS/FAIL lines:
   - `node tests/e2e.js index.html`: main end-to-end suite (desktop, tablet, 390px phone, fake clock).
   - Feature e2e: `tests/{accounts,intake,ocr,design,design2,mastery,move,premium}.e2e.js`.
-  - Node-only: `tests/{sync,intake,catalog}.test.js`, `tests/{proxy,link,gaps,team,premium}.test.mjs`, `tests/kb-integrity.js index.html` (vocabulary/practice library), `tests/coverage.js` (catalog coverage vs `tests/coverage/*.txt`).
+  - Node-only: `tests/{sync,intake,catalog}.test.js`, `tests/{proxy,videos,link,gaps,team,premium,billing}.test.mjs`, `tests/kb-integrity.js index.html` (vocabulary/practice library), `tests/coverage.js` (catalog coverage vs `tests/coverage/*.txt`).
   - `tests/proxy.test.mjs` fails if the CSP in `index.html` differs from the exact expected values.
 - Simulated-student run: `NODE_PATH=$(npm root -g) node simtest/run.js --target index.html --count 6 --out /tmp/simout`.
 
@@ -29,14 +29,14 @@ StudyMeadow is a static study planner served from GitHub Pages. There is no buil
 - Moving topics (`moveTopic` and friends) keeps plan order: later topics shift with it, and with the Mastery lock on a topic can't move before an unfinished earlier one.
 - The plan Schedule tab is one continuous page with a sticky day changer and a scroll spy; see PROJECT_CONTEXT.md §5b before touching it.
 - Built-in vocabulary/practice (`KB`, `QLIB`, plus `window.KB_EXTRA` from `catalog/kb-*.js`) is hand-written. Topics outside it intentionally get no invented content. Catalog rows use `addCatalog` / `addAliases` in `intake.js`; `catalog/z-aliases.js` must load after the topic files.
-- Intake, OCR, catalog matching and the Mastery lock are rule-based and run in the browser. The only AI call is the optional Premium syllabus reader (`premium.js`, `server/premium.js`), which is off: read `PREMIUM_LAUNCH.md` first. Turning it on or raising its budget needs Kyle.
+- Intake, OCR, catalog matching and the Mastery lock are rule-based and run in the browser. The only AI call is the optional Premium syllabus reader (`premium.js`, `server/premium.js`), which is off: read `PREMIUM_LAUNCH.md` first. Turning it on or raising its budget needs Kyle. Payments (`server/{billing,membership,stripe}.js`) are built but selling is off (`SALES_ENABLED`); turning it on needs a separate yes from Kyle.
 - `legacy/` is the old multi-file version (key `studyPlannerV2`). It is not loaded and must never be touched (a hook blocks edits).
 
 ## Feature flags
 `flag('name')` in `app.js`; defaults in `FLAG_DEFAULTS` (currently on: `planFlow`, `topicFirst`, `meadow`, `meadowBackdrop`, `studyDays`, `design`, `design2`, `accounts`, `intake`, `backupReminder`, `masterylock`, `themes`, `pwa`, `dueNudge`, `persistStorage`, `calmReview`; off until Kyle approves screenshots: `installHint`, `detectorNotice`, `aiPlans`). Override with `?flag=name:on|off|default` (the choice is remembered in `localStorage.studyHallDemo_flags`; `default` clears it). New visual work goes behind a flag that stays off until Kyle approves screenshots; rollback is setting its default to false. Design tokens live in the marked `DESIGN TOKENS` / `DESIGN 2 TOKENS` blocks in `style.css` (bundled Poppins and Nunito with system fallbacks for Meadow).
 
 ## Cloudflare Worker (video search, link reading, topic gaps)
-`server/youtube-proxy.js` (+ `server/link-reader.js`, `server/gaps.js`) is one Worker configured in `wrangler.toml`: YouTube search, `/link` (reads pasted links for intake) and `/gaps` (opt-in unmatched-topic counts in KV `GAPS`). The YouTube key is the Worker secret `YT_API_KEY`. The Worker URL and matching `connect-src` live in the marked "VIDEO PROXY SETTINGS" block in `index.html`. The cloud sandbox cannot reach Cloudflare, so `npx wrangler deploy` runs from Kyle's Windows PC (`C:\Coding`); rollback is `npx wrangler rollback`.
+`server/youtube-proxy.js` (+ `server/video-rank.js`, `server/link-reader.js`, `server/gaps.js`) is one Worker configured in `wrangler.toml`: YouTube search, `/link` (reads pasted links for intake) and `/gaps` (opt-in unmatched-topic counts in KV `GAPS`). The YouTube key is the Worker secret `YT_API_KEY`. The Worker URL and matching `connect-src` live in the marked "VIDEO PROXY SETTINGS" block in `index.html`. The cloud sandbox cannot reach Cloudflare, so `npx wrangler deploy` runs from Kyle's Windows PC (`C:\Coding`); rollback is `npx wrangler rollback`.
 
 ## Accounts (Firebase)
 Accounts are live for adults (18+); guest mode stays the default. Firebase project `studyhall-app` on the free Spark plan; rules in `server/firestore.rules`; the browser API key is a public identifier restricted to the GitHub Pages origin. Never enable a paid plan (Blaze) without Kyle's yes. Plan and limits: `ACCOUNTS_AND_SYNC_PLAN.md`; policy text: `PRIVACY_POLICY_DRAFT.md` / `privacy.html` (not lawyer-reviewed).

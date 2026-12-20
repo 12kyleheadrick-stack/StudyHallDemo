@@ -1,7 +1,7 @@
 // Optional video-search proxy for StudyMeadow (Cloudflare Worker / any fetch-style runtime).
 // The YouTube Data API key lives ONLY here, as the secret YT_API_KEY. It never reaches the browser.
 //
-//   GET /?subject=Biology&topic=Mitosis&level=Moderate&desc=...
+//   GET /?subject=Biology&topic=Mitosis&level=Moderate&module=Cells
 //   -> { items: [{ id, title, channel, thumb, durationSec, description, embeddable }] }
 //
 // Env: YT_API_KEY (secret), ALLOWED_ORIGIN (e.g. https://yourname.github.io; several allowed, comma-separated), optional CACHE (KV namespace).
@@ -14,38 +14,28 @@ export function parseDuration(iso) {
   return (+m[1] || 0) * 86400 + (+m[2] || 0) * 3600 + (+m[3] || 0) * 60 + (+m[4] || 0);
 }
 
-// Higher is better. Rewards topic words in the title, a 5-25 minute length, and embeddability.
-export function score(v, topic, level) {
-  const words = String(topic).toLowerCase().split(/\W+/).filter(w => w.length > 2);
-  const title = v.title.toLowerCase();
-  let s = words.length ? 40 * words.filter(w => title.includes(w)).length / words.length : 0;
-  const min = v.durationSec / 60;
-  if (min >= 5 && min <= 25) s += 25; else if (min > 25 && min <= 45) s += 10; else if (min < 3 || min > 90) s -= 30;
-  if (level === 'Easy' && min <= 15) s += 5;
-  if (v.embeddable) s += 15;
-  if (/\b(shorts?|reaction|compilation|prank)\b/i.test(v.title)) s -= 40;
-  return s;
-}
+// How a search is worded and which results count as teaching the topic: server/video-rank.js.
+export const rank = (items, want) => rankVideos(items, want).map(x => x.v);
+// What the browser gets: the fields used for ranking (tags, views, category) stay here.
+const forClient = v => ({ id: v.id, title: v.title, channel: v.channel, thumb: v.thumb, durationSec: v.durationSec, description: v.description.slice(0, 200), embeddable: v.embeddable });
 
-export function rank(items, topic, level) {
-  return items.map(v => ({ v, s: score(v, topic, level) })).sort((a, b) => b.s - a.s).map(x => x.v);
-}
-
-export async function search(env, { subject, topic, level, desc }, fetchFn = fetch, { raw = false } = {}) {
-  const q = [topic, subject, 'explained lesson'].filter(Boolean).join(' ');
+export async function search(env, p, fetchFn = fetch, { raw = false } = {}) {
   const base = 'https://www.googleapis.com/youtube/v3/';
-  const sr = await fetchFn(base + 'search?' + new URLSearchParams({ part: 'snippet', type: 'video', maxResults: '12', q, safeSearch: 'strict', videoEmbeddable: 'true', relevanceLanguage: 'en', key: env.YT_API_KEY }));
+  // maxResults does not change the cost: 25 candidates or 5, it is one search.
+  const sr = await fetchFn(base + 'search?' + new URLSearchParams({ part: 'snippet', type: 'video', maxResults: '25', q: buildQuery(p), safeSearch: 'strict', videoEmbeddable: 'true', relevanceLanguage: 'en', key: env.YT_API_KEY }));
   if (!sr.ok) throw new Error('search ' + sr.status);
   const ids = ((await sr.json()).items || []).map(i => i.id && i.id.videoId).filter(Boolean);
   if (!ids.length) return [];
-  const vr = await fetchFn(base + 'videos?' + new URLSearchParams({ part: 'snippet,contentDetails,status', id: ids.join(','), key: env.YT_API_KEY }));
+  const vr = await fetchFn(base + 'videos?' + new URLSearchParams({ part: 'snippet,contentDetails,status,statistics', id: ids.join(','), key: env.YT_API_KEY }));
   if (!vr.ok) throw new Error('videos ' + vr.status);
   const items = ((await vr.json()).items || []).map(v => ({
     id: v.id, title: v.snippet.title, channel: v.snippet.channelTitle,
     thumb: 'https://i.ytimg.com/vi/' + v.id + '/mqdefault.jpg', durationSec: parseDuration(v.contentDetails.duration),
-    description: String(v.snippet.description || '').slice(0, 200), embeddable: !!(v.status && v.status.embeddable)
+    description: String(v.snippet.description || '').slice(0, 600), embeddable: !!(v.status && v.status.embeddable),
+    tags: (v.snippet.tags || []).slice(0, 30), category: String(v.snippet.categoryId || ''), lang: v.snippet.defaultAudioLanguage || '', views: Number(v.statistics && v.statistics.viewCount) || 0,
+    pos: ids.indexOf(v.id)
   }));
-  return raw ? items : rank(items, topic, level).slice(0, 4);
+  return raw ? items : rank(items, p).slice(0, 4).map(forClient);
 }
 
 // ---- Abuse and quota guard (best effort: the free Cache API is per data centre, so counts are approximate) ----
@@ -53,10 +43,12 @@ export async function search(env, { subject, topic, level, desc }, fetchFn = fet
 // each IP gets a small hourly allowance of NEW searches, and a daily budget stops us before Google's quota runs out.
 export function normalizeParams(p) {
   const clean = v => String(v || '').normalize('NFKC').replace(/\s+/g, ' ').trim().slice(0, 120);
-  return { subject: clean(p.subject), topic: clean(p.topic), level: ['Easy', 'Moderate', 'Hard'].includes(p.level) ? p.level : '', desc: clean(p.desc) };
+  const short = t => t.length <= 80 ? t : t.slice(0, 81).replace(/\s+\S*$/, '').slice(0, 80);
+  return { subject: clean(p.subject), topic: short(clean(cleanTopic(p.topic))), level: ['Easy', 'Moderate', 'Hard'].includes(p.level) ? p.level : '', module: clean(p.module) };
 }
 export const validTopic = t => t.length >= 2 && t.length <= 80 && /^[\p{L}\p{N} .,'&()\-:+\/=%^*?]+$/u.test(t);
-export const cacheKeyFor = p => 'v2|' + p.subject.toLowerCase() + '|' + p.topic.toLowerCase();
+// Keyed by the search itself, so "Calculus 2" and "MAC 2312 Calculus II syllabus" share one search.
+export const cacheKeyFor = p => 'v3|' + buildQuery(p).toLowerCase();
 export function pacificDate(now = new Date()) { return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Los_Angeles' }).format(now); }
 export async function bump(edge, key, ttlSec) {
   if (!edge) return 0;
@@ -71,9 +63,11 @@ export async function allowNewSearch(edge, env, ip, now = new Date()) {
   return { ok: true };
 }
 
+import { rankVideos, buildQuery, cleanTopic } from './video-rank.js';
 import { handleLink } from './link-reader.js';
 import { handleGaps } from './gaps.js';
 import { handlePremium } from './premium.js';
+import { handleBilling } from './billing.js';
 export { PremiumLedger } from './premium.js';
 
 export default {
@@ -85,14 +79,15 @@ export default {
     if (req.method === 'OPTIONS') return new Response(null, { headers: { ...cors, 'Access-Control-Allow-Methods': 'GET, POST', 'Access-Control-Allow-Headers': 'Content-Type, Authorization' } });
     const u = new URL(req.url);
     if (/^\/(ai|admin)\//.test(u.pathname)) return handlePremium(req, env, cors, { originOk: allowed.includes(reqOrigin), waitUntil: p => ctx && ctx.waitUntil(p) });
+    if (u.pathname.startsWith('/premium/') || u.pathname === '/stripe/webhook') return handleBilling(req, env, cors, { originOk: allowed.includes(reqOrigin), origin: reqOrigin });
     if (u.pathname === '/link') return handleLink(req, env, cors, { bump, edge: typeof caches !== 'undefined' ? caches.default : null });
     if (u.pathname === '/gaps') return handleGaps(req, env, cors, { bump, edge: typeof caches !== 'undefined' ? caches.default : null });
     if (!env.YT_API_KEY) return new Response(JSON.stringify({ error: 'not configured' }), { status: 503, headers: cors });
-    const p = normalizeParams(Object.fromEntries(['subject', 'topic', 'level', 'desc'].map(k => [k, u.searchParams.get(k) || ''])));
+    const p = normalizeParams(Object.fromEntries(['subject', 'topic', 'level', 'module'].map(k => [k, u.searchParams.get(k) || ''])));
     if (!p.topic) return new Response(JSON.stringify({ error: 'topic required' }), { status: 400, headers: cors });
-    if (!validTopic(p.topic) || p.subject.length > 80) return new Response(JSON.stringify({ error: 'invalid topic' }), { status: 400, headers: cors });
+    if (!validTopic(p.topic)) return new Response(JSON.stringify({ error: 'invalid topic' }), { status: 400, headers: cors });
     const key = cacheKeyFor(p);
-    const respond = (raw, xcache) => new Response(JSON.stringify({ items: rank(raw, p.topic, p.level).slice(0, 4) }), { headers: { ...cors, 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=3600', 'X-Cache': xcache } });
+    const respond = (raw, xcache) => new Response(JSON.stringify({ items: rank(raw, p).slice(0, 4).map(forClient) }), { headers: { ...cors, 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=3600', 'X-Cache': xcache } });
     try {
       // Cache API (free, no setup) keyed by topic only, so every visitor shares one search. Raw candidates are cached; ranking by level happens per request.
       const cacheKey = new Request('https://cache.invalid/' + encodeURIComponent(key));

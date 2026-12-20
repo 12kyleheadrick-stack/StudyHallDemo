@@ -43,6 +43,14 @@ const mem = () => { const m = new Map(); return { async match(r) { const v = m.g
   const busy = await call({ subject: 'S', topic: 'Another topic' }, '3.3.3.3'); assert.equal(busy.status, 429); assert.equal((await busy.json()).error, 'busy');
   assert.equal((await call({ subject: 'Biology', topic: 'Mitosis' }, '3.3.3.3')).status, 200, 'cached topics still work for a limited address');
 }
+{ // the search is worded from the cleaned plan name, shared between plan names, and only useful fields reach the browser
+  let asked = ''; const spy = async url => { if (String(url).includes('/search')) asked = new URL(url).searchParams.get('q'); return fake(url); };
+  const out = await search({ YT_API_KEY: 'k' }, normalizeParams({ subject: 'BSC 2010 Biology I syllabus', topic: '3.2 Mitosis' }), spy); assert.equal(asked, 'Mitosis biology 1');
+  assert.equal(out.length, 1, 'the cat video is refused, not ranked last'); assert.deepEqual(Object.keys(out[0]).sort(), ['channel', 'description', 'durationSec', 'embeddable', 'id', 'thumb', 'title']);
+  const k = (subject, topic, module) => cacheKeyFor(normalizeParams({ subject, topic, module }));
+  assert.equal(k('MAC 2312 Calculus II syllabus', 'Partial fractions', 'Chapter 7'), k('Calculus 2', '7.4 Partial Fractions', ''), 'plans for the same course share one search'); assert.notEqual(k('Calculus 2', 'Series'), k('Calculus 1', 'Series'));
+  assert.ok(validTopic(normalizeParams({ topic: 'Newton\u2019s laws \u2013 part two' }).topic), 'curly quotes and long dashes from pasted text are accepted');
+  assert.ok(validTopic(normalizeParams({ topic: 'The causes and the long term consequences of the French Revolution for the people of Europe' }).topic), 'a long topic is shortened, not refused'); }
 // index.html: the proxy URL meta and the CSP connect-src must agree (empty = off, no connect-src).
 import { readFileSync } from 'node:fs';
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
