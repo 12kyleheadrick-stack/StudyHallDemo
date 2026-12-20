@@ -41,3 +41,9 @@ No build step means no imports or bundling; `script-src 'self'` allows native ES
 ## Phase 4 intake
 
 The new-plan renderer in app.js defaults to newPlanHTML in intake-ui.js. Source text for comparison stays in the active draft. The PDF reader estimates body size from both line count and text volume. intake.js separates course objectives from timetable columns and flags ambiguous exam titles for review. Link simulation passes local responses to the existing server/link-reader.js handler. No server contract changed.
+
+## Premium payments (server part, selling off)
+Stripe notice, returning student or daily alarm -> `membership.js` `syncSub` -> `stripe.js` looks up the subscription, its invoices and refunds -> plain facts saved in the `PremiumLedger` Durable Object -> `access()` in `premium.js` answers every route and the dashboard.
+- A notice is only a nudge, so repeated, late or out-of-order notices are harmless. Each lookup takes a number first, and an older one never overwrites a newer one.
+- If Stripe cannot be reached nothing changes: nobody loses access and nothing is cancelled.
+- `stripe.js` is the only file that knows Stripe. Another payment company would replace that file.

@@ -16,7 +16,7 @@ StudyMeadow is a static study planner served from GitHub Pages. There is no buil
 - Single suites (Playwright is preinstalled in cloud sessions; elsewhere `npm i -g playwright`). None has a single-test flag; each prints PASS/FAIL lines:
   - `node tests/e2e.js index.html`: main end-to-end suite (desktop, tablet, 390px phone, fake clock).
   - Feature e2e: `tests/{accounts,intake,ocr,design,design2,mastery,move,premium}.e2e.js`.
-  - Node-only: `tests/{sync,intake,catalog}.test.js`, `tests/{proxy,link,gaps,team,premium}.test.mjs`, `tests/kb-integrity.js index.html` (vocabulary/practice library), `tests/coverage.js` (catalog coverage vs `tests/coverage/*.txt`).
+  - Node-only: `tests/{sync,intake,catalog}.test.js`, `tests/{proxy,link,gaps,team,premium,billing}.test.mjs`, `tests/kb-integrity.js index.html` (vocabulary/practice library), `tests/coverage.js` (catalog coverage vs `tests/coverage/*.txt`).
   - `tests/proxy.test.mjs` fails if the CSP in `index.html` differs from the exact expected values.
 - Simulated-student run: `NODE_PATH=$(npm root -g) node simtest/run.js --target index.html --count 6 --out /tmp/simout`.
 
@@ -29,7 +29,7 @@ StudyMeadow is a static study planner served from GitHub Pages. There is no buil
 - Moving topics (`moveTopic` and friends) keeps plan order: later topics shift with it, and with the Mastery lock on a topic can't move before an unfinished earlier one.
 - The plan Schedule tab is one continuous page with a sticky day changer and a scroll spy; see PROJECT_CONTEXT.md §5b before touching it.
 - Built-in vocabulary/practice (`KB`, `QLIB`, plus `window.KB_EXTRA` from `catalog/kb-*.js`) is hand-written. Topics outside it intentionally get no invented content. Catalog rows use `addCatalog` / `addAliases` in `intake.js`; `catalog/z-aliases.js` must load after the topic files.
-- Intake, OCR, catalog matching and the Mastery lock are rule-based and run in the browser. The only AI call is the optional Premium syllabus reader (`premium.js`, `server/premium.js`), which is off: read `PREMIUM_LAUNCH.md` first. Turning it on or raising its budget needs Kyle.
+- Intake, OCR, catalog matching and the Mastery lock are rule-based and run in the browser. The only AI call is the optional Premium syllabus reader (`premium.js`, `server/premium.js`), which is off: read `PREMIUM_LAUNCH.md` first. Turning it on or raising its budget needs Kyle. Payments (`server/{billing,membership,stripe}.js`) are built but selling is off (`SALES_ENABLED`); turning it on needs a separate yes from Kyle.
 - `legacy/` is the old multi-file version (key `studyPlannerV2`). It is not loaded and must never be touched (a hook blocks edits).
 
 ## Feature flags
