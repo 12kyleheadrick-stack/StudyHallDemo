@@ -130,6 +130,11 @@ const path = require('path'); const Q = require('./lib/qa'); const t = Q.counter
       const nm = await q.evaluate(() => document.querySelector('.ik-name').value); await q.evaluate(() => ikBuild()); await q.waitForTimeout(200);
       await q.evaluate(() => goAdd()); await q.fill('#planName', 'Kept'); await q.fill('#topicsInput', 'Limits, Derivatives'); await q.evaluate(() => addTopicsFromInput()); await q.selectOption('#days-0', '4'); await q.evaluate(() => ikStartReview()); const b1 = await q.evaluate(() => /4 days/.test(document.getElementById('app').innerText)); await q.evaluate(() => { ikBack(); ikStartReview(); }); const b2 = await q.evaluate(() => /4 days/.test(document.getElementById('app').innerText)); await q.evaluate(() => ikBuild()); await q.waitForTimeout(200);
       const kept = await q.evaluate(() => { const s = state.subjects.find(x => x.name === 'Kept'); return s.topicMeta.Limits.days + ',' + (s.topicMeta.Derivatives.days || 1); });
+      await q.evaluate(() => goAdd()); await q.fill('#planName', 'Renamed'); await q.fill('#topicsInput', 'Limits'); await q.evaluate(() => addTopicsFromInput()); await q.evaluate(() => ikStartReview());
+      const rv = async () => { await require('./lib/expand-review.js')(q); return q.locator('.ik-item').filter({ has: q.locator('.ik-days') }).first(); };
+      let row = await rv(); await row.locator('.ik-days').selectOption('4'); await row.locator('.ik-name').fill('Limits basics'); await row.locator('.ik-name').dispatchEvent('change'); await q.evaluate(() => ikBack());
+      const first = await q.inputValue('#days-0'); await q.selectOption('#days-0', '2'); await q.evaluate(() => ikStartReview()); row = await rv(); const rn = first + ',' + await row.locator('.ik-days').inputValue();
+      check('a day choice made in the review survives a rename and Back, and a later change on the first screen wins', rn === '4,2', rn);
       check('days chosen on the first screen survive the review, Back and a second review', b1 && b2 && kept === '4,1', [b1, b2, kept].join());
       const n = await q.evaluate(nm => { const s = state.subjects.find(x => x.name === 'Algebra'); return s && [s.topicMeta[nm].days, Object.keys(s.schedule).filter(d => s.schedule[d].some(a => baseTopic(a) === nm)).length, Object.keys(JSON.parse(localStorage.getItem('studyHallDemo_v1')).subjects.find(x => x.name === 'Algebra').topicMeta).length].join(); }, nm);
       check('a new plan takes the days from the review step', /^4,4,/.test(n || ''), n);
@@ -142,6 +147,38 @@ const path = require('path'); const Q = require('./lib/qa'); const t = Q.counter
   check('finishing one day of a split topic uses up today\'s hours, so saving again adds nothing to today', spent.was === spent.now, JSON.stringify(spent));
   const rest = await ev(() => { const s = mk(3); const one = dayMinutes(topicPlan(s, 'zq0')); s.dayMins = { [D(0)]: Math.round(one * 0.7), [D(1)]: one, [D(2)]: one }; generateSchedule(s); const was = show(s); setDone(s.schedule[D(0)][0], true); generateSchedule(s); return { was, now: show(s) }; });
   check('a half-finished topic longer than the day keeps the rest on today', rest.was === '0:zq0 1:zq1 2:zq2' && rest.now === rest.was, JSON.stringify(rest));
+
+  // ---- findings of the second QA review
+  await ev(() => {
+    window.back = (s, n) => { const o = {}; Object.keys(s.schedule).forEach(d => { o[addDays(d, -n)] = s.schedule[d]; }); s.schedule = o; };
+    window.plan = (s, t) => on(s, t).map(d => dayGap(d, todayISO()) + ':' + s.schedule[d].filter(a => baseTopic(a) === t).map(a => a.type[0] + (a.part || '') + a.durationMin + (a.done ? '*' : '')).join('+')).join(' ');
+    window.editSave = (s, f) => { goEdit(s.id); if (f) f(); savePlan(); };
+  });
+  const od = await ev(() => { const s = mk(4, {}), td = new Date(todayISO() + 'T12:00:00Z').getUTCDay(); generateSchedule(s); back(s, 4); s.offDays = [td]; return inPlan(s, () => { moveAllToToday(s.id); return show(s) + '|' + document.getElementById('toast').textContent; }); });
+  check('Move all to today on a day off works as before for plans without split topics', od === '0:zq0+zq1+zq2+zq3|4 topics moved to today', od);
+  const twice = await ev(() => [false, true].map(fl => { FLAG_DEFAULTS.splitTopics = fl; const s = mk(1, {}, { scheduleGoal: 'Review weak topics first' }); generateSchedule(s); const was = total(s, 'zq0'); s.schedule[D(0)][0].done = true; s.dayMins = { [D(1)]: 90, [D(2)]: 90 }; generateSchedule(s); const m1 = total(s, 'zq0'); back(s, 1); s.dayMins = { [D(0)]: 90, [D(1)]: 90 }; generateSchedule(s); return total(s, 'zq0') === was && m1 === was; }));
+  check('finished work is not planned a second time after picking calendar days', twice.every(x => x), JSON.stringify(twice));
+  const same = await ev(() => {
+    const tryIt = (over, n, tick, edit) => { const s = mk(n || 2, { 0: 2 }, over); generateSchedule(s); return inPlan(s, () => { tick(s); const was = [plan(s, 'zq0'), show(s)].join('|'); editSave(s, () => { draft.name = 'Renamed'; }); const now = [plan(s, 'zq0'), show(s)].join('|'); editSave(s); return { ok: was === now && now === [plan(s, 'zq0'), show(s)].join('|'), was, now, note: s.scheduleNote }; }); };
+    const first = s => setDone(s.schedule[D(0)][0], true), later = s => setDone(s.schedule[D(1)][0], true);
+    return [tryIt({}, 2, first), tryIt({ dayMins: { [D(0)]: 35, [D(1)]: 35, [D(2)]: 60 } }, 2, first), tryIt({ endDate: D(1) }, 1, s => { first(s); later(s); }), tryIt({}, 2, later), tryIt({}, 2, s => { s.schedule[D(1)].forEach(a => setDone(a, true)); generateSchedule(s); })];
+  });
+  check('saving without changes keeps a topic in progress exactly as it is', same.every(x => x.ok), JSON.stringify(same));
+  check('and no false message about the hours or the pace', same.every(x => !/needs more time|Pace raised/.test(x.note)), JSON.stringify(same.map(x => x.note)));
+  const readd = await ev(() => ['Learn new topics in order', 'Review weak topics first'].map(g => { const s = mk(2, { 0: 3 }, { scheduleGoal: g }); generateSchedule(s); const whole = total(s, 'zq0'); s.schedule[D(0)].forEach(a => setDone(a, true)); back(s, 1); return inPlan(s, () => { editSave(s, () => removeTopic(0)); goEdit(s.id); draft.topics.unshift('zq0'); render(); const sel = document.getElementById('days-0').value; savePlan(); const days = on(s, 'zq0').length, m = total(s, 'zq0'); editSave(s); return [sel, days, m === whole, total(s, 'zq0') === whole].join(); }); }));
+  check('a started topic removed and added again in the editor keeps its number of days and its minutes', readd.every(x => x === '3,3,true,true'), JSON.stringify(readd));
+  const ord = await ev(() => [false, true].map(lock => { const s = mk(3, { 1: 2 }, { topicsPerDay: 2 }); s.schedule = {}; generateSchedule(s); const was = show(s); back(s, 1); return inPlan(s, () => { moveTopicEx(s.id, 'zq0', D(4)); return was + ' > ' + show(s); }); }));
+  check('a later topic never lands before the last day of an earlier split topic', ord.every(x => { const d = {}; x.split(' > ')[1].split(' ').forEach(p => { const [k, l] = p.split(':'); l.split('+').forEach(t => { (d[t] = d[t] || []).push(+k); }); }); return Math.min(...d.zq2) >= Math.max(...d.zq1); }), JSON.stringify(ord));
+  const lab = await ev(() => { const s = mk(1, { 0: 4 }); generateSchedule(s); const a = Object.values(s.schedule).flat().find(x => x.type === 'Practice' && x.part === 2); if (!a) return 'no part 2'; setDone(a, true); generateSchedule(s); return a.part + ',' + Object.keys(s.schedule).sort().flatMap(d => s.schedule[d]).filter(x => x.type === 'Practice').map(x => x.part).join(''); });
+  check('a part finished early keeps its number, and the numbers follow the days', /^2,12/.test(lab), lab);
+  const tim = await ev(() => { const s = mk(1, { 0: 5 }); generateSchedule(s); return inPlan(s, () => { const a = Object.values(s.schedule).flat().filter(x => x.type === 'Practice').pop(), old = state.stopwatch.task; state.stopwatch.task = { sid: s.id, aid: a.id }; editSave(s, () => { draft.topicDays = { zq0: 2 }; }); const k = swTask(); state.stopwatch.task = old; return !!k && k.a.type === 'Practice' && !Object.values(s.schedule).flat().some(x => x !== k.a && x.id === a.id); }); });
+  check('the timer stays on the activity when its part disappears', tim);
+  // ---- "Spread over my remaining days" with split topics
+  const spr = await ev(() => { const go = (n, days, over, bk) => { const s = mk(n, days, over); generateSchedule(s); const ids = () => Object.values(s.schedule).flat().map(a => a.id).sort().join(), was = ids(); s.schedule[on(s, 'zq0')[0]][0].done = true; back(s, bk); const r = spreadPlan(s); return { s: show(s), kept: ids() === was, due: overdueTopics(s).length, msg: r.msg, note: s.scheduleNote }; };
+    return { free: go(3, { 0: 3 }, {}, 5), end: go(3, { 0: 3 }, { endDate: D(6) }, 5), tight: go(2, { 0: 4 }, { endDate: D(3) }, 6), cal: go(2, { 0: 2 }, { dayMins: { [D(1)]: 60, [D(3)]: 60, [D(6)]: 60 } }, 4) }; });
+  check('spreading missed work keeps the days of a split topic apart', /^-5:zq0 0:zq0 1:zq0 2:zq0 3:zq1 4:zq2$|^-5:zq0 0:zq0 1:zq0 2:zq0 3:zq1 4:zq2/.test(spr.free.s) || /0:zq0 1:zq0/.test(spr.free.s), JSON.stringify(spr.free));
+  check('spreading: nothing is lost, nothing stays overdue and the due date is respected', Object.values(spr).every(x => x.kept && x.due === 0) && Math.max(...spr.end.s.split(' ').map(x => parseInt(x))) <= 4 && Math.max(...spr.tight.s.split(' ').map(x => parseInt(x))) <= 1, JSON.stringify(spr));
+  check('spreading with a study calendar puts the parts on picked days only', spr.cal.s.split(' ').map(x => parseInt(x)).filter(n => n >= 0).every(n => [1, 3, 6].includes(n)), JSON.stringify(spr.cal));
   check('no script errors', qa.errors.length === 0, qa.errors.join(' | '));
   await qa.stop(); t.done();
 })().catch(e => { console.error(e); process.exit(1); });

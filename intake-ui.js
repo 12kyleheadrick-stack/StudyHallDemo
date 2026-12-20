@@ -497,8 +497,8 @@ const daysOn = () => !!(root.flag && root.flag('splitTopics'));
 function daysHTML(it) { return !daysOn() || it.locked ? '' : '<select class="ik-days" id="ik-d-' + it.id + '" onchange="ikDays(\'' + it.id + '\',this.value)" aria-label="Days for ' + E(it.name) + '">' + root.dayOpts(it.days || 1) + '</select>'; }
 function ikDays(id, v) { const it = find(id); if (!it) return; it.days = Number(v) > 1 ? Number(v) : undefined; touch(); const b = document.getElementById('ik-d-' + id); if (b) b.focus(); }
 /* The choice is kept under the typed name too, so it survives Back and a new review. */
-function noteDays(items) { const o = pickedTopicDays(items); items.forEach(i => { if (!i.locked && i.orig && i.orig !== i.name) { if (i.days > 1) o[i.orig] = i.days; else delete o[i.orig]; } }); draft.topicDays = o; }
-function daysFor(days, it) { const k = Object.keys(days || {}).find(n => [it.orig, it.name].some(x => x && x.toLowerCase() === n.toLowerCase())); const n = k === undefined ? 1 : Number(days[k]); return n > 1 ? n : undefined; }
+function noteDays(items) { const o = pickedTopicDays(items); items.forEach(i => { const k = i.typed || i.orig; if (!i.locked && k && k !== i.name) { if (i.days > 1) o[k] = i.days; else delete o[k]; } }); draft.topicDays = o; }
+function daysFor(days, it) { const k = [it.typed, it.orig, it.name].map(x => x && Object.keys(days || {}).find(n => n.toLowerCase() === x.toLowerCase())).find(x => x); /* the typed name first: that is the one on the first screen */ const n = k === undefined ? 1 : Number(days[k]); return n > 1 ? n : undefined; }
 function pickedTopicDays(items) { const o = Object.assign({}, draft.topicDays); items.forEach(i => { if (!i.locked) { if (i.days > 1) o[i.name] = i.days; else delete o[i.name]; } }); return o; }
 function itemHTML(rv, it, mi, ii, mod) {
   const b = BADGE[it.origin] || BADGE.typed; const auto = it.auto === 'prereq' || it.auto === 'skip' || it.origin === 'prereq' || it.skippedWhy;
@@ -693,7 +693,7 @@ const touch = () => { R().touched = true; persist(); repaint(); };
 function ikName(id, v) { const it = find(id); if (!it || it.locked) return; const nv = String(v || '').replace(/\s+/g, ' ').trim().slice(0, 120); if (!nv) { repaint(); return; } if (nv === it.name) return;
   const wasTyped = it.origin === 'typed' || it.origin === 'interpreted', prevOrig = it.orig;
   const r = I.interpretEntry(nv, { kind: R().ctx.kind, level: R().ctx.level, course: R().ctx.course, evidenceIds: new Map(R().all.flatMap(i => (i.nodeIds || []).map(n => [n, 'Another topic in your plan is about this.']))), hasMaterial: R().hasMaterial });
-  it.name = nv; it.orig = nv; if (wasTyped && !it.remembered) nameRemember(prevOrig, { k: 'rename', name: nv }); it.remembered = false; if (it.origin === 'prereq' || it.origin === 'material' || it.origin === 'interpreted') { it.origin = 'typed'; it.auto = ''; } it.nodeIds = (r.status === 'ok' && r.nodeIds.length) ? r.nodeIds : (it.nodeIds || []); it.note = ''; it.skippedWhy = ''; if (root.flag('spellHint')) spellCheck(it, R().ctx); touch(); }
+  if (!it.typed && prevOrig) it.typed = prevOrig; /* the name on the first screen, for its number of days */ it.name = nv; it.orig = nv; if (wasTyped && !it.remembered) nameRemember(prevOrig, { k: 'rename', name: nv }); it.remembered = false; if (it.origin === 'prereq' || it.origin === 'material' || it.origin === 'interpreted') { it.origin = 'typed'; it.auto = ''; } it.nodeIds = (r.status === 'ok' && r.nodeIds.length) ? r.nodeIds : (it.nodeIds || []); it.note = ''; it.skippedWhy = ''; if (root.flag('spellHint')) spellCheck(it, R().ctx); touch(); }
 function ikToggle(id) {
   const rv = R(); const it = find(id); if (!it) return; const wasOptional = isOptional(it); it.include = !it.include; it.skippedWhy = ''; it.auto = '';
   if (wasOptional && it.include) { if (!rv.touched && !(rv.hasMaterial && rv.keepTyped)) { rv.keepTyped = false; rebuildMods(rv, false); } else placeBeforeDependents(rv, it); }
