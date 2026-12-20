@@ -387,3 +387,12 @@ Kyle asked for the four bugs found by the hand-played student test to be fixed a
 - Plain closest-name matching over whole topic names was not enough: it turns correct names into wrong ones (cosmetology into cosmology). Chosen: correct word by word, then suggest only if the corrected name is a real topic.
 - Measured on names not used while writing the rules: 25 of 31 unrecognised misspellings got the right suggestion, 6 got none and none were wrong; 3 of 164 correct names outside the catalog got a needless suggestion. Those three are now exceptions and tests, so a new list should be used for the next measurement.
 - Missing a misspelling is cheaper than a silly question, so short single words are left alone.
+
+## 2026-12-20 - Study calendar: pick days and hours (flag `studyCal`, off until Kyle approves)
+
+- Kyle asked for a calendar in the add and edit plan screens where students pick study days and the hours for each.
+- Picked days are the only study days in that period. Rejected: treating them as extra hours on top of the normal pace, because "I picked Tuesday" would still put work on Monday.
+- Topics that do not fit go after the last picked day with a message. Rejected: overfilling the chosen days (ignores the hours) and dropping topics.
+- Spare time is shared evenly over the picked days, so the first days are not filled up first.
+- A topic is still never split, so one longer than the day's hours goes over. Splitting is specified in `team/specs/split-topic-days.md` and waits for Kyle's approval.
+- Compared with main on 540 generated plans without picked days: every schedule was identical. Rollback: set the flag default to false; saved days are kept but ignored.

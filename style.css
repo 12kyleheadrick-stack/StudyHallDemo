@@ -1243,3 +1243,22 @@ html .card.form.p4 .p4-entry>.p4-names{margin-top:7px}
 #confirmBox .pm p{margin:0 0 12px;line-height:1.5}
 .pm-btns{display:grid;gap:8px;margin-top:4px}
 .pm-btns button{min-height:46px;width:100%;font-size:16px}
+
+/* Study calendar in the plan editor (flag studyCal) */
+.cal>summary .opt{margin-left:var(--s2)}
+.p4-extras .more.cal{margin:var(--s2) 0 var(--s4)}
+.cal-head{display:flex;align-items:center;justify-content:space-between;margin:var(--s3) 0 var(--s2);max-width:520px}
+.cal-head button{min-width:44px;min-height:44px}
+.cal-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;max-width:520px}
+.cal-wd{font-size:12px;color:var(--muted);text-align:center}
+.cal-day{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:48px;min-width:0;padding:2px 0;border:1px solid var(--border);border-radius:var(--r);background:var(--card);color:var(--text);font:inherit;font-size:14px;line-height:1.2;cursor:pointer}
+.cal-day small{font-size:12px;min-height:1.2em;white-space:nowrap}
+.cal-day:disabled{opacity:.45;cursor:default}
+.cal-day.test{border:2px dashed var(--muted)}
+.cal-day.on{background:var(--accent-strong);border-color:transparent;color:#fff}
+.cal-day.cur{outline:2px solid var(--text);outline-offset:1px}
+.cal-day:focus-visible{outline:3px solid var(--accent-light,var(--text));outline-offset:2px}
+.cal-edit{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s2);margin-top:var(--s3)}
+.cal-edit select{width:auto;min-height:44px}
+.cal-edit button{min-height:44px}
+.cal-note{margin:var(--s3) 0}
