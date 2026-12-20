@@ -66,11 +66,27 @@ export function access(u, now) {
   const none = { state: 'none', from: 0, until: 0, end: 0, renews: false, failed: false, processing, limit: 0, cap: 0 };
   if (paid.length) { // after a purchase the trial no longer counts
     const f = paid.reduce((a, b) => (factsEnd(b) - factsEnd(a) || b.paid.to - a.paid.to) > 0 ? b : a), end = factsEnd(f), on = now < end;
-    return { ...none, state: on ? 'member' : 'ended', from: f.paid.from, until: f.paid.to, end, renews: on && f.renews, failed: on && f.failed, ...(on ? { limit: PLANS_PER_MONTH, cap: MEMBER_CAP } : {}) };
+    return { ...none, state: on ? 'member' : 'ended', from: f.paid.from, until: f.refunded ? f.refundedAt || f.paid.to : f.paid.to, end, renews: on && f.renews, failed: on && f.failed, ...(on ? { limit: PLANS_PER_MONTH, cap: MEMBER_CAP } : {}) };
   }
   if (!u || !u.trial) return none;
   const on = now < u.until; return { ...none, state: on ? 'trial' : 'ended', from: u.start || 0, until: u.until || 0, end: u.until || 0, ...(on ? { limit: TRIAL_PLANS, cap: TRIAL_CAP } : {}) };
 }
+/* Warns Kyle before the AI money runs out. There is no member limit (Kyle, 2026-12-20): the budget is the only stop, and only Kyle raises it. */
+export function budgetLevel({ used, budget, members, salesWanted }) {
+  const might = members * SALE_ROOM; let level = 'ok', reason = '';
+  if (budget > 0) {
+    if (salesWanted && budget - used < SALE_ROOM) [level, reason] = ['now', 'Buying is paused, because less than one new member’s 20 plans of AI money is left this month.'];
+    else if (used >= budget * MEMBERS_ONLY) [level, reason] = ['now', 'At least 80% of this month’s AI money is used.'];
+    else if (used >= budget / 2) [level, reason] = ['soon', 'At least half of this month’s AI money is used.'];
+    else if (might >= budget * 2 / 3) [level, reason] = ['soon', members + ' members could use two-thirds of the AI money or more if they all read 20 long plans.'];
+  }
+  const want = Math.ceil(Math.max(might * 1.5, used * 2) / 5e6) * 5; return { level, reason, suggestUsd: level === 'ok' ? 0 : Math.max(want, Math.floor(budget / 1e6) + 5) };
+}
+const saleOpen = (m, a) => !!a.sales && a.budget - m.spent - m.held >= SALE_ROOM;
+const trialOpen = (m, a) => saleOpen(m, a) && m.spent + m.held + TRIAL_CAP <= a.budget * MEMBERS_ONLY;
+const PAGE_MS = 31 * MIN, PAGES_PER_DAY = 10, TRIES_PER_DAY = 60; // Stripe lets a payment page expire after 30 minutes at the earliest
+/* Counts one use of a daily allowance. False when it is used up. */
+const daily = (u, name, now, max) => { const day = Math.floor(now / DAY), c = u[name] && u[name].day === day ? u[name] : { day, n: 0 }; if (c.n >= max) return false; c.n++; u[name] = c; return true; };
 const monthKey = now => 'month:' + new Date(now).toISOString().slice(0, 7);
 const nextMonth = now => { const d = new Date(now); return Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 1); };
 const newMonth = () => ({ spent: 0, held: 0, calls: 0, plans: 0, failed: 0, trials: 0 });
@@ -86,12 +102,53 @@ export class Ledger {
     if (!active) return { tier: 'free', trialAvailable: a.state === 'none', limit: 0, used: 0, remaining: 0 };
     return { tier: a.state === 'trial' ? 'trial' : 'premium', trialAvailable: false, limit: a.limit, used, remaining: Math.max(0, a.limit - used), resets: now < a.until ? a.until : a.end, until: a.end };
   }
-  async op_status(a) { return this.view(await this.user(a.uid), a); }
+  async op_status(a) { const v = this.view(await this.user(a.uid), a); return { ...v, trialAvailable: v.trialAvailable && trialOpen(await this.month(a.now), a) }; }
+  /* Everything the app needs to know about this account's Premium. */
+  async op_premium(a) {
+    const u = await this.user(a.uid), m = await this.month(a.now), p = access(u, a.now), v = this.view(u, a), open = saleOpen(m, a), paid = Object.values((u && u.subs) || {}).some(f => f.paid);
+    // A trial that ended while nobody can buy stays open, so a student is never locked out with no way to pay.
+    const state = a.dev ? 'developer' : p.state === 'ended' && !paid && !open ? 'extra' : p.state;
+    return { state, plansOpen: ['developer', 'member', 'trial', 'extra'].includes(state), until: p.until, graceUntil: p.renews ? p.end : 0, renews: p.renews, failed: p.failed, processing: p.processing,
+      limit: v.limit, used: v.used, remaining: v.remaining, resets: v.resets || 0, trialAvailable: !a.dev && p.state === 'none' && !p.processing && trialOpen(m, a), canBuy: !a.dev && open && p.state !== 'member' && !p.processing };
+  }
+  /* One open payment page per account, so two tabs cannot buy twice. */
+  async op_page(a) {
+    const u = (await this.user(a.uid)) || { jobs: {} }, p = access(u, a.now), old = u.page;
+    if (p.state === 'member') return { error: p.renews ? 'already_member' : 'keep_premium' }; if (p.processing) return { error: 'processing' };
+    if (old && a.now < old.expires && (old.url || a.now - old.at < 30000)) return { ref: old.ref, expires: old.expires, url: old.url };
+    if (!saleOpen(await this.month(a.now), a)) return { error: 'sales_paused' };
+    if (!daily(u, 'pages', a.now, PAGES_PER_DAY)) return { error: 'too_many' };
+    if (old && !old.sessionId) await this.store.delete('ref:' + old.ref); // never shown to the student, so nobody can pay on it
+    u.page = { ref: a.ref, at: a.now, expires: a.now + PAGE_MS }; await this.store.put('user:' + a.uid, u); await this.store.put('ref:' + a.ref, a.uid); return { ref: a.ref, expires: u.page.expires };
+  }
+  async op_pageSaved(a) { const u = await this.user(a.uid); if (u && u.page && u.page.ref === a.ref) { u.page.sessionId = a.sessionId; u.page.url = a.url; await this.store.put('user:' + a.uid, u); } return {}; }
+  async op_pageDone(a) { const u = await this.user(a.uid); if (u && u.page && u.page.ref === a.ref) { delete u.page; await this.store.put('user:' + a.uid, u); } await this.store.delete('ref:' + a.ref); return {}; }
+  async op_owner(a) { const uid = (a.subId && await this.store.get('sub:' + a.subId)) || (a.ref && await this.store.get('ref:' + a.ref)); if (!uid) return {}; const u = await this.user(uid); return { uid, page: (u && u.page) || null }; }
+  /* Numbers the lookups of one account, so a slow old answer never replaces a newer one. */
+  async op_ticket(a) { const u = (await this.user(a.uid)) || { jobs: {} }; u.ticket = (u.ticket || 0) + 1; await this.store.put('user:' + a.uid, u); return { ticket: u.ticket }; }
+  async op_facts(a) {
+    const u = (await this.user(a.uid)) || { jobs: {} }, id = a.facts.subId, old = (u.subs || {})[id]; if (old && old.ticket >= a.ticket) return { saved: false };
+    u.subs = { ...u.subs, [id]: { ...a.facts, ticket: a.ticket, ...(a.facts.refunded ? { refundedAt: (old && old.refundedAt) || a.now } : {}) } };
+    await this.store.put('user:' + a.uid, u); await this.store.put('sub:' + id, a.uid); return { saved: true };
+  }
+  async op_closed(a) { const u = (await this.user(a.uid)) || { jobs: {} }; u.closed = a.now; await this.store.put('user:' + a.uid, u); return {}; }
+  async op_subs(a) { const u = await this.user(a.uid); return { subs: Object.values((u && u.subs) || {}), page: (u && u.page) || null, closed: (u && u.closed) || 0 }; }
+  async op_tries(a) { const u = (await this.user(a.uid)) || { jobs: {} }, ok = daily(u, 'tries', a.now, TRIES_PER_DAY); if (ok) await this.store.put('user:' + a.uid, u); return { ok }; }
+  /* The next accounts for the daily check with Stripe: live subscriptions and payment pages whose time has passed. */
+  async op_due(a) {
+    const items = []; let next = null;
+    for (const [k, u] of await this.store.list({ prefix: 'user:', ...(a.after ? { startAfter: 'user:' + a.after } : {}) })) {
+      const uid = k.slice(5), mine = Object.values(u.subs || {}).filter(f => f.live).map(f => ({ uid, subId: f.subId })); if (u.page && u.page.sessionId && u.page.expires <= a.now) mine.push({ uid, sessionId: u.page.sessionId, ref: u.page.ref });
+      if (!mine.length) continue; if (items.length && items.length + mine.length > a.max) return { items, next }; items.push(...mine); next = uid;
+    }
+    return { items, next: null };
+  }
+  async op_note(a) { const b = (await this.store.get('billing')) || {}; b[a.kind] = a.now; await this.store.put('billing', b); return {}; }
   async op_trial(a) {
     const u = await this.user(a.uid), state = access(u, a.now).state; if (state === 'member') return { error: 'already_premium' };
-    if (state !== 'none') return { error: 'trial_used' };
+    if (state !== 'none') return { error: 'trial_used' }; const m = await this.month(a.now); if (!trialOpen(m, a)) return { error: 'sales_paused' };
     const n = { ...(u || {}), tier: 'trial', trial: a.now, start: a.now, until: a.now + TRIAL_DAYS * DAY, jobs: (u && u.jobs) || {} };
-    const m = await this.month(a.now); m.trials++;
+    m.trials++;
     await this.store.put('user:' + a.uid, n); await this.store.put(monthKey(a.now), m); return this.view(n, a);
   }
   async op_reserve(a) {
@@ -132,14 +189,21 @@ export class Ledger {
     await this.store.put('user:' + a.uid, u); await this.store.put(monthKey(a.startedAt), m); return this.view(u, a);
   }
   async op_stats(a) {
-    const months = Object.fromEntries([...(await this.store.list({ prefix: 'month:' }))].slice(-12)); let trials = 0, premium = 0, ever = 0;
+    const months = Object.fromEntries([...(await this.store.list({ prefix: 'month:' }))].slice(-12)); let trials = 0, premium = 0, ever = 0, inGrace = 0, cancelled = 0, twice = 0;
     for (const u of (await this.store.list({ prefix: 'user:' })).values()) {
-      const { state } = access(u, a.now); if (u.trial) ever++; if (state === 'trial') trials++; if (state === 'member') premium++;
+      const p = access(u, a.now); if (u.trial) ever++; if (p.state === 'trial') trials++;
+      if (p.state === 'member') { premium++; if (a.now >= p.until) inGrace++; if (!p.renews) cancelled++; } if (Object.values(u.subs || {}).filter(f => f.live && f.renews).length > 1) twice++;
     }
-    return { months, activeTrials: trials, activePremium: premium, trialsEver: ever };
+    const m = await this.month(a.now), b = (await this.store.get('billing')) || {}, recent = k => b[k] && a.now - b[k] < 7 * DAY ? new Date(b[k]).toISOString().slice(0, 10) : '', problems = [];
+    if (twice) problems.push(twice + ' account(s) pay for two subscriptions. Cancel and refund one in Stripe.'); if (recent('failed_lookup')) problems.push('A check with Stripe failed on ' + recent('failed_lookup') + '. It is tried again every day.');
+    if (recent('unknown_subscription')) problems.push('Stripe has a subscription that belongs to no account here, last seen on ' + recent('unknown_subscription') + '.');
+    return { months, activeTrials: trials, activePremium: premium, trialsEver: ever, inGrace, cancelled, lastNotice: b.notice || 0, problems, ...budgetLevel({ used: m.spent + m.held, budget: a.budget, members: premium, salesWanted: !!a.sales }) };
   }
   /* A year after Premium ends, only the date of the trial is kept, so it cannot be claimed twice. */
-  async op_purge(a) { for (const [k, u] of await this.store.list({ prefix: 'user:' })) { const p = access(u, a.now); if (p.state === 'ended' && p.until && a.now - p.until > 365 * DAY) await this.store.put(k, { trial: u.trial || p.from, jobs: {} }); } return {}; }
+  async op_purge(a) { for (const [k, u] of await this.store.list({ prefix: 'user:' })) { const p = access(u, a.now); if (p.state === 'ended' && p.until && a.now - p.until > 365 * DAY) {
+    for (const id of Object.keys(u.subs || {})) await this.store.delete('sub:' + id); if (u.page) await this.store.delete('ref:' + u.page.ref);
+    await this.store.put(k, { trial: u.trial || p.from, jobs: {} });
+  } } return {}; }
 }
 /* Durable Object shell (SQLite storage, available on the free plan). Only this Worker can reach it. */
 export class PremiumLedger {
@@ -229,7 +293,7 @@ export async function readSyllabus(env, course, sources, fetchFn, worst) {
 }
 
 /* ---------- Routes ---------- */
-const STATUS_CODE = { premium_required: 402, trial_used: 409, already_premium: 409, limit: 429, too_many: 429, too_many_failed: 429, member_cap: 429, budget: 503, conflict: 409, in_progress: 409 };
+const STATUS_CODE = { premium_required: 402, trial_used: 409, already_premium: 409, limit: 429, too_many: 429, too_many_failed: 429, member_cap: 429, budget: 503, sales_paused: 503, conflict: 409, in_progress: 409 };
 async function readBody(req, max) {
   if (+(req.headers.get('Content-Length') || 0) > max) return null;
   const rd = req.body && req.body.getReader(); if (!rd) return null; const parts = []; let n = 0;
@@ -237,11 +301,15 @@ async function readBody(req, max) {
   const all = new Uint8Array(n); let o = 0; for (const p of parts) { all.set(p, o); o += p.length; } return new TextDecoder().decode(all);
 }
 const METHODS = { '/ai/status': 'GET', '/ai/trial': 'POST', '/ai/plan': 'POST', '/admin/stats': 'GET' };
+const budgetOf = env => Math.floor((Number(env.AI_MONTHLY_BUDGET_USD) || 0) * 1e6);
+export const aiReady = env => env.AI_ENABLED === 'true' && !!env.ANTHROPIC_API_KEY && budgetOf(env) > 0 && !!env.PREMIUM;
+/* New purchases and trials. Members keep everything when this is off. */
+export const salesOn = env => aiReady(env) && env.SALES_ENABLED === 'true' && !!env.STRIPE_KEY && !!env.STRIPE_WEBHOOK_SECRET && !!env.STRIPE_PRICE_ID;
+export const moneyArgs = env => ({ budget: budgetOf(env), sales: salesOn(env) });
 export async function handlePremium(req, env, cors, { fetchFn = fetch, clock = Date.now, originOk = false, waitUntil = () => {} } = {}) {
   const now = clock();
   const json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { ...cors, 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
-  const path = new URL(req.url).pathname, budget = Math.floor((Number(env.AI_MONTHLY_BUDGET_USD) || 0) * 1e6);
-  const aiOn = env.AI_ENABLED === 'true' && !!env.ANTHROPIC_API_KEY && budget > 0 && !!env.PREMIUM;
+  const path = new URL(req.url).pathname, { budget, sales } = moneyArgs(env), aiOn = aiReady(env);
   const method = Object.hasOwn(METHODS, path) && METHODS[path];
   if (!method) return json({ error: 'not_found' }, 404); if (req.method !== method) return json({ error: 'method' }, 405);
   if (!originOk) return json({ error: 'origin' }, 403);
@@ -253,11 +321,11 @@ export async function handlePremium(req, env, cors, { fetchFn = fetch, clock = D
     if (admin) {
       if (!dev) return json({ error: 'forbidden' }, 403);
       if (now - who.authTime > 12 * 60 * MIN) return json({ error: 'sign_in_again' }, 401);
-      const s = env.PREMIUM ? await ledgerCall(env, 'stats', { now }) : { months: {}, activeTrials: 0, activePremium: 0, trialsEver: 0 };
-      return json({ ...s, aiOn, budget, limit: PLANS_PER_MONTH, memberCap: MEMBER_CAP, now });
+      const s = env.PREMIUM ? await ledgerCall(env, 'stats', { now, budget, sales }) : { months: {}, activeTrials: 0, activePremium: 0, trialsEver: 0 };
+      return json({ ...s, aiOn, sales, budget, limit: PLANS_PER_MONTH, memberCap: MEMBER_CAP, now });
     }
     if (!who.verified) return json({ error: 'verify_email' }, 403);
-    const base = { uid: who.uid, dev, now };
+    const base = { uid: who.uid, dev, now, budget, sales };
     if (path === '/ai/status') return json(await ledgerCall(env, 'status', base));
     if (path === '/ai/trial') { const r = await ledgerCall(env, 'trial', base); return json(r, r.error ? STATUS_CODE[r.error] : 200); }
     const raw = await readBody(req, MAX_BYTES * 2); if (raw === null) return json({ error: 'too_long' }, 413);
@@ -269,7 +337,7 @@ export async function handlePremium(req, env, cors, { fetchFn = fetch, clock = D
     const size = Math.max(body.length, new TextEncoder().encode(prompt.normalize('NFKC')).length); if (size > MAX_BYTES) return json({ error: 'too_long' }, 413);
     const hash = [...new Uint8Array(await crypto.subtle.digest('SHA-256', body))].slice(0, 16).map(x => x.toString(16).padStart(2, '0')).join(''), worst = worstCase(size);
     const at = clock(); // after the upload: a slow upload must not use an earlier day, month or membership
-    const held = await ledgerCall(env, 'reserve', { ...base, now: at, id: b.requestId, hash, worst, budget }); if (held.error) return json(held, STATUS_CODE[held.error] || 400);
+    const held = await ledgerCall(env, 'reserve', { ...base, now: at, id: b.requestId, hash, worst }); if (held.error) return json(held, STATUS_CODE[held.error] || 400);
     const work = readSyllabus(env, course, sources, fetchFn, worst).then(async res => ({ res, usage: await ledgerCall(env, 'settle', { ...base, now: clock(), id: b.requestId, ok: res.ok, cost: res.cost, worst, startedAt: at }) }));
     waitUntil(work.catch(() => {})); // if the student closes the page, Cloudflare allows about 30 more seconds to settle; after that the highest price stays held
     const { res, usage } = await work;
