@@ -409,3 +409,4 @@ Kyle asked for the four bugs found by the hand-played student test to be fixed a
 - Spare time is shared evenly over the picked days, so the first days are not filled up first.
 - A topic is still never split, so one longer than the day's hours goes over. Splitting is specified in `team/specs/split-topic-days.md` and waits for Kyle's approval.
 - Compared with main on 540 generated plans without picked days: every schedule was identical. Rollback: set the flag default to false; saved days are kept but ignored.
+- QA re-check (2026-12-20): keeping finished topics in place first made today's hours look free again, so every later save added another topic to today. Finished work now counts toward today's hours. Known and left as is: a topic that is only partly finished moves as a whole to the next picked day, with its ticks and recorded time.
