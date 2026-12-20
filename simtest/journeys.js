@@ -70,7 +70,11 @@ const JOURNEYS = {
   },
   async 'bad-speller'({ page: p, P, step, find }) {
     const words = [['stochiometry', 'stoichiometry'], ['quadradic formula', 'quadratic formula'], ['logarythms', 'logarithms'], ['derivitives', 'derivatives'], ['cell resperation', 'cellular respiration'], ['french revoltion', 'french revolution'], ['photosinthesis', 'photosynthesis']];
-    await step('get a plan', () => makePlan(p, 'Finals', words.map(w => w[0]).join('\n')));
+    await step('get a plan', async () => {
+      await makePlan(p, 'Finals', words.map(w => w[0]).join('\n'), { build: false });
+      for (let i = 0; i < words.length; i++) { const yes = p.locator('.ik-spell').getByRole('button', { name: /^use /i }).first(); if (!await yes.count()) break; await yes.click(); await p.waitForTimeout(100); } // answer "Did you mean ...?" when the app asks
+      await p.locator('#ik-build').click({ timeout: 4000 }); await p.waitForTimeout(400);
+    });
     await step('study misspelled topics', async () => {
       const miss = await p.evaluate(ws => { const s = state.subjects[0]; return ws.filter(w => { const t = s.topics.find(x => x.toLowerCase() === w[0]); return t && hasPractice(s, w[1]) && !hasPractice(s, t); }).map(w => w[0]); }, words);
       if (miss.length) find('friction', 'misspelled-topic', `${miss.length} of ${words.length} misspelled topics got no practice, although the correct spelling has some: ${miss.join(', ')}.`);
