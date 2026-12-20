@@ -988,7 +988,7 @@ function studyGap(s,a,b){if(!offDaysOn(s)&&!pickedDays(s))return daysBetween(a,b
 /* Study calendar (flag `studyCal`, on since 2026-12-20): optional s.dayMins = {'YYYY-MM-DD': minutes}. Between the first and last picked day only picked days are study days;
    outside that range offDays and topicsPerDay apply as before. The result is cached per dayMins object, so replace that object instead of changing it. */
 const pickCache=new WeakMap();
-function pickedDays(s){const src=s&&s.dayMins;if(!flag('studyCal')||!src||typeof src!=='object')return null;if(pickCache.has(src))return pickCache.get(src);const map={};Object.keys(src).sort().forEach(d=>{const m=Math.round(Number(src[d]));if(/^\d{4}-\d{2}-\d{2}$/.test(d)&&isFinite(Date.parse(d+'T12:00:00Z'))&&m>0&&m<=1440)map[d]=m});const k=Object.keys(map),r=k.length?{map,first:k[0],last:k[k.length-1]}:null;pickCache.set(src,r);return r}
+function pickedDays(s){const src=s&&s.dayMins;if(!flag('studyCal')||!src||typeof src!=='object')return null;if(pickCache.has(src))return pickCache.get(src);const map={};Object.keys(src).sort().forEach(d=>{const m=Math.round(Number(src[d]));if(/^\d{4}-\d{2}-\d{2}$/.test(d)&&d<'2100'&&isFinite(Date.parse(d+'T12:00:00Z'))&&addDays(d,0)===d&&m>0&&m<=1440)map[d]=m});const k=Object.keys(map),r=k.length?{map,first:k[0],last:k[k.length-1]}:null;pickCache.set(src,r);return r}
 function futurePicks(s){const p=pickedDays(s),t0=todayISO();return p?Object.keys(p.map).filter(d=>d>=t0):[]}
 const PICK_SLACK=1.1;/* estimates are rough, so a day may run 10% over the hours chosen */
 /* ===== one topic over several days (flag `splitTopics`): optional topicMeta[topic].days (2 to 7). Blocks of such a topic carry sd = its number of days; an activity cut in two or more also carries part and parts. ===== */
@@ -1019,7 +1019,13 @@ function fillPace(s,items,start,perDay,busy,alone){const n={};function*days(){fo
 /* The activities of one topic, in the order the plan's goal asks for. */
 function topicPlan(s,topic){const goal=s.scheduleGoal||'Learn new topics in order',vocabMix=vocabMixFor(s.vocabBalance||'Balanced');const lv=topicLevel(s,topic);const watch={id:uid(),type:'Watch',topic,durationMin:estimateFor(s,topic,'Watch'),done:false,savedVideo:''};const practice={id:uid(),type:'Practice',topic,durationMin:estimateFor(s,topic,'Practice'),done:false,practiceSet:0,started:false,drillCount:vocabMix.drill,wordCount:vocabMix.word,level:lv};const vm=estimateFor(s,topic,'Vocab');const vocab={id:uid(),type:'Vocab',topic:'Vocab: '+topic,durationMin:vm,done:false};const review={id:uid(),type:'Review',topic,durationMin:estimateFor(s,topic,'Review'),done:false};const b=[];if(goal==='Review weak topics first'){b.push(review,watch,practice)}else if(goal==='Mix new + review'){b.push(watch,review,practice)}else{b.push(watch,practice)}if(vm>0&&vocabTerms(s,topic).length)b.push(vocab);if(goal!=='Review weak topics first'&&goal!=='Mix new + review')b.push(review);return b}
 function generateSchedule(s){const t0=todayISO();const oldAll=s.schedule||{};const kept={},oldFuture={};Object.keys(oldAll).forEach(d=>{if(d<t0)kept[d]=oldAll[d];else oldFuture[d]=oldAll[d]});
+<<<<<<< HEAD
 const usedT=startedTopics(s);
+=======
+const usedT=new Set();Object.values(kept).forEach(l=>l.forEach(a=>{if(a.type==='Watch')usedT.add(baseTopic(a))}));
+/* With picked days, a topic that is already finished stays on its day and takes none of the chosen hours. */
+if(futurePicks(s).length){const open=new Set(),done=new Set();Object.values(oldFuture).forEach(l=>l.forEach(a=>(a.done?done:open).add(baseTopic(a))));done.forEach(t=>{if(!open.has(t))usedT.add(t)})}
+>>>>>>> study-calendar
 const rank=t=>{const p=peekMeta(s,t).priority;return p==='High'?0:p==='Low'?2:1};
 const topics=(s.topics||[]).map((t,i)=>[t,i]).filter(x=>!usedT.has(x[0])).sort((a,b)=>rank(a[0])-rank(b[0])||a[1]-b[1]).map(x=>x[0]);
 const goal=s.scheduleGoal||'Learn new topics in order';const sched={};let start=t0,rest=topics.map(t=>({t,parts:topicParts(s,t)}));const split=rest.some(x=>x.parts.length>1),alone=!!(MAS&&MAS.active());

@@ -1268,6 +1268,7 @@ html .card.form.p4 .p4-entry>.p4-names{margin-top:7px}
 .cal-edit select{width:auto;min-height:44px}
 .cal-edit button{min-height:44px}
 .cal-note{margin:var(--s3) 0}
+<<<<<<< HEAD
 
 /* Topics spread over several days (flag splitTopics) */
 .topic-row>span:first-child{flex:1}
@@ -1275,3 +1276,6 @@ html .card.form.p4 .p4-entry>.p4-names{margin-top:7px}
 .parts{display:flex;flex-wrap:wrap;gap:var(--s2);margin-bottom:var(--s3)}
 .parts button{min-height:44px}
 .parts button.on{border-color:var(--accent-light,var(--accent));box-shadow:inset 0 0 0 1px var(--accent-light,var(--accent))}
+=======
+@media (max-width:420px){.cal{padding-left:var(--s2);padding-right:var(--s2)}.cal-grid{gap:2px}}
+>>>>>>> study-calendar
