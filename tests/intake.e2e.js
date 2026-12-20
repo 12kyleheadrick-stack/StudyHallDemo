@@ -580,6 +580,19 @@ const goalFound = 'Create a schedule that teaches me the foundational algebraic 
     ok('coverage: saving pasted lists adds six objectives without stray bullet topics', edited.length===10 && ['1. DNA','2. RNA','3. Cells','4. Proteins','5. Genes','6. Alleles'].every(t=>edited.includes(t)),edited);
     await q.ctx.close();
   }
+  // ===== a syllabus pasted into the Topics box =====
+  {
+    const q = await mk();
+    await newPlan(q, 'Pharmacology', { typed: 'NUR 310 Pharmacology - Fall\nInstructor: Dr. K. Bell, Office hours Tue 2-4\nWeek 1 Pharmacokinetics and pharmacodynamics\nWeek 2 Autonomic nervous system drugs\nWeek 6 Anticoagulants, antiplatelets\nWeek 8 NO CLASS - Fall break\nGrading: Exams 75%, quizzes 25%\nAcademic integrity: see handbook' });
+    await review(q); let rows = await items(q); const real = ['Week 1 Pharmacokinetics and pharmacodynamics', 'Week 2 Autonomic nervous system drugs', 'Week 6 Anticoagulants', 'Antiplatelets'];
+    ok('pasted syllabus: only the topics are ticked', JSON.stringify(rows.filter(r => r.on).map(r => r.name).sort()) === JSON.stringify(real.slice().sort()), JSON.stringify(rows.filter(r => r.on).map(r => r.name)));
+    ok('pasted syllabus: the other lines are still on the screen, unticked', ['Instructor: Dr. K. Bell', 'Office hours Tue 2-4', 'Week 8 NO CLASS - Fall break', 'Grading: Exams 75%', 'Academic integrity: see handbook'].every(n => rows.some(r => r.name === n && !r.on)), JSON.stringify(rows.map(r => r.name)));
+    ok('pasted syllabus: it says why', (await q.innerText('#app')).includes('This looks like course information, not a topic'));
+    const back = rows.find(r => r.name === 'Academic integrity: see handbook'); await q.locator('.ik-mod [data-item="' + back.id + '"] .ik-cb').click();
+    ok('pasted syllabus: one tick brings a line back', (await items(q)).find(r => r.id === back.id).on); await q.locator('.ik-mod [data-item="' + back.id + '"] .ik-cb').click();
+    await build(q); const t = (await st(q)).subjects[0].topics; ok('pasted syllabus: only the ticked topics are saved and scheduled', JSON.stringify(t.slice().sort()) === JSON.stringify(real.slice().sort()), JSON.stringify(t));
+    await q.ctx.close();
+  }
   ok('no page errors or CSP violations in any session', all.every(x => x.errs.length === 0), all.map(x => x.errs.join(',')).filter(Boolean).join(' || '));
   await b.close(); server.close(); console.log(R.join('\n')); const f = R.filter(x => x.startsWith('FAIL')).length; console.log((R.length - f) + ' passed, ' + f + ' failed'); process.exit(f ? 1 : 0);
 })().catch(e => { console.log(R.join('\n')); console.log('CRASH', e.stack || e); server.close(); process.exit(1); });
