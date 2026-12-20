@@ -1,5 +1,17 @@
 # Decision and knowledge log
 
+## 2026-12-20 · Calculus topics get calculus content
+
+"Partial fractions" in a Calculus plan showed fraction arithmetic, because the first pattern that matched one word of the name won. Fifteen hand-written calculus entries (`first: 1` in `catalog/qlib-math.js`) are now looked up by full topic name before anything else. Each has a description and practice.
+
+- A matched topic gets no library vocabulary. No cards is better than the wrong cards; hand-written calculus vocabulary is a possible next step.
+- "Volumes" is also a geometry topic, so it counts as calculus only when the plan name says calculus.
+- Wrong cards already saved in a plan were left alone. Removing them touches saved data and needs Kyle's yes.
+- Practice already answered keeps its old questions until "New set" or "Retry", because marks are stored by question number. New answers set an optional field `qv` on the block to tell the two apart.
+- `tests/calculus.e2e.js` reads the text of each question and solves it numerically, separately from the generator.
+- Rejected: moving the calculus entries to the front of the list (most of these topics had no entry), and checking the plan name for every topic ("Partial fractions" is the same topic in a plan called "Math").
+- Still matched by a loose word, not fixed here: Power rule, Logarithmic differentiation, Derivatives of inverse trig functions, Definite integrals and area, Second-order linear differential equations, Laplace transforms, Convergence tests.
+
 ## 2026-12-20 · Video suggestions: better search, and wrong topics are refused
 
 Kyle reported useless suggestions on a Calculus II plan. Causes: the whole plan name ("MAC 2312 Calculus II syllabus") went into the YouTube search, the ranking only sorted and never refused a result, and YouTube's own relevance order was thrown away. Now `server/video-rank.js` cleans the plan name and topic, and a result is shown only if its title and description are about the topic. No match gives an empty list with search links, never a random video. Same cost: one search per topic, 25 candidates instead of 12. No AI.
