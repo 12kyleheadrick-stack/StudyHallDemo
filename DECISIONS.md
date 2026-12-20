@@ -422,7 +422,10 @@ Kyle asked for the four bugs found by the hand-played student test to be fixed a
 - "Spread over my remaining days" uses the picked days and their hours when there are any to come. Without that it put missed work on days the student had not picked. The review day is not kept free there, because the student chose each day.
 - QA re-check (2026-12-20): keeping finished topics in place first made today's hours look free again, so every later save added another topic to today. Finished work now counts toward today's hours and today's even share, so saving without changes leaves the plan alone. Known and left as is: a topic that is only partly finished moves as a whole to the next picked day, with its ticks and recorded time.
 
-## 2026-12-20 - One topic over several days (flag `splitTopics`, off until Kyle approves screenshots)
+## 2026-12-20 - One topic over several days (flag `splitTopics`)
+
+- Kyle approved the screenshots on 2026-12-20 and asked for it to go live: `splitTopics` is on. Rollback: set its default to false in `FLAG_DEFAULTS`; saved `topicMeta[topic].days` is then ignored and nothing is lost.
+- Third QA re-check (2026-12-20, PASS): a topic that Spread squeezed onto fewer days goes back to its chosen days at the next save, even if no new days opened. This follows the spec (nothing is shortened without asking); the note then says the topic runs past the date. Known and left as is: in rare plans with several split topics finished out of order, the first unchanged save after that can still shift an unfinished block by a day; the next save leaves it alone and nothing is lost. The version before these fixes did this more often.
 
 - Kyle approved the spec and set the maximum at 7 days instead of 3.
 - With up to 7 days, cutting only practice is not enough, so vocabulary and review may be cut too, but only when needed. The video is never cut. Pieces are at least 5 minutes, and a message says when a topic has too little work for the days asked.

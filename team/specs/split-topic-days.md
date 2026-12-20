@@ -1,6 +1,6 @@
 # Spec: spread one topic over several days (approved by Kyle 2026-12-20, maximum 7 days)
 
-Tier M. Flag `splitTopics`, default off until Kyle approves screenshots. Cost: $0.
+Tier M. Flag `splitTopics`, on since 2026-12-20 (Kyle approved the screenshots). Cost: $0.
 
 - **Objective:** a student can take 2 to 7 days for one topic, with the work shared evenly instead of all on the first day.
 - **Deliverables:** a "Days for this topic" choice (1 to 7) on each topic in the plan editor and in the review step of a new plan; a schedule that follows it; tests; updated docs.
