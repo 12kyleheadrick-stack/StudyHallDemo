@@ -472,6 +472,7 @@ function startReview(choice) {
   }
   if (root.flag('spellHint')) p.items.forEach(it => spellCheck(it, p.ctx));
   namesApply(p.items);
+  if (daysOn()) p.items.forEach(it => { if (!it.locked) it.days = daysFor(d.topicDays, it); });
   const pm = ((document.getElementById('planModule') || {}).value || '').trim(); const typedSet = new Set(I.parseList(el ? el.value : '', {coverage: coverageOn()}));
   p.items.forEach(it => { if (it.origin === 'typed' || it.origin === 'interpreted') { const m = (d.mods || {})[it.orig] || (typedSet.has(it.orig) ? pm : ''); if (m) it.modName = m; } });
   /* "Apply it": practice on the real file, when the goal is about completing those problems */
@@ -495,6 +496,9 @@ const BADGE = { existing: ['Already in your plan', 'b-typed'], material: ['From 
 const daysOn = () => !!(root.flag && root.flag('splitTopics'));
 function daysHTML(it) { return !daysOn() || it.locked ? '' : '<select class="ik-days" id="ik-d-' + it.id + '" onchange="ikDays(\'' + it.id + '\',this.value)" aria-label="Days for ' + E(it.name) + '">' + root.dayOpts(it.days || 1) + '</select>'; }
 function ikDays(id, v) { const it = find(id); if (!it) return; it.days = Number(v) > 1 ? Number(v) : undefined; touch(); const b = document.getElementById('ik-d-' + id); if (b) b.focus(); }
+/* The choice is kept under the typed name too, so it survives Back and a new review. */
+function noteDays(items) { const o = pickedTopicDays(items); items.forEach(i => { if (!i.locked && i.orig && i.orig !== i.name) { if (i.days > 1) o[i.orig] = i.days; else delete o[i.orig]; } }); draft.topicDays = o; }
+function daysFor(days, it) { const k = Object.keys(days || {}).find(n => [it.orig, it.name].some(x => x && x.toLowerCase() === n.toLowerCase())); const n = k === undefined ? 1 : Number(days[k]); return n > 1 ? n : undefined; }
 function pickedTopicDays(items) { const o = Object.assign({}, draft.topicDays); items.forEach(i => { if (!i.locked) { if (i.days > 1) o[i.name] = i.days; else delete o[i.name]; } }); return o; }
 function itemHTML(rv, it, mi, ii, mod) {
   const b = BADGE[it.origin] || BADGE.typed; const auto = it.auto === 'prereq' || it.auto === 'skip' || it.origin === 'prereq' || it.skippedWhy;
@@ -770,7 +774,7 @@ function ikUseOptions(id) { const rv = R(); const it = find(id); if (!it) return
   rv.items = rv.all; rv.touched = false; rebuildMods(rv, rv.keepTyped && false); reapply(rv.goal.direction); }
 function ikKeep(id) { const it = find(id); if (!it) return; if (it.origin === 'typed' && it.status !== 'resource' && it.orig) nameRemember(it.orig, { k: 'keep', name: it.name }); it.status = 'ok'; it.include = true; it.note = it.status === 'resource' ? '' : 'Kept as you wrote it.'; it.options = []; const rv = R(); if (!rv.mods.some(m => m.items.includes(id))) { let m = rv.mods.find(x => x.name === 'Your topics'); if (!m) { m = { id: 'm' + (++IK.seq), name: 'Your topics', items: [] }; rv.mods.push(m); } m.items.push(id); } touch(); }
 function ikAccept(id) { const it = find(id); if (!it) return; const o = (it.options || [])[0]; if (!o) return ikKeep(id); const n = I.BY[o.id]; if (it.origin === 'typed' && it.orig) nameRemember(it.orig, { k: 'accept', name: n.name, nodeIds: [o.id] }); it.name = n.name; it.nodeIds = [o.id]; it.origin = 'interpreted'; ikKeep(id); it.note = 'You wrote “' + it.orig + '”. StudyMeadow read it as this.'; persist(); repaint(); }
-function ikBack() { if (!R()) return; persist(); state.view = 'plan'; repaint(); }
+function ikBack() { if (!R()) return; if (daysOn()) noteDays(R().all); persist(); state.view = 'plan'; repaint(); }
 function ikCancel() { IK.rv = null; clearSaved(); draft = null; root.go('dashboard'); }
 /* Remembered names: how this student renamed, accepted or kept a typed topic. Stays on this device only (never in plans, backups or accounts, never sent). */
 const NAMES_KEY = 'studyHallDemo_names', NAMES_MAX = 300;

@@ -406,3 +406,5 @@ Kyle asked for the four bugs found by the hand-played student test to be fixed a
 - A topic already started on an earlier day keeps its days. Dividing the rest again would move work the student may have planned around.
 - Ticking a split topic marks one day, not the whole topic. Otherwise the first tick would finish days that have not been studied.
 - Compared with main on 1,080 generated and moved plans without split topics: identical with the flag off and on.
+
+- An independent QA review failed the first version: the Mastery lock could be passed by ticking practice days, re-adding a started topic lost its remaining work, progress could move between practice parts, and days chosen on the first New plan screen were dropped. The first design rebuilt every part and copied progress over by position. Replaced by: finished blocks never move or change, and only the unfinished rest is divided again (`resumeParts`). Every finding has a test in `tests/split.e2e.js`.
