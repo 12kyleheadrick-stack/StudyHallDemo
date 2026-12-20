@@ -333,6 +333,8 @@ const KB=[
 {k:'math',re:/domain|\brange\b|function notation|evaluating functions/i,mod:'Functions',desc:'',t:[['Function','A rule that gives exactly one output for each input.','Passes the vertical line test.'],['Domain','The set of all allowed inputs.','Exclude divide-by-zero and negative roots.'],['Range','The set of all possible outputs.','What the graph covers vertically.'],['Independent variable','The input variable, usually x.','You choose it.'],['Dependent variable','The output variable, usually y.','It depends on x.']]},
 {k:'math',re:/system|simultaneous/i,mod:'Algebra',desc:'',t:[['System of equations','Two or more equations solved together.','Solutions satisfy all of them.'],['Substitution','Solving one equation for a variable and plugging it into the other.','Good when a variable is already isolated.'],['Elimination','Adding or subtracting equations to cancel a variable.','Good when coefficients line up.'],['Consistent system','A system with at least one solution.','The lines meet.'],['Inconsistent system','A system with no solution.','Parallel lines.']]}
 ].concat((typeof window!=='undefined'&&window.KB_EXTRA)||[]); /* second set of entries lives in catalog/kb-vocabulary.js */
+/* Generated math practice from catalog/qlib-math.js. Built here, not next to QLIB, because kbFor() already needs the calculus entries while saved plans load. */
+const MATH_EXTRA=(()=>{try{return window.QLIB_EXTRA({gcd,fr,ri,sn}).map(c=>Object.assign(c,{info:c.info||null}))}catch(e){return[]}})();
 /* everyday names for existing entries (catalog/kb-aliases.js): each alias row is attached to its entry as e.al = [{p: plan-name pattern, t: whole-topic pattern}] */
 (function(){const rows=(typeof window!=='undefined'&&window.KB_ALIASES)||[];const esc=x=>x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');rows.forEach(r=>{const hits=KB.filter(e=>e.re.test(r[1]));const e=hits.find(h=>h.re.source.toLowerCase()===r[1])||hits.find(h=>h.k!=='math')||hits[0];if(!e)return;(e.al=e.al||[]).push({p:new RegExp(r[0],'i'),t:new RegExp('^(the )?('+r.slice(2).map(x=>esc(x).replace(/ /g,'[ -]')).join('|')+')s?$','i')})})})();
 
@@ -715,9 +717,15 @@ const TOPIC_INFO=[
 ];
 QLIB.forEach((c,i)=>{c.info=TOPIC_INFO[i]||null});
 /* extra generated math practice lives in catalog/qlib-math.js; added after the older entries so those keep priority */
-if(typeof window.QLIB_EXTRA==='function'){try{QLIB.push(...window.QLIB_EXTRA({gcd,fr,ri,sn}).map(c=>Object.assign(c,{info:null})))}catch(e){}}
-function infoFor(t){const c=topicCat(t);return c&&c.info||null}
-function topicCat(t){const k=String(t||'').toLowerCase().replace(/^vocab: /,'');return QLIB.find(c=>c.re.test(k))}
+QLIB.push(...MATH_EXTRA);
+function topicKey(t){return String(t||'').toLowerCase().replace(/^vocab: /,'').trim()}
+function isCalcPlan(s){const n=planText(s);return /\bcalc/i.test(n)&&!/\bpre[- ]?calc/i.test(n)}
+/* A calculus topic known by its full name (entries marked first in catalog/qlib-math.js). Checked before the loose one-word patterns of QLIB and KB, which would give "Partial fractions" fraction arithmetic. */
+function calcTopic(t,s){const k=topicKey(t);return MATH_EXTRA.find(c=>c.first&&(c.re.test(k)||(c.calcRe&&c.calcRe.test(k)&&isCalcPlan(s))))||null}
+function looseCat(t){const k=topicKey(t);return QLIB.find(c=>!c.first&&c.re.test(k))}
+function topicCat(t,s){return calcTopic(t,s)||looseCat(t)}
+/* Practice answered before the calculus entries existed has marks but no a.qv. It keeps the old questions, so each mark stays with the question it was earned on, until "New set" or "Retry". */
+function oldMarks(a){const n=o=>o&&Object.keys(o).length;return !a.qv&&!!(n(a.correct)||n(a.mFirst)||n(a.mMiss))}
 let tries={};
 function ansText(q){return q.kind==='mc'?String.fromCharCode(65+q.ans)+'. '+q.opts[q.ans]:String(q.ans)}
 function startPractice(aid){const s=curSubject();Object.values(s.schedule).forEach(l=>l.forEach(a=>{if(a.id===aid)a.started=true}));save();render()}
@@ -965,7 +973,7 @@ function kindText(str){const k=KINDS.find(x=>x[1].test(String(str||'')));return 
 function kindOk(plan,ek){return plan==='other'||plan===ek||(plan==='science'&&(ek==='biology'||ek==='chemistry'||ek==='physics'||ek==='earth'))}
 function subjectKind(s,t){let k=kindText(s&&s.name);if(k==='other'&&t){const e=KB.find(x=>x.re.test(t));k=e?e.k:kindText(t)}return k}
 function planText(s){return s?[s.name,s.course,s.subjectArea].filter(Boolean).join(' '):''}
-function kbFor(s,t){const k=String(t||'').replace(/^Vocab: /,'').trim();const pk=subjectKind(s,k);return KB.find(e=>e.re.test(k)&&kindOk(pk,e.k))||(s&&KB.find(e=>e.al&&e.al.some(a=>a.t.test(k)&&a.p.test(planText(s)))))||null}
+function kbFor(s,t){const k=String(t||'').replace(/^Vocab: /,'').trim();const pk=subjectKind(s,k);if(kindOk(pk,'math')&&calcTopic(k,s))return null;return KB.find(e=>e.re.test(k)&&kindOk(pk,e.k))||(s&&KB.find(e=>e.al&&e.al.some(a=>a.t.test(k)&&a.p.test(planText(s)))))||null}
 function topicLevel(s,t){return peekMeta(s,t).difficulty||s.difficulty||'Moderate'}
 function levelMult(l){return l==='Easy'?0.8:l==='Hard'?1.25:1}
 function scaleMin(m,f){return(m>0&&f!==1)?Math.max(5,Math.round(m*f/5)*5):m}
@@ -1066,7 +1074,7 @@ Object.keys(again).forEach(t=>{if(again[t].pin)again[t].keep.slice().reverse().f
 Object.keys(oldFuture).forEach(d=>{const rest=(oldFuture[d]||[]).filter(a=>usedT.has(baseTopic(a))&&(s.topics||[]).includes(baseTopic(a)));if(rest.length)sched[d]=(sched[d]||[]).concat(rest)});
 workloadNote(s,sched,pickedDays(s));s.schedule=Object.assign({},kept,sched);ensureVocab(s)}
 /* One old block's progress onto its replacement. */
-function copyProgress(o,a){a.id=o.id;a.done=!!o.done;if(o.doneAt)a.doneAt=o.doneAt;if(o.actualSec)a.actualSec=o.actualSec;if(o.savedVideo)a.savedVideo=o.savedVideo;if(o.video){a.video=o.video;if(!a.done&&a.type==='Watch'&&o.video.durationSec>0)a.durationMin=Math.max(5,Math.ceil(o.video.durationSec/60))}if(o.practiceSet!=null)a.practiceSet=o.practiceSet;if(o.started!=null)a.started=o.started;if(o.correct)a.correct=o.correct}
+function copyProgress(o,a){a.id=o.id;a.done=!!o.done;if(o.doneAt)a.doneAt=o.doneAt;if(o.actualSec)a.actualSec=o.actualSec;if(o.savedVideo)a.savedVideo=o.savedVideo;if(o.video){a.video=o.video;if(!a.done&&a.type==='Watch'&&o.video.durationSec>0)a.durationMin=Math.max(5,Math.ceil(o.video.durationSec/60))}if(o.practiceSet!=null)a.practiceSet=o.practiceSet;if(o.started!=null)a.started=o.started;if(o.correct)a.correct=o.correct;if(o.qv)a.qv=o.qv}
 function keepProgress(oldS,newS){const pool={};Object.keys(oldS).sort().forEach(d=>(oldS[d]||[]).forEach(a=>{const k=a.type+'|'+a.topic;(pool[k]=pool[k]||[]).push(a)}));Object.keys(newS).sort().forEach(d=>newS[d].forEach(a=>{const o=(pool[a.type+'|'+a.topic]||[]).shift();if(o)copyProgress(o,a)}))}
 function workloadNote(s,sched,p){let worst=0,wd=null;Object.keys(sched).forEach(d=>{const m=dayMinutes(sched[d]);if(p&&p.map[d]*PICK_SLACK>=m)return;if(m>worst){worst=m;wd=d}});if(worst>=300){const w='Heads up: '+shortDate(wd)+' is the heaviest day, about '+fmtMin(worst)+' of estimated work. Consider a later date or fewer topics per day.';s.scheduleNote=(s.scheduleNote?s.scheduleNote+' ':'')+w}}
 /* ===== topic add / save ===== */
@@ -1186,11 +1194,11 @@ function shuffled(arr,r){const a=arr.slice();for(let i=a.length-1;i>0;i--){const
 function shuffleOpts(x,t){const opts=x[1],ans=x[2];if(!Array.isArray(opts)||opts.some(o=>/\b(all|none|both|neither)\b[^.]*\b(above|these|of the)\b|^both\b|^neither\b/i.test(String(o))))return{opts,ans};const idx=shuffled(opts.map((_,i)=>i),rng('opt|'+t+'|'+x[0]));return{opts:idx.map(i=>opts[i]),ans:idx.indexOf(ans)}}
 function kbPool(e,s,t){const r=rng('pool|'+t);const pool=[];(e.q||[]).forEach(x=>{const o=shuffleOpts(x,t);pool.push({kind:'mc',tag:'Concept check',q:x[0],opts:o.opts,ans:o.ans,why:x[3]})});const terms=vocabTerms(s,t);if(terms.length>=3)terms.forEach((v,i)=>{const others=shuffled(terms.filter((_,j)=>j!==i),r).slice(0,3);const opts=shuffled([v[0]].concat(others.map(o=>o[0])),r);pool.push({kind:'mc',tag:'Vocabulary',q:'Which term matches this definition? '+v[1],opts,ans:opts.indexOf(v[0]),why:v[0]+': '+v[1]+' '+v[2]})});return shuffled(pool,r)}
 function mathAllowed(s,t){const k=subjectKind(s,t);return k==='math'||k==='other'}
-function questionsFor(a,s0){const s=s0||curSubject();const t=baseTopic(a);const cat=(s&&mathAllowed(s,t))?topicCat(t):null;
+function questionsFor(a,s0){const s=s0||curSubject();const t=baseTopic(a);const cat=(s&&mathAllowed(s,t))?(oldMarks(a)?looseCat(t):topicCat(t,s)):null;
 if(!cat){const e=s&&kbFor(s,t);if(!e)return[];const pool=kbPool(e,s,t);if(!pool.length)return[];const set=a.practiceSet||0,n=Math.min(5,pool.length);const out=[];for(let i=0;i<n;i++)out.push(pool[(set*n+i)%pool.length]);return out}
 const r=rng((a.topic||'')+'|'+a.id+'|'+(a.practiceSet||0));const drillN=(a.drillCount!=null?a.drillCount:2);const wordN=(a.wordCount!=null?a.wordCount:2);const lvl=levelOf(a);const mk=(g,tag)=>{const q=g(r,rangeFor(lvl));q.kind=q.kind||'text';q.tag=tag;return q};const out=[];const dOff=Math.floor(r()*cat.drill.length);for(let i=0;i<drillN;i++)out.push(mk(cat.drill[(dOff+i)%cat.drill.length],'Practice Problem'));if(cat.word){const wOff=Math.floor(r()*cat.word.length);for(let i=0;i<wordN;i++)out.push(mk(cat.word[(wOff+i)%cat.word.length],'Word Problem'))}const T=baseTopic(a);const concepts=[{kind:'mc',tag:'Concept',q:'If the numbers in a '+T+' problem change, what stays the same?',opts:['The sign of every term.','The first number.','The rule and steps for '+T+'.','The final answer.'],ans:2},{kind:'mc',tag:'Concept',q:'Which new example would best test whether you understand '+T+'?',opts:['The same problem with the same numbers.','A problem from a different topic.','A problem with no numbers at all.','A new problem that uses the same rule with different numbers.'],ans:3},{kind:'mc',tag:'Concept',q:'Which explanation best shows understanding of '+T+'?',opts:['A definition plus a worked example using the same rule.','An example from a different topic.','A memorized name with no example.','A sign change with no reason.'],ans:0}];let ci=0;while(out.length<5&&ci<concepts.length){out.push(concepts[ci]);ci++}while(out.length<5)out.push(mk(cat.drill[out.length%cat.drill.length],'Practice Problem'));return out}
 function hasPractice(s,t){return questionsFor({topic:t,id:'x',level:topicLevel(s,t)},s).length>0}
-function infoFor(t,s0){const s=s0||curSubject();const k=String(t||'').replace(/^Vocab: /,'');if(s&&mathAllowed(s,k)){const c=topicCat(k);if(c&&c.info)return c.info}const e=s&&kbFor(s,k);return e?{module:e.mod,desc:e.desc,key:e.t.filter(x=>!x[4]).slice(0,4).map(x=>x[0]+': '+x[1])}:null}
+function infoFor(t,s0){const s=s0||curSubject();const k=String(t||'').replace(/^Vocab: /,'');if(s&&mathAllowed(s,k)){const c=topicCat(k,s);if(c&&c.info)return c.info}const e=s&&kbFor(s,k);return e?{module:e.mod,desc:e.desc,key:e.t.filter(x=>!x[4]).slice(0,4).map(x=>x[0]+': '+x[1])}:null}
 function missText(count,q,topic,s){
   if(!count)return '';
   if(count<2)return 'Not quite. Check your work and try again.';
@@ -1208,7 +1216,7 @@ function miss(key,fb,q,topic,s){
   tries[key]={signature:questionSignature(q),count};
   if(fb)fb.innerHTML=mathHTML(missText(count,q,topic,s))
 }
-function checkQ(aid,qi,kind){const f=findBlock(aid);const a=f.a;if(!a)return;const q=questionsFor(a,f.s)[qi];if(!q)return;const fb=document.getElementById('qf-'+aid+'-'+qi);let ok=false;if(kind==='mc'){const sel=document.querySelector('input[name="q-'+aid+'-'+qi+'"]:checked');if(!sel){if(fb)fb.textContent='Pick an answer first.';return}ok=Number(sel.value)===q.ans}else{const inp=document.getElementById('qa-'+aid+'-'+qi);if(!inp||!inp.value.trim()){if(fb)fb.textContent='Type an answer first.';return}ok=sameAnswer(inp.value,q)}
+function checkQ(aid,qi,kind){const f=findBlock(aid);const a=f.a;if(!a)return;const q=questionsFor(a,f.s)[qi];if(!q)return;if(!a.qv&&!oldMarks(a)&&calcTopic(baseTopic(a),f.s))a.qv=1;const fb=document.getElementById('qf-'+aid+'-'+qi);let ok=false;if(kind==='mc'){const sel=document.querySelector('input[name="q-'+aid+'-'+qi+'"]:checked');if(!sel){if(fb)fb.textContent='Pick an answer first.';return}ok=Number(sel.value)===q.ans}else{const inp=document.getElementById('qa-'+aid+'-'+qi);if(!inp||!inp.value.trim()){if(fb)fb.textContent='Type an answer first.';return}ok=sameAnswer(inp.value,q)}
 if(ok){if(fb)fb.innerHTML=mathHTML('Correct'+(q.why?'. '+q.why:''));if(!a.correct)a.correct={};a.correct[qi]=true;noteHit(f.s,baseTopic(a),q);bump('q',1);const n=questionsFor(a,f.s).length;if(MAS)MAS.onAnswer(f.s,baseTopic(a),a,qi,true,n);if(Object.keys(a.correct).length>=n&&!a.done){setDone(a,true);settleSplit(f.s,baseTopic(a));toast('Practice set complete')}save();render()}
 else{miss(aid+'-'+qi,fb,q,baseTopic(a),f.s);noteMiss(f.s,baseTopic(a),q);bump('q',1);if(MAS)MAS.onAnswer(f.s,baseTopic(a),a,qi,false,questionsFor(a,f.s).length);save()}}
 function practiceHTML(a,s){const qs=questionsFor(a,s);if(!qs.length)return '<div class="qblock" id="noPractice"><b>No built-in practice questions for '+esc(baseTopic(a))+' yet</b><div class="small">StudyMeadow does not make questions up. Use this self-check with your notes or textbook, or add your own flashcards.</div><ul class="chk"><li>Explain it in your own words without looking.</li><li>Write one example and solve it.</li><li>Find one thing you would get wrong and look it up.</li></ul><div class="flex mt"><button class="btn-ghost btn-small" onclick="openSubject(\''+s.id+'\')">&lsaquo; Back to plan</button><button class="btn-ghost btn-small" onclick="openFlash(\''+s.id+'\',\''+jsq(baseTopic(a))+'\')">Open flashcards</button></div></div>';

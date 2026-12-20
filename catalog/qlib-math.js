@@ -1,7 +1,8 @@
 /* StudyHall: extra generated practice for math topics that had none (night shift, window 1).
    Each entry is {re, drill:[...], word:[...]} like QLIB in app.js. Every generator builds the question AND its answer from the same random numbers,
    so nothing is invented text: only arithmetic. Answers are numbers or fractions (the answer check accepts 1/2 or 0.5).
-   app.js calls window.QLIB_EXTRA(helpers) once and appends the result AFTER the older QLIB entries, so older matches keep priority. */
+   app.js calls window.QLIB_EXTRA(helpers) once and appends the result AFTER the older QLIB entries, so older matches keep priority.
+   The exception is entries with first:1 (calculus topics), which are looked up before everything else and bring their own info. */
 (typeof window !== "undefined" ? window : globalThis).QLIB_EXTRA = function (H) {
   const { gcd, fr, ri, sn } = H;
   const pick = (r, a) => a[Math.floor(r() * a.length)];
@@ -15,6 +16,7 @@
   const TR = [[3, 4, 5], [5, 12, 13], [8, 15, 17], [6, 8, 10], [7, 24, 25]];
   const med = a => { const s = srt(a), n = s.length; return n % 2 ? s[(n - 1) / 2] : (s[n / 2 - 1] + s[n / 2]) / 2; };
   const J = a => a.join(', ');
+  const co = k => k === 1 ? '' : k + ' ';
   const clean = e => { const w = g => (r, L) => { const q = g(r, L); q.q = q.q.replace(/(^|[^0-9A-Za-z.\/^])1(?=[a-z(])/g, '$1'); return q; }; e.drill = (e.drill || []).map(w); e.word = (e.word || []).map(w); return e; };
   return [
 /* ---------- arithmetic and pre-algebra ---------- */
@@ -315,6 +317,128 @@
   (r, L) => { const n = pick(r, [[100, 0.1], [400, 0.05], [2500, 0.02], [10000, 0.01]]); return { q: 'Using the rough rule 1/sqrt(n), what is the margin of error for a sample of ' + n[0] + '? (Give a decimal.)', ans: String(n[1]) }; }],
   word: [(r, L) => { const g = ri(r, 2, 5), s = ri(r, 4, 12); return { q: g * s + ' subjects are randomly split into ' + g + ' equal groups. How many are in each group?', ans: String(s) }; },
     (r, L) => { const n = ri(r, 2, 9) * 100, p = ri(r, 2, 6) * 10; return { q: 'A survey goes to ' + n + ' people and ' + p + '% respond. How many responses is that?', ans: D(n * p / 100) }; }] },
+/* ---------- calculus topics whose names share a word with an easier topic ----------
+   first:1 = looked up before every other entry (calcTopic in app.js), so "Partial fractions" never falls to the fraction-arithmetic entry.
+   calcRe = matches only in a plan named as a calculus course ("Volumes" is also a geometry topic).
+   A matched topic also gets no library vocabulary, because the loose word would pick the wrong cards.
+   tests/calculus.e2e.js solves the text of every question here numerically and compares the answers. */
+{ first: 1, re: /^(?!.*inverse).*(trig(onometric)? integrals?|integrals? (of|involving) (powers of )?trig)/, info: { module: 'Calculus', desc: 'Integrate products and powers of sine, cosine, tangent and secant by using an identity first.', key: ['Odd power of sin or cos: save one factor and substitute u = the other function.', 'Even powers: sin²x = (1 − cos 2x) / 2 and cos²x = (1 + cos 2x) / 2', 'sin²x + cos²x = 1 and tan²x + 1 = sec²x', '∫ sinⁿx cos x dx = sinⁿ⁺¹x / (n + 1) + C'] }, drill: [
+  (r, L) => { const k = ri(r, 1, L), n = ri(r, 2, 5); return { q: 'Evaluate the integral from 0 to pi/2 of ' + co(k) + 'sin^' + n + '(x) cos(x) dx.', ans: fr(k, n + 1) }; },
+  (r, L) => { const k = ri(r, 1, L), f = pick(r, ['sin', 'cos']); return { q: 'Evaluate the integral from 0 to pi/2 of ' + co(k) + f + '^3(x) dx.', ans: fr(2 * k, 3) }; },
+  (r, L) => { const k = ri(r, 1, L), f = pick(r, ['sin', 'cos']); return { q: 'The integral from 0 to pi of ' + co(k) + f + '^2(x) dx equals pi times what number?', ans: fr(k, 2) }; },
+  (r, L) => { const k = ri(r, 1, L), n = ri(r, 2, 4); return { q: 'Evaluate the integral from 0 to pi/2 of ' + co(k) + 'sin^' + n + '(x) cos^3(x) dx.', ans: fr(2 * k, (n + 1) * (n + 3)) }; }],
+  word: [
+    (r, L) => { const k = ri(r, 1, L), n = ri(r, 2, 4); return { q: 'A robot has velocity v(t) = ' + co(k) + 'sin^' + n + '(t) cos(t) meters per second. How far does it travel from t = 0 to t = pi/2?', ans: fr(k, n + 1) }; },
+    (r, L) => { const k = ri(r, 2, L + 3); return { q: 'A current is i(t) = ' + k + ' sin^2(t) amps. The charge that passes from t = 0 to t = pi is pi times what number?', ans: fr(k, 2) }; }] },
+{ first: 1, re: /trig(onometric)?[- ]sub/, info: { module: 'Calculus', desc: 'Replace x with a trig function so that a square root such as √(a² − x²) simplifies.', key: ['√(a² − x²): use x = a sin θ', '√(a² + x²): use x = a tan θ', '√(x² − a²): use x = a sec θ', 'Change dx and the limits too, or convert back to x at the end.'] }, drill: [
+  (r, L) => { const a = ri(r, 1, L); return { q: 'The integral from 0 to ' + a + ' of sqrt(' + (a * a) + ' - x^2) dx equals pi times what number?', ans: fr(a * a, 4) }; },
+  (r, L) => { const a = ri(r, 1, L), k = ri(r, 1, 6); return { q: 'The integral from 0 to ' + a + ' of ' + k + '/(x^2 + ' + (a * a) + ') dx equals pi times what number?', ans: fr(k, 4 * a) }; },
+  (r, L) => { const a = ri(r, 2, L + 3); return r() < 0.5 ? { q: 'To simplify sqrt(' + (a * a) + ' - x^2), substitute x = c sin(u). What positive number is c?', ans: String(a) } : { q: 'To simplify sqrt(x^2 + ' + (a * a) + '), substitute x = c tan(u). What positive number is c?', ans: String(a) }; },
+  (r, L) => { const c = ri(r, 1, 5), k = ri(r, 1, L); return { q: 'The integral from 0 to ' + c + ' of ' + k + '/sqrt(' + (4 * c * c) + ' - x^2) dx equals pi times what number?', ans: fr(k, 6) }; },
+  (r, L) => { const t = pick(r, TR), s = r() < 0.5, a = s ? t[0] : t[1], b = s ? t[1] : t[0]; return { q: 'Evaluate the integral from 0 to ' + b + ' of 1/(x^2 + ' + (a * a) + ')^(3/2) dx.', ans: fr(b, a * a * t[2]) }; }],
+  word: [
+    (r, L) => { const a = ri(r, 2, L + 2); return { q: 'A window lies under y = sqrt(' + (a * a) + ' - x^2) from x = -' + a + ' to x = ' + a + '. Its area is pi times what number?', ans: fr(a * a, 2) }; },
+    (r, L) => { const a = ri(r, 2, L), k = ri(r, 2, 5); return { q: 'A garden bed lies under y = ' + k + ' sqrt(' + (a * a) + ' - x^2) from x = 0 to x = ' + a + '. Its area is pi times what number?', ans: fr(k * a * a, 4) }; }] },
+{ first: 1, re: /^(?!.*inverse).*(derivatives? of (the )?(basic |six |other )?trig|trig(onometric)? derivatives?|differentiat(ion|ing) (of )?trig)/, info: { module: 'Calculus', desc: 'Find how fast sine, cosine, tangent and the other trig functions change. Angles are in radians.', key: ['d/dx sin x = cos x', 'd/dx cos x = −sin x', 'd/dx tan x = sec²x', 'With an inside function, multiply by its derivative: d/dx sin(kx) = k cos(kx)'] }, drill: [
+  (r, L) => { const a = ri(r, 1, L), b = ri(r, 1, L), w = ri(r, 0, 2); return { q: 'f(x) = ' + co(a) + 'sin(x) + ' + co(b) + 'cos(x). Find f\'(' + ['0', 'pi/2', 'pi'][w] + ').', ans: String([a, -b, -a][w]) }; },
+  (r, L) => { const a = ri(r, 1, L), k = ri(r, 2, 6); return { q: 'f(x) = ' + co(a) + 'sin(' + k + 'x). Find f\'(0).', ans: String(a * k) }; },
+  (r, L) => { const a = ri(r, 1, L), z = r() < 0.5; return { q: 'f(x) = ' + co(a) + 'tan(x). Find f\'(' + (z ? '0' : 'pi/4') + ').', ans: String(z ? a : 2 * a) }; },
+  (r, L) => { const a = ri(r, 1, L), b = ri(r, 1, L); return { q: 'f(x) = ' + b + 'x - ' + co(a) + 'cos(x). Find f\'(pi/2).', ans: String(a + b) }; }],
+  word: [
+    (r, L) => { const a = ri(r, 1, L), z = r() < 0.5; return { q: 'A mass bounces on a spring. Its position is s(t) = ' + co(a) + (z ? 'sin(t)' : 'cos(t)') + ' centimeters. What is its velocity at t = ' + (z ? '0' : 'pi/2') + '?', ans: String(z ? a : -a) }; },
+    (r, L) => { const a = ri(r, 1, L), b = a + ri(r, 2, 9); return { q: 'A Ferris wheel seat\'s height is h(t) = ' + b + ' - ' + co(a) + 'cos(t) feet. How fast is the height changing at t = pi/2?', ans: String(a) }; }] },
+{ first: 1, re: /partial[- ]fraction/, info: { module: 'Calculus', desc: 'Split one rational function into a sum of simpler fractions, which are easy to integrate.', key: ['Factor the denominator first.', 'If the top degree is not smaller than the bottom degree, divide first.', 'Each factor (x − r) gets a term A / (x − r).', 'A repeated factor (x − r)² needs A / (x − r) + B / (x − r)²'] }, drill: [
+  (r, L) => { const A = ri(r, 1, L), B = ri(r, 1, L), p = ri(r, 1, 5), q = p + ri(r, 1, 4), w = r() < 0.5; return { q: 'Write (' + (A + B) + 'x + ' + (A * q + B * p) + ')/((x + ' + p + ')(x + ' + q + ')) as A/(x + ' + p + ') + B/(x + ' + q + '). Find ' + (w ? 'A' : 'B') + '.', ans: String(w ? A : B) }; },
+  (r, L) => { const p = ri(r, 1, 6), d = ri(r, 1, 5), n = ri(r, 1, L), w = r() < 0.5; return { q: 'Write ' + n + '/((x + ' + p + ')(x + ' + (p + d) + ')) as A/(x + ' + p + ') + B/(x + ' + (p + d) + '). Find ' + (w ? 'A' : 'B') + '.', ans: fr(w ? n : -n, d) }; },
+  (r, L) => { const A = ri(r, 1, L), B = ri(r, 1, L), p = ri(r, 1, 6); return { q: 'Write (' + A + 'x + ' + (A * p + B) + ')/(x + ' + p + ')^2 as A/(x + ' + p + ') + B/(x + ' + p + ')^2. Find B.', ans: String(B) }; }],
+  word: [
+    (r, L) => { const n = ri(r, 2, L + 3), k = ri(r, 1, 6); return { q: 'An integral is simplified by writing ' + k + '/(x(x + ' + n + ')) as A/x + B/(x + ' + n + '). What is A?', ans: fr(k, n) }; },
+    (r, L) => { const K = ri(r, 2, L + 3), k = ri(r, 1, 9); return { q: 'A population growth model uses ' + k + '/(x(' + K + ' - x)), which splits into A/x + B/(' + K + ' - x). What is B?', ans: fr(k, K) }; }] },
+{ first: 1, re: /volumes? (of (a )?(solids? of )?(revolution|rotation)|by (the )?(dis[ck]|washer|shell|slic|cross|cylind|integra))|solids? of revolution|(dis[ck]|washer|shell)s? method|cylindrical shells/, calcRe: /^[^a-z]*volumes?( of solids)?$/, info: { module: 'Calculus', desc: 'Find the volume of a solid by adding up thin slices or shells with an integral.', key: ['Slices: V = ∫ A(x) dx, where A(x) is the cross-section area', 'Disks: V = π ∫ [f(x)]² dx', 'Washers: V = π ∫ (outer² − inner²) dx', 'Shells: V = 2π ∫ x·f(x) dx'] }, drill: [
+  (r, L) => { const k = ri(r, 1, 4), b = ri(r, 1, 6); return { q: 'The region under y = ' + k + 'x from x = 0 to x = ' + b + ' is rotated about the x-axis. The volume is pi times what number?', ans: fr(k * k * b * b * b, 3) }; },
+  (r, L) => { const k = ri(r, 1, L), b = ri(r, 1, 6); return { q: 'The region under y = sqrt(' + k + 'x) from x = 0 to x = ' + b + ' is rotated about the x-axis. The volume is pi times what number?', ans: fr(k * b * b, 2) }; },
+  (r, L) => { const a = ri(r, 1, 5), o = a + ri(r, 1, 4), h = ri(r, 1, L); return { q: 'The region between y = ' + o + ' and y = ' + a + ' from x = 0 to x = ' + h + ' is rotated about the x-axis. The volume is pi times what number?', ans: String((o * o - a * a) * h) }; },
+  (r, L) => { const k = ri(r, 1, 6), b = ri(r, 1, 4); return { q: 'The region under y = ' + k + 'x^2 from x = 0 to x = ' + b + ' is rotated about the y-axis. Using shells, the volume is pi times what number?', ans: fr(k * b * b * b * b, 2) }; },
+  (r, L) => { const k = ri(r, 1, 4), b = ri(r, 1, 6); return { q: 'A solid lies along the x-axis. Its cross-sections are squares with side ' + k + 'x, for x from 0 to ' + b + '. Find the volume.', ans: fr(k * k * b * b * b, 3) }; }],
+  word: [
+    (r, L) => { const a = ri(r, 1, L), c = ri(r, 1, L), h = ri(r, 2, 6); return { q: 'A tank\'s cross-section at height x has area ' + a + 'x + ' + c + ' square meters, for x from 0 to ' + h + '. What is its volume in cubic meters?', ans: fr(a * h * h + 2 * c * h, 2) }; },
+    (r, L) => { const k = ri(r, 2, L), b = ri(r, 2, 6); return { q: 'A bowl is made by rotating y = sqrt(' + k + 'x), from x = 0 to x = ' + b + ', about the x-axis. Its volume is pi times what number?', ans: fr(k * b * b, 2) }; }] },
+{ first: 1, re: /areas? (of (a |the )?regions? )?between (the |two )?(curves|graphs|functions)/, info: { module: 'Calculus', desc: 'Find the area of the region between two graphs by integrating the top function minus the bottom function.', key: ['A = ∫ (top − bottom) dx', 'Set the functions equal to find where they cross.', 'If they cross inside the interval, split the integral there.', 'With functions of y, use right − left and integrate in y.'] }, drill: [
+  (r, L) => { const k = ri(r, 2, L + 1); return { q: 'Find the area enclosed by y = ' + k + 'x and y = x^2.', ans: fr(k * k * k, 6) }; },
+  (r, L) => { const n = ri(r, 1, L); return { q: 'Find the area enclosed by y = ' + (n * n) + ' and y = x^2.', ans: fr(4 * n * n * n, 3) }; },
+  (r, L) => { const c = ri(r, 1, L), b = ri(r, 1, 5); return { q: 'Find the area between y = x^2 + ' + c + ' and y = -x from x = 0 to x = ' + b + '.', ans: fr(2 * b * b * b + 6 * c * b + 3 * b * b, 6) }; },
+  (r, L) => { const k = ri(r, 1, L + 3); return { q: 'Find the area between y = ' + k + 'x^2 and y = ' + k + 'x^3 from x = 0 to x = 1.', ans: fr(k, 12) }; }],
+  word: [
+    (r, L) => { const b = ri(r, 1, 5), a = b + ri(r, 1, 4), t = ri(r, 2, 8); return { q: 'Two cars start side by side. Car A has velocity ' + a + 't and car B has velocity ' + b + 't, in meters per second. How many meters ahead is car A after ' + t + ' seconds?', ans: fr((a - b) * t * t, 2) }; },
+    (r, L) => { const c = ri(r, 5, 30), a = c + ri(r, 5, 30), m = ri(r, 1, 5), k = m + ri(r, 1, 4), t = ri(r, 2, 8); return { q: 'Money comes in at ' + a + ' + ' + k + 't dollars per day and goes out at ' + c + ' + ' + m + 't dollars per day. What is the total profit from t = 0 to t = ' + t + '?', ans: fr(2 * (a - c) * t + (k - m) * t * t, 2) }; }] },
+{ first: 1, re: /surfaces? (areas? )?of (a )?(solids? of )?(revolution|rotation)/, info: { module: 'Calculus', desc: 'Find the area of the surface made by rotating a curve around an axis.', key: ['About the x-axis: S = 2π ∫ y·√(1 + (dy/dx)²) dx', 'About the y-axis: S = 2π ∫ x·√(1 + (dy/dx)²) dx', '√(1 + (dy/dx)²) dx is a small piece of arc length.', 'Each thin band has area 2π · radius · slant length.'] }, drill: [
+  (r, L) => { const t = pick(r, TR), n = ri(r, 1, 3); return { q: 'The line y = ' + t[0] + 'x/' + t[1] + ' from x = 0 to x = ' + (t[1] * n) + ' is rotated about the x-axis. The surface area is pi times what number?', ans: String(t[0] * n * t[2] * n) }; },
+  (r, L) => { const R = ri(r, 2, L), a = ri(r, 0, R - 1), b = ri(r, a + 1, R); return { q: 'The curve y = sqrt(' + (R * R) + ' - x^2) from x = ' + a + ' to x = ' + b + ' is rotated about the x-axis. The surface area is pi times what number?', ans: String(2 * R * (b - a)) }; },
+  (r, L) => { const m = ri(r, 1, 6); return { q: 'The curve y = sqrt(x) from x = 0 to x = ' + (m * (m + 1)) + ' is rotated about the x-axis. The surface area is pi times what number?', ans: fr(Math.pow(2 * m + 1, 3) - 1, 6) }; }],
+  word: [
+    (r, L) => { const a = ri(r, 1, L), d = ri(r, 1, 6), l = d + ri(r, 1, 6); return { q: 'A lamp shade is made by rotating a straight segment of length ' + l + ' whose ends are ' + a + ' and ' + (a + d) + ' from the axis. Its area is pi times what number?', ans: String((2 * a + d) * l) }; },
+    (r, L) => { const R = ri(r, 3, L + 3), a = ri(r, 1, R - 1); return { q: 'A dome is made when the arc y = sqrt(' + (R * R) + ' - x^2) from x = ' + a + ' to x = ' + R + ' is rotated about the x-axis. Its outside area is pi times what number?', ans: String(2 * R * (R - a)) }; }] },
+{ first: 1, re: /(taylor|maclaurin)('s)? (and |or |series|poly|expan|theorem|approx)/, info: { module: 'Calculus', desc: 'Write a function as a polynomial or an infinite series built from its derivatives at one point.', key: ['The xⁿ coefficient at 0 is f⁽ⁿ⁾(0) / n!', 'eˣ = 1 + x + x²/2! + x³/3! + …', 'sin x = x − x³/3! + x⁵/5! − …', 'cos x = 1 − x²/2! + x⁴/4! − …'] }, drill: [
+  (r, L) => { const k = ri(r, 1, 4), n = ri(r, 2, 3); return { q: 'Find the coefficient of x^' + n + ' in the Maclaurin series of e^(' + k + 'x).', ans: fr(Math.pow(k, n), fact(n)) }; },
+  (r, L) => { const k = ri(r, 1, 5), s = r() < 0.5; return { q: 'Find the coefficient of x^' + (s ? 3 : 2) + ' in the Maclaurin series of ' + (s ? 'sin' : 'cos') + '(' + k + 'x).', ans: s ? fr(-k * k * k, 6) : fr(-k * k, 2) }; },
+  (r, L) => { const k = ri(r, 1, 4), n = ri(r, 1, 2); return { q: 'Find the coefficient of x^' + n + ' in the Maclaurin series of ln(1 + ' + k + 'x).', ans: n === 1 ? String(k) : fr(-k * k, 2) }; },
+  (r, L) => { const a = ri(r, 1, L), b = ri(r, 1, L), c = ri(r, 1, L), t = ri(r, 1, 3); return { q: 'f(0) = ' + a + ', f\'(0) = ' + b + ' and f\'\'(0) = ' + c + '. Use the degree 2 Maclaurin polynomial to estimate f(' + t + ').', ans: fr(2 * a + 2 * b * t + c * t * t, 2) }; }],
+  word: [
+    (r, L) => { const k = ri(r, 2, L); return { q: 'A calculator estimates a power of e with the degree 2 Maclaurin polynomial of e^x at x = 1/' + k + '. What value does it give? Write a fraction.', ans: fr(2 * k * k + 2 * k + 1, 2 * k * k) }; },
+    (r, L) => { const s = ri(r, 0, 20), v = ri(r, 1, L), a = ri(r, 1, 6), t = ri(r, 1, 4); return { q: 'A bike is at ' + s + ' meters, moving at ' + v + ' meters per second and speeding up at ' + a + ' meters per second squared. Use a degree 2 Taylor polynomial to estimate its position after ' + t + ' seconds.', ans: fr(2 * s + 2 * v * t + a * t * t, 2) }; }] },
+{ first: 1, re: /power series|(radius|interval) of convergence/, info: { module: 'Calculus', desc: 'An infinite polynomial in x. It converges for x close enough to its center.', key: ['Σ cₙ(x − a)ⁿ is centered at a.', 'Use the ratio test to find the radius of convergence R.', 'It converges when |x − a| < R. Test both endpoints separately.', '1 / (1 − x) = 1 + x + x² + … when |x| < 1'] }, drill: [
+  (r, L) => { const k = ri(r, 2, L + 2), z = r() < 0.5; return { q: 'Find the radius of convergence of the sum of ' + (z ? 'x^n/' + k + '^n' : k + '^n x^n') + '.', ans: z ? String(k) : fr(1, k) }; },
+  (r, L) => { const c = ri(r, 1, L), k = ri(r, 2, 6), z = r() < 0.5; return { q: 'The sum of (x - ' + c + ')^n/' + k + '^n converges on an open interval. What is its ' + (z ? 'left' : 'right') + ' endpoint?', ans: String(z ? c - k : c + k) }; },
+  (r, L) => { const k = ri(r, 2, 5), n = ri(r, 1, 3); return { q: 'Write 1/(1 - ' + k + 'x) as a power series. What is the coefficient of x^' + n + '?', ans: String(Math.pow(k, n)) }; }],
+  word: [
+    (r, L) => { const a = ri(r, 1, L), k = ri(r, 2, 8); return { q: 'A computer adds ' + co(a) + 'x^n for n = 0, 1, 2, ... at x = 1/' + k + '. What is the total?', ans: fr(a * k, k - 1) }; },
+    (r, L) => { const c = ri(r, 1, L), k = ri(r, 2, 9), z = r() < 0.5; return { q: 'The ratio test on a power series gives the limit |x - ' + c + '|/' + k + '. What is the ' + (z ? 'largest' : 'smallest') + ' endpoint of its interval of convergence?', ans: String(z ? c + k : c - k) }; }] },
+{ first: 1, re: /alternating series|conditional convergence/, info: { module: 'Calculus', desc: 'Series whose terms switch between plus and minus, and how to tell whether they converge.', key: ['It converges if the term sizes decrease to 0.', 'The error after N terms is at most the size of the next term.', 'Absolutely convergent: it still converges when every term is made positive.', 'Conditionally convergent: it converges, but not absolutely.'] }, drill: [
+  (r, L) => { const a = ri(r, 1, L), k = ri(r, 2, 8); return { q: 'Find the sum of (-1)^n ' + a + '/' + k + '^n for n = 0, 1, 2, ...', ans: fr(a * k, k + 1) }; },
+  (r, L) => { const a = ri(r, 1, L), n = ri(r, 2, 4); return { q: 'Add the first ' + n + ' terms of the alternating series ' + a + ' - ' + a + '/2 + ' + a + '/3 - ' + a + '/4 + ...', ans: fr(a * [0, 0, 6, 10, 7][n], 12) }; },
+  (r, L) => { const p = ri(r, 1, 3), n = ri(r, 2, p === 3 ? 5 : L); return { q: 'You stop the alternating series with terms 1/n' + (p > 1 ? '^' + p : '') + ' (n = 1, 2, 3, ...) after ' + n + ' terms. What is the largest error the alternating series bound allows? Write a fraction.', ans: fr(1, Math.pow(n + 1, p)) }; },
+  (r, L) => { const a = ri(r, 1, L), w = pick(r, [['/n', 1], ['/sqrt(n)', 1], ['/n^2', 2], ['/n^3', 2], ['n/(n + 1)', 0]]); return { q: 'Classify the alternating series with terms (-1)^n ' + a + w[0] + ', n = 1, 2, 3, ... Enter 2 for absolutely convergent, 1 for conditionally convergent or 0 for divergent.', ans: String(w[1]) }; }],
+  word: [
+    (r, L) => { const k = ri(r, 2, L + 6); return { q: 'A toy robot takes a step of ' + k + ' feet forward, then half as far back, then half of that forward, and so on forever. How many feet from the start does it end up?', ans: fr(2 * k, 3) }; },
+    (r, L) => { const m = pick(r, [5, 10, 20, 25, 50, 100, 200, 1000]); return { q: 'An engineer wants a guaranteed error of at most 1/' + m + ' for the alternating series with terms 1/n (n = 1, 2, 3, ...). What is the smallest number of terms to add, by the alternating series bound?', ans: String(m - 1) }; }] },
+{ first: 1, re: /derivatives? of (the )?((natural )?exponentials?( functions?)? (and|&) )?(the )?(natural )?(log|ln\b)/, info: { module: 'Calculus', desc: 'Find how fast logarithmic functions change.', key: ['d/dx ln x = 1 / x', 'd/dx log_b x = 1 / (x ln b)', 'd/dx ln(u) = u′ / u', 'Expand with log rules first when it makes the derivative easier.'] }, drill: [
+  (r, L) => { const a = ri(r, 1, L), k = ri(r, 1, L); return { q: 'f(x) = ' + co(a) + 'ln(x). Find f\'(' + k + ').', ans: fr(a, k) }; },
+  (r, L) => { const c = ri(r, 1, L), k = ri(r, 1, 6); return { q: 'f(x) = ln(x^2 + ' + c + '). Find f\'(' + k + ').', ans: fr(2 * k, k * k + c) }; },
+  (r, L) => { const b = pick(r, [2, 3, 5, 10]), k = ri(r, 2, L); return { q: 'f(x) = log_' + b + '(x). Then f\'(' + k + ') is 1/ln(' + b + ') times what number?', ans: fr(1, k) }; },
+  (r, L) => { const a = ri(r, 1, L); return { q: 'f(x) = ' + a + 'x ln(x). Find f\'(1).', ans: String(a) }; }],
+  word: [
+    (r, L) => { const a = ri(r, 2, L + 3), b = ri(r, 40, 70), k = ri(r, 1, 8); return { q: 'A memory score is S(t) = ' + b + ' + ' + a + ' ln(t) after t weeks. How fast is it rising, in points per week, at t = ' + k + '?', ans: fr(a, k) }; },
+    (r, L) => { const a = ri(r, 2, L + 3), m = ri(r, 1, 6), k = ri(r, 1, 9); return { q: 'A cost is C(x) = ' + m + 'x + ' + a + ' ln(x) thousand dollars for x units. What is the marginal cost C\'(x) at x = ' + k + '?', ans: fr(m * k + a, k) }; }] },
+{ first: 1, re: /derivatives? of (the )?(natural )?exponential/, info: { module: 'Calculus', desc: 'Find how fast exponential functions change.', key: ['d/dx eˣ = eˣ', 'd/dx e^(kx) = k·e^(kx)', 'd/dx bˣ = bˣ ln b', 'The rate of change is proportional to the amount present.'] }, drill: [
+  (r, L) => { const a = ri(r, 1, L), k = ri(r, 2, 6); return { q: 'f(x) = ' + a + 'e^(' + k + 'x). Find f\'(0).', ans: String(a * k) }; },
+  (r, L) => { const a = ri(r, 1, L), b = ri(r, 1, L); return { q: 'f(x) = ' + a + 'e^x + ' + b + 'x. Find f\'(0).', ans: String(a + b) }; },
+  (r, L) => { const b = ri(r, 1, L + 3); return { q: 'f(x) = (x + ' + b + ')e^x. Find f\'(0).', ans: String(b + 1) }; }],
+  word: [
+    (r, L) => { const a = ri(r, 2, 20) * 10, k = ri(r, 2, 5); return { q: 'A culture has P(t) = ' + a + 'e^(' + k + 't) cells after t hours. How fast is it growing, in cells per hour, at t = 0?', ans: String(a * k) }; },
+    (r, L) => { const a = ri(r, 2, 20), k = ri(r, 2, 5); return { q: 'A sample\'s mass is M(t) = ' + a + 'e^(-' + k + 't) grams. What is M\'(0)?', ans: String(-a * k) }; }] },
+{ first: 1, re: /linear approximation|lineari[sz]ation|^[^a-z]*differentials\b|tangent line approx/, info: { module: 'Calculus', desc: 'Use the tangent line at a nearby point to estimate a function’s value.', key: ['L(x) = f(a) + f′(a)(x − a)', 'Pick a point a where f is easy to compute.', 'dy = f′(x) dx estimates the change in y.', 'The closer x is to a, the better the estimate.'] }, drill: [
+  (r, L) => { const n = ri(r, 2, L + 1), d = pick(r, [-1, 1, 2]); return { q: 'Use the tangent line to y = sqrt(x) at x = ' + (n * n) + ' to estimate its value at x = ' + (n * n + d) + '.', ans: fr(2 * n * n + d, 2 * n) }; },
+  (r, L) => { const a = ri(r, 1, L), y = ri(r, 1, 12), m = ri(r, 1, L), h = ri(r, 1, 3); return { q: 'f(' + a + ') = ' + y + ' and f\'(' + a + ') = ' + m + '. Use linear approximation to estimate f(' + dec(a * 10 + h, 1) + ').', ans: dec(y * 10 + m * h, 1) }; },
+  (r, L) => { const k = ri(r, 1, 5), a = ri(r, 1, L), h = ri(r, 1, 3); return { q: 'Find the differential dy for y = ' + k + 'x^2 when x = ' + a + ' and dx = ' + dec(h, 1) + '.', ans: dec(2 * k * a * h, 1) }; },
+  (r, L) => { const a = ri(r, 1, 5), h = ri(r, 1, 2); return { q: 'Use the tangent line to f(x) = x^3 at x = ' + a + ' to estimate f at x = ' + dec(a * 10 + h, 1) + '.', ans: dec(10 * a * a * a + 3 * a * a * h, 1) }; }],
+  word: [
+    (r, L) => { const s = ri(r, 5, 20), e = ri(r, 1, 3); return { q: 'A square tile has side ' + s + ' cm, measured with an error of up to ' + dec(e, 1) + ' cm. Use differentials to estimate the largest error in its area, in square cm.', ans: dec(2 * s * e, 1) }; },
+    (r, L) => { const m = ri(r, 10, 90), v = ri(r, 30, 70), h = ri(r, 1, 5); return { q: 'At noon a car is at mile marker ' + m + ' and moving at ' + v + ' miles per hour. Use linear approximation to estimate its mile marker ' + dec(h, 1) + ' hours later.', ans: dec(10 * m + v * h, 1) }; }] },
+{ first: 1, re: /anti-?derivative|indefinite integral/, info: { module: 'Calculus', desc: 'Work backwards from a derivative to the original function.', key: ['∫ xⁿ dx = xⁿ⁺¹ / (n + 1) + C, for n ≠ −1', '∫ 1/x dx = ln|x| + C and ∫ eˣ dx = eˣ + C', '∫ cos x dx = sin x + C and ∫ sin x dx = −cos x + C', 'Do not forget + C. One known value tells you C.'] }, drill: [
+  (r, L) => { const a = ri(r, 1, 6), b = ri(r, 1, L), c = ri(r, 1, L), k = ri(r, 1, 5); return { q: 'F\'(x) = ' + (2 * a) + 'x + ' + b + ' and F(0) = ' + c + '. Find F(' + k + ').', ans: String(a * k * k + b * k + c) }; },
+  (r, L) => { const k = ri(r, 1, L), n = ri(r, 2, 6); return { q: 'An antiderivative of ' + k + 'x^' + n + ' is c x^' + (n + 1) + '. What is c?', ans: fr(k, n + 1) }; },
+  (r, L) => { const a = ri(r, 1, L), c = ri(r, 1, L); return { q: 'F\'(x) = ' + co(a) + 'cos(x) and F(0) = ' + c + '. Find F(pi/2).', ans: String(a + c) }; },
+  (r, L) => { const a = ri(r, 1, 5), c = ri(r, 1, L); return { q: 'F\'(x) = ' + (3 * a) + 'x^2 and F(1) = ' + c + '. Find F(2).', ans: String(7 * a + c) }; }],
+  word: [
+    (r, L) => { const a = ri(r, 1, 5), b = ri(r, 1, L), s = ri(r, 1, 12), t = ri(r, 1, 5); return { q: 'A cart\'s velocity is v(t) = ' + (2 * a) + 't + ' + b + ' meters per second and it starts at position ' + s + '. What is its position at t = ' + t + '?', ans: String(a * t * t + b * t + s) }; },
+    (r, L) => { const a = ri(r, 1, 4), b = ri(r, 1, L), s = ri(r, 5, 40), t = ri(r, 1, 5); return { q: 'Water flows into a tank at ' + b + ' + ' + (2 * a) + 't liters per minute. The tank starts with ' + s + ' liters. How much does it hold after ' + t + ' minutes?', ans: String(a * t * t + b * t + s) }; }] },
+{ first: 1, re: /partial (derivative|differentiation)/, info: { module: 'Calculus', desc: 'How a function of several variables changes when one input changes and the others stay fixed.', key: ['For ∂f/∂x, treat y as a constant.', 'For ∂f/∂y, treat x as a constant.', 'Mixed partials agree for smooth functions: f_xy = f_yx', 'The gradient is the vector of the partial derivatives.'] }, drill: [
+  (r, L) => { const a = ri(r, 1, 4), b = ri(r, 1, L), p = ri(r, 1, 4), q = ri(r, 1, 4), w = r() < 0.5; return { q: 'f(x, y) = ' + a + 'x^2 y + ' + b + 'y. Find the partial derivative with respect to ' + (w ? 'x' : 'y') + ' at (' + p + ', ' + q + ').', ans: String(w ? 2 * a * p * q : a * p * p + b) }; },
+  (r, L) => { const a = ri(r, 1, 5), b = ri(r, 1, 5), p = ri(r, 1, 5), q = ri(r, 1, 5), w = r() < 0.5; return { q: 'f(x, y) = ' + a + 'x^2 + ' + b + 'y^3. Find the partial derivative with respect to ' + (w ? 'x' : 'y') + ' at (' + p + ', ' + q + ').', ans: String(w ? 2 * a * p : 3 * b * q * q) }; },
+  (r, L) => { const a = ri(r, 1, 4), p = ri(r, 1, 4), q = ri(r, 1, 4); return { q: 'f(x, y) = ' + a + 'x^2 y^2. Find the mixed partial derivative f_xy at (' + p + ', ' + q + ').', ans: String(4 * a * p * q) }; }],
+  word: [
+    (r, L) => { const a = ri(r, 1, 4), b = ri(r, 1, 5), p = ri(r, 1, 9), q = ri(r, 1, 9); return { q: 'Cost is C(x, y) = ' + a + 'x^2 + ' + b + 'x y dollars for x chairs and y tables. At (' + p + ', ' + q + '), how fast does cost rise as x increases, in dollars per chair?', ans: String(2 * a * p + b * q) }; },
+    (r, L) => { const a = ri(r, 1, 5), b = ri(r, 1, 5), c = ri(r, 60, 99), p = ri(r, 1, 5), q = ri(r, 1, 5); return { q: 'The temperature of a plate is T(x, y) = ' + c + ' - ' + a + 'x^2 - ' + b + 'y^2 degrees. At (' + p + ', ' + q + '), how fast does it change in the y direction, in degrees per unit?', ans: String(-2 * b * q) }; }] },
 /* ---------- calculus and beyond ---------- */
 { re: /^continuity/, drill: [
   (r, L) => { const p = ri(r, 2, 4), q = ri(r, 1, 5), c = ri(r, 1, 4); return { q: 'f(x) = ' + p + 'x + ' + q + ' for x < ' + c + '. What value does f(x) approach as x approaches ' + c + ' from the left?', ans: String(p * c + q) }; },

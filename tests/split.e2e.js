@@ -136,6 +136,8 @@ const path = require('path'); const Q = require('./lib/qa'); const t = Q.counter
     }
     await q.context().close();
   }
+  const qv = await ev(() => { const s = mk(1, {}, { name: 'Calculus', topics: ['Partial fractions'] }), pr = () => Object.values(s.schedule).flat().filter(a => a.type === 'Practice'); generateSchedule(s); const a = pr()[0]; a.qv = 1; a.correct = { 0: true }; const was = questionsFor(a, s)[0].q; metaOf(s, 'Partial fractions').days = 3; generateSchedule(s); const b = pr().find(x => x.id === a.id); return { qv: b && b.qv, right: b && b.correct[0], same: !!b && questionsFor(b, s)[0].q === was, days: on(s, 'Partial fractions').length }; });
+  check('answered calculus questions stay the same questions when a topic is split', qv.qv === 1 && qv.right && qv.same && qv.days === 3, JSON.stringify(qv));
   check('no script errors', qa.errors.length === 0, qa.errors.join(' | '));
   await qa.stop(); t.done();
 })().catch(e => { console.error(e); process.exit(1); });
