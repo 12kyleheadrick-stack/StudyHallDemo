@@ -113,7 +113,7 @@ export class Ledger {
   }
   /* One open payment page per account, so two tabs cannot buy twice. */
   async op_page(a) {
-    const u = (await this.user(a.uid)) || { jobs: {} }, p = access(u, a.now), old = u.page;
+    const u = (await this.user(a.uid)) || { jobs: {} }, p = access(u, a.now), old = u.page; if (u.closed) return { error: 'ended' };
     if (p.state === 'member') return { error: p.renews ? 'already_member' : 'keep_premium' }; if (p.processing) return { error: 'processing' };
     if (old && a.now < old.expires && (old.url || a.now - old.at < 30000)) return { ref: old.ref, expires: old.expires, url: old.url };
     if (!saleOpen(await this.month(a.now), a)) return { error: 'sales_paused' };
@@ -131,7 +131,8 @@ export class Ledger {
     u.subs = { ...u.subs, [id]: { ...a.facts, ticket: a.ticket, ...(a.facts.refunded ? { refundedAt: (old && old.refundedAt) || a.now } : {}) } };
     await this.store.put('user:' + a.uid, u); await this.store.put('sub:' + id, a.uid); return { saved: true };
   }
-  async op_closed(a) { const u = (await this.user(a.uid)) || { jobs: {} }; u.closed = a.now; await this.store.put('user:' + a.uid, u); return {}; }
+  /* The account was deleted. Nothing is written for accounts that never used Premium. */
+  async op_closed(a) { const u = await this.user(a.uid); if (u) { u.closed = a.now; await this.store.put('user:' + a.uid, u); } return {}; }
   async op_subs(a) { const u = await this.user(a.uid); return { subs: Object.values((u && u.subs) || {}), page: (u && u.page) || null, closed: (u && u.closed) || 0 }; }
   async op_tries(a) { const u = (await this.user(a.uid)) || { jobs: {} }, ok = daily(u, 'tries', a.now, TRIES_PER_DAY); if (ok) await this.store.put('user:' + a.uid, u); return { ok }; }
   /* The next accounts for the daily check with Stripe: live subscriptions and payment pages whose time has passed. */
@@ -219,7 +220,7 @@ export class PremiumLedger {
     await this.storage.setAlarm(await wake(this.storage, (op, a) => this.ledger.run(op, a), this.env, now));
   }
 }
-async function ledgerCall(env, op, args) {
+export async function ledgerCall(env, op, args) {
   const stub = env.PREMIUM.get(env.PREMIUM.idFromName('ledger'));
   const r = await stub.fetch('https://ledger/', { method: 'POST', body: JSON.stringify({ op, args }) }); if (!r.ok) throw new Error('ledger'); return r.json();
 }
@@ -298,7 +299,7 @@ export async function readSyllabus(env, course, sources, fetchFn, worst) {
 
 /* ---------- Routes ---------- */
 const STATUS_CODE = { premium_required: 402, trial_used: 409, already_premium: 409, limit: 429, too_many: 429, too_many_failed: 429, member_cap: 429, budget: 503, sales_paused: 503, conflict: 409, in_progress: 409 };
-async function readBody(req, max) {
+export async function readBody(req, max) {
   if (+(req.headers.get('Content-Length') || 0) > max) return null;
   const rd = req.body && req.body.getReader(); if (!rd) return null; const parts = []; let n = 0;
   for (;;) { const { done, value } = await rd.read(); if (done) break; n += value.length; if (n > max) { try { await rd.cancel(); } catch {} return null; } parts.push(value); }

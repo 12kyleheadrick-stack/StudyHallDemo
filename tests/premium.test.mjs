@@ -3,6 +3,7 @@
 import worker, { PremiumLedger } from '../server/youtube-proxy.js';
 import { Ledger, cleanTopics, orderTopics, addMonths, worstCase, PLANS_PER_MONTH, MEMBER_CAP, MAX_BYTES, verifyToken, _resetKeys, access, TRIAL_CAP, SALE_ROOM, budgetLevel, salesOn } from '../server/premium.js';
 import { Store, memberFacts, memberUser } from './lib/ledger-store.mjs';
+import { enc, jwk, sec, token } from './lib/tokens.mjs';
 import { readFileSync } from 'node:fs';
 import assert from 'node:assert';
 let n = 0, bad = 0;
@@ -159,15 +160,6 @@ await t('random activity never passes the budget, or 75 cents for one account', 
   for (const [k, v] of Object.entries(mine)) if (!k.startsWith('u29')) assert.ok(v <= 750000, k + ' spent ' + v); assert.ok(ok > 200 && refused > 200 && [...s.m.keys()].filter(k => k.startsWith('month:')).length >= 3, ok + ' ' + refused); });
 
 // ---- whole Worker, with real signatures ----
-const RSA = { name: 'RSASSA-PKCS1-v1_5', modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: 'SHA-256' };
-const pair = await crypto.subtle.generateKey(RSA, true, ['sign', 'verify']);
-const jwk = { ...(await crypto.subtle.exportKey('jwk', pair.publicKey)), kid: 'k1' };
-const enc = o => Buffer.from(JSON.stringify(o)).toString('base64url');
-const sec = () => Math.floor(Date.now() / 1000);
-const token = async (c = {}, h = {}) => {
-  const a = enc({ alg: 'RS256', kid: 'k1', ...h }) + '.' + enc({ aud: 'proj', iss: 'https://securetoken.google.com/proj', sub: 'stu', exp: sec() + 3000, iat: sec() - 10, auth_time: sec() - 10, email_verified: true, ...c });
-  return a + '.' + Buffer.from(await crypto.subtle.sign('RSASSA-PKCS1-v1_5', pair.privateKey, Buffer.from(a))).toString('base64url');
-};
 let ai = 0, keyHits = 0, reply = null, sent = null;
 const good = { stop_reason: 'end_turn', usage: { input_tokens: 900, output_tokens: 200 }, content: [{ type: 'thinking', thinking: '' }, { type: 'text', text: JSON.stringify({ topics: [{ name: 'Photosynthesis', status: 'included', quote: 'knowing photosynthesis' }] }) }] };
 globalThis.fetch = async (u, o) => {
@@ -218,5 +210,6 @@ await t('the dashboard opens only for the owner, after a recent sign-in, with to
   assert.equal((await call(env, '/admin/stats', { tok: await token({ sub: 'boss', email_verified: false }) })).status, 403); assert.equal((await call(env, '/admin/stats', { tok: await token({ sub: 'boss', auth_time: sec() - 50000 }) })).status, 401);
   assert.equal((await call(mkEnv({ ADMIN_UIDS: '' }), '/admin/stats', { tok: boss })).status, 403); const r = await call(env, '/admin/stats', { tok: boss }); assert.equal(r.status, 200); assert.equal(r.j.aiOn, false); assert.ok(!/user:|stu/.test(JSON.stringify(r.j))); });
 await t('the checked-in Worker settings use exactly the approved $5 monthly budget and hold no secrets', () => { const w = readFileSync(new URL('../wrangler.toml', import.meta.url), 'utf8');
-  assert.ok(/^AI_ENABLED = "true"\r?$/m.test(w) && /^AI_MONTHLY_BUDGET_USD = "5"\r?$/m.test(w)); assert.ok(!/sk-ant|^ANTHROPIC_API_KEY|^ADMIN_UIDS/m.test(w)); });
+  assert.ok(/^AI_ENABLED = "true"\r?$/m.test(w) && /^AI_MONTHLY_BUDGET_USD = "5"\r?$/m.test(w)); assert.ok(!/sk-ant|^ANTHROPIC_API_KEY|^ADMIN_UIDS/m.test(w));
+  assert.ok(/^SALES_ENABLED = "false"\r?$/m.test(w) && /^STRIPE_PRICE_ID = ""\r?$/m.test(w), 'selling stays off until Kyle says yes'); assert.ok(!/[sr]k_(live|test)_|whsec_|^STRIPE_(KEY|WEBHOOK_SECRET) *=/m.test(w)); });
 console.log(n + ' passed, ' + bad + ' failed');

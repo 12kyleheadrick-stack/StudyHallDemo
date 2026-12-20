@@ -17,6 +17,11 @@ AI_ENABLED = "true"
 AI_MONTHLY_BUDGET_USD = "5"
 FIREBASE_PROJECT = "studyhall-app"
 
+# Premium payments (server/billing.js). Selling stays off until Kyle says yes to going live. Turning it off again stops new purchases and trials;
+# members keep everything. Secrets, never in this file: STRIPE_KEY (a restricted key) and STRIPE_WEBHOOK_SECRET.
+SALES_ENABLED = "false"
+STRIPE_PRICE_ID = ""
+
 # Workers Logs stay off: Cloudflare's docs do not say what the Free plan includes since the 2026-12-01 pricing change. Turn on only after checking cost.
 [observability]
 enabled = false
