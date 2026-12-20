@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+<title>StudyMeadow</title>
+<defs>
+ <g id="book" stroke="#202336" stroke-width="2.3" stroke-linejoin="round">
+  <path d="M4 19 49 1l42 20v13L45 53 4 34Q-2 27 4 19Z" fill="currentColor"/>
+  <path d="m4 19 41 20 46-18v13L45 53 4 34Q-2 27 4 19Z" fill="#121624" fill-opacity=".12"/>
+  <path d="m45 39 46-18v13L45 53q-5-6 0-14Z" fill="#fff9df"/>
+  <path d="m48 44 40-16m-39 20 32-13" fill="none" stroke="#d2be99" stroke-width="1.2" stroke-linecap="round"/>
+ </g>
+</defs>
+<g stroke="#202336" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round">
+ <path d="M13 57q10 15 17 34" stroke-width="4" fill="none"/>
+ <path d="M22 73q-3-9 2-14 5 7-2 14ZM24 80Q14 81 12 73q9 0 12 7Z" fill="#5dc577"/>
+ <path d="M13 46c1-7 9-5 9 1 7-1 8 7 3 9 3 7-5 10-9 6-6 4-11-2-8-7-7-4-2-12 5-9Z" fill="#fffefa"/>
+ <circle cx="16" cy="53" r="4.8" fill="#ffc641"/>
+</g>
+<use href="#book" x="31" y="61" color="#ffa338"/>
+<use href="#book" x="28" y="45" color="#54be72"/>
+<use href="#book" x="22" y="29" color="#548ef0"/>
+<use href="#book" x="28" y="13" color="#f5615f"/>
+<path d="M50 34q3-7 8-11m-1 14q3-8 9-14m-2 17q3-9 9-15" stroke="#ffa296" stroke-linecap="round" stroke-width="2" fill="none"/>
+<path d="m81 55 9-4q5 10 2 26t0 19l-6-2-5 5c-1-17 7-26 0-44Z" stroke="#202336" fill="#b01b34" stroke-width="2.3" stroke-linejoin="round"/>
+<path d="M86 57q4 9 0 31" fill="none" stroke="#ec5060" stroke-linecap="round" stroke-width="1.7"/>
+</svg>

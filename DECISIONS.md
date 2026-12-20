@@ -407,7 +407,7 @@ Kyle asked for the four bugs found by the hand-played student test to be fixed a
 - The message now counts every topic that moved. This part is on for everyone.
 - New choice "Spread over my remaining days", behind the flag `spreadMissed`. Kyle approved the screenshots on 2026-12-20, so it is on for everyone. It uses plan order, not High priority first, because moves and the Mastery lock use plan order.
 - When the work does not fit at the normal pace, the days are filled evenly rather than past the due date, and the student is told if a day reaches 5 hours. Refusing to move anything would leave the student with the same overdue list.
-- Kyle decided on 2026-12-20: the last day before the due date stays free for review only, for spreading and for new plans. New plans follow in a separate PR.
+- Kyle decided on 2026-12-20: the last day before the due date stays free for review only, for spreading and for new plans. New plans: see the next entry.
 - How that was read (not Kyle's words): the due date itself stays free too, earlier days get more topics before the review day is used, and if the day before is a day off the last study day before it becomes the review day. Only when no earlier study day is left are the remaining days used, and the student is told.
 
 ## 2026-12-20 - Study calendar: pick days and hours (flag `studyCal`)
@@ -422,10 +422,19 @@ Kyle asked for the four bugs found by the hand-played student test to be fixed a
 - "Spread over my remaining days" uses the picked days and their hours when there are any to come. Without that it put missed work on days the student had not picked. The review day is not kept free there, because the student chose each day.
 - QA re-check (2026-12-20): keeping finished topics in place first made today's hours look free again, so every later save added another topic to today. Finished work now counts toward today's hours and today's even share, so saving without changes leaves the plan alone. Known and left as is: a topic that is only partly finished moves as a whole to the next picked day, with its ticks and recorded time.
 
+## 2026-12-20 - New plans keep the last day before the due date free for review (approved by Kyle 2026-12-20)
+
+- Kyle decided the rule. `generateSchedule` and `spreadPlan` share one helper, `learnDays`, so both read it the same way.
+- The pace is raised before the review day is used. At the limit of 10 topics a day the review day is used before anything goes past the due date, because a late topic is worse than a lost review day.
+- Saved plans are not rebuilt on load. Saving an edit to an existing plan rebuilds it, so its topics can move earlier then.
+- No flag: rollback is reverting the PR. Plans already built stay as they are.
+- Picked calendar days (`studyCal`) are left as the student chose them; the review day applies to topics placed after them.
+
 ## 2026-12-20 - One topic over several days (flag `splitTopics`)
 
 - Kyle approved the screenshots on 2026-12-20 and asked for it to go live: `splitTopics` is on. Rollback: set its default to false in `FLAG_DEFAULTS`; saved `topicMeta[topic].days` is then ignored and nothing is lost.
 - Third QA re-check (2026-12-20, PASS): a topic that Spread squeezed onto fewer days goes back to its chosen days at the next save, even if no new days opened. This follows the spec (nothing is shortened without asking); the note then says the topic runs past the date. Known and left as is: in rare plans with several split topics finished out of order, the first unchanged save after that can still shift an unfinished block by a day; the next save leaves it alone and nothing is lost. The version before these fixes did this more often.
+- Merged with the review-day rule: a split topic first tries to finish before the review day; if it cannot even at 10 topics a day, it may use the review day and the note says no day is left for review; only after that does it run past the due date.
 
 - Kyle approved the spec and set the maximum at 7 days instead of 3.
 - With up to 7 days, cutting only practice is not enough, so vocabulary and review may be cut too, but only when needed. The video is never cut. Pieces are at least 5 minutes, and a message says when a topic has too little work for the days asked.

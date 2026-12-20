@@ -182,6 +182,10 @@ const path = require('path'); const Q = require('./lib/qa'); const t = Q.counter
   check('part numbers always follow the days, also when a later part was finished first', order === '1d,2', order);
   const warn = await ev(() => { const s = mk(2, { 0: 6 }, { endDate: D(3) }); generateSchedule(s); const was = s.scheduleNote; back(s, 1); s.endDate = D(2); s.schedule[D(-1)].forEach(a => setDone(a, true)); generateSchedule(s); return [/fall after|runs past/.test(was), /fall after|runs past/.test(s.scheduleNote), s.scheduleNote].join('|'); });
   check('a started split topic that runs past the test date still says so after saving', /^true\|true/.test(warn), warn);
+  // ---- the review day before the due date (merged with #275)
+  const rev = await ev(() => { const s = mk(3, { 0: 3 }, { endDate: D(5) }); generateSchedule(s); const t = mk(1, { 0: 5 }, { endDate: D(4) }); generateSchedule(t); return { a: show(s), an: s.scheduleNote, b: show(t), bn: t.scheduleNote }; });
+  check('split topics finish before the review day when the pace allows', !/^4:|^5:| 4:| 5:/.test(rev.a) && /stays free for review/.test(rev.an), JSON.stringify(rev));
+  check('a split topic that only fits by using the review day says no day is left for review', / 4:/.test(rev.b) && /no day left to keep free for review/.test(rev.bn) && !/runs past|Pace raised/.test(rev.bn), JSON.stringify(rev));
   // ---- "Spread over my remaining days" with split topics
   const spr = await ev(() => { const go = (n, days, over, bk) => { const s = mk(n, days, over); generateSchedule(s); const ids = () => Object.values(s.schedule).flat().map(a => a.id).sort().join(), was = ids(); s.schedule[on(s, 'zq0')[0]][0].done = true; back(s, bk); const r = spreadPlan(s); return { s: show(s), kept: ids() === was, due: overdueTopics(s).length, msg: r.msg, note: s.scheduleNote }; };
     return { free: go(3, { 0: 3 }, {}, 5), end: go(3, { 0: 3 }, { endDate: D(6) }, 5), tight: go(2, { 0: 4 }, { endDate: D(3) }, 6), cal: go(2, { 0: 2 }, { dayMins: { [D(1)]: 60, [D(3)]: 60, [D(6)]: 60 } }, 4) }; });

@@ -6,37 +6,44 @@
 <meta name="robots" content="noindex, nofollow">
 <!-- Served only by the test server (wrangler.test.toml). It is not part of the StudyMeadow site. The key is the same public identifier as in the app's index.html. -->
 <meta name="studyhall-firebase" content='{"apiKey":"AIzaSyBximjfo7dO1ZjPhFoLDfzXiPOIxnrUaFM","projectId":"studyhall-app"}'>
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self' https://identitytoolkit.googleapis.com; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self' https://identitytoolkit.googleapis.com; base-uri 'none'; form-action 'none'">
 <title>Practice payments – StudyMeadow test server</title>
 <link rel="stylesheet" href="practice.css">
 </head>
 <body>
+<header class="top"><div class="top-in"><span class="brand"><img src="logo.svg" width="36" height="36" alt="">StudyMeadow</span><span class="tag">Test server</span></div></header>
 <main>
   <p class="banner">Test server. No real money moves here. Never type a real card number.</p>
   <h1>Practice payments</h1>
-  <form id="signIn">
+  <p id="msg" role="status" aria-live="polite"></p>
+  <form id="signIn" class="card">
     <p>Sign in with your StudyMeadow account.</p>
     <label for="email">Email</label><input id="email" type="email" autocomplete="username" required>
     <label for="pw">Password</label><input id="pw" type="password" autocomplete="current-password" required>
     <button type="submit">Sign in</button>
   </form>
   <section id="tools" hidden>
-    <p>Signed in as <b id="who"></b></p>
-    <div id="buttons">
-      <button type="button" data-go="refresh">Refresh</button>
-      <button type="button" data-go="checkout">Buy Premium</button>
-      <button type="button" data-go="cancel">Cancel renewal</button>
-      <button type="button" data-go="resume">Keep Premium</button>
-      <button type="button" data-go="card">Change card</button>
-      <button type="button" id="signOut" class="plain">Sign out</button>
+    <div class="card">
+      <p class="who">Signed in as <b id="who"></b></p>
+      <div id="buttons">
+        <button type="button" data-go="refresh">Refresh</button>
+        <button type="button" data-go="checkout">Buy Premium</button>
+        <button type="button" data-go="cancel">Cancel renewal</button>
+        <button type="button" data-go="resume">Keep Premium</button>
+        <button type="button" data-go="card">Change card</button>
+        <button type="button" id="signOut" class="plain">Sign out</button>
+      </div>
     </div>
-    <h2>What the server says</h2>
-    <dl id="facts"></dl>
-    <h2>Practice cards</h2>
-    <p>Use any future date, any 3-digit code and any ZIP code.</p>
-    <ul><li><code>4242 4242 4242 4242</code> works</li><li><code>4000 0000 0000 0002</code> is declined</li><li><code>4000 0000 0000 0341</code> saves, then fails when it is charged</li></ul>
+    <div class="card">
+      <h2>What the server says</h2>
+      <dl id="facts"></dl>
+    </div>
+    <div class="card">
+      <h2>Practice cards</h2>
+      <p>Use any future date, any 3-digit code and any ZIP code.</p>
+      <ul class="cards"><li><code>4242 4242 4242 4242</code> works</li><li><code>4000 0000 0000 0002</code> is declined</li><li><code>4000 0000 0000 0341</code> saves, then fails when it is charged</li></ul>
+    </div>
   </section>
-  <p id="msg" role="status" aria-live="polite"></p>
 </main>
 <script src="practice.js"></script>
 </body>
