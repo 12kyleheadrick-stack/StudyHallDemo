@@ -596,8 +596,8 @@ const goalFound = 'Create a schedule that teaches me the foundational algebraic 
   // ===== "Did you mean ...?" for a misspelled topic (flag spellHint) =====
   {
     const typed = 'punnet squares\nstochiometry\ncosmetology\nlogarythms', hint = q => q.locator('.ik-spell');
-    let q = await mk(); await newPlan(q, 'Finals', { typed }); await review(q); ok('spelling: no suggestion shows while the flag is off', await hint(q).count() === 0); await q.ctx.close();
-    q = await mk({}, '?flag=spellHint:on'); await newPlan(q, 'Finals', { typed }); await review(q);
+    let q = await mk({}, '?flag=spellHint:off'); await newPlan(q, 'Finals', { typed }); await review(q); ok('spelling: no suggestion shows while the flag is off', await hint(q).count() === 0); await q.ctx.close();
+    q = await mk(); await newPlan(q, 'Finals', { typed }); await review(q); // on for everyone, no flag needed
     const on = async () => (await rows(q)).filter(r => r.on).map(r => r.name);
     ok('spelling: each misspelled name is asked about, the unknown correct one is not', JSON.stringify((await hint(q).allInnerTexts()).map(t => (/Did you mean (.+?)\?/.exec(t.replace(/\s+/g, ' ')) || [])[1])) === JSON.stringify(['Punnett squares', 'Stoichiometry', 'Logarithms']), JSON.stringify(await hint(q).allInnerTexts()));
     ok('spelling: nothing is renamed before the student answers', JSON.stringify(await on()) === JSON.stringify(['Punnet squares', 'Stochiometry', 'Cosmetology', 'Logarythms']), JSON.stringify(await on()));
