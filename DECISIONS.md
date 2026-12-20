@@ -410,9 +410,22 @@ Kyle asked for the four bugs found by the hand-played student test to be fixed a
 - Kyle decided on 2026-12-20: the last day before the due date stays free for review only, for spreading and for new plans. New plans: see the next entry.
 - How that was read (not Kyle's words): the due date itself stays free too, earlier days get more topics before the review day is used, and if the day before is a day off the last study day before it becomes the review day. Only when no earlier study day is left are the remaining days used, and the student is told.
 
-## 2026-12-20 - New plans keep the last day before the due date free for review (merge waits for Kyle)
+## 2026-12-20 - Study calendar: pick days and hours (flag `studyCal`)
+
+- Kyle approved the look and asked for it to go live the same day, so the flag is on.
+- Kyle asked for a calendar in the add and edit plan screens where students pick study days and the hours for each.
+- Picked days are the only study days in that period. Rejected: treating them as extra hours on top of the normal pace, because "I picked Tuesday" would still put work on Monday.
+- Topics that do not fit go after the last picked day with a message. Rejected: overfilling the chosen days (ignores the hours) and dropping topics.
+- Spare time is shared evenly over the picked days, so the first days are not filled up first.
+- A topic is still never split, so one longer than the day's hours goes over. Splitting is specified in `team/specs/split-topic-days.md` and waits for Kyle's approval.
+- Compared with main on 540 generated plans without picked days: every schedule was identical. Rollback: set the flag default to false; saved days are kept but ignored.
+- "Spread over my remaining days" uses the picked days and their hours when there are any to come. Without that it put missed work on days the student had not picked. The review day is not kept free there, because the student chose each day.
+- QA re-check (2026-12-20): keeping finished topics in place first made today's hours look free again, so every later save added another topic to today. Finished work now counts toward today's hours and today's even share, so saving without changes leaves the plan alone. Known and left as is: a topic that is only partly finished moves as a whole to the next picked day, with its ticks and recorded time.
+
+## 2026-12-20 - New plans keep the last day before the due date free for review (approved by Kyle 2026-12-20)
 
 - Kyle decided the rule. `generateSchedule` and `spreadPlan` share one helper, `learnDays`, so both read it the same way.
 - The pace is raised before the review day is used. At the limit of 10 topics a day the review day is used before anything goes past the due date, because a late topic is worse than a lost review day.
 - Saved plans are not rebuilt on load. Saving an edit to an existing plan rebuilds it, so its topics can move earlier then.
 - No flag: rollback is reverting the PR. Plans already built stay as they are.
+- Picked calendar days (`studyCal`) are left as the student chose them; the review day applies to topics placed after them.
