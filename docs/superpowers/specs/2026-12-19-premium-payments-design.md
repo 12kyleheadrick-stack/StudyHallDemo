@@ -214,7 +214,7 @@ In Stripe's settings, retries are set to 1 week and then cancel. Our own 7-day l
 
 ### 7.7 The budget and the warnings
 - There is no member limit. The monthly budget setting stays a hard stop, and only Kyle raises it.
-- **Warnings.** The dashboard shows a level, the reason and a suggested new amount. A free daily GitHub check opens an issue when the level changes, which emails Kyle the way the simulated-user report does. The issue is public, so it contains no figures.
+- **Warnings.** The dashboard shows a level, the reason and a suggested new amount. A free daily GitHub check opens an issue for each level once a month, which emails Kyle the way the simulated-user report does. The issue is public, so it contains no figures.
 
 | Level | When |
 |---|---|
@@ -239,7 +239,7 @@ In Stripe's settings, retries are set to 1 week and then cancel. Our own 7-day l
 This order means a failed deletion never costs the student the month they paid for. The confirmation says that remaining paid time is lost and that Premium plans kept on the device become view only. If Kyle deletes an account by hand, the subscription is cancelled in Stripe first.
 
 ### 7.10 Records
-For each member the ledger keeps the random reference, Stripe's customer and subscription ids, paid dates, how it ended, and monthly AI spending. No name, email, address or card details. The existing one-year cleanup applies.
+For each member the ledger keeps the random reference, Stripe's customer and subscription ids, paid dates, how it ended, and monthly AI spending. No name, email, address or card details. The existing one-year cleanup applies. After an account is deleted, its id is kept for a day even if it never used Premium, so an old tab cannot buy. The privacy page must say so.
 
 ## 8. App rules
 

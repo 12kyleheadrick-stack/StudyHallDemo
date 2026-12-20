@@ -4,11 +4,14 @@
 set -euo pipefail
 API="${API:-$(sed -n 's/.*name="studyhall-video-api" content="\([^"]*\)".*/\1/p' admin.html)}"
 [ -n "$API" ] || { echo "No server address in admin.html"; exit 1; }
-OPEN_TITLES="$(gh issue list --state open --limit 200 --json title --jq '.[].title')"
+MONTH="${MONTH:-$(LC_ALL=C date -u "+%B %Y")}"
+TITLES="$(gh issue list --state all --limit 200 --json title,state --jq '.[] | .state + " " + .title')"
 
-say() { # opens an issue unless one with this title is still open
-  if grep -qxF "$1" <<<"$OPEN_TITLES"; then echo "Already open: $1"; return; fi
-  gh issue create --title "$1" --body "Open your dashboard for the details: https://studymeadow.app/admin.html"
+# The month is part of the title, so an old issue that was left open never hides a new warning.
+say() { # 1: title. 2: "once" = not again this month, also after Kyle closed it. Otherwise: again if it was closed and is still true
+  local title="$1 ($MONTH)"
+  if grep -qxF "OPEN $title" <<<"$TITLES" || { [ "${2:-}" = once ] && grep -qxF "CLOSED $title" <<<"$TITLES"; }; then echo "Already sent: $title"; return; fi
+  gh issue create --title "$title" --body "Open your dashboard for the details: https://studymeadow.app/admin.html"
 }
 
 level="" answer=""
@@ -20,8 +23,8 @@ for try in 1 2 3; do
 done
 
 case "$level" in
-  soon) say "Premium: add AI money soon" ;;
-  now) say "Premium: add AI money now" ;;
+  soon) say "Premium: add AI money soon" once ;;
+  now) say "Premium: add AI money now" once ;;
   "") say "Premium: the server did not answer" ;;
 esac
 if grep -q '"problems":true' <<<"$answer"; then say "Premium: something needs a look"; fi

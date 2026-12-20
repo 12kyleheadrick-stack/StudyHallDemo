@@ -30,8 +30,8 @@
   "dashboardPassed": 130,
   "autonomyPassed": 90,
   "welcomePassed": 33,
-  "premiumPassed": 62,
-  "billingPassed": 67,
+  "premiumPassed": 65,
+  "billingPassed": 80,
   "premiumE2ePassed": 85,
   "studentPassed": 46
 }

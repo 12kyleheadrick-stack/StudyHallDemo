@@ -23,6 +23,8 @@ Built December 18, 2026. The Worker with the ledger was deployed with AI off on 
 - Notices to send to `/stripe/webhook`, with API version 2025-03-31.basil or later: `checkout.session.completed`, `checkout.session.expired`, `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`, `invoice.paid`, `invoice.payment_failed`, `charge.refunded`, `charge.dispute.created`, `charge.dispute.updated`, `charge.dispute.closed`.
 - Restricted key. Write: Checkout Sessions, Subscriptions, Customer portal. Read: Invoices, Payment Intents, Charges, Disputes.
 - Retries: 1 week, then cancel the subscription.
+- Check in the sandbox: ending a subscription also stops its open and draft invoices; cancelling, the card page and refunds work under Managed Payments; each request stays within 10 ms.
+- Known gaps for the app part: a subscription Stripe ended early cannot be kept or bought again until its paid month is over (`keep_premium`, then `ended`). Part refunds and refunds of older months are visible in Stripe only.
 - Secrets: `npx wrangler secret put STRIPE_KEY` and `npx wrangler secret put STRIPE_WEBHOOK_SECRET`. The price id goes in `STRIPE_PRICE_ID`.
 - Undo: set `SALES_ENABLED` to "false" and deploy. Members keep Premium and can still cancel. Existing subscriptions are charged until they are cancelled in Stripe.
 

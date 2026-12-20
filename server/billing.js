@@ -11,12 +11,12 @@
 // New purchases need SALES_ENABLED = "true" and every setting in salesOn (premium.js). Everything else works while sales or AI are off,
 // so a member is never stuck with a subscription.
 
-import { verifyToken, ledgerCall, readBody, moneyArgs, aiReady } from './premium.js';
+import { verifyToken, ledgerCall, readBody, moneyArgs, aiReady, toCheck } from './premium.js';
 import { stripeFor, verifySignature } from './stripe.js';
 import { syncSub, syncPage } from './membership.js';
 
 const ROUTES = { status: 'GET', health: 'GET', checkout: 'POST', cancel: 'POST', resume: 'POST', card: 'POST', refresh: 'POST', leave: 'POST' };
-const VERIFIED = ['checkout', 'resume', 'card'], MAX_NOTICE = 262144, HEALTH_SECONDS = 600;
+const VERIFIED = ['checkout', 'resume', 'card'], COUNTED = ['checkout', 'resume', 'card', 'refresh'], MAX_NOTICE = 262144; // COUNTED: 60 a day. Cancelling is never limited
 const CODES = { already_member: 409, keep_premium: 409, processing: 409, ended: 409, sales_paused: 503, too_many: 429 };
 const stripeUrl = u => { try { const x = new URL(u); return x.protocol === 'https:' && (x.hostname === 'stripe.com' || x.hostname.endsWith('.stripe.com')); } catch { return false; } };
 
@@ -33,25 +33,28 @@ export async function handleBilling(req, env, cors, { fetchFn = fetch, clock = D
     const who = await verifyToken((/^Bearer (.+)$/.exec(req.headers.get('Authorization') || '') || [])[1], env.FIREBASE_PROJECT, fetchFn, now);
     if (!who) return json({ error: 'sign_in' }, 401); if (!who.verified && VERIFIED.includes(name)) return json({ error: 'verify_email' }, 403);
     const dev = who.verified && String(env.ADMIN_UIDS || '').split(',').map(x => x.trim()).filter(Boolean).includes(who.uid);
+    if (COUNTED.includes(name) && !(await led('tries', { uid: who.uid, now })).ok) return fail('too_many');
     return await { status, checkout, cancel, resume, card, refresh, leave }[name](who.uid, dev);
   } catch { return json({ error: 'upstream' }, 502); }
 
   async function status(uid, dev) { return json(await led('premium', { uid, dev, now, ...money })); }
 
   async function checkout(uid) {
-    const ask = () => led('page', { uid, now, ref: crypto.randomUUID(), ...money }), stripe = stripeFor(env, fetchFn); let p = await ask();
-    if (p.url) { const { page } = await led('subs', { uid }); await syncPage(led, stripe, { sessionId: page.sessionId, now }); p = await ask(); } // it may have been paid in another tab
-    if (p.error) return fail(p.error); if (p.url) return json({ url: p.url });
+    const stripe = stripeFor(env, fetchFn), { page } = await led('subs', { uid });
+    // Never sell twice: first ask Stripe what became of the last page and of every subscription that could still be charged. If Stripe cannot say, there is no sale.
+    if (page && page.sessionId) { if (page.expires <= now) await stripe.closePage(page.sessionId); await syncPage(led, stripe, { uid, sessionId: page.sessionId, now }); }
+    for (const { subId } of await openSubs(uid)) await syncSub(led, stripe, { uid, subId, now });
+    const p = await led('page', { uid, now, ref: crypto.randomUUID(), ...money }); if (p.error) return fail(p.error); if (p.url) return json({ url: p.url });
     const c = await stripe.createPage({ ref: p.ref, expires: p.expires, site: origin }); if (!stripeUrl(c.url)) return json({ error: 'upstream' }, 502);
-    await led('pageSaved', { uid, ref: p.ref, ...c }); return json({ url: c.url });
+    if (!(await led('pageSaved', { uid, ref: p.ref, ...c })).saved) { await stripe.closePage(c.sessionId); return json({ error: 'upstream' }, 502); } return json({ url: c.url });
   }
 
   /* Closes a payment page that is still open, or picks up what was just paid on it. */
-  async function settlePage(uid, stripe) { const { page } = await led('subs', { uid }); if (page && page.sessionId) { await stripe.closePage(page.sessionId); await syncPage(led, stripe, { sessionId: page.sessionId, now }); } }
-  async function liveSubs(uid) { return (await led('subs', { uid })).subs.filter(f => f.live); }
+  async function settlePage(uid, stripe) { const { page } = await led('subs', { uid }); if (page && page.sessionId) { await stripe.closePage(page.sessionId); await syncPage(led, stripe, { uid, sessionId: page.sessionId, now }); } }
+  async function openSubs(uid) { return (await led('subs', { uid })).subs.filter(f => toCheck(f, now)); }
 
   async function cancel(uid, dev) {
-    const stripe = stripeFor(env, fetchFn); await settlePage(uid, stripe); const live = await liveSubs(uid); if (!live.length) return json({ nothing: true });
+    const stripe = stripeFor(env, fetchFn); await settlePage(uid, stripe); const live = await openSubs(uid); if (!live.length) return json({ nothing: true });
     for (const { subId } of live) {
       const f = (await syncSub(led, stripe, { uid, subId, now })).facts; if (!f.live || !f.renews) continue;
       // Past the paid month Stripe is trying to charge the next one, and only ending the subscription stops that.
@@ -62,28 +65,25 @@ export async function handleBilling(req, env, cors, { fetchFn = fetch, clock = D
 
   async function resume(uid, dev) {
     const stripe = stripeFor(env, fetchFn); let done = false;
-    for (const { subId } of await liveSubs(uid)) {
+    for (const { subId } of await openSubs(uid)) {
       const f = (await syncSub(led, stripe, { uid, subId, now })).facts; if (!f.live || !f.paid || f.refunded || f.disputed || now >= f.paid.to) continue;
       if (!f.renews) { await stripe.setRenew(subId, true); await syncSub(led, stripe, { uid, subId, now }); } done = true; break;
     }
     return done ? status(uid, dev) : fail('ended');
   }
 
-  async function card(uid) { const f = (await liveSubs(uid)).pop(); if (!f || !f.customer) return fail('ended'); const url = await stripeFor(env, fetchFn).cardPage(f.customer, origin); return stripeUrl(url) ? json({ url }) : json({ error: 'upstream' }, 502); }
+  async function card(uid) { const f = (await openSubs(uid)).filter(x => x.live).pop(); if (!f || !f.customer) return fail('ended'); const url = await stripeFor(env, fetchFn).cardPage(f.customer, origin); return stripeUrl(url) ? json({ url }) : json({ error: 'upstream' }, 502); }
 
   async function refresh(uid, dev) {
-    if (!(await led('tries', { uid, now })).ok) return fail('too_many');
-    const stripe = stripeFor(env, fetchFn), { subs, page } = await led('subs', { uid }); if (page && page.sessionId) await syncPage(led, stripe, { sessionId: page.sessionId, now });
-    for (const f of subs) if (f.live) await syncSub(led, stripe, { uid, subId: f.subId, now }); return status(uid, dev);
+    const stripe = stripeFor(env, fetchFn), { page } = await led('subs', { uid }); if (page && page.sessionId) await syncPage(led, stripe, { uid, sessionId: page.sessionId, now });
+    for (const { subId } of await openSubs(uid)) await syncSub(led, stripe, { uid, subId, now }); return status(uid, dev);
   }
 
   /* The account is marked first. If Stripe fails now, the daily check ends the subscription. */
-  async function leave(uid) { const stripe = stripeFor(env, fetchFn); await led('closed', { uid, now }); await settlePage(uid, stripe); for (const { subId } of await liveSubs(uid)) await syncSub(led, stripe, { uid, subId, now }); return json({ ok: true }); }
+  async function leave(uid) { const stripe = stripeFor(env, fetchFn); await led('closed', { uid, now }); await settlePage(uid, stripe); for (const { subId } of await openSubs(uid)) await syncSub(led, stripe, { uid, subId, now }); return json({ ok: true }); }
 
   async function health() {
-    const edge = typeof caches !== 'undefined' ? caches.default : null, key = new Request('https://cache.invalid/premium-health'), hit = edge && await edge.match(key); if (hit) return json(await hit.json());
-    const s = await led('stats', { now, ...money }), out = { level: aiReady(env) ? s.level : 'off', problems: s.problems.length > 0 };
-    if (edge) await edge.put(key, new Response(JSON.stringify(out), { headers: { 'Cache-Control': 'public, max-age=' + HEALTH_SECONDS } })); return json(out);
+    const h = await led('health', { now, ...money }); return json({ level: aiReady(env) ? h.level : 'off', problems: h.problems });
   }
 
   async function notice() {
@@ -93,7 +93,7 @@ export async function handleBilling(req, env, cors, { fetchFn = fetch, clock = D
     const stripe = stripeFor(env, fetchFn); let event; try { event = JSON.parse(raw); } catch { return json({ error: 'invalid' }, 400); } if (!event || event.livemode !== stripe.isLive) return json({ error: 'mode' }, 400);
     try {
       await led('note', { kind: 'notice', now }); const about = await stripe.subjectOf(event);
-      if (about.sessionId) await syncPage(led, stripe, { sessionId: about.sessionId, now }); if (about.subId) await syncSub(led, stripe, { subId: about.subId, now }); return json({ ok: true });
+      if (about.sessionId) await syncPage(led, stripe, { sessionId: about.sessionId, now }); if (about.subId) await syncSub(led, stripe, { subId: about.subId, pi: about.pi, now }); return json({ ok: true });
     } catch { return json({ error: 'upstream' }, 500); } // Stripe sends it again later
   }
 }
