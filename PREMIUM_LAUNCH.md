@@ -28,6 +28,14 @@ Built December 18, 2026. The Worker with the ledger was deployed with AI off on 
 - Secrets: `npx wrangler secret put STRIPE_KEY` and `npx wrangler secret put STRIPE_WEBHOOK_SECRET`. The price id goes in `STRIPE_PRICE_ID`.
 - Undo: set `SALES_ENABLED` to "false" and deploy. Members keep Premium and can still cancel. Existing subscriptions are charged until they are cancelled in Stripe.
 
+### Fix before selling is turned on (independent review, 2026-12-20, all minor)
+- Keep a list of charged deleted accounts and unknown subscriptions. Today only the latest one is shown (`op_note`).
+- Clear a problem once it is handled, such as after the refund is seen. Today it stays for 30 days, and the daily issue opens again if it was closed.
+- A payment page that Stripe never created (no `sessionId`) should not keep a record from being cleaned up after its time has passed.
+- If Stripe does not know an expired page, give an error instead of the old address.
+- Refuse to turn renewal back on while any payment is disputed, also an older one.
+- If Stripe itself gives up before day 7, the extra days end early. The design says 7 days whatever Stripe does.
+
 ## How it works
 - `premium.js` shows the popup and calls the Worker. `server/premium.js` checks the Firebase sign-in, the plan allowance and the budget, then asks Claude Haiku 5.5.
 - The AI also returns each topic's unit and whether the material states a study order. A stated order (such as a weekly schedule) is kept; otherwise the lowest section number comes first.
