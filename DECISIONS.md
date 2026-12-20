@@ -394,11 +394,12 @@ Kyle asked for the four bugs found by the hand-played student test to be fixed a
 - The check stays off for short lists, because a typed name is the student's own choice. Rules match labels and whole phrases, not single words, so "Monetary policy" and "Break-even analysis" stay topics. If a rule is ever wrong, the line is still on the screen and one tick restores it.
 - "Week 1" at the start of a topic name is kept as typed. Removing it would be a silent rename.
 
-## 2026-12-19 - "Did you mean ...?" for misspelled topics (flag off until Kyle approves)
+## 2026-12-19 - "Did you mean ...?" for misspelled topics (approved by Kyle 2026-12-20)
 
 - Plain closest-name matching over whole topic names was not enough: it turns correct names into wrong ones (cosmetology into cosmology). Chosen: correct word by word, then suggest only if the corrected name is a real topic.
 - Measured on names not used while writing the rules: 25 of 31 unrecognised misspellings got the right suggestion, 6 got none and none were wrong; 3 of 164 correct names outside the catalog got a needless suggestion. Those three are now exceptions and tests, so a new list should be used for the next measurement.
 - Missing a misspelling is cheaper than a silly question, so short single words are left alone.
+- Kyle approved the screenshots on 2026-12-20, so the flag `spellHint` is on for everyone. Rollback: set its default to false.
 
 ## 2026-12-19 - Missed days: spread the work out (approved by Kyle 2026-12-20)
 
