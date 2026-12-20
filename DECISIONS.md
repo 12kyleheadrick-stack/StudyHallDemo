@@ -406,5 +406,12 @@ Kyle asked for the four bugs found by the hand-played student test to be fixed a
 - The message now counts every topic that moved. This part is on for everyone.
 - New choice "Spread over my remaining days", behind the flag `spreadMissed`. Kyle approved the screenshots on 2026-12-20, so it is on for everyone. It uses plan order, not High priority first, because moves and the Mastery lock use plan order.
 - When the work does not fit at the normal pace, the days are filled evenly rather than past the due date, and the student is told if a day reaches 5 hours. Refusing to move anything would leave the student with the same overdue list.
-- Kyle decided on 2026-12-20: the last day before the due date stays free for review only, for spreading and for new plans. New plans follow in a separate PR.
+- Kyle decided on 2026-12-20: the last day before the due date stays free for review only, for spreading and for new plans. New plans: see the next entry.
 - How that was read (not Kyle's words): the due date itself stays free too, earlier days get more topics before the review day is used, and if the day before is a day off the last study day before it becomes the review day. Only when no earlier study day is left are the remaining days used, and the student is told.
+
+## 2026-12-20 - New plans keep the last day before the due date free for review (merge waits for Kyle)
+
+- Kyle decided the rule. `generateSchedule` and `spreadPlan` share one helper, `learnDays`, so both read it the same way.
+- The pace is raised before the review day is used. At the limit of 10 topics a day the review day is used before anything goes past the due date, because a late topic is worse than a lost review day.
+- Saved plans are not rebuilt on load. Saving an edit to an existing plan rebuilds it, so its topics can move earlier then.
+- No flag: rollback is reverting the PR. Plans already built stay as they are.

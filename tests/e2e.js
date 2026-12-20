@@ -487,7 +487,7 @@ ok('app has no available-time code left', !/availab/i.test(fs.readFileSync(path.
   await addPlan(page, 'Past date', ['Mitosis'], { endDate: addD(today, -5) });
   ok('a date in the past is explained, not silently ignored', /already passed/.test((await plan(page)).scheduleNote));
   await addPlan(page, 'Many', Array.from({ length: 40 }, (_, i) => 'Topic ' + i), { endDate: addD(today, 3) });
-  ok('power user: 40 topics keep every topic and warn about the date', (await plan(page, 1)).topics.length === 40 && Object.values((await plan(page, 1)).schedule).flat().filter(a => a.type === 'Watch').length === 40 && /Pace raised|more topics than days/.test((await plan(page, 1)).scheduleNote));
+  ok('power user: 40 topics keep every topic and warn about the date', (await plan(page, 1)).topics.length === 40 && Object.values((await plan(page, 1)).schedule).flat().filter(a => a.type === 'Watch').length === 40 && /Pace raised|more topics than days|too many topics to keep a day free for review/.test((await plan(page, 1)).scheduleNote));
   await page.evaluate(() => { const s = state.subjects[0]; metaOf(s, 'Mitosis').priority = 'High'; save() });
   await addPlan(page, 'Priority', ['Alpha', 'Beta', 'Gamma']);
   await page.evaluate(() => { const s = state.subjects[2]; metaOf(s, 'Gamma').priority = 'High'; metaOf(s, 'Beta').difficulty = 'Hard'; s.schedule = {}; generateSchedule(s) });

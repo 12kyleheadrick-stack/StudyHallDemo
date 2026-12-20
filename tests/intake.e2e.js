@@ -389,6 +389,14 @@ const goalFound = 'Create a schedule that teaches me the foundational algebraic 
     await q.ctx.close();
   }
   {
+    // The preview and the saved plan put each topic on the same day, with the last study day before the due date left free.
+    const q = await mk({}, '?flag=coverage:on'); await newPlan(q, 'Biology', {typed:'Mitosis, Meiosis, Photosynthesis, Osmosis, Evolution'});
+    await q.evaluate(() => {draft.endDate=addDays(todayISO(),5); window.__days=s=>JSON.stringify(Object.keys(s.schedule).sort().map(d=>[daysBetween(todayISO(),d),s.schedule[d].filter(a=>a.type==='Watch').map(a=>a.topic)])); const g=window.generateSchedule; window.generateSchedule=s=>{g(s); if(s.id==='preview')window.__preview=window.__days(s);};});
+    await review(q); const seen = await q.evaluate(() => window.__preview); await build(q); const built = await q.evaluate(() => window.__days(state.subjects[0]));
+    ok('coverage: preview and saved plan use the same days and keep the review day free', seen === built && JSON.parse(built).length > 0 && JSON.parse(built).every(([d]) => d < 4), JSON.stringify([seen, built]));
+    await q.ctx.close();
+  }
+  {
     const q = await mk({}, '?flag=coverage:on');
     await newPlan(q, 'Math', {typed:'Calculus, Mitosis'});
     await review(q);
