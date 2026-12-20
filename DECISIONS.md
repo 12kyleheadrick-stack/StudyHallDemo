@@ -351,3 +351,10 @@ Kyle asked for the four bugs found by the hand-played student test to be fixed a
 - Cause: `save()` wrote this tab's whole state, so a tab that had not seen the other tab's new plans or quick tasks erased them.
 - Fix: before writing, `save()` re-reads the stored data and adds plans, quick tasks and assignments (by id) that another tab created and this tab never saw. Items this tab knew about and deleted stay deleted. No data shape or migration changed.
 - Not covered: two tabs editing the same item (last save wins), and a deletion made in one tab while the other tab still shows the item (it can come back on that tab's next save).
+
+## 2026-12-19 - Two open tabs and the forgotten timer (waits for Kyle)
+
+- Two tabs: the last tab to save used to erase what the other one had saved, including whole plans. Reused the tested merge from account sync rather than writing a second one, so the guard in `tests/sync.test.js` now allows `app.js` to use the pure merge only. Flag `tabSync`.
+- Timer: chosen limit is 4 hours without a tap or key press. A shorter limit would cut real study from a book with the phone locked. The alternative, asking the student how long they studied, needs a new screen and Kyle's approval.
+- Old wrong totals are left alone: the app cannot tell which ones were real.
+- #258 (another session, same day) kept whole plans and tasks added in another tab. This merge replaces its code, because it did not cover two tabs changing the same plan, the timer or settings. Its tests in tests/edge.e2e.js are kept and pass.
