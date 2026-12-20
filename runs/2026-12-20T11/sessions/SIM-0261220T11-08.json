@@ -1,0 +1,188 @@
+{
+ "persona": {
+  "key": "busy",
+  "label": "Student with limited time and a busy schedule",
+  "age": 23,
+  "tech": 3,
+  "patience": 2,
+  "focus": "plan",
+  "device": "phone",
+  "hours": 0.5,
+  "messy": 0.3,
+  "tinyHours": true,
+  "subjects": [
+   "Nursing Pharmacology",
+   "Accounting"
+  ],
+  "id": "SIM-0261220T11-08",
+  "name": "Noah",
+  "planName": "Nursing Pharmacology",
+  "topicsText": "mitosis\nDNA replication\nEcosystems \ncell membrane",
+  "daysToDeadline": 58,
+  "seed": 160416017
+ },
+ "device": "phone",
+ "steps": [
+  {
+   "name": "first impression",
+   "ok": true,
+   "ms": 995,
+   "clicks": 0,
+   "newFindings": 0
+  },
+  {
+   "name": "get a plan",
+   "ok": true,
+   "ms": 4439,
+   "clicks": 5,
+   "newFindings": 0
+  },
+  {
+   "name": "look at today",
+   "ok": true,
+   "ms": 6,
+   "clicks": 0,
+   "newFindings": 0
+  },
+  {
+   "name": "practice questions",
+   "ok": true,
+   "ms": 2304,
+   "clicks": 3,
+   "newFindings": 0
+  },
+  {
+   "name": "settings",
+   "ok": true,
+   "ms": 208,
+   "clicks": 1,
+   "newFindings": 1
+  },
+  {
+   "name": "stopwatch",
+   "ok": true,
+   "ms": 1743,
+   "clicks": 1,
+   "newFindings": 0
+  },
+  {
+   "name": "come back later",
+   "ok": true,
+   "ms": 542,
+   "clicks": 0,
+   "newFindings": 0
+  }
+ ],
+ "findings": [
+  {
+   "sev": "friction",
+   "kind": "no-hours",
+   "area": "settings",
+   "text": "Could not find where to say how many hours per day are available."
+  }
+ ],
+ "pageErrors": [],
+ "clicks": 10,
+ "gaveUp": false,
+ "probes": {
+  "first-screen": {
+   "horizontalOverflow": false,
+   "controls": 7,
+   "smallTargets": [],
+   "unnamedControls": [],
+   "inputsWithoutLabel": 0,
+   "imagesNoAlt": 0,
+   "lowContrast": [],
+   "minFontPx": 12,
+   "visibleTextChars": 513
+  },
+  "plan-form": {
+   "horizontalOverflow": false,
+   "controls": 20,
+   "smallTargets": [
+    "Privacy policy"
+   ],
+   "unnamedControls": [],
+   "inputsWithoutLabel": 0,
+   "imagesNoAlt": 0,
+   "lowContrast": [],
+   "minFontPx": 12.48,
+   "visibleTextChars": 332
+  },
+  "today": {
+   "horizontalOverflow": false,
+   "controls": 26,
+   "smallTargets": [],
+   "unnamedControls": [],
+   "inputsWithoutLabel": 0,
+   "imagesNoAlt": 0,
+   "lowContrast": [],
+   "minFontPx": 12,
+   "visibleTextChars": 560
+  },
+  "practice": {
+   "horizontalOverflow": false,
+   "controls": 43,
+   "smallTargets": [],
+   "unnamedControls": [],
+   "inputsWithoutLabel": 0,
+   "imagesNoAlt": 0,
+   "lowContrast": [],
+   "minFontPx": 12,
+   "visibleTextChars": 1396
+  },
+  "settings": {
+   "horizontalOverflow": false,
+   "controls": 51,
+   "smallTargets": [
+    "importChk",
+    "clearChk"
+   ],
+   "unnamedControls": [],
+   "inputsWithoutLabel": 0,
+   "imagesNoAlt": 0,
+   "lowContrast": [],
+   "minFontPx": 12.48,
+   "visibleTextChars": 1668
+  }
+ },
+ "startedAt": 1797782822826,
+ "loadMs": 835,
+ "firstScreenButtons": 5,
+ "tasksOnToday": 2,
+ "totalMs": 10237,
+ "review": {
+  "label": "AI-GENERATED SIMULATED FEEDBACK — not a real student review",
+  "draft": false,
+  "rating": 4,
+  "short": "★★★★☆ Could not find where to say how many hours per day are available. That's the problem. Creating a plan was fine. I will keep it.",
+  "favoriteFeature": "creating a plan",
+  "biggestFrustration": "Could not find where to say how many hours per day are available.",
+  "mostImportantSuggestion": "Make hours discoverable from the plan or Today screen.",
+  "wouldContinue": "yes",
+  "answers": {
+   "1 liked most": "Creating a plan worked smoothly for me.",
+   "2 disliked": "Could not find where to say how many hours per day are available.",
+   "3 confused": "Nothing confused me in the parts I tried.",
+   "4 unnecessary": "Nothing felt unnecessary in what I used.",
+   "5 hard to find": "Everything I looked for was findable.",
+   "6 worked well": "creating a plan, the Today list, practice questions, the stopwatch, my plan still being there when I came back.",
+   "7 slow/frustrating": "Nothing felt slow.",
+   "8 expected but missing": "Could not find where to say how many hours per day are available.",
+   "9 use again if": "If this got fixed: Make hours discoverable from the plan or Today screen.",
+   "10 stop using if": "The friction above keeps happening.",
+   "11 would change": "Make hours discoverable from the plan or Today screen.",
+   "12 recommend": "Yes, to friends who want something simple."
+  },
+  "completedSteps": "7/7",
+  "liked": [
+   "Creating a plan worked smoothly."
+  ],
+  "disliked": [
+   "Could not find where to say how many hours per day are available."
+  ],
+  "suggestions": [
+   "Make hours discoverable from the plan or Today screen."
+  ]
+ }
+}
