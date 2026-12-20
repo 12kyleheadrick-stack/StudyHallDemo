@@ -459,7 +459,7 @@ function startReview(choice) {
   if (!choice && good.length && root.StudyHallPremium && root.StudyHallPremium.gate({ draft: d, sources: good, course: k.course, next: c => { if (typeof draft !== 'undefined' && draft === d) startReview(c); } })) return;
   const sbj = edit ? state.subjects.find(x => x.id === d.id) : null;
   const existing = sbj ? (sbj.topics || []).map(t => ({ name: t, module: (sbj.topicMeta && sbj.topicMeta[t] && sbj.topicMeta[t].module) || '' })) : [];
-  const p = I.buildProposal({ ai: (choice && choice.ai) || null, coverage: coverageOn(), existing, typed, sources: good.map(s => ({ name: s.name, kind: s.kind, lines: s.lines })), goal: k.goal, course: k.course, subject: k.subject, planName: name });
+  const p = I.buildProposal({ ai: (choice && choice.ai) || null, coverage: coverageOn(), existing, typed, typedText, sources: good.map(s => ({ name: s.name, kind: s.kind, lines: s.lines })), goal: k.goal, course: k.course, subject: k.subject, planName: name });
   if (coverageOn()) {
     for (const src of good) {
       if (src.warning) p.warnings.push(src.name + ' was only partly read. ' + src.warning);

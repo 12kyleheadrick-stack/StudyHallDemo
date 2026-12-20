@@ -872,6 +872,37 @@ function analyzeLines(lines, srcName, ctx, opts) {
   return { found, heads: merged, kind: ctx.kind || 'other', lineCount: lines.length };
 }
 
+/* ---------------- A syllabus pasted into the Topics box ---------------- */
+/* Typed names are the student's own choice, so nothing is judged until the text looks like a syllabus: three or more lines that carry a week or a date, or are
+   course information, with at least one of the latter. Then the course information comes back unticked, never removed. The rules look for a label or a whole
+   phrase, not a word: "Monetary policy", "Break-even analysis" and "Contact forces" are topics. */
+const ROW_START = /^(?:(?:weeks?|wk\.?|lecture|class|session|day)\s*\d+(?:\s*[-–]\s*\d+)?(?=\W|$)|(?:\d{1,2}\/\d{1,2}(?:\/\d{2,4})?|(?:jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\.?\s+\d{1,2}(?:st|nd|rd|th)?(?:,?\s+20\d\d)?)(?:\s*[-–]\s*(?:\d{1,2}\/\d{1,2}|(?:[a-z]{3,9}\.?\s+)?\d{1,2}))?(?=\W|$)|(?:mon|tues?|wed(?:nes)?|thu(?:rs)?|fri|sat(?:ur)?|sun)(?:day)?\b(?=[,.:\s]+(?:\d|[a-z]{3,9}\.?\s+\d)))[\s:.,|–—-]*/i;
+const NO_CLASS = /^(?:(?:(?:fall|autumn|winter|spring|summer|mid-?term|thanksgiving|christmas|holiday|easter|semester)\s+(?:break|recess|holidays?|vacation)|reading (?:week|days?)|study (?:week|days?)|thanksgiving(?: day)?|labor day|memorial day|veterans['’]? day|presidents['’]? day|(?:mlk|martin luther king(?:,? jr\.?)?) day|(?:university|campus|school|college) (?:is )?closed)\s*(?:$|[-–—:(,.])|(?:holiday|break|recess)$|no (?:class(?:es)?|lectures?|labs?|school|meetings?)\s*(?:$|[-–—:(,.!]|on\b|due\b|today\b|this\b))|\bno class(?:es)?\s*[).!]*$/i;
+const PERSON_OR_PLACE = /^(?:(?:course |lead )?instructors?|professors?|lecturers?|teachers?|teaching assistants?|tas?|graders?|e-?mail|phone|contact(?: info(?:rmation)?)?|offices?|rooms?|classrooms?|meeting times?|class times?|lecture times?|credits|credit hours|prerequisites?|co-?requisites?|crn|course (?:number|code|title|website)|website|zoom(?: link)?)\s*:\s*\S|^(?:instructor|professor|ta|e-?mail|phone)\s+[-–—]\s|^location\s*:.*(?:\b(?:room|hall|building|bldg|online|zoom|campus)\b|\d{2,})|^(?:office|student|drop-?in) (?:hours?|hrs?)\b|^(?:room|rm\.?)\s+[a-z]?-?\d+[a-z]?$|\S@\S+\.\S|\bhttps?:\/\/|\bwww\.\S/i;
+const RULES_TEXT = /^(?:grades|grading)(?: (?:scale|breakdown|polic(?:y|ies)|distribution|criteria|weights?))?\s*(?::|$)|^(?:evaluation|assessments?)\b.*%|^(?:attendance|participation|late (?:work|assignments?|submissions?|homework)|extra credit) (?:is|are|will|must|may|counts?|loses?|not|\d)\b|^students? .*\baccommodations\b|^grad(?:e|ing) (?:scale|breakdown|polic(?:y|ies)|distribution)\b|^(?:attendance|participation|late (?:work|assignments?|submissions?|homework)|make-?up (?:work|exams?|tests?|quizzes)|extra credit|cell ?phones?|electronics|laptops?|class(?:room)?|course|department|university|college|academic (?:integrity|honesty|misconduct)|plagiarism|cheating|email|communication) polic(?:y|ies)\b|^(?:attendance|late (?:work|assignments?|submissions?|homework)|extra credit|accommodations|title ix)\s*:|^make-?up (?:exams?|tests?|quizzes|work)\b|^(?:academic (?:integrity|honesty|misconduct)|plagiarism|honou?r code)\s*(?:$|[:–—-])|^(?:disability|accessibility) (?:services?|statement|accommodations?|resources)\b|^(?:required|recommended|course|class|optional) (?:text ?books?|texts?|readings?|materials|supplies)\b|^text(?:s| ?books?)?\s*:|^(?:(?:course|class|lecture|weekly|tentative|reading) )*(?:syllabus|schedule|calendar|outline|description|overview)\s*:?$|^(?:course|class|learning|student learning) (?:objectives|outcomes|goals|requirements)\s*:?$|^(?:fall|autumn|winter|spring|summer)(?: (?:semester|term|quarter))?\s*['’]?(?:20)?\d\d$/i;
+const GRADED = "(?:(?:unit |final |midterm |weekly |lab |class |term )*(?:exams?|quizz?(?:es)?|midterms?|finals?|tests?|homework|hw|assignments?|participation|attendance|labs?|lab reports?|reports?|projects?|project proposal|papers?|essays?|discussions?|discussion posts?|presentations?|portfolio))(?:\\s*#?\\d+)?";
+const WEIGHT = new RegExp('^' + GRADED + '\\s*[:=(–—-]*\\s*\\d{1,3}(?:\\.\\d+)?\\s*%|^\\d{1,3}\\s*%\\s*[:=–—-]*\\s*' + GRADED + '\\s*$|^[A-F][+-]?\\s*[:=(–-]*\\s*\\d{2,3}(?:\\.\\d+)?\\s*(?:%|[-–]\\s*\\d{2,3}(?:\\.\\d+)?)\\s*%?\\)?$', 'i');
+const DUE = new RegExp('^' + GRADED + '\\b.{0,30}\\bdue\\b(?! (?:to|process|diligence)\\b)', 'i');
+const CLOCK = /\b\d{1,2}(?::\d\d)?\s*(?:[ap]\.?m\b|[-–]\s*\d{1,2}:\d\d)|\b\d{1,2}:\d\d\s*[-–]/i, MEETS = /\b(?:mon|tue|tues|wed|thu|thur|thurs|fri|sat|sun)(?:days?|nesdays?|sdays?|rsdays?|urdays?)?\b|\b(?:mwf|mw|tth|tr|tuth)\b|\b(?:room|rm|hall|building|bldg|office|class meets|lecture|lab|section)\b/i;
+const COURSE_TITLE = /^[A-Z]{2,5}[- ]?\d{3,4}[A-Z]{0,2}\b|^[A-Z][A-Za-z& ]{2,40} [12]\d\d[A-Z]?$/, TEACHER = /^(?:Prof(?:essor|\.)|Dr\.) (?:[A-Z][A-Za-z.'’-]*)(?: [A-Z][A-Za-z.'’-]*){0,2}$/, TIME_ONLY = /^\d{1,2}(?::\d\d)?\s*(?:[-–]\s*\d{1,2}(?::\d\d)?\s*)?[ap]\.?m\.?$/i;
+function courseInfoLine(line, at) {
+  let t = clean1(line).replace(BULLET, '$1'), row = false; for (let i = 0; i < 3; i++) { const u = t.replace(ROW_START, ''); if (u === t || !u) break; t = u; row = true; }
+  if (NO_CLASS.test(t) || WEIGHT.test(t) || DUE.test(t) || TIME_ONLY.test(t)) return { row, info: true };
+  if (row) return { row, info: false }; /* a lesson of the week: "Week 3 Academic integrity and citation" */
+  if ((at === 0 && COURSE_TITLE.test(t)) || (at < 5 && TEACHER.test(t))) return { row, info: true }; /* only at the top of the page: "Fahrenheit 451" is a book */
+  if (explicitNode(t)) return { row, info: false };
+  return { row, info: PERSON_OR_PLACE.test(t) || RULES_TEXT.test(t) || (CLOCK.test(t) && MEETS.test(t)) };
+}
+/* Returns the typed entries (lower case) that are course information. An entry that is also on a lesson line stays a topic. */
+function courseInfoEntries(text) {
+  const lines = String(text || '').replace(/\r/g, '\n').split(/[\n•●◦▪‣⁃∙·]/).map(clean1).filter(Boolean);
+  const judged = lines.map((l, i) => courseInfoLine(l, i)), info = judged.filter(j => j.info).length;
+  const out = new Set(); if (!info || judged.filter(j => j.row || j.info).length < 3) return out;
+  const keep = new Set(), key = s => s.toLowerCase(), entries = l => parseList(l, { coverage: true });
+  lines.forEach((l, i) => entries(l).forEach((e, n) => { const own = n > 0 && !judged[i].info && courseInfoLine(e, 99).info; (judged[i].info || own ? out : keep).add(key(e)); }));
+  keep.forEach(k => out.delete(k)); return out;
+}
+
 /* ---------------- Whole proposal ---------------- */
 let seq = 0; const nid = () => 'i' + (++seq) + Math.random().toString(36).slice(2, 5);
 /* input = {typed:[strings], sources:[{name,kind,lines|error}], goal:'', course:'', subject:'', planName:''} -> {items, mods, goal, notes, warnings} */
@@ -891,7 +922,8 @@ function buildProposal(input) {
   const goalHits = aliasHits(input.goal || '', kindsFor(ctxKind, baseCtx.hscope)).map(h => h.node.id);
   let clipped = false;
   const typed = parseList((input.typed || []).join('\n'), { coverage, onLong: () => { clipped = true; } });
-  const typedKnown = new Set(); typed.forEach(t => aliasHits(t, kindsFor(ctxKind, baseCtx.hscope)).forEach(h => typedKnown.add(h.node.id)));
+  const courseInfo = coverage ? courseInfoEntries(input.typedText != null ? input.typedText : (input.typed || []).join('\n')) : new Set();
+  const typedKnown = new Set(); typed.filter(t => !courseInfo.has(t.toLowerCase())).forEach(t => aliasHits(t, kindsFor(ctxKind, baseCtx.hscope)).forEach(h => typedKnown.add(h.node.id)));
   const evidence = new Map(); typedKnown.forEach(id => evidence.set(id, 'Another topic in your plan is about this.')); goalHits.forEach(id => evidence.set(id, 'Your learning goal mentions this.')); matEv.forEach((e, id) => evidence.set(id, 'Your uploaded material mentions this (' + e.count + ' time' + (e.count === 1 ? '' : 's') + ').'));
   const hasMaterial = ok.length > 0;
   const ctx = Object.assign({}, baseCtx, { evidenceIds: evidence, hasMaterial });
@@ -918,6 +950,10 @@ function buildProposal(input) {
   if (coverage) items.forEach(i => exact.set(i.name.toLowerCase(), i));
   /* 1. typed entries */
   typed.forEach(t => {
+    if (courseInfo.has(t.toLowerCase())) {
+      add({ id: nid(), name: cap(t), orig: t, origin: 'typed', status: 'ok', include: false, nodeIds: [], note: 'This looks like course information, not a topic. Select it if you want to study it.', conf: 'low', count: 0, from: [] });
+      return;
+    }
     const r = interpretEntry(t, ctx);
     if (coverage) r.name = cap(t);
     if (coverage && !/\p{L}/u.test(t)) {
@@ -1127,7 +1163,7 @@ function compareSchedule(topics, schedule, deadline, complete, today) {
   return result;
 }
 
-const API = { compareSchedule, addCatalog, addAliases, addExclusions, kindOf, courseLevel, NODES, BY, BROAD, parseList, interpretEntry, parseGoal, analyzeLines, buildProposal, applyDirection, arrange, ancestors, topoSort, prereqWarnings, sameTopic, hash, stripFiller, aliasHits, tokens, suggestSpelling };
+const API = { compareSchedule, addCatalog, addAliases, addExclusions, kindOf, courseLevel, NODES, BY, BROAD, parseList, interpretEntry, parseGoal, analyzeLines, buildProposal, applyDirection, arrange, ancestors, topoSort, prereqWarnings, sameTopic, hash, stripFiller, aliasHits, tokens, suggestSpelling, courseInfoEntries };
 root.StudyHallIntake = API;
 if (typeof module !== 'undefined' && module.exports) module.exports = API;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -239,6 +239,12 @@ t('batch 3: textbook chapter wording maps to existing topics', () => {
   assert(ids('econ', 'Measuring a nation\'s income').includes('ec_gdp')); assert(ids('econ', 'The theory of consumer choice').includes('ec_demand'));
   assert(ids('math', 'Areas between curves').includes('areabetween')); assert(ids('psych', 'Piaget\'s stages of cognitive development').includes('ps_dev'));
 });
+t('catalog: in a pasted syllabus no known topic is mistaken for course information, and checking every topic at once is fast', () => {
+  const dir = path.join(__dirname, 'coverage'), lists = fs.readdirSync(dir).filter(f => /\.txt$/.test(f)).flatMap(f => fs.readFileSync(path.join(dir, f), 'utf8').split(/\r?\n/)).filter(l => l && !/^[@#]/.test(l));
+  const all = [...new Set(I.NODES.map(n => n.name).concat(lists).flatMap(x => I.parseList(x, { coverage: true })))], t0 = Date.now();
+  const bad = [...I.courseInfoEntries(['Instructor: Dr. Lee', 'Office hours: Mon 3-4', 'Grading: Exams 60%'].concat(all).join('\n'))].filter(x => all.some(a => a.toLowerCase() === x));
+  assert.deepStrictEqual(bad, []); assert(all.length > 2500, 'only ' + all.length); assert(Date.now() - t0 < 4000, (Date.now() - t0) + ' ms');
+});
 // ---------- spelling suggestions ----------
 const sug = (name, kind) => I.suggestSpelling(name, { kind: kind || 'other' });
 t('spelling: common misspellings get the right topic', () => {
