@@ -395,5 +395,14 @@ Kyle asked for the four bugs found by the hand-played student test to be fixed a
 - Picked days are the only study days in that period. Rejected: treating them as extra hours on top of the normal pace, because "I picked Tuesday" would still put work on Monday.
 - Topics that do not fit go after the last picked day with a message. Rejected: overfilling the chosen days (ignores the hours) and dropping topics.
 - Spare time is shared evenly over the picked days, so the first days are not filled up first.
-- A topic is still never split, so one longer than the day's hours goes over. Splitting is specified in `team/specs/split-topic-days.md` and waits for Kyle's approval.
+- A topic stays on one day unless the student gives it more days (see the next entry), so one longer than the day's hours goes over.
 - Compared with main on 540 generated plans without picked days: every schedule was identical. Rollback: set the flag default to false; saved days are kept but ignored.
+
+## 2026-12-20 - One topic over several days (flag `splitTopics`, off until Kyle approves screenshots)
+
+- Kyle approved the spec and set the maximum at 7 days instead of 3.
+- With up to 7 days, cutting only practice is not enough, so vocabulary and review may be cut too, but only when needed. The video is never cut. Pieces are at least 5 minutes, and a message says when a topic has too little work for the days asked.
+- Each practice part starts with a different question set where the library has enough questions.
+- A topic already started on an earlier day keeps its days. Dividing the rest again would move work the student may have planned around.
+- Ticking a split topic marks one day, not the whole topic. Otherwise the first tick would finish days that have not been studied.
+- Compared with main on 1,080 generated and moved plans without split topics: identical with the flag off and on.
