@@ -1,0 +1,95 @@
+{
+ "date": "2026-12-19",
+ "sessions": 35,
+ "attempted": 35,
+ "avgRating": 4.714285714285714,
+ "bugCount": 2,
+ "counts": {
+  "P0": 1,
+  "P1": 7,
+  "P2": 2,
+  "P3": 0
+ },
+ "issues": [
+  {
+   "key": "lost-data|use a second tab",
+   "kind": "lost-data",
+   "title": "Student data missing after reopening the app",
+   "p": "P0",
+   "count": 2,
+   "types": 1
+  },
+  {
+   "key": "buried-feature|stopwatch",
+   "kind": "buried-feature",
+   "title": "A tool is only reachable from inside a plan",
+   "p": "P1",
+   "count": 6,
+   "types": 5
+  },
+  {
+   "key": "no-hours|settings",
+   "kind": "no-hours",
+   "title": "Could not find where to set daily study hours",
+   "p": "P1",
+   "count": 5,
+   "types": 4
+  },
+  {
+   "key": "todo-first|quick to-do list",
+   "kind": "todo-first",
+   "title": "Some students only want a to-do list",
+   "p": "P1",
+   "count": 5,
+   "types": 3
+  },
+  {
+   "key": "self-check|practice questions",
+   "kind": "self-check",
+   "title": "A topic has no built-in practice",
+   "p": "P1",
+   "count": 3,
+   "types": 3
+  },
+  {
+   "key": "click-failed|Tapping \"Build my schedule\" did not work: locator.click: Timeout #ms e",
+   "kind": "click-failed",
+   "title": "A button or checkbox could not be activated",
+   "p": "P1",
+   "count": 1,
+   "types": 1
+  },
+  {
+   "key": "empty-today|look at today",
+   "kind": "empty-today",
+   "title": "No tasks on the first screen after creating a plan",
+   "p": "P1",
+   "count": 1,
+   "types": 1
+  },
+  {
+   "key": "misspelled-topic|study misspelled topics",
+   "kind": "misspelled-topic",
+   "title": "Misspelled topics get no practice or cards",
+   "p": "P1",
+   "count": 1,
+   "types": 1
+  },
+  {
+   "key": "cannot-find|quick task box",
+   "kind": "cannot-find",
+   "title": "A student could not find a control by its name",
+   "p": "P2",
+   "count": 1,
+   "types": 1
+  },
+  {
+   "key": "cannot-find|Start timer",
+   "kind": "cannot-find",
+   "title": "A student could not find a control by its name",
+   "p": "P2",
+   "count": 1,
+   "types": 1
+  }
+ ]
+}
