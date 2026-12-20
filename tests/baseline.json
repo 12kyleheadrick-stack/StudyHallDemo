@@ -18,7 +18,7 @@
   "coveragePct": 99,
   "designPassed": 46,
   "masteryPassed": 68,
-  "movePassed": 54,
+  "movePassed": 82,
   "design2Passed": 102,
   "themesPassed": 172,
   "qaPassed": 106,
@@ -35,6 +35,6 @@
   "premiumE2ePassed": 100,
   "studentPassed": 46,
   "videosPassed": 63,
-  "calendarPassed": 32,
+  "calendarPassed": 36,
   "calculusPassed": 71
 }
