@@ -9,6 +9,10 @@ main = "server/youtube-proxy.js"
 compatibility_date = "2025-01-01"
 preview_urls = false
 
+# The private practice page. Only this test server has it. Every other address goes to the Worker.
+[assets]
+directory = "qa/practice"
+
 [vars]
 ALLOWED_ORIGIN = "https://studymeadow-test.12kyleheadrick.workers.dev,http://localhost:8000"
 AI_ENABLED = "true"
