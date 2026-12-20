@@ -1247,7 +1247,7 @@ html .card.form.p4 .p4-entry>.p4-names{margin-top:7px}
 /* Study calendar in the plan editor (flag studyCal) */
 .cal>summary .opt{margin-left:var(--s2)}
 .cal{border:1px solid var(--border);border-radius:var(--r);margin:var(--s4) 0;padding:0 var(--s4)}
-.cal>summary{cursor:pointer;font-size:14px;font-weight:500;color:var(--muted);padding:12px 0;list-style:none}
+.cal>summary{display:flex;align-items:center;min-height:44px;box-sizing:border-box;cursor:pointer;font-size:14px;font-weight:500;color:var(--muted);padding:12px 0;list-style:none}
 .cal>summary::-webkit-details-marker{display:none}
 .cal>summary::after{content:"+";margin-left:auto;font-weight:600}
 .cal[open]>summary::after{content:"\2212"}
