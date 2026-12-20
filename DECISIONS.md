@@ -1,5 +1,13 @@
 # Decision and knowledge log
 
+## 2026-12-20 · Video suggestions: better search, and wrong topics are refused
+
+Kyle reported useless suggestions on a Calculus II plan. Causes: the whole plan name ("MAC 2312 Calculus II syllabus") went into the YouTube search, the ranking only sorted and never refused a result, and YouTube's own relevance order was thrown away. Now `server/video-rank.js` cleans the plan name and topic, and a result is shown only if its title and description are about the topic. No match gives an empty list with search links, never a random video. Same cost: one search per topic, 25 candidates instead of 12. No AI.
+
+Measured on real results for 44 topics in about 20 subjects: every first pick was on topic (read by the author, not by a teacher). When each topic was given the other topics' results, 143 of 47,300 were accepted, mostly from the same chapter. Raw YouTube results are not stored in the repo, because YouTube's terms limit how long they may be kept.
+
+The app replaces a saved video only when the app picked it, nothing was watched and it is no longer suggested. A video the student chose is never replaced. Rejected: replacing every old video, because some were chosen by hand. Rollback: `npx wrangler rollback` for the Worker, revert the PR for the app.
+
 ## 2026-12-20 · Premium payments design approved, server part built
 
 Kyle approved the design with two changes: no member limit, because he adds AI money as membership grows, and a warning when it is time. Each budget increase above $5 a month still needs his yes, and so does going live with real charges. Kyle left Stripe details to the builder.
