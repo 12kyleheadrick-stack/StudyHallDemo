@@ -22,6 +22,7 @@ Built December 18, 2026. The Worker with the ledger was deployed with AI off on 
 ### Test server
 - `wrangler.test.toml` is a separate copy of the Worker, `studymeadow-test`, with its own ledger and the Stripe sandbox price. Nothing on it reaches the live server.
 - Its `ANTHROPIC_API_KEY` is a made-up value, so it cannot spend AI money. Sandbox keys go only here, always with `-c wrangler.test.toml`.
+- `qa/practice/` is its practice page, at https://studymeadow-test.12kyleheadrick.workers.dev. It buys, cancels, keeps and changes the card with made-up cards. The real site never has it. Its address must be on the allowed list of the Firebase key.
 - Remove it with `npx wrangler delete -c wrangler.test.toml`.
 
 ### Stripe settings for later (Kyle enters keys himself, never in chat)
