@@ -7,10 +7,11 @@
 // Money rule: the worst-case price is reserved in one Durable Object before every call. If it does not fit this month's budget, no call is made.
 // Course text is sent to Anthropic, returned to the student and not stored or logged here.
 
+import { factsEnd, wake } from './membership.js';
+export { factsEnd };
 export const PLANS_PER_MONTH = 20;          // Kyle, 2026-12-18
 export const MEMBER_CAP = 750000;             // $0.75 of AI per member, per Premium month and per calendar month, in millionths of a dollar (Kyle, 2026-12-19)
 export const TRIAL_PLANS = 3, TRIAL_DAYS = 7, TRIAL_CAP = 100000; // 7 days, 3 plans, at most $0.10 of AI (Kyle, 2026-12-20)
-export const GRACE_DAYS = 7;                // extra days when a renewal has not been paid yet
 export const MEMBERS_ONLY = 0.8;            // trials and the owner account stop here; the rest of the budget is for paying members
 export const MAX_BYTES = 90000;             // a token is at least one byte, so a prompt always stays below Haiku's 100,000-token price step
 const MAX_TOKENS = 12000, OVERHEAD_TOKENS = 3000, MODEL = 'claude-haiku-5-5', IN = 0.1, OUT = 0.5; // millionths of a dollar per token (checked 2026-12-18)
@@ -60,7 +61,6 @@ export function addMonths(t, n) { // keeps the day of the month, or uses the las
 /* ---------- Who has Premium ----------
    A subscription is kept as plain facts: {subId, customer, live, renews, paid:{from,to}|null, refunded, disputed, failed, processing}.
    Access follows the newest paid month, never Stripe's own status. */
-export const factsEnd = f => !f.paid || f.refunded ? 0 : f.paid.to + (f.renews ? GRACE_DAYS * DAY : 0);
 export function access(u, now) {
   const subs = Object.values((u && u.subs) || {}), paid = subs.filter(f => f.paid), processing = subs.some(f => f.processing);
   const none = { state: 'none', from: 0, until: 0, end: 0, renews: false, failed: false, processing, limit: 0, cap: 0 };
@@ -197,6 +197,7 @@ export class Ledger {
     const m = await this.month(a.now), b = (await this.store.get('billing')) || {}, recent = k => b[k] && a.now - b[k] < 7 * DAY ? new Date(b[k]).toISOString().slice(0, 10) : '', problems = [];
     if (twice) problems.push(twice + ' account(s) pay for two subscriptions. Cancel and refund one in Stripe.'); if (recent('failed_lookup')) problems.push('A check with Stripe failed on ' + recent('failed_lookup') + '. It is tried again every day.');
     if (recent('unknown_subscription')) problems.push('Stripe has a subscription that belongs to no account here, last seen on ' + recent('unknown_subscription') + '.');
+    if (recent('paid_after_close')) problems.push('A deleted account was charged around ' + recent('paid_after_close') + '. Refund it in Stripe.');
     return { months, activeTrials: trials, activePremium: premium, trialsEver: ever, inGrace, cancelled, lastNotice: b.notice || 0, problems, ...budgetLevel({ used: m.spent + m.held, budget: a.budget, members: premium, salesWanted: !!a.sales }) };
   }
   /* A year after Premium ends, only the date of the trial is kept, so it cannot be claimed twice. */
@@ -207,13 +208,16 @@ export class Ledger {
 }
 /* Durable Object shell (SQLite storage, available on the free plan). Only this Worker can reach it. */
 export class PremiumLedger {
-  constructor(ctx) { this.storage = ctx.storage; this.ledger = new Ledger(ctx.storage); }
+  constructor(ctx, env) { this.storage = ctx.storage; this.env = env; this.ledger = new Ledger(ctx.storage); }
   async fetch(req) {
     const { op, args } = await req.json(), r = await this.ledger.run(op, args);
-    if (op === 'trial' && !(await this.storage.getAlarm())) await this.storage.setAlarm(args.now + 30 * DAY);
+    if (op === 'trial' || op === 'page') { const at = await this.storage.getAlarm(); if (!at || at > args.now + DAY) await this.storage.setAlarm(args.now + DAY); }
     return Response.json(r);
   }
-  async alarm() { await this.ledger.run('purge', { now: Date.now() }); await this.storage.setAlarm(Date.now() + 30 * DAY); }
+  async alarm() {
+    const now = Date.now(); await this.storage.setAlarm(now + DAY); // first, so one bad day never stops the daily check
+    await this.storage.setAlarm(await wake(this.storage, (op, a) => this.ledger.run(op, a), this.env, now));
+  }
 }
 async function ledgerCall(env, op, args) {
   const stub = env.PREMIUM.get(env.PREMIUM.idFromName('ledger'));
