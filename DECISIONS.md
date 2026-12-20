@@ -359,6 +359,19 @@ Kyle asked for the four bugs found by the hand-played student test to be fixed a
 - Old wrong totals are left alone: the app cannot tell which ones were real.
 - #258 (another session, same day) kept whole plans and tasks added in another tab. This merge replaces its code, because it did not cover two tabs changing the same plan, the timer or settings. Its tests in tests/edge.e2e.js are kept and pass.
 
+## 2026-12-19 - A syllabus pasted into the Topics box
+
+- Cause: typed text never went through the clean-up that uploaded files get, so office hours, breaks and grading rules were scheduled as topics.
+- Chosen: a separate check for pasted text that only unticks lines. Rejected: sending pasted text through the upload reader. It keeps comma lists as one topic, drops lines without showing them and would rename what the student typed.
+- The check stays off for short lists, because a typed name is the student's own choice. Rules match labels and whole phrases, not single words, so "Monetary policy" and "Break-even analysis" stay topics. If a rule is ever wrong, the line is still on the screen and one tick restores it.
+- "Week 1" at the start of a topic name is kept as typed. Removing it would be a silent rename.
+
+## 2026-12-19 - "Did you mean ...?" for misspelled topics (flag off until Kyle approves)
+
+- Plain closest-name matching over whole topic names was not enough: it turns correct names into wrong ones (cosmetology into cosmology). Chosen: correct word by word, then suggest only if the corrected name is a real topic.
+- Measured on names not used while writing the rules: 25 of 31 unrecognised misspellings got the right suggestion, 6 got none and none were wrong; 3 of 164 correct names outside the catalog got a needless suggestion. Those three are now exceptions and tests, so a new list should be used for the next measurement.
+- Missing a misspelling is cheaper than a silly question, so short single words are left alone.
+
 ## 2026-12-19 - Missed days: spread the work out (waits for Kyle)
 
 - Problem: after six missed days, "Move all to today" put seven topics (about 7 hours) on one day although the due date was 15 days away, and the message said one topic had moved.

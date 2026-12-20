@@ -459,7 +459,7 @@ function startReview(choice) {
   if (!choice && good.length && root.StudyHallPremium && root.StudyHallPremium.gate({ draft: d, sources: good, course: k.course, next: c => { if (typeof draft !== 'undefined' && draft === d) startReview(c); } })) return;
   const sbj = edit ? state.subjects.find(x => x.id === d.id) : null;
   const existing = sbj ? (sbj.topics || []).map(t => ({ name: t, module: (sbj.topicMeta && sbj.topicMeta[t] && sbj.topicMeta[t].module) || '' })) : [];
-  const p = I.buildProposal({ ai: (choice && choice.ai) || null, coverage: coverageOn(), existing, typed, sources: good.map(s => ({ name: s.name, kind: s.kind, lines: s.lines })), goal: k.goal, course: k.course, subject: k.subject, planName: name });
+  const p = I.buildProposal({ ai: (choice && choice.ai) || null, coverage: coverageOn(), existing, typed, typedText, sources: good.map(s => ({ name: s.name, kind: s.kind, lines: s.lines })), goal: k.goal, course: k.course, subject: k.subject, planName: name });
   if (coverageOn()) {
     for (const src of good) {
       if (src.warning) p.warnings.push(src.name + ' was only partly read. ' + src.warning);
@@ -470,6 +470,7 @@ function startReview(choice) {
     p.warnings.unshift('Premium read your files. AI can make mistakes, so check the list before you build your plan.');
     if (choice.cut) p.warnings.push('Some of your text was too long for Premium, so part of it was left out. Check for missing topics.');
   }
+  if (root.flag('spellHint')) p.items.forEach(it => spellCheck(it, p.ctx));
   namesApply(p.items);
   const pm = ((document.getElementById('planModule') || {}).value || '').trim(); const typedSet = new Set(I.parseList(el ? el.value : '', {coverage: coverageOn()}));
   p.items.forEach(it => { if (it.origin === 'typed' || it.origin === 'interpreted') { const m = (d.mods || {})[it.orig] || (typedSet.has(it.orig) ? pm : ''); if (m) it.modName = m; } });
@@ -585,6 +586,22 @@ const fk = (m, part) => 'm:' + m.name + '|' + (part || '');
 document.addEventListener('toggle', e => { const el = e.target; if (el.isConnected && el.dataset && el.dataset.ikfold) folds.set(el.dataset.ikfold, el.open); }, true);
 function ikEdit(id) { folds.set(id, !folds.get(id)); repaint(); const b = document.getElementById('ik-e-' + id); if (b) b.focus(); }
 const plural = (n, w) => n + ' ' + w + (n === 1 ? '' : 's');
+/* "Did you mean ...?" (flag spellHint): asks about a typed name nothing recognised. Never renames by itself and never blocks Build. */
+function spellCheck(it, ctx) {
+  delete it.spell; if (it.origin !== 'typed' || it.locked || it.status !== 'ok' || !it.include || (it.nodeIds || []).length) return;
+  const s = I.suggestSpelling(it.name, { kind: ctx.kind }); if (s) it.spell = s;
+}
+function spellHTML(it) {
+  if (!it.spell || !it.include) return ''; const good = E(it.spell.name);
+  return '<div class="ik-spell ik-info"><span>Did you mean <b>' + good + '</b>?</span><span class="ik-spell-b"><button type="button" class="btn btn-small" onclick="ikSpell(\'' + it.id + '\',\'1\')" aria-label="Use ' + good + '">Use it</button><button type="button" class="btn-ghost btn-small" onclick="ikSpell(\'' + it.id + '\')" aria-label="Keep ' + E(it.name) + '">Keep mine</button></span></div>';
+}
+function ikSpell(id, use) {
+  const it = find(id), rv = R(); if (!it || !it.spell) return; const s = it.spell, same = use && rv.all.find(x => x !== it && x.status === 'ok' && x.name.toLowerCase() === s.name.toLowerCase()); delete it.spell;
+  if (it.orig) nameRemember(it.orig, use ? { k: 'accept', name: s.name, nodeIds: s.nodeIds } : { k: 'keep', name: it.name });
+  if (same) { /* already listed: one topic is enough */ same.include = true; same.skippedWhy = ''; same.auto = ''; rv.all = rv.all.filter(x => x !== it); rv.items = rv.all; rv.mods.forEach(m => { m.items = m.items.filter(x => x !== id); }); delete rv.map[id]; toast('“' + s.name + '” is already in your list.'); }
+  else if (use) { it.name = s.name; it.nodeIds = s.nodeIds; it.conf = 'high'; it.note = 'You wrote “' + it.orig + '”.'; const box = document.getElementById('ik-n-' + id); if (box) box.value = s.name; /* a redraw keeps what is in the box */ }
+  touch(); const b = document.getElementById('ik-e-' + (same ? same.id : id)); if (b) b.focus();
+}
 function calmItem(rv, it, mi, ii, mod) {
   const open = !!folds.get(it.id), b = BADGE[it.origin] || BADGE.typed, name = E(it.name);
   const cb = it.locked ? '' : '<input type="checkbox" class="ik-cb" ' + (it.include ? 'checked' : '') + ' onclick="ikToggle(\'' + it.id + '\')" aria-label="Include ' + name + '">';
@@ -594,14 +611,14 @@ function calmItem(rv, it, mi, ii, mod) {
     + (it.locked ? '<span class="ik-name ik-locked">' + name + '</span>' : '<input class="ik-name" id="ik-n-' + it.id + '" value="' + name + '" onchange="ikName(\'' + it.id + '\',this.value)" aria-label="Topic name" maxlength="120">')
     + (it.origin === 'material' ? '' : '<span class="ik-badge ' + b[1] + '">' + b[0] + '</span>')
     + '<button type="button" class="btn-ghost btn-small ik-edit" id="ik-e-' + it.id + '" aria-expanded="' + open + '" aria-label="' + (open ? 'Done editing ' : 'Edit ') + name + '" onclick="ikEdit(\'' + it.id + '\')">' + (open ? 'Done' : 'Edit') + '</button></div>'
-    + (note ? '<div class="small ik-info">' + E(note) + '</div>' : '')
+    + (note ? '<div class="small ik-info">' + E(note) + '</div>' : '') + spellHTML(it)
     + (open ? (found ? '<div class="small ik-info">' + (it.origin === 'material' ? 'From your material. ' : '') + 'Found: ' + found + '</div>' : '') + '<div class="ik-ctl"><button class="btn-ghost btn-small" onclick="ikUp(\'' + it.id + '\')" aria-label="Move ' + name + ' up"' + (mi === 0 && ii === 0 ? ' disabled' : '') + '>▲</button><button class="btn-ghost btn-small" onclick="ikDown(\'' + it.id + '\')" aria-label="Move ' + name + ' down">▼</button><select class="ik-mv" onchange="ikMoveTo(\'' + it.id + '\',this.value)" aria-label="Module for ' + name + '">' + mods + '</select>'
       + (it.locked ? '' : '<button class="btn-ghost btn-small ik-rm" onclick="ikRemove(\'' + it.id + '\')" aria-label="Remove ' + name + '">Remove</button>') + '</div>' : '') + '</div>';
 }
 function calmHTML(rv, inc, mods, warns, x) {
   const rows = m => m.items.map(id => rv.map[id]).filter(i => i && i.status === 'ok' && !isOptional(i)), total = mods.reduce((n, m) => n + rows(m).length, 0);
   const modHTML = mods.map((m, mi) => {
-    const items = rows(m), off = items.filter(i => !i.include).length, open = folds.has(fk(m)) ? folds.get(fk(m)) : total <= 12 || mi === 0 || !items.length, editing = folds.has(fk(m, 'edit')) ? folds.get(fk(m, 'edit')) : !items.length;
+    const items = rows(m), off = items.filter(i => !i.include).length, open = folds.has(fk(m)) ? folds.get(fk(m)) : total <= 12 || mi === 0 || !items.length || items.some(i => i.spell && i.include), editing = folds.has(fk(m, 'edit')) ? folds.get(fk(m, 'edit')) : !items.length;
     return '<details class="ik-mod card ik-cmod" data-ikfold="' + E(fk(m)) + '"' + (open ? ' open' : '') + '><summary><span class="ik-ctitle"><b>' + E(m.name) + '</b><span class="small">' + plural(items.length - off, 'topic') + (off ? ' · ' + off + ' not selected' : '') + '</span><span class="small ik-peek">' + E(items.map(i => i.name).join(', ')) + '</span></span></summary>'
       + items.map((it, ii) => calmItem(rv, it, mi, ii, m)).join('')
       + '<details class="ik-medit" data-ikfold="' + E(fk(m, 'edit')) + '"' + (editing ? ' open' : '') + '><summary>Add a topic or edit this module</summary><div class="flex mt" style="gap:8px"><input id="ik-add-' + m.id + '" placeholder="Add a topic to this module" aria-label="Add a topic to ' + E(m.name) + '" style="flex:1;min-width:0"><button class="btn-ghost btn-small" onclick="ikAddTopic(\'' + m.id + '\')">Add</button></div>'
@@ -665,7 +682,7 @@ const touch = () => { R().touched = true; persist(); repaint(); };
 function ikName(id, v) { const it = find(id); if (!it || it.locked) return; const nv = String(v || '').replace(/\s+/g, ' ').trim().slice(0, 120); if (!nv) { repaint(); return; } if (nv === it.name) return;
   const wasTyped = it.origin === 'typed' || it.origin === 'interpreted', prevOrig = it.orig;
   const r = I.interpretEntry(nv, { kind: R().ctx.kind, level: R().ctx.level, course: R().ctx.course, evidenceIds: new Map(R().all.flatMap(i => (i.nodeIds || []).map(n => [n, 'Another topic in your plan is about this.']))), hasMaterial: R().hasMaterial });
-  it.name = nv; it.orig = nv; if (wasTyped && !it.remembered) nameRemember(prevOrig, { k: 'rename', name: nv }); it.remembered = false; if (it.origin === 'prereq' || it.origin === 'material' || it.origin === 'interpreted') { it.origin = 'typed'; it.auto = ''; } it.nodeIds = (r.status === 'ok' && r.nodeIds.length) ? r.nodeIds : (it.nodeIds || []); it.note = ''; it.skippedWhy = ''; touch(); }
+  it.name = nv; it.orig = nv; if (wasTyped && !it.remembered) nameRemember(prevOrig, { k: 'rename', name: nv }); it.remembered = false; if (it.origin === 'prereq' || it.origin === 'material' || it.origin === 'interpreted') { it.origin = 'typed'; it.auto = ''; } it.nodeIds = (r.status === 'ok' && r.nodeIds.length) ? r.nodeIds : (it.nodeIds || []); it.note = ''; it.skippedWhy = ''; if (root.flag('spellHint')) spellCheck(it, R().ctx); touch(); }
 function ikToggle(id) {
   const rv = R(); const it = find(id); if (!it) return; const wasOptional = isOptional(it); it.include = !it.include; it.skippedWhy = ''; it.auto = '';
   if (wasOptional && it.include) { if (!rv.touched && !(rv.hasMaterial && rv.keepTyped)) { rv.keepTyped = false; rebuildMods(rv, false); } else placeBeforeDependents(rv, it); }
@@ -711,6 +728,7 @@ function ikAddTopic(mid) {
   list.forEach(t => { if (rv.all.some(i => coverageOn() ? i.name.toLowerCase() === t.toLowerCase() : I.sameTopic(i.name, t))) return; const r = I.interpretEntry(t, { kind: rv.ctx.kind, level: rv.ctx.level, course: rv.ctx.course, evidenceIds: new Map(rv.all.flatMap(i => (i.nodeIds || []).map(n => [n, 'Another topic in your plan is about this.']))), hasMaterial: rv.hasMaterial });
     if (coverageOn()) { r.name = t; if (r.renamed) { r.renamed = false; r.note = ''; } }
     const it = { id: 'a' + uid(), name: r.name, orig: t, origin: r.renamed ? 'interpreted' : 'typed', status: r.status === 'ok' ? 'ok' : r.status, include: r.status === 'ok' || r.status === 'broad', nodeIds: r.nodeIds || [], note: r.note, options: r.options, conf: r.conf, from: [], modName: m.name };
+    if (root.flag('spellHint')) spellCheck(it, rv.ctx);
     rv.all.push(it); rv.map[it.id] = it; if (it.status === 'ok') m.items.push(it.id); n++; });
   if (!n) toast('That topic is already in your list.'); el.value = ''; touch();
 }
@@ -757,7 +775,7 @@ function namesApply(items) {
   items.forEach(it => { if (it.origin !== 'typed' || it.locked || !['ok', 'broad', 'unclear'].includes(it.status)) return; const r = o[nkey(it.orig)]; if (!r || !r.name) return;
     let nodeIds = Array.isArray(r.nodeIds) ? r.nodeIds.filter(id => I.BY[id]) : [];
     if (!nodeIds.length && r.k === 'rename') { const x = I.interpretEntry(r.name, {}); if (x.status === 'ok') nodeIds = x.nodeIds; }
-    it.name = String(r.name).slice(0, 120); it.nodeIds = nodeIds; it.status = 'ok'; it.include = true; it.options = []; it.conf = 'high'; it.remembered = true;
+    it.name = String(r.name).slice(0, 120); it.nodeIds = nodeIds; it.status = 'ok'; it.include = true; it.options = []; it.conf = 'high'; it.remembered = true; delete it.spell;
     it.note = r.k === 'keep' ? 'You chose to keep this as written last time.' : 'You chose this name last time.'; });
 }
 function namesHTML() { const n = Object.keys(namesGet()).length; return '<div class="small" style="margin:8px 0">' + (n ? 'StudyMeadow remembers ' + n + ' topic name' + (n === 1 ? '' : 's') + ' you chose, on this device only.' : 'No topic names remembered yet. When you rename a topic or accept a suggestion, StudyMeadow remembers your choice on this device only.') + (n ? ' <button class="btn-ghost btn-small" onclick="ikForgetNames()">Forget them</button>' : '') + '</div>'; }
@@ -808,6 +826,6 @@ function ikBuild() {
   }
 }
 
-Object.assign(root, { ikForgetNames, ikGaps, ikAddLink, ikRemoveSource, ikExample, draftIk, ikStartReview: startReview, ikName, ikToggle, ikRemove, ikUp, ikDown, ikMoveTo, ikModName, ikModUp, ikModDown, ikNewModule, ikEdit, ikAddTopic, ikEnter, ikDirection, ikMore, ikFixOrder, ikPick, ikUseOptions, ikKeep, ikAccept, ikBack, ikCancel, ikBuild, ikResume, ikDiscard });
+Object.assign(root, { ikForgetNames, ikGaps, ikAddLink, ikRemoveSource, ikExample, draftIk, ikStartReview: startReview, ikName, ikToggle, ikRemove, ikUp, ikDown, ikMoveTo, ikModName, ikModUp, ikModDown, ikNewModule, ikEdit, ikAddTopic, ikEnter, ikDirection, ikMore, ikFixOrder, ikPick, ikUseOptions, ikKeep, ikAccept, ikSpell, ikBack, ikCancel, ikBuild, ikResume, ikDiscard });
 root.StudyHallIntakeUI = { leaveStore, tooLong, coverageHTML, namesHTML, _names: { get: namesGet, key: nkey }, classHTML, materialsHTML, newPlanHTML, reviewHTML, bind, resumeCardHTML, _IK: IK, readFile, readLink, textToLines, addFiles, EXAMPLES, active: () => !!IK.rv };
 })(typeof window !== 'undefined' ? window : globalThis);

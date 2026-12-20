@@ -313,6 +313,9 @@ fieldset.opts{border:0;padding:0;margin:0}
 .ik-calm .ik-row input.ik-name:hover,.ik-calm .ik-row input.ik-name:focus{border-color:var(--border)}
 .ik-calm .ik-off .ik-name{opacity:1;color:var(--muted);text-decoration:none}
 .ik-calm .ik-info{margin:0 0 6px 36px}
+.ik-spell{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;font-size:15px}
+.ik-calm .ik-spell{margin-bottom:12px}
+.ik-spell-b{display:flex;gap:8px}
 .ik-calm .ik-ctl{margin:4px 0 8px 36px}
 .ik-calm .ik-edit{flex:none;min-height:44px;border-color:transparent}
 .ik-calm .ik-badge{align-self:center}

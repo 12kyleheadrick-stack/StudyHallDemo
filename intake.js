@@ -322,6 +322,61 @@ function interpretEntry(entry, ctx) {
   return Object.assign(res, { name: cap(stripFiller(orig, true)), conf: 'unknown', note: '' });
 }
 
+/* ---------------- "Did you mean ...?" for a name the catalog does not know ---------------- */
+/* The catalog's own wording is the dictionary. A word the catalog has never seen is replaced by its nearest catalog word, and the result is offered only when the
+   corrected name then matches a topic. Nothing is renamed here: the review screen asks. Correct names from subjects outside the catalog must get nothing. */
+let spellBook = null;
+function spellWords() {
+  if (spellBook && spellBook.size === NODES.length) return spellBook; /* catalog files add topics after this file loads */
+  const words = new Set(), names = new Set();
+  NODES.forEach(n => {
+    /* whole words only: "magnet(ic|ism)" is written out as two words, and other cut-off stems are dropped */
+    const src = n.re.source.toLowerCase().replace(/\[\\s-\]\+/g, ' ').replace(/\\[a-z]/g, ' ').replace(/([a-z]+)\(([a-z]+(?:\|[a-z]+)+)\)(\?)?(?![a-z(\[])/g, (m, a, ends, opt) => ' ' + ends.split('|').map(x => a + x).concat(opt ? a : []).join(' ') + ' ').replace(/[a-z]*\[[^\]]*\]\??[a-z]*/g, ' ').replace(/[a-z]+(?=\((?!\?:))|\)\??[a-z]+/g, ' ');
+    (src.match(/[a-z]{4,}\??/g) || []).forEach(w => { if (w.endsWith('?')) { words.add(w.slice(0, -1)); words.add(w.slice(0, -2)); } else words.add(w); });
+    (n.name.toLowerCase().match(/[a-z]{4,}/g) || []).forEach(w => { words.add(w); names.add(w); });
+  });
+  const byLen = {}; words.forEach(w => { if (w.length < 5) return; const e = { w, s: sound(w), named: names.has(w) }; (byLen[e.s.length] = byLen[e.s.length] || []).push(e); });
+  return (spellBook = { size: NODES.length, words, byLen });
+}
+/* letters that sound alike are written alike, so "fotosinthesis" is close to "photosynthesis" */
+function sound(w) { return w.replace(/ph/g, 'f').replace(/sh[uo]n/g, 'sion').replace(/ch|ck|[kq]/g, 'c').replace(/(?:t|s+|c)ion/g, 'sion').replace(/z/g, 's').replace(/y/g, 'i').replace(/(.)\1+/g, '$1'); }
+const consonants = w => w.replace(/[aeiou]/g, '');
+/* real words that sit one letter from a catalog word */
+const NOT_TYPOS = new Set('etiology aetiology mixology compositing psychometrics braiding mediation'.split(' '));
+const FOREIGN = /^(?:el|la|los|las|un|una|le|les|der|die|das|il|lo|gli)\s|(?:ci[oó]n|ciones|idad|idades|arios?|[bv]ios|[ai]ndo|mente|emas|jektive?n?)$/i;
+const plainEnd = w => w.replace(/[aeo]?s?$/, '');
+/* edits (insert, delete, replace, swap neighbours) between two words, giving up above max */
+function edits(a, b, max) {
+  if (Math.abs(a.length - b.length) > max) return max + 1; let p2 = null, p = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) { const c = [i]; let low = i; for (let j = 1; j <= b.length; j++) { let v = Math.min(p[j] + 1, c[j - 1] + 1, p[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); if (p2 && i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) v = Math.min(v, p2[j - 2] + 1); c.push(v); if (v < low) low = v; } if (low > max) return max + 1; p2 = p; p = c; }
+  return p[b.length];
+}
+function nearWords(word) {
+  const book = spellWords(), s = sound(word), out = []; if (word.length < 5) return out;
+  for (let len = s.length - 2; len <= s.length + 2; len++) (book.byLen[len] || []).forEach(e => {
+    if (plainEnd(e.w) === plainEnd(word) && e.w !== word + 'e' && e.w !== word.replace(/s$/, 'es')) return; /* only the ending differs: a plural or another language ("planetas"), not a misspelling */
+    if (s[0] !== e.s[0] || NOT_TYPOS.has(word)) return; const raw = edits(word, e.w, 4), d = Math.min(edits(s, e.s, 2), raw), vowelsOnly = consonants(s) === consonants(e.s);
+    if (d > 2 || (d === 2 && (word.length < 8 || !vowelsOnly))) return; /* two slips only when they are vowels: "cosmetology" is not "cosmology" */
+    if (d && raw > 2) return; const short = word.length < 6 || (d > 0 && s.length < (vowelsOnly ? 7 : 8)); /* short words have too many real neighbours: see whole */
+    out.push({ w: e.w, d: d + raw / 10 + (short ? 1 : 0), short, named: e.named });
+  });
+  return out.sort((a, b) => a.d - b.d || b.named - a.named || b.w.length - a.w.length).slice(0, 4);
+}
+/* Returns {name, nodeIds} or null. ctx = {kind, hscope} as in interpretEntry. */
+function suggestSpelling(name, ctx) {
+  ctx = ctx || {}; const orig = clean1(name); if (orig.length < 6 || orig.length > 80 || ctx.kind === 'lang' || FOREIGN.test(orig)) return null; /* words in another language are not misspelled English */
+  const kinds = kindsFor(ctx.kind || 'other', ctx.hscope); if (aliasHits(orig, kinds).length) return null;
+  const known = spellWords().words, parts = orig.split(/([A-Za-z]+)/); /* odd places hold the words */
+  const isKnown = w => known.has(w) || known.has(w.replace(/s$/, '')) || STOP.has(w); let tries = [{ parts, fixed: [], whole: false }], strange = 0;
+  for (let i = 1; i < parts.length; i += 2) { const w = parts[i].toLowerCase(); if (w.length < 4 || isKnown(w)) continue; const near = nearWords(w); if (!near.length) { strange++; continue; } tries = tries.flatMap(t => near.map(n => { const p = t.parts.slice(); p[i] = n.w; return { parts: p, fixed: t.fixed.concat(n.w), whole: t.whole || n.short }; })).slice(0, 16); }
+  if (strange || !tries[0].fixed.length) return null;
+  for (const t of tries) {
+    /* a short word counts only when the topic's wording is the whole name, so the other words back it up: "binary serch", but not "toners" */
+    if (t.whole && parts.length < 5) continue;
+    const fixed = t.parts.join(''), hits = aliasHits(fixed, kinds).filter(h => t.fixed.every(w => { const at = fixed.indexOf(w); return Math.min(at + w.length, h.at + h.len) - Math.max(at, h.at) >= w.length * 0.6; }) && (!t.whole || h.len >= fixed.length * 0.9)); /* the topic must be found in the corrected word itself */ if (hits.length) return { name: cap(fixed), nodeIds: hits.sort((a, b) => b.len - a.len).slice(0, 3).map(h => h.node.id) }; }
+  return null;
+}
+
 /* ---------------- Goal prompt ---------------- */
 const KNOWN_W = /\b(already (understand|know|get|have|mastered)|i (understand|know|get|am (good|comfortable|fine|confident))|comfortable with|good at|fine with|mastered|solid (on|with)|confident (in|with))\b/i;
 const WEAK_W = /\b(struggle|struggling|weak|not (good|great) at|bad at|don'?t (understand|get|know|remember)|do not (understand|know)|trouble|hard time|need (help|work|practice)|confus|missing|forgot|rusty|behind|improve)\b/i;
@@ -817,6 +872,37 @@ function analyzeLines(lines, srcName, ctx, opts) {
   return { found, heads: merged, kind: ctx.kind || 'other', lineCount: lines.length };
 }
 
+/* ---------------- A syllabus pasted into the Topics box ---------------- */
+/* Typed names are the student's own choice, so nothing is judged until the text looks like a syllabus: three or more lines that carry a week or a date, or are
+   course information, with at least one of the latter. Then the course information comes back unticked, never removed. The rules look for a label or a whole
+   phrase, not a word: "Monetary policy", "Break-even analysis" and "Contact forces" are topics. */
+const ROW_START = /^(?:(?:weeks?|wk\.?|lecture|class|session|day)\s*\d+(?:\s*[-–]\s*\d+)?(?=\W|$)|(?:\d{1,2}\/\d{1,2}(?:\/\d{2,4})?|(?:jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\.?\s+\d{1,2}(?:st|nd|rd|th)?(?:,?\s+20\d\d)?)(?:\s*[-–]\s*(?:\d{1,2}\/\d{1,2}|(?:[a-z]{3,9}\.?\s+)?\d{1,2}))?(?=\W|$)|(?:mon|tues?|wed(?:nes)?|thu(?:rs)?|fri|sat(?:ur)?|sun)(?:day)?\b(?=[,.:\s]+(?:\d|[a-z]{3,9}\.?\s+\d)))[\s:.,|–—-]*/i;
+const NO_CLASS = /^(?:(?:(?:fall|autumn|winter|spring|summer|mid-?term|thanksgiving|christmas|holiday|easter|semester)\s+(?:break|recess|holidays?|vacation)|reading (?:week|days?)|study (?:week|days?)|thanksgiving(?: day)?|labor day|memorial day|veterans['’]? day|presidents['’]? day|(?:mlk|martin luther king(?:,? jr\.?)?) day|(?:university|campus|school|college) (?:is )?closed)\s*(?:$|[-–—:(,.])|(?:holiday|break|recess)$|no (?:class(?:es)?|lectures?|labs?|school|meetings?)\s*(?:$|[-–—:(,.!]|on\b|due\b|today\b|this\b))|\bno class(?:es)?\s*[).!]*$/i;
+const PERSON_OR_PLACE = /^(?:(?:course |lead )?instructors?|professors?|lecturers?|teachers?|teaching assistants?|tas?|graders?|e-?mail|phone|contact(?: info(?:rmation)?)?|offices?|rooms?|classrooms?|meeting times?|class times?|lecture times?|credits|credit hours|prerequisites?|co-?requisites?|crn|course (?:number|code|title|website)|website|zoom(?: link)?)\s*:\s*\S|^(?:instructor|professor|ta|e-?mail|phone)\s+[-–—]\s|^location\s*:.*(?:\b(?:room|hall|building|bldg|online|zoom|campus)\b|\d{2,})|^(?:office|student|drop-?in) (?:hours?|hrs?)\b|^(?:room|rm\.?)\s+[a-z]?-?\d+[a-z]?$|\S@\S+\.\S|\bhttps?:\/\/|\bwww\.\S/i;
+const RULES_TEXT = /^(?:grades|grading)(?: (?:scale|breakdown|polic(?:y|ies)|distribution|criteria|weights?))?\s*(?::|$)|^(?:evaluation|assessments?)\b.*%|^(?:attendance|participation|late (?:work|assignments?|submissions?|homework)|extra credit) (?:is|are|will|must|may|counts?|loses?|not|\d)\b|^students? .*\baccommodations\b|^grad(?:e|ing) (?:scale|breakdown|polic(?:y|ies)|distribution)\b|^(?:attendance|participation|late (?:work|assignments?|submissions?|homework)|make-?up (?:work|exams?|tests?|quizzes)|extra credit|cell ?phones?|electronics|laptops?|class(?:room)?|course|department|university|college|academic (?:integrity|honesty|misconduct)|plagiarism|cheating|email|communication) polic(?:y|ies)\b|^(?:attendance|late (?:work|assignments?|submissions?|homework)|extra credit|accommodations|title ix)\s*:|^make-?up (?:exams?|tests?|quizzes|work)\b|^(?:academic (?:integrity|honesty|misconduct)|plagiarism|honou?r code)\s*(?:$|[:–—-])|^(?:disability|accessibility) (?:services?|statement|accommodations?|resources)\b|^(?:required|recommended|course|class|optional) (?:text ?books?|texts?|readings?|materials|supplies)\b|^text(?:s| ?books?)?\s*:|^(?:(?:course|class|lecture|weekly|tentative|reading) )*(?:syllabus|schedule|calendar|outline|description|overview)\s*:?$|^(?:course|class|learning|student learning) (?:objectives|outcomes|goals|requirements)\s*:?$|^(?:fall|autumn|winter|spring|summer)(?: (?:semester|term|quarter))?\s*['’]?(?:20)?\d\d$/i;
+const GRADED = "(?:(?:unit |final |midterm |weekly |lab |class |term )*(?:exams?|quizz?(?:es)?|midterms?|finals?|tests?|homework|hw|assignments?|participation|attendance|labs?|lab reports?|reports?|projects?|project proposal|papers?|essays?|discussions?|discussion posts?|presentations?|portfolio))(?:\\s*#?\\d+)?";
+const WEIGHT = new RegExp('^' + GRADED + '\\s*[:=(–—-]*\\s*\\d{1,3}(?:\\.\\d+)?\\s*%|^\\d{1,3}\\s*%\\s*[:=–—-]*\\s*' + GRADED + '\\s*$|^[A-F][+-]?\\s*[:=(–-]*\\s*\\d{2,3}(?:\\.\\d+)?\\s*(?:%|[-–]\\s*\\d{2,3}(?:\\.\\d+)?)\\s*%?\\)?$', 'i');
+const DUE = new RegExp('^' + GRADED + '\\b.{0,30}\\bdue\\b(?! (?:to|process|diligence)\\b)', 'i');
+const CLOCK = /\b\d{1,2}(?::\d\d)?\s*(?:[ap]\.?m\b|[-–]\s*\d{1,2}:\d\d)|\b\d{1,2}:\d\d\s*[-–]/i, MEETS = /\b(?:mon|tue|tues|wed|thu|thur|thurs|fri|sat|sun)(?:days?|nesdays?|sdays?|rsdays?|urdays?)?\b|\b(?:mwf|mw|tth|tr|tuth)\b|\b(?:room|rm|hall|building|bldg|office|class meets|lecture|lab|section)\b/i;
+const COURSE_TITLE = /^[A-Z]{2,5}[- ]?\d{3,4}[A-Z]{0,2}\b|^[A-Z][A-Za-z& ]{2,40} [12]\d\d[A-Z]?$/, TEACHER = /^(?:Prof(?:essor|\.)|Dr\.) (?:[A-Z][A-Za-z.'’-]*)(?: [A-Z][A-Za-z.'’-]*){0,2}$/, TIME_ONLY = /^\d{1,2}(?::\d\d)?\s*(?:[-–]\s*\d{1,2}(?::\d\d)?\s*)?[ap]\.?m\.?$/i;
+function courseInfoLine(line, at) {
+  let t = clean1(line).replace(BULLET, '$1'), row = false; for (let i = 0; i < 3; i++) { const u = t.replace(ROW_START, ''); if (u === t || !u) break; t = u; row = true; }
+  if (NO_CLASS.test(t) || WEIGHT.test(t) || DUE.test(t) || TIME_ONLY.test(t)) return { row, info: true };
+  if (row) return { row, info: false }; /* a lesson of the week: "Week 3 Academic integrity and citation" */
+  if ((at === 0 && COURSE_TITLE.test(t)) || (at < 5 && TEACHER.test(t))) return { row, info: true }; /* only at the top of the page: "Fahrenheit 451" is a book */
+  if (explicitNode(t)) return { row, info: false };
+  return { row, info: PERSON_OR_PLACE.test(t) || RULES_TEXT.test(t) || (CLOCK.test(t) && MEETS.test(t)) };
+}
+/* Returns the typed entries (lower case) that are course information. An entry that is also on a lesson line stays a topic. */
+function courseInfoEntries(text) {
+  const lines = String(text || '').replace(/\r/g, '\n').split(/[\n•●◦▪‣⁃∙·]/).map(clean1).filter(Boolean);
+  const judged = lines.map((l, i) => courseInfoLine(l, i)), info = judged.filter(j => j.info).length;
+  const out = new Set(); if (!info || judged.filter(j => j.row || j.info).length < 3) return out;
+  const keep = new Set(), key = s => s.toLowerCase(), entries = l => parseList(l, { coverage: true });
+  lines.forEach((l, i) => entries(l).forEach((e, n) => { const own = n > 0 && !judged[i].info && courseInfoLine(e, 99).info; (judged[i].info || own ? out : keep).add(key(e)); }));
+  keep.forEach(k => out.delete(k)); return out;
+}
+
 /* ---------------- Whole proposal ---------------- */
 let seq = 0; const nid = () => 'i' + (++seq) + Math.random().toString(36).slice(2, 5);
 /* input = {typed:[strings], sources:[{name,kind,lines|error}], goal:'', course:'', subject:'', planName:''} -> {items, mods, goal, notes, warnings} */
@@ -836,7 +922,8 @@ function buildProposal(input) {
   const goalHits = aliasHits(input.goal || '', kindsFor(ctxKind, baseCtx.hscope)).map(h => h.node.id);
   let clipped = false;
   const typed = parseList((input.typed || []).join('\n'), { coverage, onLong: () => { clipped = true; } });
-  const typedKnown = new Set(); typed.forEach(t => aliasHits(t, kindsFor(ctxKind, baseCtx.hscope)).forEach(h => typedKnown.add(h.node.id)));
+  const courseInfo = coverage ? courseInfoEntries(input.typedText != null ? input.typedText : (input.typed || []).join('\n')) : new Set();
+  const typedKnown = new Set(); typed.filter(t => !courseInfo.has(t.toLowerCase())).forEach(t => aliasHits(t, kindsFor(ctxKind, baseCtx.hscope)).forEach(h => typedKnown.add(h.node.id)));
   const evidence = new Map(); typedKnown.forEach(id => evidence.set(id, 'Another topic in your plan is about this.')); goalHits.forEach(id => evidence.set(id, 'Your learning goal mentions this.')); matEv.forEach((e, id) => evidence.set(id, 'Your uploaded material mentions this (' + e.count + ' time' + (e.count === 1 ? '' : 's') + ').'));
   const hasMaterial = ok.length > 0;
   const ctx = Object.assign({}, baseCtx, { evidenceIds: evidence, hasMaterial });
@@ -863,6 +950,10 @@ function buildProposal(input) {
   if (coverage) items.forEach(i => exact.set(i.name.toLowerCase(), i));
   /* 1. typed entries */
   typed.forEach(t => {
+    if (courseInfo.has(t.toLowerCase())) {
+      add({ id: nid(), name: cap(t), orig: t, origin: 'typed', status: 'ok', include: false, nodeIds: [], note: 'This looks like course information, not a topic. Select it if you want to study it.', conf: 'low', count: 0, from: [] });
+      return;
+    }
     const r = interpretEntry(t, ctx);
     if (coverage) r.name = cap(t);
     if (coverage && !/\p{L}/u.test(t)) {
@@ -1072,7 +1163,7 @@ function compareSchedule(topics, schedule, deadline, complete, today) {
   return result;
 }
 
-const API = { compareSchedule, addCatalog, addAliases, addExclusions, kindOf, courseLevel, NODES, BY, BROAD, parseList, interpretEntry, parseGoal, analyzeLines, buildProposal, applyDirection, arrange, ancestors, topoSort, prereqWarnings, sameTopic, hash, stripFiller, aliasHits, tokens };
+const API = { compareSchedule, addCatalog, addAliases, addExclusions, kindOf, courseLevel, NODES, BY, BROAD, parseList, interpretEntry, parseGoal, analyzeLines, buildProposal, applyDirection, arrange, ancestors, topoSort, prereqWarnings, sameTopic, hash, stripFiller, aliasHits, tokens, suggestSpelling, courseInfoEntries };
 root.StudyHallIntake = API;
 if (typeof module !== 'undefined' && module.exports) module.exports = API;
 })(typeof window !== 'undefined' ? window : globalThis);
