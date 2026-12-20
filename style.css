@@ -1013,7 +1013,7 @@ html.meadow .d2-dash .side>.card:first-child{border-top:5px solid var(--accent-s
 @media print,(forced-colors:active){.md-land{display:none}}
 
 @font-face{font-family:Poppins;src:url("vendor/poppins.woff2") format("woff2");font-weight:700;font-display:swap}
-@font-face{font-family:Nunito;src:url("vendor/nunito.woff2") format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:Nunito;src:url("vendor/nunito.woff2") format("woff2");font-weight:200 1000;font-display:swap}
 html.meadow-pilot body{--d-font:Nunito,system-ui,sans-serif;--d-font-display:Poppins,system-ui,sans-serif;font-family:var(--d-font)}
 html.meadow-pilot :is(h1,h2,h3,.brand,.plan-title,.w2-card b,.w2-mock-h b){font-family:Poppins,system-ui,sans-serif;font-weight:700}
 html.meadow-pilot .brand img{vertical-align:middle;margin-right:7px}
