@@ -1268,3 +1268,4 @@ html .card.form.p4 .p4-entry>.p4-names{margin-top:7px}
 .cal-edit select{width:auto;min-height:44px}
 .cal-edit button{min-height:44px}
 .cal-note{margin:var(--s3) 0}
+@media (max-width:420px){.cal{padding-left:var(--s2);padding-right:var(--s2)}.cal-grid{gap:2px}}
