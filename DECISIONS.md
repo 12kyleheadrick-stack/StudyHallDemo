@@ -399,3 +399,12 @@ Kyle asked for the four bugs found by the hand-played student test to be fixed a
 - Plain closest-name matching over whole topic names was not enough: it turns correct names into wrong ones (cosmetology into cosmology). Chosen: correct word by word, then suggest only if the corrected name is a real topic.
 - Measured on names not used while writing the rules: 25 of 31 unrecognised misspellings got the right suggestion, 6 got none and none were wrong; 3 of 164 correct names outside the catalog got a needless suggestion. Those three are now exceptions and tests, so a new list should be used for the next measurement.
 - Missing a misspelling is cheaper than a silly question, so short single words are left alone.
+
+## 2026-12-19 - Missed days: spread the work out (approved by Kyle 2026-12-20)
+
+- Problem: after six missed days, "Move all to today" put seven topics (about 7 hours) on one day although the due date was 15 days away, and the message said one topic had moved.
+- The message now counts every topic that moved. This part is on for everyone.
+- New choice "Spread over my remaining days", behind the flag `spreadMissed`. Kyle approved the screenshots on 2026-12-20, so it is on for everyone. It uses plan order, not High priority first, because moves and the Mastery lock use plan order.
+- When the work does not fit at the normal pace, the days are filled evenly rather than past the due date, and the student is told if a day reaches 5 hours. Refusing to move anything would leave the student with the same overdue list.
+- Kyle decided on 2026-12-20: the last day before the due date stays free for review only, for spreading and for new plans. New plans follow in a separate PR.
+- How that was read (not Kyle's words): the due date itself stays free too, earlier days get more topics before the review day is used, and if the day before is a day off the last study day before it becomes the review day. Only when no earlier study day is left are the remaining days used, and the student is told.
