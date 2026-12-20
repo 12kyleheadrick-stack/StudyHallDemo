@@ -1,0 +1,110 @@
+{
+ "persona": {
+  "key": "missed-week",
+  "journey": "missed-week",
+  "clock": true,
+  "label": "Student who misses a week and comes back",
+  "age": 19,
+  "tech": 3,
+  "patience": 4,
+  "focus": "plan",
+  "device": "phone",
+  "hours": 1,
+  "messy": 0,
+  "subjects": [
+   "Chemistry"
+  ],
+  "id": "SIM-0261220T05-02",
+  "name": "Jun",
+  "planName": "Chemistry",
+  "topicsText": "reaction rates, electron configuration, acids and bases",
+  "daysToDeadline": 38,
+  "seed": 432822428
+ },
+ "device": "phone",
+ "steps": [
+  {
+   "name": "first impression",
+   "ok": true,
+   "ms": 1409,
+   "clicks": 0,
+   "newFindings": 0
+  },
+  {
+   "name": "get a plan",
+   "ok": true,
+   "ms": 673,
+   "clicks": 0,
+   "newFindings": 0
+  },
+  {
+   "name": "come back after a missed week",
+   "ok": true,
+   "ms": 1132,
+   "clicks": 0,
+   "newFindings": 1
+  }
+ ],
+ "findings": [
+  {
+   "sev": "friction",
+   "kind": "overloaded-day",
+   "area": "come back after a missed week",
+   "text": "Catching up put 7 topics (about 7 hours) on one day although the due date was two weeks away."
+  }
+ ],
+ "pageErrors": [],
+ "clicks": 0,
+ "gaveUp": false,
+ "probes": {
+  "first-screen": {
+   "horizontalOverflow": false,
+   "controls": 7,
+   "smallTargets": [],
+   "unnamedControls": [],
+   "inputsWithoutLabel": 0,
+   "imagesNoAlt": 0,
+   "lowContrast": [],
+   "minFontPx": 12,
+   "visibleTextChars": 513
+  }
+ },
+ "startedAt": 1797763573573,
+ "loadMs": 1335,
+ "firstScreenButtons": 5,
+ "totalMs": 3214,
+ "review": {
+  "label": "AI-GENERATED SIMULATED FEEDBACK — not a real student review",
+  "draft": false,
+  "rating": 4,
+  "short": "★★★★☆ ok so creating a plan was actually fine. But catching up put 7 topics (about 7 hours) on one day although the due date was two weeks away. Would use again.",
+  "favoriteFeature": "creating a plan",
+  "biggestFrustration": "Catching up put 7 topics (about 7 hours) on one day although the due date was two weeks away.",
+  "mostImportantSuggestion": "Offer to spread missed topics over the days that are left.",
+  "wouldContinue": "yes",
+  "answers": {
+   "1 liked most": "Creating a plan worked smoothly for me.",
+   "2 disliked": "Catching up put 7 topics (about 7 hours) on one day although the due date was two weeks away.",
+   "3 confused": "Nothing confused me in the parts I tried.",
+   "4 unnecessary": "Nothing felt unnecessary in what I used.",
+   "5 hard to find": "Everything I looked for was findable.",
+   "6 worked well": "creating a plan.",
+   "7 slow/frustrating": "Nothing felt slow.",
+   "8 expected but missing": "Nothing I expected was missing in the parts I tried.",
+   "9 use again if": "If this got fixed: Offer to spread missed topics over the days that are left.",
+   "10 stop using if": "The friction above keeps happening.",
+   "11 would change": "Offer to spread missed topics over the days that are left.",
+   "12 recommend": "Yes, to friends who want something simple."
+  },
+  "completedSteps": "3/3",
+  "liked": [
+   "Creating a plan worked smoothly."
+  ],
+  "disliked": [
+   "Catching up put 7 topics (about 7 hours) on one day although the due date was two weeks away."
+  ],
+  "suggestions": [
+   "Offer to spread missed topics over the days that are left."
+  ]
+ }
+}

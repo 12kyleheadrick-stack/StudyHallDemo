@@ -1,0 +1,183 @@
+{
+ "persona": {
+  "key": "dark-night-owl",
+  "label": "Night owl who studies after 11pm and prefers light-on-dark",
+  "age": 19,
+  "tech": 4,
+  "patience": 2,
+  "focus": "explore",
+  "device": "desktop",
+  "hours": 3,
+  "messy": 0.2,
+  "themeFiddler": true,
+  "subjects": [
+   "Organic Chemistry"
+  ],
+  "rare": true,
+  "id": "SIM-0261220T05-01",
+  "name": "Hana",
+  "planName": "Organic Chemistry",
+  "topicsText": "electron configuration\nperiodic trends\nReaction rates \nAcids and bases",
+  "daysToDeadline": 41,
+  "seed": 431989976
+ },
+ "device": "desktop",
+ "steps": [
+  {
+   "name": "first impression",
+   "ok": true,
+   "ms": 6292,
+   "clicks": 0,
+   "newFindings": 0
+  },
+  {
+   "name": "get a plan",
+   "ok": true,
+   "ms": 4297,
+   "clicks": 5,
+   "newFindings": 0
+  },
+  {
+   "name": "look at today",
+   "ok": true,
+   "ms": 7,
+   "clicks": 0,
+   "newFindings": 0
+  },
+  {
+   "name": "flashcards",
+   "ok": true,
+   "ms": 1175,
+   "clicks": 7,
+   "newFindings": 0
+  },
+  {
+   "name": "settings",
+   "ok": true,
+   "ms": 211,
+   "clicks": 1,
+   "newFindings": 1
+  },
+  {
+   "name": "stopwatch",
+   "ok": true,
+   "ms": 1746,
+   "clicks": 1,
+   "newFindings": 0
+  },
+  {
+   "name": "come back later",
+   "ok": true,
+   "ms": 474,
+   "clicks": 0,
+   "newFindings": 0
+  }
+ ],
+ "findings": [
+  {
+   "sev": "friction",
+   "kind": "no-hours",
+   "area": "settings",
+   "text": "Could not find where to say how many hours per day are available."
+  }
+ ],
+ "pageErrors": [],
+ "clicks": 14,
+ "gaveUp": false,
+ "probes": {
+  "first-screen": {
+   "horizontalOverflow": false,
+   "controls": 7,
+   "smallTargets": [],
+   "unnamedControls": [],
+   "inputsWithoutLabel": 0,
+   "imagesNoAlt": 0,
+   "lowContrast": [],
+   "minFontPx": 12,
+   "visibleTextChars": 513
+  },
+  "plan-form": {
+   "horizontalOverflow": false,
+   "controls": 20,
+   "smallTargets": [],
+   "unnamedControls": [],
+   "inputsWithoutLabel": 0,
+   "imagesNoAlt": 0,
+   "lowContrast": [],
+   "minFontPx": 13,
+   "visibleTextChars": 344
+  },
+  "today": {
+   "horizontalOverflow": false,
+   "controls": 26,
+   "smallTargets": [],
+   "unnamedControls": [],
+   "inputsWithoutLabel": 0,
+   "imagesNoAlt": 0,
+   "lowContrast": [],
+   "minFontPx": 12,
+   "visibleTextChars": 573
+  },
+  "flashcards": {
+   "horizontalOverflow": false,
+   "controls": 23,
+   "smallTargets": [],
+   "unnamedControls": [],
+   "inputsWithoutLabel": 0,
+   "imagesNoAlt": 0,
+   "lowContrast": [],
+   "minFontPx": 13,
+   "visibleTextChars": 713
+  },
+  "settings": {
+   "horizontalOverflow": false,
+   "controls": 52,
+   "smallTargets": [],
+   "unnamedControls": [],
+   "inputsWithoutLabel": 0,
+   "imagesNoAlt": 0,
+   "lowContrast": [],
+   "minFontPx": 13,
+   "visibleTextChars": 1658
+  }
+ },
+ "startedAt": 1797763559315,
+ "loadMs": 6198,
+ "firstScreenButtons": 5,
+ "tasksOnToday": 2,
+ "totalMs": 14202,
+ "review": {
+  "label": "AI-GENERATED SIMULATED FEEDBACK — not a real student review",
+  "draft": false,
+  "rating": 4,
+  "short": "★★★★☆ ok so creating a plan was actually fine. But could not find where to say how many hours per day are available. Would use again.",
+  "favoriteFeature": "creating a plan",
+  "biggestFrustration": "Could not find where to say how many hours per day are available.",
+  "mostImportantSuggestion": "Make hours discoverable from the plan or Today screen.",
+  "wouldContinue": "yes",
+  "answers": {
+   "1 liked most": "Creating a plan worked smoothly for me.",
+   "2 disliked": "Could not find where to say how many hours per day are available.",
+   "3 confused": "Nothing confused me in the parts I tried.",
+   "4 unnecessary": "Nothing felt unnecessary in what I used.",
+   "5 hard to find": "Everything I looked for was findable.",
+   "6 worked well": "creating a plan, the Today list, flashcards, the stopwatch, my plan still being there when I came back.",
+   "7 slow/frustrating": "Nothing felt slow.",
+   "8 expected but missing": "Could not find where to say how many hours per day are available.",
+   "9 use again if": "If this got fixed: Make hours discoverable from the plan or Today screen.",
+   "10 stop using if": "The friction above keeps happening.",
+   "11 would change": "Make hours discoverable from the plan or Today screen.",
+   "12 recommend": "Yes, to friends who want something simple."
+  },
+  "completedSteps": "7/7",
+  "liked": [
+   "Creating a plan worked smoothly."
+  ],
+  "disliked": [
+   "Could not find where to say how many hours per day are available."
+  ],
+  "suggestions": [
+   "Make hours discoverable from the plan or Today screen."
+  ]
+ }
+}
