@@ -444,11 +444,17 @@ function tooLong(text) {
   }
   return long;
 }
+/* Premium topics never join a plan made without Premium: they make a separate one, so the free plan can never become view only. */
+function separatePlan(d) {
+  const s = d.isEdit && state.subjects.find(x => x.id === d.id);
+  const mark = root.StudyHallSync && root.StudyHallSync.premiumMark;
+  return s && mark && !mark(s) ? { from: s.name, to: s.name + ' (Premium)' } : null;
+}
 function startReview(choice) {
-  const d = draft; if (!d) return; const k = ikDraft(); const edit = !!d.isEdit;
+  const d = draft; if (!d) return; const k = ikDraft(); let edit = !!d.isEdit;
   const goodNow = k.sources.filter(s => s.status === 'ok');
   if (!(d.name || '').trim() && goodNow.length && !edit) { const f0 = goodNow.find(s => s.kind === 'file') || goodNow[0]; d.name = String(f0.name || 'My study plan').replace(/\.[a-z0-9]+$/i, '').replace(/[_-]+/g, ' ').trim().slice(0, 60) || 'My study plan'; const pn = document.getElementById('planName'); if (pn) pn.value = d.name; }
-  const name = (d.name || '').trim(); if (!name) { d.err = 'Enter a subject name.'; repaint(); const f = document.getElementById('planName'); if (f) f.focus(); return; }
+  let name = (d.name || '').trim(); if (!name) { d.err = 'Enter a subject name.'; repaint(); const f = document.getElementById('planName'); if (f) f.focus(); return; }
   const el = document.getElementById('topicsInput'); const typedText = edit ? (el ? el.value : '') : [(d.topics || []).join('\n'), el ? el.value : ''].join('\n');
   if (k.sources.some(s => s.status === 'reading')) { d.err = 'StudyMeadow is still reading your files. Wait a moment, then try again.'; repaint(); return; }
   const good = k.sources.filter(s => s.status === 'ok'); const bad = k.sources.filter(s => s.status === 'error');
@@ -456,7 +462,9 @@ function startReview(choice) {
   const typed = I.parseList(typedText, {coverage: coverageOn()});
   if (!typed.length && !good.length && !(edit && (k.goal || '').trim() && (k.goal || '') !== ((state.subjects.find(x => x.id === d.id) || {}).goal || {}).text)) { d.err = edit ? 'Add a topic, a file or a link to bring in new topics. Your existing topics are not changed.' : 'Add at least one topic, a file or a link so StudyMeadow has something to work from.'; repaint(); const f = document.getElementById('topicsInput'); if (f) f.focus(); return; }
   d.err = '';
-  if (!choice && good.length && root.StudyHallPremium && root.StudyHallPremium.gate({ draft: d, sources: good, course: k.course, next: c => { if (typeof draft !== 'undefined' && draft === d) startReview(c); } })) return;
+  const apart = separatePlan(d);
+  if (!choice && good.length && root.StudyHallPremium && root.StudyHallPremium.gate({ draft: d, sources: good, course: k.course, apart, next: c => { if (typeof draft !== 'undefined' && draft === d) startReview(c); } })) return;
+  if (apart && choice && choice.ai) { Object.assign(d, { isEdit: false, id: null, name: apart.to, topics: [], materials: [], topicDays: {}, mods: {} }); name = apart.to; edit = false; }
   const sbj = edit ? state.subjects.find(x => x.id === d.id) : null;
   const existing = sbj ? (sbj.topics || []).map(t => ({ name: t, module: (sbj.topicMeta && sbj.topicMeta[t] && sbj.topicMeta[t].module) || '' })) : [];
   const p = I.buildProposal({ ai: (choice && choice.ai) || null, coverage: coverageOn(), existing, typed, typedText, sources: good.map(s => ({ name: s.name, kind: s.kind, lines: s.lines })), goal: k.goal, course: k.course, subject: k.subject, planName: name });
@@ -817,6 +825,8 @@ function ikBuild() {
   const names = []; const modFor = {}; const meta = {}; const sb0 = rv.edit ? state.subjects.find(x => x.id === d.id) : null;
   rv.mods.forEach(m => m.items.forEach(id => { const it = rv.map[id]; if (!it || !it.include || it.status !== 'ok') return; const key = it.name.toLowerCase(); if (!(it.locked && coverageOn()) && names.some(n => n.toLowerCase() === key)) return; names.push(it.name); if (m.name !== 'Your topics' && !it.locked) modFor[it.name] = m.name; if (!it.locked) meta[it.name] = { src: it.origin, why: (it.note || '').slice(0, 240), from: (it.from || []).filter(f => f.src).slice(0, 3).map(f => ({ src: String(f.src).slice(0, 60), quote: String(f.quote || '').slice(0, 140) })), nodes: it.nodeIds || [] }; }));
   if (sb0 && !(sb0.topics || []).every(t => names.some(n => n.toLowerCase() === t.toLowerCase()))) { d.err = 'Something would remove an existing topic, so nothing was changed.'; repaint(); return; }
+  // savePlan can refuse. The draft then goes back to how it was, so names from this review are not read as typed topics next time.
+  const was = { ...d, materials: [...d.materials] };
   const tw = rv.edit ? [] : goalTweaks(rv); tw.forEach(t => { d[t.k] = t.v; });
   d.topicDays = pickedTopicDays(rv.mods.flatMap(m => m.items.map(id => rv.map[id])).filter(i => i && i.include && i.status === 'ok'));
   const k = d.ik; d.topics = names; d.mods = modFor; const files = k.sources.filter(s => s.kind === 'file' && s.file).map(s => s.file);
@@ -825,7 +835,8 @@ function ikBuild() {
   resources.forEach(r => d.materials.push({ id: 'r' + uid(), name: r.slice(0, 80) + ' (not scheduled)', size: 0, isFile: false }));
   const typedEl = document.getElementById('topicsInput'); if (typedEl) typedEl.value = '';
   const returnToToday = root.planFlow?.() && !rv.edit;
-  const before = state.subjects.length; const saved = root.savePlan(); if (!saved || (!rv.edit && state.subjects.length === before)) { repaint(); return; }
+  const before = state.subjects.length; const saved = root.savePlan(); if (!saved || (!rv.edit && state.subjects.length === before)) { Object.assign(d, { mods: undefined }, was, { err: d.err }); repaint(); return; }
+  if (!rv.edit && inc.some(i => i.premium)) saved.premium = { at: Date.now() };
   saved.course = (k.course || '').trim().slice(0, 60); saved.subjectArea = (k.subject || '').trim().slice(0, 60);
   saved.goal = { text: rv.goal.text.slice(0, 600), direction: rv.goal.direction, reasons: rv.goal.reasons.slice(0, 4), tweaks: tw.map(t => ({ k: t.k, v: t.v })), at: root.todayISO ? root.todayISO() : '' };
   names.forEach(n => { const x = meta[n]; if (!x) return; const m = root.metaOf(saved, n); m.src = x.src; if (x.why) m.why = x.why; if (x.from.length) m.from = x.from; if (x.nodes.length) m.nodes = x.nodes; });
