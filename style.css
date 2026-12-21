@@ -289,6 +289,8 @@ fieldset.opts{border:0;padding:0;margin:0}
 .ik-item{padding:10px 0;border-top:1px solid var(--border)}
 .ik-modh+.ik-item{border-top:0}
 .ik-off .ik-name{opacity:.55;text-decoration:line-through}
+.ik-apart{overflow-wrap:anywhere}
+.ik-apart ~ * .ik-off .ik-name{opacity:1}
 .ik-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .ik-name{flex:1;min-width:150px}
 .ik-info{margin-top:4px}

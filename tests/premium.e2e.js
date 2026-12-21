@@ -28,7 +28,84 @@ const usage = n => ({ tier: 'trial', limit: 20, used: 20 - n, remaining: n, rese
   const shot = async (p, n) => { if (process.env.SHOTS) await p.screenshot({ path: path.join(process.env.SHOTS, n + '.png') }); };
   const a11y = async p => { if (!axe) return 'axe-core is missing'; await p.evaluate(axe); return p.evaluate(async () => (await window.axe.run(document.querySelector('#confirmBox.show') || document, { runOnly: ['wcag2a', 'wcag2aa'] })).violations.map(v => v.id + ': ' + v.nodes[0].html).join(' | ')); };
   const N = '?flag=detectorNotice:on', A = '?flag=aiPlans:on', me = { emailVerified: true };
+  const editFree = async (extra = '') => {
+    const p = await open({ flags: A + extra, session: me, worker: { '/ai/status': usage(5), '/ai/plan': { topics: TOPICS, usage: usage(4) } } });
+    await p.evaluate(() => goAdd());
+    await p.fill('#planName', 'Biology');
+    await p.fill('#topicsInput', 'Limits, Derivatives');
+    await p.click('button:has-text("Review topics")');
+    await p.click('#ik-build');
+    await p.evaluate(() => goEdit(state.subjects[0].id));
+    await start.files(p, false);
+    return p;
+  };
+  const readPremium = p => p.getByRole('button', { name: 'Read with Premium' }).press('Enter');
   const jobs = [
+    ...['on', 'off'].map(mode => async () => {
+      const p = await editFree('&flag=calmReview:' + mode);
+      await readPremium(p); await review(p);
+      const notice = async () => /separate plan.*Biology \(Premium\).*Biology.*stays as it is/.test(await p.innerText('#app'));
+      ok('separate destination before reload, calm ' + mode, await notice());
+      await p.reload(); await p.getByRole('button', { name: 'Resume review' }).press('Enter'); await review(p);
+      for (const width of [390, 820, 1280]) {
+        await p.setViewportSize({ width, height: 844 });
+        const problems = await a11y(p);
+        ok('resumed destination and width ' + width + ' calm ' + mode, await notice() && await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+        ok('review axe ' + width + ' calm ' + mode, !problems, problems);
+        await shot(p, 'review-' + mode + '-' + width);
+      }
+    }),
+    ...['', 'Lab (Premium)', 'Biology (Premium)'].map(custom => async () => {
+      const p = await editFree();
+      await readPremium(p); await review(p);
+      await p.click('button:has-text("Back to plan details")');
+      if (custom) { await p.fill('#planName', 'Lab'); await p.fill('#planName', custom); }
+      await p.click('[data-section="date"] summary');
+      await p.fill('#ik-course', 'Biology II');
+      await p.click('button:has-text("Review topics")');
+      await p.click('text=Use the free reader'); await review(p);
+      ok('free review previews the saved name ' + custom, (await p.innerText('.ik-apart')).includes('“' + (custom || 'Biology') + '”') && (custom || !(await p.innerText('.ik-apart')).includes('(Premium)')));
+      await p.click('#ik-build');
+      const plans = await p.evaluate(() => state.subjects);
+      const added = plans.find(s => s.course === 'Biology II');
+      ok('free retry keeps ' + (custom || 'original name'), plans.length === 2 && added && !added.premium && added.name === (custom || 'Biology'), added?.name);
+    }),
+    async () => {
+      const p = await editFree();
+      await p.keyboard.press('Escape');
+      await p.evaluate(() => goAdd());
+      await p.fill('#planName', 'Earlier'); await p.fill('#topicsInput', 'Mitosis');
+      await p.click('button:has-text("Review topics")'); await review(p);
+      await p.reload(); await p.waitForSelector('.ik-resume');
+      await p.evaluate(() => goEdit(state.subjects[0].id));
+      await start.files(p, false); await readPremium(p);
+      await p.waitForSelector('#cbNo, #ik-build');
+      const warned = await p.locator('#cbMsg').count() && /Earlier/.test(await p.innerText('#cbMsg'));
+      ok('warn before replacing unfinished review or using Premium', warned && !p.calls.some(c => c.path === '/ai/plan'));
+      if (!warned) return;
+      for (const width of [390, 820, 1280]) {
+        await p.setViewportSize({ width, height: 844 });
+        const problems = await a11y(p);
+        ok('replace dialog axe and focus ' + width, !problems && await p.evaluate(() => document.activeElement.id === 'cbNo'), problems);
+        await shot(p, 'replace-' + width);
+      }
+      await p.keyboard.press('Escape'); await p.reload(); await p.click('text=Resume review'); await review(p);
+      ok('declining keeps earlier work', await p.evaluate(() => StudyHallIntakeUI._IK.rv.name === 'Earlier'));
+      await p.reload(); await p.waitForSelector('.ik-resume'); await p.evaluate(() => goAdd());
+      await p.fill('#planName', 'Later'); await p.fill('#topicsInput', 'Limits');
+      await p.click('button:has-text("Review topics")'); await p.click('#cbOk'); await review(p);
+      await p.reload(); await p.waitForSelector('.ik-resume');
+      ok('explicit replacement saves the new review', /Later/.test(await p.innerText('.ik-resume')));
+      await p.evaluate(() => goEdit(state.subjects[0].id));
+      await start.files(p, false); await readPremium(p); await p.click('#cbOk'); await review(p);
+      ok('accepting reads once and opens a separate review', p.calls.filter(c => c.path === '/ai/plan').length === 1 && await p.isVisible('.ik-apart'));
+      const other = await p.context().newPage();
+      await other.goto(p.url()); await other.waitForSelector('.ik-resume');
+      await other.evaluate(() => goAdd()); await other.fill('#planName', 'Another tab'); await other.fill('#topicsInput', 'Osmosis');
+      await other.click('button:has-text("Review topics")'); await other.click('#cbOk'); await review(other);
+      await p.locator('.ik-cb').first().click(); await p.evaluate(() => ikCancel());
+      ok('stale autosave and cancel leave the other review intact', /Another tab/.test(await p.innerText('.ik-resume')));
+    },
     async () => { const p = await open(); await start(p); await review(p); ok('flags off: no popup and no Worker call', await dlg(p).count() === 0 && !p.calls.some(c => /\/ai\//.test(c.path))); ok('flags off: no page errors', !p.errs.length, p.errs); },
     async () => { const p = await open({ flags: N }); await start(p); const t = await dlg(p).innerText(); ok('notice: apologises and asks the student to check', /sorry/i.test(t) && /check the list/i.test(t)); ok('notice: no Premium offer while Premium is off', !/premium/i.test(t)); await shot(p, 'notice-phone'); ok('notice: accessible', !(await a11y(p)), await a11y(p));
       await p.keyboard.press('Escape'); ok('notice: Escape returns to the form with the typed name and file', await dlg(p).count() === 0 && await p.inputValue('#planName') === 'Biology' && /bio\.txt/.test(await p.innerText('#ik-sources'))); await p.click('button:has-text("Review topics")'); await p.click('text=Continue'); await review(p); ok('notice: Continue opens the review', true);

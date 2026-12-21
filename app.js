@@ -1740,7 +1740,7 @@ checkQuiz(a){checkQuiz(Number(a))},
 checkQ(a,b,c){checkQ(a,Number(b),c)},
 cardGrade(a,b){cardGrade(a,b==='true')},
 downloadMaterial(a,b){downloadMaterial(a,b==='true')},
-draftName(el){draft.name=el.value;draft.err=''},
+draftName(el){if(draft.apart)draft.apart.renamed=true;draft.name=el.value;draft.err=''},
 draftSet(el){draft[el.dataset.k]=el.dataset.num?Number(el.value):el.value;calPaint()},
 hexFromPicker(el){document.getElementById('hexInput').value=el.value},
 acct(a,b){if(ACC)ACC.act(a,b)}
