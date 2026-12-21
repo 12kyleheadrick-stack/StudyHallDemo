@@ -976,7 +976,7 @@ function buildProposal(input) {
   if (input.ai) input.ai.forEach((t, i) => {
     const r = interpretEntry(t.name, ctx); r.nodeIds = (r.nodeIds || []).filter(id => !ownKinds || ownKinds.has(BY[id].kind));
     const own = { seq: i, modName: t.unit || 'From your material' };
-    const it = add({ ...own, id: nid(), name: t.name, orig: t.name, origin: 'material', status: 'ok', include: t.status === 'included', nodeIds: r.status === 'ok' ? r.nodeIds : [], conf: t.status === 'uncertain' ? 'low' : 'high', count: 1,
+    const it = add({ ...own, premium: 1, id: nid(), name: t.name, orig: t.name, origin: 'material', status: 'ok', include: t.status === 'included', nodeIds: r.status === 'ok' ? r.nodeIds : [], conf: t.status === 'uncertain' ? 'low' : 'high', count: 1,
       note: t.status === 'excluded' ? 'Your material seems to leave this out. Select it if you need it.' : t.status === 'uncertain' ? 'Your material is unclear about this. Select it if you need it.' : '', from: t.quote ? [{ src: t.src, quote: t.quote }] : [] });
     if (it.seq == null && !it.locked) { it.seq = i; it.modName = it.modName || own.modName; }
   });

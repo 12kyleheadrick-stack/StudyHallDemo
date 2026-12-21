@@ -40,6 +40,19 @@ const backend = () => { const db = {}; let calls = 0; return { db, get calls() {
   ok('merge: identical sides give identical result', JSON.stringify(S.merge(base, clone(base), clone(base)).state) === JSON.stringify(base.state));
   ok('merge does not modify its inputs', (() => { const x = clone(a), y = clone(b), bb = clone(base); S.merge(bb, x, y); return JSON.stringify(x) === JSON.stringify(a) && JSON.stringify(y) === JSON.stringify(b); })());
 
+  // the mark on plans made with Premium (premium: {at}) must never get lost in a merge
+  const mark = (e, at) => { const x = clone(e); x.state.subjects[0].premium = { at }; return x; }, touch = (e, name, t) => { const x = clone(e); x.state.subjects[0].name = name; x.meta = { t, s: { s1: t } }; return x; };
+  const got = (b0, l, r) => { const s = S.merge(b0, l, r).state.subjects[0]; return s.name + ' ' + (s.premium && s.premium.at); };
+  ok('mark: valid and damaged marks', S.premiumMark({ premium: { at: 5 } }).at === 5 && [undefined, null, {}, { premium: { at: 'x' } }, { premium: [] }, { premium: true }, { premium: { at: -1 } }, { premium: { at: 0 } }, { premium: { at: Infinity } }, { premium: null }].every(x => S.premiumMark(x) === null));
+  ok('mark: kept when both sides changed, whichever side wins', got(base, mark(touch(base, 'L', 5), 9), touch(base, 'R', 6)) === 'R 9' && got(base, mark(touch(base, 'L', 7), 9), touch(base, 'R', 6)) === 'L 9' && got(base, touch(base, 'L', 7), mark(touch(base, 'R', 6), 9)) === 'L 9' && got(base, touch(base, 'L', 5), mark(touch(base, 'R', 6), 9)) === 'R 9');
+  ok('mark: kept when only the unmarked side changed', got(mark(base, 9), mark(base, 9), touch(base, 'R', 6)) === 'R 9' && got(mark(base, 9), touch(base, 'L', 6), mark(base, 9)) === 'L 9');
+  ok('mark: kept with no earlier copy to compare', got(null, touch(base, 'L', 7), mark(touch(base, 'R', 6), 9)) === 'L 9' && got(null, mark(touch(base, 'L', 5), 9), touch(base, 'R', 6)) === 'R 9');
+  ok('mark: the earlier of two times is kept', got(base, mark(touch(base, 'L', 7), 9), mark(touch(base, 'R', 6), 4)) === 'L 4' && got(base, mark(touch(base, 'L', 5), 3), mark(touch(base, 'R', 6), 4)) === 'R 3');
+  ok('mark: a damaged mark never replaces a good one', got(base, (x => { x.state.subjects[0].premium = { at: 'x' }; return x; })(touch(base, 'L', 7)), mark(touch(base, 'R', 6), 9)) === 'L 9');
+  ok('mark: plans without one stay without one', !('premium' in S.merge(base, touch(base, 'L', 7), touch(base, 'R', 6)).state.subjects[0]) && !JSON.stringify(S.merge(null, L, R)).includes('premium'));
+  ok('mark: a deleted plan stays deleted', S.merge(mark(base, 9), (x => { x.state.subjects = []; return x; })(clone(base)), mark(base, 9)).state.subjects.length === 0);
+  ok('mark: keepMarks changes neither its inputs nor plans that need no change', (() => { const x = mark(base, 9).state.subjects, y = clone(base).state.subjects, j = JSON.stringify([x, y]), o = S.keepMarks(y, x, null); return o[0].premium.at === 9 && o[0] !== y[0] && S.keepMarks(x, x, y)[0] === x[0] && JSON.stringify([x, y]) === j; })());
+
   // blob
   const big = env(mkState(), 1); big.state.subjects[0].notes = 'lorem ipsum '.repeat(40000);
   const blob = await S.encode(big); ok('blob: large state is compressed and smaller', blob.startsWith('z:') && blob.length < JSON.stringify(big).length / 4);
@@ -76,7 +89,7 @@ const backend = () => { const db = {}; let calls = 0; return { db, get calls() {
   const app = fs.readFileSync(path.join(__dirname, '..', 'app.js'), 'utf8');
   // Since 2026-12-19 app.js may use the pure merge for two open tabs (flag tabSync). Syncing over the network still goes only through accounts.js.
   const used = [...new Set([...app.matchAll(/StudyHallSync\.(\w+)/g)].map(m => m[1]))].sort().join();
-  ok('app.js uses only the pure merge from sync.js; network sync stays in accounts.js (behind the accounts flag)', used === 'SYNC_KEYS,merge' && !/createEngine/.test(app) && /flag\('accounts'\)/.test(app) && /flag\('tabSync'\)/.test(app), used);
+  ok('app.js uses only the pure merge from sync.js; network sync stays in accounts.js (behind the accounts flag)', used === 'SYNC_KEYS,keepMarks,merge' && !/createEngine/.test(app) && /flag\('accounts'\)/.test(app) && /flag\('tabSync'\)/.test(app), used);
   ok('sync.js makes no network calls', !/fetch\(|XMLHttpRequest|WebSocket/.test(fs.readFileSync(path.join(__dirname, '..', 'sync.js'), 'utf8')));
   console.log(`${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);
 })();

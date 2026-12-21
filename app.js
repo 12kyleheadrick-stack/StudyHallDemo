@@ -344,8 +344,8 @@ let lastStored=null,baseText=null;
 const TAB_OWN=['view','currentSubjectId'];
 const SW_LIMIT=4*3600e3;let swForgot=0; /* used by swForget, which runs while the saved data loads */
 function tabMerge(text){let R,B;try{R=JSON.parse(text)}catch(e){return false}if(!R||typeof R!=='object'||!Array.isArray(R.subjects))return false;try{B=JSON.parse(baseText||'null')}catch(e){B=null}
-const J=JSON.stringify;let M=null;const merged=()=>M||(M=window.StudyHallSync.merge(B?{state:B}:null,{state,meta:{t:2,s:{}}},{state:R,meta:{t:1,s:{}}}).state);
-new Set(Object.keys(state).concat(Object.keys(R))).forEach(k=>{if(TAB_OWN.includes(k))return;const l=J(state[k]),r=J(R[k]),b=B?J(B[k]):undefined;if(l===r||r===b)return;if(l===b){if(R[k]===undefined)delete state[k];else state[k]=R[k]}else if(window.StudyHallSync.SYNC_KEYS.includes(k))state[k]=merged()[k]});return true}
+const J=JSON.stringify,mine=state.subjects;let M=null;const merged=()=>M||(M=window.StudyHallSync.merge(B?{state:B}:null,{state,meta:{t:2,s:{}}},{state:R,meta:{t:1,s:{}}}).state);
+new Set(Object.keys(state).concat(Object.keys(R))).forEach(k=>{if(TAB_OWN.includes(k))return;const l=J(state[k]),r=J(R[k]),b=B?J(B[k]):undefined;if(l===r||r===b)return;if(l===b){if(R[k]===undefined)delete state[k];else state[k]=R[k]}else if(window.StudyHallSync.SYNC_KEYS.includes(k))state[k]=merged()[k]});state.subjects=window.StudyHallSync.keepMarks(state.subjects,mine,R.subjects);return true}
 function tabCheck(){if(!flag('tabSync')||!window.StudyHallSync)return false;let cur=null;try{cur=STORE.getItem(STORE_KEY)}catch(e){return false}if(!cur||cur===lastStored)return false;const ok=tabMerge(cur);lastStored=baseText=cur;if(ok)normalizeState();return ok}
 function onOtherTab(e){if(e.storageArea!==STORE||e.key!==STORE_KEY||!tabCheck())return;
 /* show it, but never interrupt a plan being typed, a question box or a playing video: those screens pick it up at their next redraw */

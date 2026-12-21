@@ -60,7 +60,7 @@
   const why = e => (WHY[e.message] || (() => 'Premium could not read this right now. Check your connection, or try again in a minute.'))(e.info || {});
 
   /* Asks before files are read. Returns false when there is nothing to ask. next({ai:null}) = free reader, next({ai:[...]}) = Premium answer. */
-  function gate({ draft, sources, course, next }) {
+  function gate({ draft, sources, course, apart, next }) {
     if (!aiOn() && !root.flag('detectorNotice')) return false;
     const sent = pack(sources), key = JSON.stringify([course || '', sent.sources]); let memo = seen.get(draft);
     if (!memo || memo.key !== key) seen.set(draft, memo = { key, id: crypto.randomUUID ? crypto.randomUUID() : 'r' + Date.now() + Math.random().toString(36).slice(2) });
@@ -69,6 +69,7 @@
     const free = { label: 'Use the free reader', go: () => { memo.free = true; next({ ai: null }); } }, back = { label: 'Go back', back: true };
     if (!aiOn()) { dialog('Please check your topics', SORRY, [{ ...free, label: 'Continue' }, back]); return true; }
 
+    const APART = apart ? '<p>Premium will make a separate plan called “' + E(apart.to) + '”. “' + E(apart.from) + '” stays as it is. Changes you have not saved there are not kept.</p>' : '';
     const failed = e => dialog('Premium could not finish', '<p>' + E(why(e)) + '</p>', [free, back]);
     let live = 0;
     const read = async trial => {
@@ -82,7 +83,7 @@
         if (r.usage && r.usage.limit) root.toast(r.usage.remaining + ' of ' + r.usage.limit + ' Premium plans left this month.');
       } catch (e) { if (e.message === 'conflict') memo.id = 'r' + Date.now() + Math.random().toString(36).slice(2); if (me === live) failed(e); }
     };
-    const offer = canStart => dialog('Want more accurate topics?', SORRY + '<p><b>Premium reads your files with AI and gives better results.</b> Your first month is free, with up to 20 study plans. No card needed, and it ends by itself.</p>' + (canStart ? SENT : ''),
+    const offer = canStart => dialog('Want more accurate topics?', SORRY + '<p><b>Premium reads your files with AI and gives better results.</b> Your first month is free, with up to 20 study plans. No card needed, and it ends by itself.</p>' + (canStart ? APART + SENT : ''),
       [canStart ? { label: 'Start my free month', keep: true, go: () => read(true) } : { label: 'Get 1 month free', keep: true, go: needAccount }, free, back]);
     const needAccount = () => dialog('Premium needs an account', '<p>Create an account or sign in from Settings, and confirm your email. Accounts are for ages 18 and up.</p><p>Then start your plan again. You will need to add your files again too.</p>', [{ label: 'Open Settings', go: () => root.go('settings') }, free, back]);
     if (!acct().active()) { offer(false); return true; }
@@ -92,7 +93,7 @@
       if (me !== live || !closeNow) return;
       if (s.tier === 'free') return s.trialAvailable ? offer(true) : dialog('Please check your topics', SORRY + '<p>Your free Premium month has ended.</p>', [free, back]);
       if (s.remaining === 0) return failed(Object.assign(new Error('limit'), { info: s }));
-      dialog('Read these files with Premium?', '<p>' + (s.limit ? 'You have <b>' + s.remaining + ' of ' + s.limit + '</b> Premium plans left this month. This uses one.' : 'Developer account: no plan limit.') + '</p>' + SENT, [{ label: 'Read with Premium', keep: true, go: () => read(false) }, free, back]);
+      dialog('Read these files with Premium?', '<p>' + (s.limit ? 'You have <b>' + s.remaining + ' of ' + s.limit + '</b> Premium plans left this month. This uses one.' : 'Developer account: no plan limit.') + '</p>' + APART + SENT, [{ label: 'Read with Premium', keep: true, go: () => read(false) }, free, back]);
     }, e => { if (me === live && closeNow) failed(e); });
     return true;
   }

@@ -134,7 +134,8 @@ New plans start from the form (subject, class, typed topics, files, links, goal)
 
 ## 9e-2. Premium syllabus reader and developer dashboard (flags `detectorNotice` and `aiPlans`, both off)
 - `premium.js` asks before files are read. Typed topics alone never trigger it. The answer (free or Premium) is remembered per draft and per set of files, in memory only.
-- `startReview(choice)` passes `choice.ai` to `buildProposal({ai})`. Those topics replace the rule-based reading of the same files. Typed topics, goals and prerequisites work as before. No saved data shape changes.
+- `startReview(choice)` passes `choice.ai` to `buildProposal({ai})`. Those topics replace the rule-based reading of the same files. Typed topics, goals and prerequisites work as before.
+- **The Premium mark.** A new plan built with at least one topic that only Premium found gets the optional field `premium: {at: <milliseconds>}` (`ikBuild`; review items carry `premium: 1`). A topic the student also typed does not count. Read it only through `StudyHallSync.premiumMark(s)`, which treats a damaged mark as none. `keepMarks()` in `sync.js` stops a merge from losing it. An unmarked plan is never marked later: from its edit screen, `separatePlan()` turns the review into a new plan. Nothing reads the mark to lock a plan yet.
 - Premium items carry `seq` (the file's order) and `modName` (its unit). `arrange()` keeps both and never uses catalog modules for them; prerequisites go first in one `Prerequisites` module. Catalog links are limited to the course's own subject.
 - `joinTableRows()` in `intake-ui.js` rebuilds PDF table rows whose cells wrap and stores them in `line.row` (null on a joined line). Only `premium.js` `pack()` uses it; the free reader is unchanged.
 - Flag `calmReview` (on since 2026-12-19; false brings back the old screen): the simpler review screen, `calmHTML()`. One line per topic, controls behind Edit, optional prerequisites and extras below the topics.

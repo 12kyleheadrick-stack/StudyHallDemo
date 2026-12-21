@@ -75,6 +75,20 @@
     return out;
   }
 
+  /* The mark on a plan made with Premium: premium: {at: ms}. A damaged mark counts as none, which leaves the plan open. */
+  function premiumMark(s) {
+    var p = s && s.premium; return isObj(p) && typeof p.at === 'number' && isFinite(p.at) && p.at > 0 ? { at: p.at } : null;
+  }
+  /* A mark is never lost in a merge: each plan in out gets the earliest valid mark that it, a or b has for the same id. Inputs are not changed. */
+  function keepMarks(out, a, b) {
+    var best = {};
+    [out, a, b].forEach(function (list) { (Array.isArray(list) ? list : []).forEach(function (s) { var m = premiumMark(s); if (m && !(best[s.id] <= m.at)) best[s.id] = m.at; }); });
+    return (out || []).map(function (s) {
+      var at = s && best[s.id], m = premiumMark(s);
+      return !at || (m && m.at === at) ? s : Object.assign({}, s, { premium: { at: at } });
+    });
+  }
+
   /* envelope: {state, meta:{t, s:{subjectId: ms}}}. meta says who changed what last; the larger time wins a both-sides-changed conflict. */
   function merge(base, local, remote) {
     var B = base && base.state, L = local.state, R = remote.state, lm = local.meta || { t: 0, s: {} }, rm = remote.meta || { t: 0, s: {} };
@@ -82,6 +96,7 @@
     out.subjects = mergeList(B && B.subjects, L.subjects || [], R.subjects || [], function (s) { return s.id; }, function (a, b, c) {
       return mergeSubject(a, b, c, ((lm.s || {})[a.id] || 0) >= ((rm.s || {})[a.id] || 0));
     });
+    out.subjects = keepMarks(out.subjects, L.subjects, R.subjects);
     var pick = function (a, b) { return a; };
     out.quickTasks = mergeList(B && B.quickTasks, L.quickTasks || [], R.quickTasks || [], idOrKey, function (a, b) { return a.done ? a : b.done ? b : lm.t >= rm.t ? a : b; });
     out.assignments = mergeList(B && B.assignments, L.assignments || [], R.assignments || [], idOrKey, function (a, b) { return a.done ? a : b.done ? b : lm.t >= rm.t ? a : b; });
@@ -174,6 +189,6 @@
     return { sync: sync, baseExists: function () { return !!readBase(); }, status: function () { return Object.assign({}, st); } };
   }
 
-  var api = { SYNC_KEYS: SYNC_KEYS, syncable: syncable, merge: merge, stamp: stamp, encode: encode, decode: decode, keys: keys, createEngine: createEngine };
+  var api = { SYNC_KEYS: SYNC_KEYS, syncable: syncable, merge: merge, premiumMark: premiumMark, keepMarks: keepMarks, stamp: stamp, encode: encode, decode: decode, keys: keys, createEngine: createEngine };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.StudyHallSync = api;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -1,5 +1,13 @@
 # Decision and knowledge log
 
+## 2026-12-21 · Premium student screens: plan approved, and the mark on Premium plans
+
+- Kyle has not applied for Stripe Managed Payments yet. He chose to build the screens now, with the parts that depend on Stripe last. Plan: `docs/superpowers/plans/2026-12-21-premium-student-screens.md`.
+- A plan made with Premium topics gets one optional field, `premium: {at: <milliseconds>}`. Plans that already exist are never marked. A damaged mark counts as none, so a mistake leaves a plan open rather than locked.
+- Merging (account sync and two open tabs) keeps the earliest valid mark from either side, whichever side wins.
+- Adding Premium topics from the edit screen of a free plan makes a separate plan called "<name> (Premium)". The free plan is not touched, so it can never become view only.
+- This follows the flag `aiPlans`, not `premiumPay`. Rollback: revert the PR. Marks already saved do nothing by themselves.
+
 ## 2026-12-20 · Premium sandbox run: Change card, and email links
 
 - Change card opens Stripe's full customer portal. The shorter "payment_method_update" page only changes the customer's card, and Stripe refuses to let us set the card of a Managed Payments subscription ourselves.
@@ -455,4 +463,4 @@ Kyle asked for the four bugs found by the hand-played student test to be fixed a
 - Kyle approved small speed edits on the test server. A paid Cloudflare plan or a rebuild would need a separate yes. The edits cut the calls to Stripe and to our own ledger (Cancel renewal and Keep Premium 22 to 12).
 - Measured on the test server with Kyle's own clicks: medians of 1 to 3 ms and a highest of 7 ms, with 0 of 43 finished requests over 10 ms. Before: medians of 4 to 11 ms, and 3 of 36 over. The two runs were on different days, so part of the difference may be chance.
 - So there is no measured reason to buy Workers Paid or to move the payment work into the ledger. Look again if a new student's checkout, which is not measured yet, goes over 10 ms.
-- The live payment server is unchanged until Kyle has seen these numbers and says yes.
+- Kyle saw these numbers and said yes. The live server was updated on December 21, 2026 (version `437a0e09-2de5-4756-a7bf-8bdf178f2f1c`). Rollback: `npx wrangler rollback b7da3385-d7b2-4944-8ea5-1710bd99d44e`.
