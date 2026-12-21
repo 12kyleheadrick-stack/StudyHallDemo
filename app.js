@@ -5,7 +5,7 @@ window.STUDYHALL_CONFIG=Object.assign({videoApi:((document.querySelector('meta[n
 /* Feature flags (no service, no cost). FLAG_DEFAULTS: name -> true | false | {percent:0-100}. A percent flag is on for that share of browsers,
    by a stable random bucket kept in studyHallDemo_bucket. Overrides for testing and rollback: ?flag=name:on|off in the URL (kept in localStorage
    key studyHallDemo_flags; ?flag=name:default clears it). Not part of saved study data. Unknown flags are off. */
-const FLAG_DEFAULTS={topicFirst:true,meadow:true,meadowBackdrop:true,timeBox:false,studyDays:true,studyCal:true,splitTopics:true,dueNudge:true,pwa:true,design2:true,accounts:true,intake:true,coverage:true,backupReminder:true,design:true,masterylock:true,themes:true,themePicker:true,countdown:false,welcome2:true,persistStorage:true,installHint:false,planFlow:true,detectorNotice:false,aiPlans:false,calmReview:true,tabSync:true,spellHint:true,spreadMissed:true};
+const FLAG_DEFAULTS={meadowGuide:false,topicFirst:true,meadow:true,meadowBackdrop:true,timeBox:false,studyDays:true,studyCal:true,splitTopics:true,dueNudge:true,pwa:true,design2:true,accounts:true,intake:true,coverage:true,backupReminder:true,design:true,masterylock:true,themes:true,themePicker:true,countdown:false,welcome2:true,persistStorage:true,installHint:false,planFlow:true,detectorNotice:false,aiPlans:false,calmReview:true,tabSync:true,spellHint:true,spreadMissed:true};
 let STORE=localStorage,STORE_KEY='studyHallDemo_v1';const ACC=(flag('accounts')&&window.StudyHallAccounts)?window.StudyHallAccounts:null;const MAS=(flag('masterylock')&&window.StudyHallMastery)?window.StudyHallMastery:null;if(ACC){const _s=ACC.storage();if(_s){STORE=_s.store;STORE_KEY=_s.key}}
 function flag(name){try{const qs=new URLSearchParams(location.search).getAll('flag');let o={};try{o=JSON.parse(localStorage.getItem('studyHallDemo_flags')||'{}')||{}}catch(e){o={}}
 if(qs.length){qs.forEach(q=>{const m=/^([\w-]+):(on|off|default)$/.exec(q);if(m){if(m[2]==='default')delete o[m[1]];else o[m[1]]=m[2]==='on'}});localStorage.setItem('studyHallDemo_flags',JSON.stringify(o))}
@@ -923,7 +923,7 @@ function renderSettings(){let b=renderSettingsBase();if(MAS)b=b.replace('</h1>',
 function oldAppearanceCard(){const c=hexToRgb(state.settings.themeColor||'#121214');return '<div class="card" style="max-width:640px"><h2>Appearance</h2><div class="label">Themes - Main Color</div><div class="flex"><span>Color picker</span><input type="color" id="colorPicker" value="'+state.settings.themeColor+'" style="width:44px;height:32px;padding:2px" data-change="hexFromPicker"><span>'+state.settings.themeColor+'</span></div><div class="panel mt"><b>Live preview</b><div class="small">Background, cards, and text follow the picked color.</div><div class="flex mt"><span class="panel" style="padding:8px 12px">Card preview</span><button class="btn btn-small">Button</button></div></div><div style="margin-top:12px">R <input type="range" min="0" max="255" value="'+c.r+'" oninput="syncRGB()" id="rRange" aria-label="Red, 0 to 255"> <input id="rVal" aria-label="Red value" value="'+c.r+'" style="width:70px" readonly></div><div>G <input type="range" min="0" max="255" value="'+c.g+'" oninput="syncRGB()" id="gRange" aria-label="Green, 0 to 255"> <input id="gVal" aria-label="Green value" value="'+c.g+'" style="width:70px" readonly></div><div>B <input type="range" min="0" max="255" value="'+c.b+'" oninput="syncRGB()" id="bRange" aria-label="Blue, 0 to 255"> <input id="bVal" aria-label="Blue value" value="'+c.b+'" style="width:70px" readonly></div><div class="flex mt"><input id="hexInput" aria-label="Color as a hex code, for example #003153" value="'+state.settings.themeColor+'"><button class="btn" onclick="applySettings()">Apply color</button></div><label class="flex mt" style="flex-wrap:nowrap;align-items:flex-start"><input type="checkbox" id="autoAccent" '+(state.settings.autoAccent?'checked':'')+' style="width:14px;height:14px;flex:none;margin-top:4px"> Auto accent for readability</label><div class="swatches"><div class="swatch" style="background:#003153" onclick="pickSwatch(\'#003153\')"></div><div class="swatch" style="background:#FFFFFF" onclick="pickSwatch(\'#FFFFFF\')"></div><div class="swatch" style="background:#1a7a8c" onclick="pickSwatch(\'#1a7a8c\')"></div><div class="swatch" style="background:#2e7d4f" onclick="pickSwatch(\'#2e7d4f\')"></div><div class="swatch" style="background:#e8c84a" onclick="pickSwatch(\'#e8c84a\')"></div><div class="swatch" style="background:#000000" onclick="pickSwatch(\'#000000\')"></div></div></div>'}
 function renderSettingsBase(){return '<h1>Settings</h1>'+(flag('themes')?themesCard():oldAppearanceCard())+(state.subjects.length?'<div class="card mt" style="max-width:640px"><h2>Daily pace</h2><div class="small" style="margin-bottom:8px">How many topics each plan schedules per day. Study time per day follows from this and the topic estimates.</div>'+state.subjects.map(s=>'<div class="trow flex space"><span class="grow" style="min-width:0;overflow-wrap:anywhere">'+esc(s.name)+' · '+paceOf(s)+'</span><button class="btn-ghost btn-small" onclick="editPace(\''+s.id+'\')" aria-label="Change daily pace for '+esc(s.name)+'">Change</button></div>').join('')+'</div>':'')+'<div class="card mt" style="max-width:640px"><h2>Data</h2><div class="small" style="margin-bottom:8px">'+backupLine()+'</div><div class="small" style="margin-bottom:8px"><a href="privacy.html" target="_blank" rel="noopener">Privacy policy</a></div>'+(window.StudyHallIntakeUI&&StudyHallIntakeUI.namesHTML?StudyHallIntakeUI.namesHTML():'')+'<div class="flex"><button class="btn-ghost" onclick="exportData()">Export</button><button class="btn-ghost" onclick="exportICS()">Export schedule (.ics)</button><button class="btn-ghost" onclick="prepareImport()">Prepare import</button></div><div class="label">Import JSON</div><textarea id="importJson" placeholder="Paste JSON here"></textarea><label class="flex mt" style="flex-wrap:nowrap;align-items:flex-start"><input type="checkbox" id="importChk" style="width:14px;height:14px;flex:none;margin-top:4px"> I understand import adds plans.</label><button class="btn-ghost mt" onclick="importData()">Import</button><hr style="border-color:var(--border);margin:16px 0"><label class="flex" style="flex-wrap:nowrap;align-items:flex-start"><input type="checkbox" id="clearChk" style="width:14px;height:14px;flex:none;margin-top:4px"> I understand clearing deletes all data.</label><button class="btn-ghost mt" onclick="clearAll()">Clear all data</button></div>'}
 function syncRGB(){const r=document.getElementById('rRange').value,g=document.getElementById('gRange').value,b=document.getElementById('bRange').value;document.getElementById('rVal').value=r;document.getElementById('gVal').value=g;document.getElementById('bVal').value=b;const hex='#'+[r,g,b].map(v=>Number(v).toString(16).padStart(2,'0')).join('');document.getElementById('hexInput').value=hex;const cp=document.getElementById('colorPicker');if(cp)cp.value=hex}
-const KEEP=/^(ik-|qa-|matName|webLabel|webLink|topicsInput|quickInput|importJson|fcFront|fcBack|uqFront|uqBack|vcFront|vcBack|tm|asTitle|asDue|mvDate|uq-|planModule|modDesc|acct)/;
+const KEEP=/^(ik-|qa-|matName|webLabel|webLink|topicsInput|quickInput|guideSearch|importJson|fcFront|fcBack|uqFront|uqBack|vcFront|vcBack|tm|asTitle|asDue|mvDate|uq-|planModule|modDesc|acct)/;
 function snapInputs(){const m={};document.querySelectorAll('#app [id]').forEach(el=>{if(KEEP.test(el.id)&&'value' in el){if(el.type==='checkbox')m[el.id]=el.checked;else m[el.id]=el.value}});const ae=document.activeElement;return{m,f:ae&&ae.id&&m[ae.id]!==undefined?ae.id:null,a:ae&&ae.selectionStart,b:ae&&ae.selectionEnd}}
 function restoreInputs(sn){Object.keys(sn.m).forEach(id=>{const el=document.getElementById(id);if(!el)return;if(el.type==='checkbox'){el.checked=!!sn.m[id]}else if(el.value!==sn.m[id])el.value=sn.m[id]});if(sn.f){const el=document.getElementById(sn.f);if(el){el.focus();try{el.setSelectionRange(sn.a,sn.b)}catch(e){}}}}
 function a11y(){document.querySelectorAll('.day-pill,.swatch').forEach(el=>{el.setAttribute('role','button');el.tabIndex=0;if(el.classList.contains('swatch'))el.setAttribute('aria-label','Theme color '+el.style.background);else el.setAttribute('aria-label',(el.innerText||el.textContent).replace(/\s+/g,' ').trim())});document.querySelectorAll('#app input,#app select,#app textarea').forEach(el=>{if(el.getAttribute('aria-label')||el.getAttribute('aria-labelledby')||(el.labels&&el.labels.length))return;if(el.type==='checkbox'&&el.closest('label'))return;let t=el.placeholder||'';if(!t){const p=el.previousElementSibling;if(p&&p.classList.contains('label'))t=p.textContent;else{const sp=el.parentElement&&el.parentElement.querySelector('span');if(sp)t=sp.textContent}}if(t)el.setAttribute('aria-label',t.trim())})}
@@ -1548,6 +1548,119 @@ function renderSubject(){const D2=flag('design2');const s=curSubject();if(!s)ret
 const tabs=[['schedule','Schedule'],['flashcards','Flashcards'],['quizzes','Quizzes'],['materials','Materials']].map(x=>'<button role="tab" id="tab-'+x[0]+'" aria-selected="'+(tab===x[0])+'" aria-controls="tabpanel" class="'+(tab===x[0]?'active':'')+'" onclick="setTab(\''+x[0]+'\')">'+x[1]+'</button>').join('');
 return '<button class="btn-ghost btn-small" onclick="go(\'dashboard\')">&lsaquo; Back</button>'+(D2?'<section class="card d2-hero">':'')+'<div class="flex space" style="margin:10px 0 6px"><h1 style="margin:0">'+esc(s.name)+'</h1><span class="flex"><button class="btn-ghost btn-small" onclick="goEdit(\''+s.id+'\')">Edit</button><button class="btn-ghost btn-small" onclick="deleteSubject(\''+s.id+'\')">Delete</button></span></div><div class="small">'+nDone+' of '+nTop+' topics done · about '+fmtMin(Math.max(0,t.total-t.done)*60)+' of estimated work left'+(/^\d{4}/.test(s.endDate||'')?' · due '+shortDate(s.endDate):'')+'</div><div class="small">Daily pace: '+paceOf(s)+' · <button class="tlink" onclick="editPace(\''+s.id+'\')">Change daily pace</button></div><div class="progress" role="progressbar" aria-label="Plan progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+p+'"><div style="width:'+p+'%"></div></div>'+(D2?'</section>':'')+(topicFirst()&&tab!=='schedule'?'':planDayNav())+'<div class="tabs" role="tablist" aria-label="Plan sections">'+tabs+'</div>'+(s.scheduleNote?'<div class="notice" role="note">'+esc(s.scheduleNote)+'</div>':'')+'<div id="tabpanel" role="tabpanel" aria-labelledby="tab-'+tab+'">'+(tab==='schedule'?scheduleTab(s):tab==='flashcards'?flashHTML(s.id):tab==='quizzes'?quizTab(s):materialsTab(s))+'</div>'}
 /* ===== dashboard ===== */
+// What this browser has gone through in Meadow Guide: item labels, plus 'done' once everything was covered. Not study data.
+const GUIDE_KEY='studyMeadow_guide',GUIDE_HOW='How it works';
+function guideSeen(){try{const a=JSON.parse(localStorage.getItem(GUIDE_KEY)||'[]');return Array.isArray(a)?a:[]}catch(e){return []}}
+// Only point to existing controls. No commands execute app actions.
+function mountMeadowGuide(app,previous){
+  const shortcuts=[
+    ['New plan','[data-click="goAdd"]','create add class exam syllabus'],
+    ['Today','.nav-row [data-click="goToday"]','schedule day'],
+    ['Quick tasks','#quickInput','homework todo'],
+    ['Review cards','#navFlash','flashcards'],
+    ['Progress','#navProg','stats streak'],
+    ['Settings','#navSet','theme appearance backup']
+  ];
+  const items=[...shortcuts.map(([label])=>label),GUIDE_HOW];
+  const seen=new Set();
+  function mergeProgress(){
+    for(const label of guideSeen())if(items.includes(label)||label==='done')seen.add(label);
+    // A preview could mark only the welcome screen's four items as complete.
+    if(!items.every(label=>seen.has(label)))seen.delete('done');
+  }
+  mergeProgress();
+  // Another tab may have finished while this tab was still reading.
+  if(seen.has('done')&&!previous?.open)return;
+  const links=shortcuts.map(([label,selector,terms],index)=>({label,index,target:document.querySelector(selector),words:(label+' '+terms).toLowerCase()}))
+   .filter(item=>item.target && !item.target.hidden && item.target.getClientRects().length);
+  const guide=document.createElement('details');
+  guide.className='meadow-guide';
+  guide.innerHTML=`<summary id="guideSummary">Meadow Guide</summary>
+    <form autocomplete="off">
+      <label for="guideSearch">Find a control to highlight on this page</label>
+      <input id="guideSearch" type="search" placeholder="Try “plan” or “flashcards”" maxlength="80">
+      <div class="flex"></div>
+      <div class="small" role="status"></div>
+    </form>
+    <details class="more"><summary id="guideHowSummary">${GUIDE_HOW}</summary>${howItWorksHTML()}</details>
+    <p class="small guide-progress"></p>`;
+  const form=guide.querySelector('form'), input=form.querySelector('input');
+  const status=form.querySelector('[role=status]');
+  const how=guide.querySelector('details'), progress=guide.querySelector('.guide-progress');
+  if(previous){
+    guide.open=previous.open;
+    how.open=previous.querySelector('details').open;
+    input.value=previous.querySelector('input').value;
+  }
+  function showProgress(){
+    for(const item of links)item.button.classList.toggle('guide-seen',seen.has(item.label));
+    progress.textContent=items.filter(label=>seen.has(label)).length+' of '+items.length+' explored. '+
+      (state.subjects.length?'':'Create a plan to unlock three more shortcuts. ')+
+      'This guide goes away once you have tried every shortcut and read How it works.';
+  }
+  function see(label){
+    mergeProgress();
+    seen.add(label);
+    try{localStorage.setItem(GUIDE_KEY,JSON.stringify([...seen]))}catch(e){}
+    showProgress();
+  }
+  // Called when a shortcut is used or something is closed, never while How it works is being read.
+  function leaveIfDone(){
+    if(!guide.isConnected||guide.open&&how.open)return;
+    mergeProgress();
+    if(!items.every(label=>seen.has(label)))return;
+    see('done');
+    const hadFocus=guide.contains(document.activeElement);
+    guide.remove();
+    if(hadFocus)app.focus({preventScroll:true});
+    toast('You have been through all of Meadow Guide.');
+  }
+  how.ontoggle=()=>{
+    if(!how.isConnected)return;
+    if(!how.open)leaveIfDone();
+    else if(!seen.has(GUIDE_HOW))see(GUIDE_HOW);
+  };
+  guide.ontoggle=()=>{if(!guide.open)leaveIfDone()};
+  for(const item of links){
+    const button=document.createElement('button');
+    button.type='button';
+    button.id='guideShortcut'+item.index;
+    button.className='btn-ghost';
+    button.textContent=item.label;
+    button.onclick=()=>{
+      guide.open=false;
+      see(item.label);
+      leaveIfDone();
+      const el=item.target;
+      el.focus({preventScroll:true});
+      el.scrollIntoView({block:'center',behavior:'instant'});
+      el.classList.add('guide-highlight');
+      el.addEventListener('blur',()=>el.classList.remove('guide-highlight'),{once:true});
+    };
+    form.querySelector('.flex').append(button);
+    item.button=button;
+  }
+  function filter(){
+    const terms=input.value.trim().toLowerCase().split(/\s+/);
+    const matches=links.filter(item=>{
+      item.button.hidden=!terms.every(term=>item.words.includes(term));
+      return !item.button.hidden;
+    });
+    status.textContent=!matches.length?'No matches. Clear the search to see all shortcuts.':
+      matches.length===1?'Press Enter to highlight '+matches[0].label+'.':matches.length+' shortcuts. Choose one to highlight it.';
+    return matches;
+  }
+  input.oninput=filter;
+  form.onsubmit=e=>{
+    e.preventDefault();
+    const matches=filter();
+    if(matches.length===1)matches[0].button.click();
+  };
+  filter();
+  showProgress();
+  app.prepend(guide);
+}
+
 function renderDashboard(){const t=todayISO(),sel=selectedDayISO,isT=sel===t;
 if(!state.subjects.length&&flag('welcome2'))return welcome2HTML();if(!state.subjects.length)return '<h1>Welcome to StudyMeadow</h1><div class="card" style="max-width:600px"><p style="margin:0 0 14px">Add your exam or class, list the topics, and get a day-by-day plan with videos, practice, vocabulary and review for every topic.</p>'+howItWorksHTML()+'<div class="flex"><button class="btn" onclick="goAdd()">+ New plan</button><button class="btn-ghost" onclick="addSamplePlan()">Try a sample plan</button></div></div>';
 let nTopics=0,nDone=0;state.subjects.forEach(s=>(s.topics||[]).forEach(x=>{nTopics++;if(topicDone(s,x))nDone++}));const pctAll=nTopics?Math.round(nDone/nTopics*100):0;
@@ -1600,7 +1713,10 @@ function expandCompletionTargets(){
 }
 function render(){syncTopbarH();const snap=snapInputs();const fk=snap.f?null:focusKey();renderInner();if(topicFirst())expandCompletionTargets();meadowHeader();syncDaynavH();restoreInputs(snap);a11y();restoreFocus(fk);if(jumpOnRender){jumpOnRender=false;const f=document.querySelector('#app section.day[data-day]');if(f&&f.getAttribute('data-day')!==selectedDayISO)scrollToDay()}}
 function renderInner(){persistInit();applyTheme();const app=document.getElementById('app');const v=state.view;const nf=document.getElementById('navFlash');if(nf){nf.hidden=!state.subjects.length;const td=todayISO();let nd=0;state.subjects.forEach(x=>(x.cards||[]).forEach(c=>{if(c.due&&c.due<=td)nd++}));nf.innerHTML='Review cards'+(nd?' <span class="nav-badge">'+(nd>99?'99+':nd)+'</span>':'');nf.setAttribute('aria-label',nd?'Review cards, '+nd+' due':'Review cards')}const tm=document.getElementById('timer');if(tm)tm.hidden=!['settings','progress','flash','plan','subject','topic'].includes(v);[['navDash','dashboard'],['navFlash','flash'],['navProg','progress'],['navSet','settings']].forEach(x=>{const b=document.getElementById(x[0]);const on=v===x[1];b.className='pill'+(on?' active':'');if(on)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
-if(v==='review'&&window.StudyHallIntakeUI&&draft){app.innerHTML=hx(StudyHallIntakeUI.reviewHTML());return}if(v==='settings'){app.innerHTML=hx((topicFirst()?'<button class="btn-ghost btn-small tf-back" onclick="closeSettings()">&lsaquo; Back</button>':'')+renderSettings());return}if(v==='flash'){app.innerHTML=hx(renderFlashPage());return}if(v==='plan'){if(!draft)draft={isEdit:false,id:null,name:'',mode:'Exam',endDate:'',difficulty:'Moderate',topics:[],materials:[],scheduleGoal:'Learn new topics in order',reviewAmount:'Moderate',learnBalance:'Balanced',vocabBalance:'Balanced',topicsPerDay:1};app.innerHTML=hx(renderPlan());bindDropZone('planDrop','planFile',draft.materials);if(window.StudyHallIntakeUI)StudyHallIntakeUI.bind();return}if(v==='progress'){app.innerHTML=hx(renderProgress());return}if(v==='topic'){app.innerHTML=hx(renderTopic());return}if(v==='subject'){app.innerHTML=hx(renderSubject());const s=curSubject();if(s)bindDropZone('subDrop','subFile',s.materials);return}app.innerHTML=hx((flag('intake')&&window.StudyHallIntakeUI?StudyHallIntakeUI.resumeCardHTML():'')+renderDashboard())}
+if(v==='review'&&window.StudyHallIntakeUI&&draft){app.innerHTML=hx(StudyHallIntakeUI.reviewHTML());return}if(v==='settings'){app.innerHTML=hx((topicFirst()?'<button class="btn-ghost btn-small tf-back" onclick="closeSettings()">&lsaquo; Back</button>':'')+renderSettings());return}if(v==='flash'){app.innerHTML=hx(renderFlashPage());return}if(v==='plan'){if(!draft)draft={isEdit:false,id:null,name:'',mode:'Exam',endDate:'',difficulty:'Moderate',topics:[],materials:[],scheduleGoal:'Learn new topics in order',reviewAmount:'Moderate',learnBalance:'Balanced',vocabBalance:'Balanced',topicsPerDay:1};app.innerHTML=hx(renderPlan());bindDropZone('planDrop','planFile',draft.materials);if(window.StudyHallIntakeUI)StudyHallIntakeUI.bind();return}if(v==='progress'){app.innerHTML=hx(renderProgress());return}if(v==='topic'){app.innerHTML=hx(renderTopic());return}if(v==='subject'){app.innerHTML=hx(renderSubject());const s=curSubject();if(s)bindDropZone('subDrop','subFile',s.materials);return}
+const showGuide=flag('meadowGuide'),previous=showGuide&&app.querySelector('.meadow-guide');
+app.innerHTML=hx((flag('intake')&&window.StudyHallIntakeUI?StudyHallIntakeUI.resumeCardHTML():'')+renderDashboard())
+if(showGuide)mountMeadowGuide(app,previous)}
 function scrollToTop(){window.scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})}
 function updateToTop(){const b=document.getElementById('toTop');if(b)b.classList.toggle('show',window.scrollY>400)}
 
