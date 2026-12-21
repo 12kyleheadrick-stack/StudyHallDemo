@@ -1,0 +1,764 @@
+{
+ "seed": "2026-12-21T09",
+ "target": "https://12kyleheadrick-stack.github.io/StudyHallDemo/",
+ "generatedAt": "2026-12-21T15:00:30.268Z",
+ "status": "complete",
+ "count": 5,
+ "traces": [
+  {
+   "persona": {
+    "key": "missed-week",
+    "journey": "missed-week",
+    "clock": true,
+    "label": "Student who misses a week and comes back",
+    "age": 19,
+    "tech": 3,
+    "patience": 2,
+    "focus": "plan",
+    "device": "phone",
+    "hours": 1,
+    "messy": 0,
+    "subjects": [
+     "Chemistry"
+    ],
+    "id": "SIM-0261221T09-01",
+    "name": "Nadia",
+    "planName": "Chemistry",
+    "topicsText": "stoichiometry\nperiodic trends\nacids and bases",
+    "daysToDeadline": 21,
+    "seed": 782682831
+   },
+   "device": "phone",
+   "steps": [
+    {
+     "name": "first impression",
+     "ok": true,
+     "ms": 6984,
+     "clicks": 0,
+     "newFindings": 0
+    },
+    {
+     "name": "get a plan",
+     "ok": true,
+     "ms": 698,
+     "clicks": 0,
+     "newFindings": 0
+    },
+    {
+     "name": "come back after a missed week",
+     "ok": true,
+     "ms": 1153,
+     "clicks": 0,
+     "newFindings": 0
+    }
+   ],
+   "findings": [],
+   "pageErrors": [],
+   "clicks": 0,
+   "gaveUp": false,
+   "probes": {
+    "first-screen": {
+     "horizontalOverflow": false,
+     "controls": 7,
+     "smallTargets": [],
+     "unnamedControls": [],
+     "inputsWithoutLabel": 0,
+     "imagesNoAlt": 0,
+     "lowContrast": [],
+     "minFontPx": 12,
+     "visibleTextChars": 513
+    }
+   },
+   "startedAt": 1797865173718,
+   "loadMs": 6899,
+   "firstScreenButtons": 5,
+   "totalMs": 8835,
+   "review": {
+    "label": "AI-GENERATED SIMULATED FEEDBACK — not a real student review",
+    "draft": false,
+    "rating": 5,
+    "short": "★★★★★ ok so creating a plan was actually fine. No real complaints. Would use again.",
+    "favoriteFeature": "creating a plan",
+    "biggestFrustration": null,
+    "mostImportantSuggestion": null,
+    "wouldContinue": "yes",
+    "answers": {
+     "1 liked most": "Creating a plan worked smoothly for me.",
+     "2 disliked": "Nothing bothered me enough to mention.",
+     "3 confused": "Nothing confused me in the parts I tried.",
+     "4 unnecessary": "Nothing felt unnecessary in what I used.",
+     "5 hard to find": "Everything I looked for was findable.",
+     "6 worked well": "creating a plan.",
+     "7 slow/frustrating": "Nothing felt slow.",
+     "8 expected but missing": "Nothing I expected was missing in the parts I tried.",
+     "9 use again if": "It already does what I need.",
+     "10 stop using if": "I would only stop if it started losing my plan.",
+     "11 would change": "No changes needed from this session.",
+     "12 recommend": "Yes, to friends who want something simple."
+    },
+    "completedSteps": "3/3",
+    "liked": [
+     "Creating a plan worked smoothly."
+    ],
+    "disliked": [],
+    "suggestions": []
+   }
+  },
+  {
+   "persona": {
+    "key": "timer-left-on",
+    "journey": "timer-left-on",
+    "clock": true,
+    "label": "Student who forgets to stop the timer",
+    "age": 14,
+    "tech": 3,
+    "patience": 3,
+    "focus": "plan",
+    "device": "phone",
+    "hours": 1,
+    "messy": 0,
+    "subjects": [
+     "Physics"
+    ],
+    "id": "SIM-0261221T09-02",
+    "name": "Maya",
+    "planName": "Physics",
+    "topicsText": "energy conservation\nmomentum\ncircuits\nkinematics",
+    "daysToDeadline": 30,
+    "seed": 275177186
+   },
+   "device": "phone",
+   "steps": [
+    {
+     "name": "first impression",
+     "ok": true,
+     "ms": 7408,
+     "clicks": 0,
+     "newFindings": 0
+    },
+    {
+     "name": "get a plan",
+     "ok": true,
+     "ms": 670,
+     "clicks": 0,
+     "newFindings": 0
+    },
+    {
+     "name": "forget the timer",
+     "ok": true,
+     "ms": 1555,
+     "clicks": 0,
+     "newFindings": 0
+    }
+   ],
+   "findings": [],
+   "pageErrors": [],
+   "clicks": 0,
+   "gaveUp": false,
+   "probes": {
+    "first-screen": {
+     "horizontalOverflow": false,
+     "controls": 7,
+     "smallTargets": [],
+     "unnamedControls": [],
+     "inputsWithoutLabel": 0,
+     "imagesNoAlt": 0,
+     "lowContrast": [],
+     "minFontPx": 12,
+     "visibleTextChars": 513
+    }
+   },
+   "startedAt": 1797865182599,
+   "loadMs": 7302,
+   "firstScreenButtons": 5,
+   "totalMs": 9633,
+   "review": {
+    "label": "AI-GENERATED SIMULATED FEEDBACK — not a real student review",
+    "draft": false,
+    "rating": 5,
+    "short": "★★★★★ ok so creating a plan was actually fine. No real complaints. Would use again.",
+    "favoriteFeature": "creating a plan",
+    "biggestFrustration": null,
+    "mostImportantSuggestion": null,
+    "wouldContinue": "yes",
+    "answers": {
+     "1 liked most": "Creating a plan worked smoothly for me.",
+     "2 disliked": "Nothing bothered me enough to mention.",
+     "3 confused": "Nothing confused me in the parts I tried.",
+     "4 unnecessary": "Nothing felt unnecessary in what I used.",
+     "5 hard to find": "Everything I looked for was findable.",
+     "6 worked well": "creating a plan.",
+     "7 slow/frustrating": "Nothing felt slow.",
+     "8 expected but missing": "Nothing I expected was missing in the parts I tried.",
+     "9 use again if": "It already does what I need.",
+     "10 stop using if": "I would only stop if it started losing my plan.",
+     "11 would change": "No changes needed from this session.",
+     "12 recommend": "Yes, to friends who want something simple."
+    },
+    "completedSteps": "3/3",
+    "liked": [
+     "Creating a plan worked smoothly."
+    ],
+    "disliked": [],
+    "suggestions": []
+   }
+  },
+  {
+   "persona": {
+    "key": "efficiency-pro",
+    "label": "Highly organized student who wants efficiency",
+    "age": 20,
+    "tech": 4,
+    "patience": 4,
+    "focus": "plan",
+    "device": "desktop",
+    "hours": 3,
+    "messy": 0.1,
+    "power": true,
+    "subjects": [
+     "Physics",
+     "Calculus",
+     "AP US History"
+    ],
+    "id": "SIM-0261221T09-03",
+    "name": "Noah",
+    "planName": "Physics",
+    "topicsText": "momentum, circuits, energy conservation, kinematics, Newton's laws",
+    "daysToDeadline": 58,
+    "seed": 546290340
+   },
+   "device": "desktop",
+   "steps": [
+    {
+     "name": "first impression",
+     "ok": true,
+     "ms": 1672,
+     "clicks": 0,
+     "newFindings": 0
+    },
+    {
+     "name": "get a plan",
+     "ok": true,
+     "ms": 4350,
+     "clicks": 5,
+     "newFindings": 0
+    },
+    {
+     "name": "look at today",
+     "ok": true,
+     "ms": 7,
+     "clicks": 0,
+     "newFindings": 0
+    },
+    {
+     "name": "practice questions",
+     "ok": true,
+     "ms": 2344,
+     "clicks": 3,
+     "newFindings": 0
+    },
+    {
+     "name": "flashcards",
+     "ok": true,
+     "ms": 1175,
+     "clicks": 7,
+     "newFindings": 0
+    },
+    {
+     "name": "settings",
+     "ok": true,
+     "ms": 201,
+     "clicks": 1,
+     "newFindings": 1
+    },
+    {
+     "name": "stress inputs",
+     "ok": true,
+     "ms": 919,
+     "clicks": 4,
+     "newFindings": 0
+    },
+    {
+     "name": "stopwatch",
+     "ok": true,
+     "ms": 1718,
+     "clicks": 1,
+     "newFindings": 0
+    },
+    {
+     "name": "come back later",
+     "ok": true,
+     "ms": 468,
+     "clicks": 0,
+     "newFindings": 0
+    },
+    {
+     "name": "export data",
+     "ok": true,
+     "ms": 263,
+     "clicks": 2,
+     "newFindings": 0
+    }
+   ],
+   "findings": [
+    {
+     "sev": "friction",
+     "kind": "no-hours",
+     "area": "settings",
+     "text": "Could not find where to say how many hours per day are available."
+    }
+   ],
+   "pageErrors": [],
+   "clicks": 23,
+   "gaveUp": false,
+   "probes": {
+    "first-screen": {
+     "horizontalOverflow": false,
+     "controls": 7,
+     "smallTargets": [],
+     "unnamedControls": [],
+     "inputsWithoutLabel": 0,
+     "imagesNoAlt": 0,
+     "lowContrast": [],
+     "minFontPx": 12,
+     "visibleTextChars": 513
+    },
+    "plan-form": {
+     "horizontalOverflow": false,
+     "controls": 21,
+     "smallTargets": [],
+     "unnamedControls": [],
+     "inputsWithoutLabel": 0,
+     "imagesNoAlt": 0,
+     "lowContrast": [],
+     "minFontPx": 13,
+     "visibleTextChars": 368
+    },
+    "today": {
+     "horizontalOverflow": false,
+     "controls": 26,
+     "smallTargets": [],
+     "unnamedControls": [],
+     "inputsWithoutLabel": 0,
+     "imagesNoAlt": 0,
+     "lowContrast": [],
+     "minFontPx": 12,
+     "visibleTextChars": 516
+    },
+    "practice": {
+     "horizontalOverflow": false,
+     "controls": 43,
+     "smallTargets": [],
+     "unnamedControls": [],
+     "inputsWithoutLabel": 0,
+     "imagesNoAlt": 0,
+     "lowContrast": [],
+     "minFontPx": 12,
+     "visibleTextChars": 1400
+    },
+    "flashcards": {
+     "horizontalOverflow": false,
+     "controls": 23,
+     "smallTargets": [],
+     "unnamedControls": [],
+     "inputsWithoutLabel": 0,
+     "imagesNoAlt": 0,
+     "lowContrast": [],
+     "minFontPx": 13,
+     "visibleTextChars": 649
+    },
+    "settings": {
+     "horizontalOverflow": false,
+     "controls": 52,
+     "smallTargets": [],
+     "unnamedControls": [],
+     "inputsWithoutLabel": 0,
+     "imagesNoAlt": 0,
+     "lowContrast": [],
+     "minFontPx": 13,
+     "visibleTextChars": 1648
+    },
+    "long-names": {
+     "horizontalOverflow": false,
+     "controls": 22,
+     "smallTargets": [],
+     "unnamedControls": [],
+     "inputsWithoutLabel": 0,
+     "imagesNoAlt": 0,
+     "lowContrast": [],
+     "minFontPx": 13,
+     "visibleTextChars": 545
+    }
+   },
+   "startedAt": 1797865192266,
+   "loadMs": 1610,
+   "firstScreenButtons": 5,
+   "tasksOnToday": 2,
+   "totalMs": 13117,
+   "review": {
+    "label": "AI-GENERATED SIMULATED FEEDBACK — not a real student review",
+    "draft": false,
+    "rating": 4,
+    "short": "★★★★☆ I used it as highly organized student who wants efficiency. Creating a plan was the strongest part. My main issue: could not find where to say how many hours per day are available. Suggestion: make hours discoverable from the plan or Today screen. I would keep it in my rotation.",
+    "favoriteFeature": "creating a plan",
+    "biggestFrustration": "Could not find where to say how many hours per day are available.",
+    "mostImportantSuggestion": "Make hours discoverable from the plan or Today screen.",
+    "wouldContinue": "yes",
+    "answers": {
+     "1 liked most": "Creating a plan worked smoothly for me.",
+     "2 disliked": "Could not find where to say how many hours per day are available.",
+     "3 confused": "Nothing confused me in the parts I tried.",
+     "4 unnecessary": "Nothing felt unnecessary in what I used.",
+     "5 hard to find": "Everything I looked for was findable.",
+     "6 worked well": "creating a plan, the Today list, practice questions, flashcards, the stopwatch, my plan still being there when I came back, export.",
+     "7 slow/frustrating": "Nothing felt slow.",
+     "8 expected but missing": "Could not find where to say how many hours per day are available.",
+     "9 use again if": "If this got fixed: Make hours discoverable from the plan or Today screen.",
+     "10 stop using if": "The friction above keeps happening.",
+     "11 would change": "Make hours discoverable from the plan or Today screen.",
+     "12 recommend": "Yes, to friends who want something simple."
+    },
+    "completedSteps": "10/10",
+    "liked": [
+     "Creating a plan worked smoothly."
+    ],
+    "disliked": [
+     "Could not find where to say how many hours per day are available."
+    ],
+    "suggestions": [
+     "Make hours discoverable from the plan or Today screen."
+    ]
+   }
+  },
+  {
+   "persona": {
+    "key": "procrastinator",
+    "label": "Procrastinator who needs motivation",
+    "age": 20,
+    "tech": 3,
+    "patience": 1,
+    "focus": "plan",
+    "device": "phone",
+    "hours": 1,
+    "messy": 0.4,
+    "lateStart": true,
+    "subjects": [
+     "Chemistry",
+     "English Lit"
+    ],
+    "id": "SIM-0261221T09-04",
+    "name": "Ingrid",
+    "planName": "English Lit",
+    "topicsText": "causes of WWI\nreconstruction\nThesis statements",
+    "daysToDeadline": 68,
+    "seed": 365168376
+   },
+   "device": "phone",
+   "steps": [
+    {
+     "name": "first impression",
+     "ok": true,
+     "ms": 1726,
+     "clicks": 0,
+     "newFindings": 0
+    },
+    {
+     "name": "get a plan",
+     "ok": true,
+     "ms": 4350,
+     "clicks": 5,
+     "newFindings": 0
+    },
+    {
+     "name": "look at today",
+     "ok": true,
+     "ms": 5,
+     "clicks": 0,
+     "newFindings": 0
+    },
+    {
+     "name": "practice questions",
+     "ok": true,
+     "ms": 2222,
+     "clicks": 2,
+     "newFindings": 1
+    },
+    {
+     "name": "stopwatch",
+     "ok": true,
+     "ms": 1732,
+     "clicks": 1,
+     "newFindings": 0
+    },
+    {
+     "name": "come back later",
+     "ok": true,
+     "ms": 525,
+     "clicks": 0,
+     "newFindings": 0
+    }
+   ],
+   "findings": [
+    {
+     "sev": "friction",
+     "kind": "self-check",
+     "area": "practice questions",
+     "text": "No built-in set for this topic. The app offers a self-check."
+    }
+   ],
+   "pageErrors": [],
+   "clicks": 8,
+   "gaveUp": false,
+   "probes": {
+    "first-screen": {
+     "horizontalOverflow": false,
+     "controls": 7,
+     "smallTargets": [],
+     "unnamedControls": [],
+     "inputsWithoutLabel": 0,
+     "imagesNoAlt": 0,
+     "lowContrast": [],
+     "minFontPx": 12,
+     "visibleTextChars": 513
+    },
+    "plan-form": {
+     "horizontalOverflow": false,
+     "controls": 21,
+     "smallTargets": [
+      "Privacy policy"
+     ],
+     "unnamedControls": [],
+     "inputsWithoutLabel": 0,
+     "imagesNoAlt": 0,
+     "lowContrast": [],
+     "minFontPx": 12.48,
+     "visibleTextChars": 356
+    },
+    "today": {
+     "horizontalOverflow": false,
+     "controls": 26,
+     "smallTargets": [],
+     "unnamedControls": [],
+     "inputsWithoutLabel": 0,
+     "imagesNoAlt": 0,
+     "lowContrast": [],
+     "minFontPx": 12,
+     "visibleTextChars": 552
+    }
+   },
+   "startedAt": 1797865205416,
+   "loadMs": 1644,
+   "firstScreenButtons": 5,
+   "tasksOnToday": 2,
+   "totalMs": 10560,
+   "review": {
+    "label": "AI-GENERATED SIMULATED FEEDBACK — not a real student review",
+    "draft": false,
+    "rating": 4,
+    "short": "★★★★☆ No built-in set for this topic. The app offers a self-check. That's the problem. Creating a plan was fine. I will keep it.",
+    "favoriteFeature": "creating a plan",
+    "biggestFrustration": "No built-in set for this topic. The app offers a self-check.",
+    "mostImportantSuggestion": "Add questions for the topics that come up most often.",
+    "wouldContinue": "yes",
+    "answers": {
+     "1 liked most": "Creating a plan worked smoothly for me.",
+     "2 disliked": "No built-in set for this topic. The app offers a self-check.",
+     "3 confused": "Nothing confused me in the parts I tried.",
+     "4 unnecessary": "Nothing felt unnecessary in what I used.",
+     "5 hard to find": "Everything I looked for was findable.",
+     "6 worked well": "creating a plan, the Today list, the stopwatch, my plan still being there when I came back.",
+     "7 slow/frustrating": "Nothing felt slow.",
+     "8 expected but missing": "Nothing I expected was missing in the parts I tried.",
+     "9 use again if": "If this got fixed: Add questions for the topics that come up most often.",
+     "10 stop using if": "The friction above keeps happening.",
+     "11 would change": "Add questions for the topics that come up most often.",
+     "12 recommend": "Yes, to friends who want something simple."
+    },
+    "completedSteps": "6/6",
+    "liked": [
+     "Creating a plan worked smoothly."
+    ],
+    "disliked": [
+     "No built-in set for this topic. The app offers a self-check."
+    ],
+    "suggestions": [
+     "Add questions for the topics that come up most often."
+    ]
+   }
+  },
+  {
+   "persona": {
+    "key": "exam-crunch",
+    "label": "Student preparing for an important exam",
+    "age": 16,
+    "tech": 3,
+    "patience": 2,
+    "focus": "practice",
+    "device": "desktop",
+    "hours": 5,
+    "messy": 0.2,
+    "examSoon": true,
+    "subjects": [
+     "SAT Math",
+     "MCAT Biology",
+     "Bar Exam Torts"
+    ],
+    "id": "SIM-0261221T09-05",
+    "name": "Leila",
+    "planName": "MCAT Biology",
+    "topicsText": "natural selection, DNA replication, cell membrane, mitosis",
+    "daysToDeadline": 6,
+    "seed": 179098406
+   },
+   "device": "desktop",
+   "steps": [
+    {
+     "name": "first impression",
+     "ok": true,
+     "ms": 5446,
+     "clicks": 0,
+     "newFindings": 0
+    },
+    {
+     "name": "get a plan",
+     "ok": true,
+     "ms": 4265,
+     "clicks": 5,
+     "newFindings": 1
+    },
+    {
+     "name": "look at today",
+     "ok": true,
+     "ms": 6,
+     "clicks": 0,
+     "newFindings": 0
+    },
+    {
+     "name": "practice questions",
+     "ok": true,
+     "ms": 2324,
+     "clicks": 3,
+     "newFindings": 0
+    },
+    {
+     "name": "stopwatch",
+     "ok": true,
+     "ms": 1731,
+     "clicks": 1,
+     "newFindings": 0
+    },
+    {
+     "name": "come back later",
+     "ok": true,
+     "ms": 456,
+     "clicks": 0,
+     "newFindings": 0
+    },
+    {
+     "name": "exam date respected",
+     "ok": true,
+     "ms": 1,
+     "clicks": 0,
+     "newFindings": 0
+    }
+   ],
+   "findings": [
+    {
+     "sev": "friction",
+     "kind": "no-deadline",
+     "area": "get a plan",
+     "text": "An exam is coming up but the plan form has no visible place to enter the exam date."
+    }
+   ],
+   "pageErrors": [],
+   "clicks": 9,
+   "gaveUp": false,
+   "probes": {
+    "first-screen": {
+     "horizontalOverflow": false,
+     "controls": 7,
+     "smallTargets": [],
+     "unnamedControls": [],
+     "inputsWithoutLabel": 0,
+     "imagesNoAlt": 0,
+     "lowContrast": [],
+     "minFontPx": 12,
+     "visibleTextChars": 513
+    },
+    "plan-form": {
+     "horizontalOverflow": false,
+     "controls": 21,
+     "smallTargets": [],
+     "unnamedControls": [],
+     "inputsWithoutLabel": 0,
+     "imagesNoAlt": 0,
+     "lowContrast": [],
+     "minFontPx": 13,
+     "visibleTextChars": 368
+    },
+    "today": {
+     "horizontalOverflow": false,
+     "controls": 26,
+     "smallTargets": [],
+     "unnamedControls": [],
+     "inputsWithoutLabel": 0,
+     "imagesNoAlt": 0,
+     "lowContrast": [],
+     "minFontPx": 12,
+     "visibleTextChars": 547
+    },
+    "practice": {
+     "horizontalOverflow": false,
+     "controls": 43,
+     "smallTargets": [],
+     "unnamedControls": [],
+     "inputsWithoutLabel": 0,
+     "imagesNoAlt": 0,
+     "lowContrast": [],
+     "minFontPx": 12,
+     "visibleTextChars": 1437
+    }
+   },
+   "startedAt": 1797865216010,
+   "loadMs": 5349,
+   "firstScreenButtons": 5,
+   "tasksOnToday": 2,
+   "daysPastDeadline": null,
+   "totalMs": 14229,
+   "review": {
+    "label": "AI-GENERATED SIMULATED FEEDBACK — not a real student review",
+    "draft": false,
+    "rating": 4,
+    "short": "★★★★☆ An exam is coming up but the plan form has no visible place to enter the exam date. That's the problem. Practice questions was fine. I will keep it.",
+    "favoriteFeature": "practice questions",
+    "biggestFrustration": "An exam is coming up but the plan form has no visible place to enter the exam date.",
+    "mostImportantSuggestion": "Surface the date field (it may exist under Customize).",
+    "wouldContinue": "yes",
+    "answers": {
+     "1 liked most": "Practice questions worked smoothly for me.",
+     "2 disliked": "An exam is coming up but the plan form has no visible place to enter the exam date.",
+     "3 confused": "Nothing confused me in the parts I tried.",
+     "4 unnecessary": "Nothing felt unnecessary in what I used.",
+     "5 hard to find": "Everything I looked for was findable.",
+     "6 worked well": "the Today list, practice questions, the stopwatch, my plan still being there when I came back.",
+     "7 slow/frustrating": "Nothing felt slow.",
+     "8 expected but missing": "An exam is coming up but the plan form has no visible place to enter the exam date.",
+     "9 use again if": "If this got fixed: Surface the date field (it may exist under Customize).",
+     "10 stop using if": "The friction above keeps happening.",
+     "11 would change": "Surface the date field (it may exist under Customize).",
+     "12 recommend": "Yes, to friends who want something simple."
+    },
+    "completedSteps": "7/7",
+    "liked": [
+     "Practice questions worked smoothly."
+    ],
+    "disliked": [
+     "An exam is coming up but the plan form has no visible place to enter the exam date."
+    ],
+    "suggestions": [
+     "Surface the date field (it may exist under Customize)."
+    ]
+   }
+  }
+ ]
+}
