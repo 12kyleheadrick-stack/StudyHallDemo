@@ -60,7 +60,7 @@
   const why = e => (WHY[e.message] || (() => 'Premium could not read this right now. Check your connection, or try again in a minute.'))(e.info || {});
 
   /* Asks before files are read. Returns false when there is nothing to ask. next({ai:null}) = free reader, next({ai:[...]}) = Premium answer. */
-  function gate({ draft, sources, course, apart, next }) {
+  function gate({ draft, sources, course, apart, beforeRead, next }) {
     if (!aiOn() && !root.flag('detectorNotice')) return false;
     const sent = pack(sources), key = JSON.stringify([course || '', sent.sources]); let memo = seen.get(draft);
     if (!memo || memo.key !== key) seen.set(draft, memo = { key, id: crypto.randomUUID ? crypto.randomUUID() : 'r' + Date.now() + Math.random().toString(36).slice(2) });
@@ -72,7 +72,12 @@
     const APART = apart ? '<p>Premium will make a separate plan called “' + E(apart.to) + '”. “' + E(apart.from) + '” stays as it is. Changes you have not saved there are not kept.</p>' : '';
     const failed = e => dialog('Premium could not finish', '<p>' + E(why(e)) + '</p>', [free, back]);
     let live = 0;
-    const read = async trial => {
+    const read = trial => {
+      closeNow();
+      if (beforeRead && beforeRead(() => sendRead(trial))) return;
+      sendRead(trial);
+    };
+    const sendRead = async trial => {
       const me = ++live; dialog('Reading your files…', '<p role="status">This can take up to half a minute.</p>', [{ label: 'Go back', back: true, go: () => { live++; } }]);
       try {
         if (trial) await call('/ai/trial', {});

@@ -450,7 +450,29 @@ function separatePlan(d) {
   const mark = root.StudyHallSync && root.StudyHallSync.premiumMark;
   return s && mark && !mark(s) ? { from: s.name, to: s.name + ' (Premium)' } : null;
 }
-function startReview(choice) {
+// Consent applies only to the exact review shown, including while a reader request is in flight.
+const slots = new WeakMap();
+const storage = () => typeof STORE !== 'undefined' ? STORE : localStorage;
+function slot() {
+  try { const key = draftKey(); return { key, raw: storage().getItem(key) }; }
+  catch (e) { return null; }
+}
+function matches(last, current) {
+  return !!(last && current && current.key === last.key && current.raw === last.raw);
+}
+function confirmReplacement(d, proceed, approved) {
+  if (!root.flag('aiPlans')) return false;
+  const current = slot();
+  if (!current || !current.raw || matches(slots.get(d), current) || matches(approved, current)) return false;
+  const old = savedDraft(current);
+  if (!old?.rv) return false;
+  root.askConfirm('Replace your unfinished review for “' + (old.rv.name || 'New plan') + '”? You’ll lose the changes you made in that review.', 'Replace review', () => {
+    if (draft !== d || current.key !== draftKey()) return;
+    if (!confirmReplacement(d, proceed, current)) proceed(current);
+  });
+  return true;
+}
+function startReview(choice, approved) {
   const d = draft; if (!d) return; const k = ikDraft(); let edit = !!d.isEdit;
   const goodNow = k.sources.filter(s => s.status === 'ok');
   if (!(d.name || '').trim() && goodNow.length && !edit) { const f0 = goodNow.find(s => s.kind === 'file') || goodNow[0]; d.name = String(f0.name || 'My study plan').replace(/\.[a-z0-9]+$/i, '').replace(/[_-]+/g, ' ').trim().slice(0, 60) || 'My study plan'; const pn = document.getElementById('planName'); if (pn) pn.value = d.name; }
@@ -463,8 +485,14 @@ function startReview(choice) {
   if (!typed.length && !good.length && !(edit && (k.goal || '').trim() && (k.goal || '') !== ((state.subjects.find(x => x.id === d.id) || {}).goal || {}).text)) { d.err = edit ? 'Add a topic, a file or a link to bring in new topics. Your existing topics are not changed.' : 'Add at least one topic, a file or a link so StudyMeadow has something to work from.'; repaint(); const f = document.getElementById('topicsInput'); if (f) f.focus(); return; }
   d.err = '';
   const apart = separatePlan(d);
-  if (!choice && good.length && root.StudyHallPremium && root.StudyHallPremium.gate({ draft: d, sources: good, course: k.course, apart, next: c => { if (typeof draft !== 'undefined' && draft === d) startReview(c); } })) return;
-  if (apart && choice && choice.ai) { Object.assign(d, { isEdit: false, id: null, name: apart.to, topics: [], materials: [], topicDays: {}, mods: {} }); name = apart.to; edit = false; }
+  if (!choice && good.length && root.StudyHallPremium) {
+    const beforeRead = proceed => (!edit || apart) && confirmReplacement(d, current => { approved = current; proceed(); });
+    const next = c => { if (draft === d) startReview(c, approved); };
+    if (root.StudyHallPremium.gate({ draft: d, sources: good, course: k.course, apart, beforeRead, next })) return;
+  }
+  const split = apart && choice && choice.ai;
+  if ((!edit || split) && confirmReplacement(d, current => startReview(choice || { ai: null }, current), approved)) return;
+  if (split) { Object.assign(d, { apart, isEdit: false, id: null, name: apart.to, topics: [], materials: [], topicDays: {}, mods: {} }); name = apart.to; edit = false; }
   const sbj = edit ? state.subjects.find(x => x.id === d.id) : null;
   const existing = sbj ? (sbj.topics || []).map(t => ({ name: t, module: (sbj.topicMeta && sbj.topicMeta[t] && sbj.topicMeta[t].module) || '' })) : [];
   const p = I.buildProposal({ ai: (choice && choice.ai) || null, coverage: coverageOn(), existing, typed, typedText, sources: good.map(s => ({ name: s.name, kind: s.kind, lines: s.lines })), goal: k.goal, course: k.course, subject: k.subject, planName: name });
@@ -490,13 +518,31 @@ function startReview(choice) {
   const reorder = !edit && ((good.length > 0 && !p.sourceOrder) || !!p.goal.text || p.items.some(i => i.auto === 'prereq' && i.include));
   rv.keepTyped = !reorder; rebuildMods(rv, !reorder);
   if (root.planFlow?.()) planInputs.set(d, {topicsInput: el.value, planModule: pm});
-  IK.rv = rv; state.view = 'review'; persist(); repaint(); window.scrollTo(0, 0);
+  IK.rv = rv; state.view = 'review'; persist(approved); repaint(); window.scrollTo(0, 0);
 }
-function persist() { try { const rv = IK.rv, d = draft; if (!rv || !d || d.isEdit) return; const st = typeof STORE !== 'undefined' ? STORE : localStorage; st.setItem(draftKey(), JSON.stringify({ rv: Object.assign({}, rv, { map: undefined, items: undefined, all: coverageOn() ? rv.all.map(it => ({ ...it, from: it.from?.slice(0, 3) })) : rv.all }), draft: { name: d.name, endDate: d.endDate, mode: d.mode, difficulty: d.difficulty, topicsPerDay: d.topicsPerDay, dayMins: d.dayMins, learnBalance: d.learnBalance, vocabBalance: d.vocabBalance, reviewAmount: d.reviewAmount, ik: { subject: d.ik.subject, course: d.ik.course, goal: d.ik.goal } } })); } catch (e) { /* storage full: the review still works, it just cannot be resumed */ } }
-function savedDraft() { try { const st = typeof STORE !== 'undefined' ? STORE : localStorage; const r = st.getItem(draftKey()); return r ? JSON.parse(r) : null; } catch (e) { return null; } }
-function clearSaved() { try { (typeof STORE !== 'undefined' ? STORE : localStorage).removeItem(draftKey()); } catch (e) { /* ignore */ } }
+function persist(approved) {
+  try {
+    const rv = IK.rv, d = draft;
+    if (!rv || !d || d.isEdit) return;
+    const current = slot();
+    if (!current || (root.flag('aiPlans') && current.raw && !matches(slots.get(d), current) && !matches(approved, current) && savedDraft(current)?.rv)) return;
+    const raw = JSON.stringify({
+      rv: { ...rv, map: undefined, items: undefined, all: coverageOn() ? rv.all.map(it => ({ ...it, from: it.from?.slice(0, 3) })) : rv.all },
+      draft: { name: d.name, apart: d.apart, endDate: d.endDate, mode: d.mode, difficulty: d.difficulty, topicsPerDay: d.topicsPerDay, dayMins: d.dayMins, learnBalance: d.learnBalance, vocabBalance: d.vocabBalance, reviewAmount: d.reviewAmount, ik: { subject: d.ik.subject, course: d.ik.course, goal: d.ik.goal } }
+    });
+    storage().setItem(current.key, raw);
+    slots.set(d, { key: current.key, raw });
+  } catch (e) { /* storage full: the review still works, it just cannot be resumed */ }
+}
+function savedDraft(current = slot()) { try { return current?.raw ? JSON.parse(current.raw) : null; } catch (e) { return null; } }
+function clearSaved(d) {
+  try {
+    if (d && root.flag('aiPlans') && (d.isEdit || !matches(slots.get(d), slot()))) return;
+    storage().removeItem(draftKey());
+  } catch (e) { /* ignore */ }
+}
 function resumeCardHTML() { const s = savedDraft(); if (!s || !s.rv) return ''; return '<div class="card ik-resume" role="status"><b>You have an unfinished plan: “' + E(s.rv.name || 'New plan') + '”</b><div class="small">Its topic review was not finished, so nothing was scheduled.</div><div class="flex mt"><button class="btn btn-small" onclick="ikResume()">Resume review</button><button class="btn-ghost btn-small" onclick="ikDiscard()">Discard</button></div></div>'; }
-function ikResume() { if (IK.rv && typeof draft !== 'undefined' && draft) { state.view = 'review'; repaint(); return; } const s = savedDraft(); if (!s) return; root.goAdd(); const d = draft; Object.assign(d, s.draft); d.ik = Object.assign({ sources: [], links: '' }, s.draft.ik); const rv = s.rv; rv.map = {}; rv.items = rv.all; rv.all.forEach(i => { rv.map[i.id] = i; }); IK.rv = rv; state.view = 'review'; repaint(); }
+function ikResume() { const current = slot(); if (IK.rv && typeof draft !== 'undefined' && draft && (!root.flag('aiPlans') || matches(slots.get(draft), current))) { state.view = 'review'; repaint(); return; } const s = savedDraft(current); if (!s) return; root.goAdd(); const d = draft; slots.set(d, current); Object.assign(d, s.draft); d.ik = Object.assign({ sources: [], links: '' }, s.draft.ik); const rv = s.rv; rv.map = {}; rv.items = rv.all; rv.all.forEach(i => { rv.map[i.id] = i; }); IK.rv = rv; state.view = 'review'; repaint(); }
 function ikDiscard() { clearSaved(); IK.rv = null; repaint(); }
 
 const BADGE = { existing: ['Already in your plan', 'b-typed'], material: ['From your material', 'b-mat'], typed: ['You typed this', 'b-typed'], interpreted: ['Reworded by StudyMeadow', 'b-interp'], prereq: ['Suggested prerequisite', 'b-pre'], goal: ['From your goal', 'b-goal'], applied: ['Practice on your file', 'b-goal'] };
@@ -634,6 +680,15 @@ function calmItem(rv, it, mi, ii, mod) {
     + (open ? (found ? '<div class="small ik-info">' + (it.origin === 'material' ? 'From your material. ' : '') + 'Found: ' + found + '</div>' : '') + '<div class="ik-ctl"><button class="btn-ghost btn-small" onclick="ikUp(\'' + it.id + '\')" aria-label="Move ' + name + ' up"' + (mi === 0 && ii === 0 ? ' disabled' : '') + '>▲</button><button class="btn-ghost btn-small" onclick="ikDown(\'' + it.id + '\')" aria-label="Move ' + name + ' down">▼</button><select class="ik-mv" onchange="ikMoveTo(\'' + it.id + '\',this.value)" aria-label="Module for ' + name + '">' + mods + '</select>' + daysHTML(it)
       + (it.locked ? '' : '<button class="btn-ghost btn-small ik-rm" onclick="ikRemove(\'' + it.id + '\')" aria-label="Remove ' + name + '">Remove</button>') + '</div>' : '') + '</div>';
 }
+function destination(d, inc) {
+  const a = d.apart;
+  return a && root.flag('aiPlans') && !a.renamed && d.name === a.to && a.to === a.from + ' (Premium)' && !inc.some(i => i.premium) ? a.from : d.name;
+}
+function separateNotice(inc) {
+  if (!draft.apart || !root.flag('aiPlans')) return '';
+  const name = destination(draft, inc), from = draft.apart.from;
+  return '<p class="ik-apart">These topics will go into a separate plan ' + (name === from ? 'also ' : '') + 'called <b>“' + E(name) + '”</b>. Your original plan “' + E(from) + '” stays as it is.</p>';
+}
 function calmHTML(rv, inc, mods, warns, x) {
   const rows = m => m.items.map(id => rv.map[id]).filter(i => i && i.status === 'ok' && !isOptional(i)), total = mods.reduce((n, m) => n + rows(m).length, 0);
   const modHTML = mods.map((m, mi) => {
@@ -649,7 +704,7 @@ function calmHTML(rv, inc, mods, warns, x) {
   const fold = (key, title, body) => body ? (root.planFlow?.() && !rv.edit ? foldStart(key, title) : '<details class="p4-fold" data-ikfold="fold:' + key + '"' + (folds.get('fold:' + key) ? ' open' : '') + '><summary>' + title + '</summary>') + body + '</details>' : '';
   const x2 = '<div class="ik-goalbox"><div class="small">' + (x.g.text ? 'Your goal: “' + E(x.g.text.slice(0, 220)) + '”' : 'You did not write a goal, so StudyMeadow keeps your topics and only offers prerequisites.') + '</div><div class="ik-dirs" role="group" aria-label="Learning direction">' + x.dirBtn('foundations', 'Build up from the foundations') + x.dirBtn('standard', 'Just my topics') + x.dirBtn('targeted', 'Skip what I know') + x.dirBtn('advanced', 'Advanced, skip the basics') + '</div><div class="small mt"><b>' + E(dirName(x.g.direction)) + '.</b> ' + E(x.g.reasons.join(' ')) + '</div>'
     + (x.tweaks.length ? '<div class="small">Also: ' + x.tweaks.map(t => E(TWEAK_NAME[t.k][t.v] + ' (' + t.why + ')')).join('; ') + '.</div>' : '') + (x.g.direction !== 'foundations' && x.g.direction !== 'advanced' && x.sugg ? '<div class="flex mt"><button class="btn-ghost btn-small" onclick="ikMore()">Show more foundations</button></div>' : '') + '</div>';
-  return '<div class="ik-calm"><h1>Review your topics</h1><p class="ik-lead">' + (rv.edit ? 'Nothing is changed yet. Check the new topics, then update your plan.' : 'Nothing is scheduled yet. Untick anything you don’t need, then build your schedule.') + (order ? ' <span>' + order + '</span>' : '') + '</p>'
+  return '<div class="ik-calm"><h1>Review your topics</h1>' + separateNotice(inc) + '<p class="ik-lead">' + (rv.edit ? 'Nothing is changed yet. Check the new topics, then update your plan.' : 'Nothing is scheduled yet. Untick anything you don’t need, then build your schedule.') + (order ? ' <span>' + order + '</span>' : '') + '</p>'
     + (alert ? cover : '') + (rv.failed ? '<div class="notice" role="alert">' + rv.failed + (rv.failed === 1 ? ' file or link' : ' files or links') + ' could not be read, so ' + (rv.failed === 1 ? 'its' : 'their') + ' topics are not here.' + rv.srcs.filter(s => s.status !== 'ok').map(s => '<br>' + E(s.name) + ' — not read: ' + E(s.msg)).join('') + '</div>' : '') + (rv.warnings || []).map(w => '<div class="notice">' + E(w) + '</div>').join('') + attentionHTML(rv)
     + (warns.length ? '<div class="notice" role="alert"><b>Order check:</b> ' + warns.slice(0, 4).map(w => '“' + E(w.topic) + '” comes before “' + E(w.needs) + '”, which it builds on').join('; ') + '. <button class="btn-ghost btn-small" onclick="ikFixOrder()">Fix the order</button></div>' : '')
     + modHTML + '<div class="flex mt" style="gap:8px;margin-bottom:16px"><button class="btn-ghost btn-small" onclick="ikNewModule()">+ New module</button></div>'
@@ -675,7 +730,7 @@ function reviewHTML() {
   const pending = coverageOn() && rv.all.some(i => i.status === 'unclear' || i.status === 'broad');
   const compact = root.planFlow?.() && !rv.edit;
   const nIn = inc.length, nMod = new Set(inc.map(i => (rv.mods.find(m => m.items.includes(i.id)) || {}).id)).size;
-  return '<h1>Review your topics</h1><div class="small" style="margin:-4px 0 12px">' + (rv.edit ? 'Nothing is changed yet. Your existing topics and progress stay as they are; review the new topics below, then update your plan.' : 'Step 2 of 2. Nothing is scheduled yet. Edit, remove, add or reorder anything, then build your schedule.') + '</div>'
+  return '<h1>Review your topics</h1>' + separateNotice(inc) + '<div class="small" style="margin:-4px 0 12px">' + (rv.edit ? 'Nothing is changed yet. Your existing topics and progress stay as they are; review the new topics below, then update your plan.' : 'Step 2 of 2. Nothing is scheduled yet. Edit, remove, add or reorder anything, then build your schedule.') + '</div>'
     + (compact ? comparisonHTML(nIn) : '')
     + (coverageOn() ? previewCoverage(rv, inc) : '')
     + (rv.failed ? '<div class="notice" role="alert">' + rv.failed + ' file or link could not be read, so its topics are not here.' + (coverageOn() ? '' : ' Everything else is.') + '</div>' : '') + (rv.warnings || []).map(w => '<div class="notice">' + E(w) + '</div>').join('')
@@ -783,7 +838,7 @@ function ikUseOptions(id) { const rv = R(); const it = find(id); if (!it) return
 function ikKeep(id) { const it = find(id); if (!it) return; if (it.origin === 'typed' && it.status !== 'resource' && it.orig) nameRemember(it.orig, { k: 'keep', name: it.name }); it.status = 'ok'; it.include = true; it.note = it.status === 'resource' ? '' : 'Kept as you wrote it.'; it.options = []; const rv = R(); if (!rv.mods.some(m => m.items.includes(id))) { let m = rv.mods.find(x => x.name === 'Your topics'); if (!m) { m = { id: 'm' + (++IK.seq), name: 'Your topics', items: [] }; rv.mods.push(m); } m.items.push(id); } touch(); }
 function ikAccept(id) { const it = find(id); if (!it) return; const o = (it.options || [])[0]; if (!o) return ikKeep(id); const n = I.BY[o.id]; if (it.origin === 'typed' && it.orig) nameRemember(it.orig, { k: 'accept', name: n.name, nodeIds: [o.id] }); it.name = n.name; it.nodeIds = [o.id]; it.origin = 'interpreted'; ikKeep(id); it.note = 'You wrote “' + it.orig + '”. StudyMeadow read it as this.'; persist(); repaint(); }
 function ikBack() { if (!R()) return; if (daysOn()) noteDays(R().all); persist(); state.view = 'plan'; repaint(); }
-function ikCancel() { IK.rv = null; clearSaved(); draft = null; root.go('dashboard'); }
+function ikCancel() { IK.rv = null; clearSaved(draft); draft = null; root.go('dashboard'); }
 /* Remembered names: how this student renamed, accepted or kept a typed topic. Stays on this device only (never in plans, backups or accounts, never sent). */
 const NAMES_KEY = 'studyHallDemo_names', NAMES_MAX = 300;
 const nkey = t => String(t || '').toLowerCase().replace(/\s+/g, ' ').replace(/[\s.,;:!?]+$/, '').trim();
@@ -835,13 +890,14 @@ function ikBuild() {
   resources.forEach(r => d.materials.push({ id: 'r' + uid(), name: r.slice(0, 80) + ' (not scheduled)', size: 0, isFile: false }));
   const typedEl = document.getElementById('topicsInput'); if (typedEl) typedEl.value = '';
   const returnToToday = root.planFlow?.() && !rv.edit;
+  d.name = destination(d, inc);
   const before = state.subjects.length; const saved = root.savePlan(); if (!saved || (!rv.edit && state.subjects.length === before)) { Object.assign(d, { mods: undefined }, was, { err: d.err }); repaint(); return; }
   if (!rv.edit && inc.some(i => i.premium)) saved.premium = { at: Date.now() };
   saved.course = (k.course || '').trim().slice(0, 60); saved.subjectArea = (k.subject || '').trim().slice(0, 60);
   saved.goal = { text: rv.goal.text.slice(0, 600), direction: rv.goal.direction, reasons: rv.goal.reasons.slice(0, 4), tweaks: tw.map(t => ({ k: t.k, v: t.v })), at: root.todayISO ? root.todayISO() : '' };
   names.forEach(n => { const x = meta[n]; if (!x) return; const m = root.metaOf(saved, n); m.src = x.src; if (x.why) m.why = x.why; if (x.from.length) m.from = x.from; if (x.nodes.length) m.nodes = x.nodes; });
   if (files.length && root.handleFiles) root.handleFiles(files, saved.materials);
-  root.save(); IK.rv = null; clearSaved(); repaint();
+  root.save(); IK.rv = null; clearSaved(d); repaint();
   if (returnToToday && state.view === 'dashboard') {
     const heading = document.querySelector('#app h1');
     if (heading) { heading.tabIndex = -1; heading.focus({preventScroll:true}); }

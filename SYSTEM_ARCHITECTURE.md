@@ -40,6 +40,8 @@ No build step means no imports or bundling; `script-src 'self'` allows native ES
 
 ## Phase 4 intake
 
+With `aiPlans` enabled, a separate plan carries its original and suggested names in the local review draft only. The intake screen checks the saved review before a Premium request and again when the result arrives. Confirmation covers only the version shown. The account and guest storage keys are unchanged.
+
 The new-plan renderer in app.js defaults to newPlanHTML in intake-ui.js. Source text for comparison stays in the active draft. The PDF reader estimates body size from both line count and text volume. intake.js separates course objectives from timetable columns and flags ambiguous exam titles for review. Link simulation passes local responses to the existing server/link-reader.js handler. No server contract changed.
 
 ## Premium payments (server part, selling off)
