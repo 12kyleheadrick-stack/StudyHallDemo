@@ -53,6 +53,8 @@ const backend = () => { const db = {}; let calls = 0; return { db, get calls() {
   ok('mark: a deleted plan stays deleted', S.merge(mark(base, 9), (x => { x.state.subjects = []; return x; })(clone(base)), mark(base, 9)).state.subjects.length === 0);
   ok('mark: keepMarks changes neither its inputs nor plans that need no change', (() => { const x = mark(base, 9).state.subjects, y = clone(base).state.subjects, j = JSON.stringify([x, y]), o = S.keepMarks(y, x, null); return o[0].premium.at === 9 && o[0] !== y[0] && S.keepMarks(x, x, y)[0] === x[0] && JSON.stringify([x, y]) === j; })());
 
+  ok('mark: an odd plan id never creates one', ['constructor', 'toString', '__proto__'].every(id => !('premium' in S.keepMarks([{ id, name: 'free' }], [], [])[0])));
+
   // blob
   const big = env(mkState(), 1); big.state.subjects[0].notes = 'lorem ipsum '.repeat(40000);
   const blob = await S.encode(big); ok('blob: large state is compressed and smaller', blob.startsWith('z:') && blob.length < JSON.stringify(big).length / 4);
@@ -72,6 +74,9 @@ const backend = () => { const db = {}; let calls = 0; return { db, get calls() {
   const l2 = clone(r2); l2.subjects[0].cards.push({ id: 'c9', q: 'laptop' });
   await phone.sync(p2); const r3 = await lap.sync(l2);
   ok('engine: edits on two devices converge with both changes', r3.quickTasks.some(q => q.id === 'q9') && r3.subjects[0].cards.some(c => c.id === 'c9'));
+  const mb = backend(), mA = mem(), mB = mem(), eA = S.createEngine({ backend: mb, uid: 'm', store: mA, now: () => 100 }), eB = S.createEngine({ backend: mb, uid: 'm', store: mB, now: () => 200 }); const sA = mkState(); sA.subjects[0].premium = { at: 9 };
+  const mr = await eA.sync(sA), ml = await eB.sync(clone(lapState)); delete ml.subjects[0].premium; ml.subjects[0].name = 'Edited elsewhere'; const mr2 = await eB.sync(ml), mr3 = await eA.sync(mr);
+  ok('engine: the Premium mark reaches the other device and comes back', [mr2, mr3].every(x => x.subjects[0].premium.at === 9 && x.subjects[0].name === 'Edited elsewhere'), JSON.stringify([mr2, mr3]));
   const r4 = await phone.sync(p2); ok('engine: phone then gets the laptop change', r4.subjects[0].cards.some(c => c.id === 'c9'));
   // conflict retry
   const be2 = backend(); let first = true; const flaky = Object.assign({}, be2, { get: be2.get, put: async (u, r, e) => { if (first) { first = false; be2.db[u] = { blob: await S.encode(env(mkState(), 1)), rev: 1 }; } return be2.put(u, r, e); } });

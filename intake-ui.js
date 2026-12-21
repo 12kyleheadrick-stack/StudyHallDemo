@@ -447,7 +447,8 @@ function tooLong(text) {
 /* Premium topics never join a plan made without Premium: they make a separate one, so the free plan can never become view only. */
 function separatePlan(d) {
   const s = d.isEdit && state.subjects.find(x => x.id === d.id);
-  return s && !root.StudyHallSync.premiumMark(s) ? { from: s.name, to: s.name + ' (Premium)' } : null;
+  const mark = root.StudyHallSync && root.StudyHallSync.premiumMark;
+  return s && mark && !mark(s) ? { from: s.name, to: s.name + ' (Premium)' } : null;
 }
 function startReview(choice) {
   const d = draft; if (!d) return; const k = ikDraft(); let edit = !!d.isEdit;
@@ -824,6 +825,8 @@ function ikBuild() {
   const names = []; const modFor = {}; const meta = {}; const sb0 = rv.edit ? state.subjects.find(x => x.id === d.id) : null;
   rv.mods.forEach(m => m.items.forEach(id => { const it = rv.map[id]; if (!it || !it.include || it.status !== 'ok') return; const key = it.name.toLowerCase(); if (!(it.locked && coverageOn()) && names.some(n => n.toLowerCase() === key)) return; names.push(it.name); if (m.name !== 'Your topics' && !it.locked) modFor[it.name] = m.name; if (!it.locked) meta[it.name] = { src: it.origin, why: (it.note || '').slice(0, 240), from: (it.from || []).filter(f => f.src).slice(0, 3).map(f => ({ src: String(f.src).slice(0, 60), quote: String(f.quote || '').slice(0, 140) })), nodes: it.nodeIds || [] }; }));
   if (sb0 && !(sb0.topics || []).every(t => names.some(n => n.toLowerCase() === t.toLowerCase()))) { d.err = 'Something would remove an existing topic, so nothing was changed.'; repaint(); return; }
+  // savePlan can refuse. The draft then goes back to how it was, so names from this review are not read as typed topics next time.
+  const was = { ...d, materials: [...d.materials] };
   const tw = rv.edit ? [] : goalTweaks(rv); tw.forEach(t => { d[t.k] = t.v; });
   d.topicDays = pickedTopicDays(rv.mods.flatMap(m => m.items.map(id => rv.map[id])).filter(i => i && i.include && i.status === 'ok'));
   const k = d.ik; d.topics = names; d.mods = modFor; const files = k.sources.filter(s => s.kind === 'file' && s.file).map(s => s.file);
@@ -832,7 +835,7 @@ function ikBuild() {
   resources.forEach(r => d.materials.push({ id: 'r' + uid(), name: r.slice(0, 80) + ' (not scheduled)', size: 0, isFile: false }));
   const typedEl = document.getElementById('topicsInput'); if (typedEl) typedEl.value = '';
   const returnToToday = root.planFlow?.() && !rv.edit;
-  const before = state.subjects.length; const saved = root.savePlan(); if (!saved || (!rv.edit && state.subjects.length === before)) { repaint(); return; }
+  const before = state.subjects.length; const saved = root.savePlan(); if (!saved || (!rv.edit && state.subjects.length === before)) { Object.assign(d, { mods: undefined }, was, { err: d.err }); repaint(); return; }
   if (!rv.edit && inc.some(i => i.premium)) saved.premium = { at: Date.now() };
   saved.course = (k.course || '').trim().slice(0, 60); saved.subjectArea = (k.subject || '').trim().slice(0, 60);
   saved.goal = { text: rv.goal.text.slice(0, 600), direction: rv.goal.direction, reasons: rv.goal.reasons.slice(0, 4), tweaks: tw.map(t => ({ k: t.k, v: t.v })), at: root.todayISO ? root.todayISO() : '' };

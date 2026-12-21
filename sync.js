@@ -81,7 +81,7 @@
   }
   /* A mark is never lost in a merge: each plan in out gets the earliest valid mark that it, a or b has for the same id. Inputs are not changed. */
   function keepMarks(out, a, b) {
-    var best = {};
+    var best = Object.create(null);
     [out, a, b].forEach(function (list) { (Array.isArray(list) ? list : []).forEach(function (s) { var m = premiumMark(s); if (m && !(best[s.id] <= m.at)) best[s.id] = m.at; }); });
     return (out || []).map(function (s) {
       var at = s && best[s.id], m = premiumMark(s);
