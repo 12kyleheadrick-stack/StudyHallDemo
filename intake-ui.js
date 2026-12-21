@@ -472,6 +472,7 @@ function startReview(choice) {
   }
   if (root.flag('spellHint')) p.items.forEach(it => spellCheck(it, p.ctx));
   namesApply(p.items);
+  if (daysOn()) p.items.forEach(it => { if (!it.locked) it.days = daysFor(d.topicDays, it); });
   const pm = ((document.getElementById('planModule') || {}).value || '').trim(); const typedSet = new Set(I.parseList(el ? el.value : '', {coverage: coverageOn()}));
   p.items.forEach(it => { if (it.origin === 'typed' || it.origin === 'interpreted') { const m = (d.mods || {})[it.orig] || (typedSet.has(it.orig) ? pm : ''); if (m) it.modName = m; } });
   /* "Apply it": practice on the real file, when the goal is about completing those problems */
@@ -491,6 +492,14 @@ function ikResume() { if (IK.rv && typeof draft !== 'undefined' && draft) { stat
 function ikDiscard() { clearSaved(); IK.rv = null; repaint(); }
 
 const BADGE = { existing: ['Already in your plan', 'b-typed'], material: ['From your material', 'b-mat'], typed: ['You typed this', 'b-typed'], interpreted: ['Reworded by StudyMeadow', 'b-interp'], prereq: ['Suggested prerequisite', 'b-pre'], goal: ['From your goal', 'b-goal'], applied: ['Practice on your file', 'b-goal'] };
+/* Days for a topic (flag splitTopics). Topics already in a plan are changed in the plan editor. */
+const daysOn = () => !!(root.flag && root.flag('splitTopics'));
+function daysHTML(it) { return !daysOn() || it.locked ? '' : '<select class="ik-days" id="ik-d-' + it.id + '" onchange="ikDays(\'' + it.id + '\',this.value)" aria-label="Days for ' + E(it.name) + '">' + root.dayOpts(it.days || 1) + '</select>'; }
+function ikDays(id, v) { const it = find(id); if (!it) return; it.days = Number(v) > 1 ? Number(v) : undefined; touch(); const b = document.getElementById('ik-d-' + id); if (b) b.focus(); }
+/* The choice is kept under the typed name too, so it survives Back and a new review. */
+function noteDays(items) { const o = pickedTopicDays(items); items.forEach(i => { const k = i.typed || i.orig; if (!i.locked && k && k !== i.name) { if (i.days > 1) o[k] = i.days; else delete o[k]; } }); draft.topicDays = o; }
+function daysFor(days, it) { const k = [it.typed, it.orig, it.name].map(x => x && Object.keys(days || {}).find(n => n.toLowerCase() === x.toLowerCase())).find(x => x); /* the typed name first: that is the one on the first screen */ const n = k === undefined ? 1 : Number(days[k]); return n > 1 ? n : undefined; }
+function pickedTopicDays(items) { const o = Object.assign({}, draft.topicDays); items.forEach(i => { if (!i.locked) { if (i.days > 1) o[i.name] = i.days; else delete o[i.name]; } }); return o; }
 function itemHTML(rv, it, mi, ii, mod) {
   const b = BADGE[it.origin] || BADGE.typed; const auto = it.auto === 'prereq' || it.auto === 'skip' || it.origin === 'prereq' || it.skippedWhy;
   const cb = auto || (coverageOn() && !it.locked) ? '<input type="checkbox" class="ik-cb" ' + (it.include ? 'checked' : '') + ' onclick="ikToggle(\'' + it.id + '\')" aria-label="Include ' + E(it.name) + '">' : '';
@@ -504,7 +513,7 @@ function itemHTML(rv, it, mi, ii, mod) {
   return '<div class="ik-item' + (it.include ? '' : ' ik-off') + '" data-item="' + it.id + '"><div class="ik-row">' + cb + '' + (it.locked ? '<span class="ik-name ik-locked">' + E(it.name) + '</span>' : '<input class="ik-name" id="ik-n-' + it.id + '" value="' + E(it.name) + '" onchange="ikName(\'' + it.id + '\',this.value)" aria-label="Topic name" maxlength="120">') 
     + '<span class="ik-badge ' + b[1] + '">' + b[0] + '</span></div>' + (info ? '<div class="small ik-info">' + info + '</div>' : '') + moreSources
     + '<div class="ik-ctl"><button class="btn-ghost btn-small" onclick="ikUp(\'' + it.id + '\')" aria-label="Move ' + E(it.name) + ' up"' + (mi === 0 && ii === 0 ? ' disabled' : '') + '>▲</button><button class="btn-ghost btn-small" onclick="ikDown(\'' + it.id + '\')" aria-label="Move ' + E(it.name) + ' down">▼</button>'
-    + '<select class="ik-mv" onchange="ikMoveTo(\'' + it.id + '\',this.value)" aria-label="Module for ' + E(it.name) + '">' + mods + '</select>' + (it.locked ? '' : '<button class="xbtn" onclick="ikRemove(\'' + it.id + '\')" aria-label="Remove ' + E(it.name) + '">×</button>') + '</div></div>';
+    + '<select class="ik-mv" onchange="ikMoveTo(\'' + it.id + '\',this.value)" aria-label="Module for ' + E(it.name) + '">' + mods + '</select>' + daysHTML(it) + (it.locked ? '' : '<button class="xbtn" onclick="ikRemove(\'' + it.id + '\')" aria-label="Remove ' + E(it.name) + '">×</button>') + '</div></div>';
 }
 const isOptional = i => !i.include && (i.origin === 'prereq' || !!i.skippedWhy);
 function optionalHTML(rv) {
@@ -549,6 +558,7 @@ function previewCoverage(rv, inc) {
   for (const key of ['mode','endDate','difficulty','scheduleGoal','learnBalance','vocabBalance','reviewAmount','topicsPerDay','offDays','dayMins'])
     s[key] = draft[key];
   if (!rv.edit) goalTweaks(rv).forEach(t => { s[t.k] = t.v; });
+  root.applyTopicDays(s, pickedTopicDays(inc));
   root.generateSchedule(s);
   return coverageHTML(s, rv);
 }
@@ -572,7 +582,7 @@ function coverageHTML(s, rv) {
     c.planned.length + (s.endDate ? ' within deadline' : ' planned') + ' &middot; ' +
     c.late.length + ' late &middot; ' + c.missed.length + ' missed &middot; ' + c.unplaced.length + ' unplaced</div>' +
     (rv ? '<div class="small">' + unresolved + ' pending review &middot; ' + excluded + ' excluded &middot; ' + suggested + ' optional prerequisites</div>' : '') +
-    (rv && s.scheduleNote && root.futurePicks(s).length ? '<p class="ik-picknote">' + E(s.scheduleNote) + '</p>' : '') +
+    (rv && s.scheduleNote && (root.futurePicks(s).length || topics.some(t => root.splitDays(s, t) > 1)) ? '<p class="ik-picknote">' + E(s.scheduleNote) + '</p>' : '') +
     (rv && rv.srcs.length ? '<p>Check the topics against your materials. Headings and text can be missed.</p>' : '') +
     (c.late.length || c.missed.length || c.unplaced.length ? '<p>Prioritize topics, allow more study days or split the plan. Check the estimated workload before deciding.</p>' : '') +
     list('After the deadline', c.late) + list('Missed work to reschedule', c.missed) + list('No scheduled activities', c.unplaced) +
@@ -610,10 +620,10 @@ function calmItem(rv, it, mi, ii, mod) {
   const mods = rv.mods.map(m => '<option value="' + m.id + '"' + (m.id === mod.id ? ' selected' : '') + '>' + E(m.name) + '</option>').join('') + '<option value="__new">New module…</option>';
   return '<div class="ik-item' + (it.include ? '' : ' ik-off') + '" data-item="' + it.id + '"><div class="ik-row">' + cb
     + (it.locked ? '<span class="ik-name ik-locked">' + name + '</span>' : '<input class="ik-name" id="ik-n-' + it.id + '" value="' + name + '" onchange="ikName(\'' + it.id + '\',this.value)" aria-label="Topic name" maxlength="120">')
-    + (it.origin === 'material' ? '' : '<span class="ik-badge ' + b[1] + '">' + b[0] + '</span>')
+    + (daysOn() && it.days > 1 ? '<span class="ik-badge b-mat">' + it.days + ' days</span>' : '') + (it.origin === 'material' ? '' : '<span class="ik-badge ' + b[1] + '">' + b[0] + '</span>')
     + '<button type="button" class="btn-ghost btn-small ik-edit" id="ik-e-' + it.id + '" aria-expanded="' + open + '" aria-label="' + (open ? 'Done editing ' : 'Edit ') + name + '" onclick="ikEdit(\'' + it.id + '\')">' + (open ? 'Done' : 'Edit') + '</button></div>'
     + (note ? '<div class="small ik-info">' + E(note) + '</div>' : '') + spellHTML(it)
-    + (open ? (found ? '<div class="small ik-info">' + (it.origin === 'material' ? 'From your material. ' : '') + 'Found: ' + found + '</div>' : '') + '<div class="ik-ctl"><button class="btn-ghost btn-small" onclick="ikUp(\'' + it.id + '\')" aria-label="Move ' + name + ' up"' + (mi === 0 && ii === 0 ? ' disabled' : '') + '>▲</button><button class="btn-ghost btn-small" onclick="ikDown(\'' + it.id + '\')" aria-label="Move ' + name + ' down">▼</button><select class="ik-mv" onchange="ikMoveTo(\'' + it.id + '\',this.value)" aria-label="Module for ' + name + '">' + mods + '</select>'
+    + (open ? (found ? '<div class="small ik-info">' + (it.origin === 'material' ? 'From your material. ' : '') + 'Found: ' + found + '</div>' : '') + '<div class="ik-ctl"><button class="btn-ghost btn-small" onclick="ikUp(\'' + it.id + '\')" aria-label="Move ' + name + ' up"' + (mi === 0 && ii === 0 ? ' disabled' : '') + '>▲</button><button class="btn-ghost btn-small" onclick="ikDown(\'' + it.id + '\')" aria-label="Move ' + name + ' down">▼</button><select class="ik-mv" onchange="ikMoveTo(\'' + it.id + '\',this.value)" aria-label="Module for ' + name + '">' + mods + '</select>' + daysHTML(it)
       + (it.locked ? '' : '<button class="btn-ghost btn-small ik-rm" onclick="ikRemove(\'' + it.id + '\')" aria-label="Remove ' + name + '">Remove</button>') + '</div>' : '') + '</div>';
 }
 function calmHTML(rv, inc, mods, warns, x) {
@@ -683,7 +693,7 @@ const touch = () => { R().touched = true; persist(); repaint(); };
 function ikName(id, v) { const it = find(id); if (!it || it.locked) return; const nv = String(v || '').replace(/\s+/g, ' ').trim().slice(0, 120); if (!nv) { repaint(); return; } if (nv === it.name) return;
   const wasTyped = it.origin === 'typed' || it.origin === 'interpreted', prevOrig = it.orig;
   const r = I.interpretEntry(nv, { kind: R().ctx.kind, level: R().ctx.level, course: R().ctx.course, evidenceIds: new Map(R().all.flatMap(i => (i.nodeIds || []).map(n => [n, 'Another topic in your plan is about this.']))), hasMaterial: R().hasMaterial });
-  it.name = nv; it.orig = nv; if (wasTyped && !it.remembered) nameRemember(prevOrig, { k: 'rename', name: nv }); it.remembered = false; if (it.origin === 'prereq' || it.origin === 'material' || it.origin === 'interpreted') { it.origin = 'typed'; it.auto = ''; } it.nodeIds = (r.status === 'ok' && r.nodeIds.length) ? r.nodeIds : (it.nodeIds || []); it.note = ''; it.skippedWhy = ''; if (root.flag('spellHint')) spellCheck(it, R().ctx); touch(); }
+  if (!it.typed && prevOrig) it.typed = prevOrig; /* the name on the first screen, for its number of days */ it.name = nv; it.orig = nv; if (wasTyped && !it.remembered) nameRemember(prevOrig, { k: 'rename', name: nv }); it.remembered = false; if (it.origin === 'prereq' || it.origin === 'material' || it.origin === 'interpreted') { it.origin = 'typed'; it.auto = ''; } it.nodeIds = (r.status === 'ok' && r.nodeIds.length) ? r.nodeIds : (it.nodeIds || []); it.note = ''; it.skippedWhy = ''; if (root.flag('spellHint')) spellCheck(it, R().ctx); touch(); }
 function ikToggle(id) {
   const rv = R(); const it = find(id); if (!it) return; const wasOptional = isOptional(it); it.include = !it.include; it.skippedWhy = ''; it.auto = '';
   if (wasOptional && it.include) { if (!rv.touched && !(rv.hasMaterial && rv.keepTyped)) { rv.keepTyped = false; rebuildMods(rv, false); } else placeBeforeDependents(rv, it); }
@@ -764,7 +774,7 @@ function ikUseOptions(id) { const rv = R(); const it = find(id); if (!it) return
   rv.items = rv.all; rv.touched = false; rebuildMods(rv, rv.keepTyped && false); reapply(rv.goal.direction); }
 function ikKeep(id) { const it = find(id); if (!it) return; if (it.origin === 'typed' && it.status !== 'resource' && it.orig) nameRemember(it.orig, { k: 'keep', name: it.name }); it.status = 'ok'; it.include = true; it.note = it.status === 'resource' ? '' : 'Kept as you wrote it.'; it.options = []; const rv = R(); if (!rv.mods.some(m => m.items.includes(id))) { let m = rv.mods.find(x => x.name === 'Your topics'); if (!m) { m = { id: 'm' + (++IK.seq), name: 'Your topics', items: [] }; rv.mods.push(m); } m.items.push(id); } touch(); }
 function ikAccept(id) { const it = find(id); if (!it) return; const o = (it.options || [])[0]; if (!o) return ikKeep(id); const n = I.BY[o.id]; if (it.origin === 'typed' && it.orig) nameRemember(it.orig, { k: 'accept', name: n.name, nodeIds: [o.id] }); it.name = n.name; it.nodeIds = [o.id]; it.origin = 'interpreted'; ikKeep(id); it.note = 'You wrote “' + it.orig + '”. StudyMeadow read it as this.'; persist(); repaint(); }
-function ikBack() { if (!R()) return; persist(); state.view = 'plan'; repaint(); }
+function ikBack() { if (!R()) return; if (daysOn()) noteDays(R().all); persist(); state.view = 'plan'; repaint(); }
 function ikCancel() { IK.rv = null; clearSaved(); draft = null; root.go('dashboard'); }
 /* Remembered names: how this student renamed, accepted or kept a typed topic. Stays on this device only (never in plans, backups or accounts, never sent). */
 const NAMES_KEY = 'studyHallDemo_names', NAMES_MAX = 300;
@@ -808,6 +818,7 @@ function ikBuild() {
   rv.mods.forEach(m => m.items.forEach(id => { const it = rv.map[id]; if (!it || !it.include || it.status !== 'ok') return; const key = it.name.toLowerCase(); if (!(it.locked && coverageOn()) && names.some(n => n.toLowerCase() === key)) return; names.push(it.name); if (m.name !== 'Your topics' && !it.locked) modFor[it.name] = m.name; if (!it.locked) meta[it.name] = { src: it.origin, why: (it.note || '').slice(0, 240), from: (it.from || []).filter(f => f.src).slice(0, 3).map(f => ({ src: String(f.src).slice(0, 60), quote: String(f.quote || '').slice(0, 140) })), nodes: it.nodeIds || [] }; }));
   if (sb0 && !(sb0.topics || []).every(t => names.some(n => n.toLowerCase() === t.toLowerCase()))) { d.err = 'Something would remove an existing topic, so nothing was changed.'; repaint(); return; }
   const tw = rv.edit ? [] : goalTweaks(rv); tw.forEach(t => { d[t.k] = t.v; });
+  d.topicDays = pickedTopicDays(rv.mods.flatMap(m => m.items.map(id => rv.map[id])).filter(i => i && i.include && i.status === 'ok'));
   const k = d.ik; d.topics = names; d.mods = modFor; const files = k.sources.filter(s => s.kind === 'file' && s.file).map(s => s.file);
   const resources = rv.all.filter(i => i.status === 'resource' && !i.include).map(i => i.orig || i.name);
   k.sources.filter(s => s.kind === 'link' && s.status === 'ok').forEach(s => { const u = (/^[a-z]+:\/\//i.test(s.url) ? s.url : 'https://' + s.url); if (root.safeUrl && root.safeUrl(u)) d.materials.push({ id: 'l' + uid(), name: s.name.slice(0, 80), url: u, isFile: false }); });
@@ -827,6 +838,6 @@ function ikBuild() {
   }
 }
 
-Object.assign(root, { ikForgetNames, ikGaps, ikAddLink, ikRemoveSource, ikExample, draftIk, ikStartReview: startReview, ikName, ikToggle, ikRemove, ikUp, ikDown, ikMoveTo, ikModName, ikModUp, ikModDown, ikNewModule, ikEdit, ikAddTopic, ikEnter, ikDirection, ikMore, ikFixOrder, ikPick, ikUseOptions, ikKeep, ikAccept, ikSpell, ikBack, ikCancel, ikBuild, ikResume, ikDiscard });
+Object.assign(root, { ikForgetNames, ikGaps, ikAddLink, ikRemoveSource, ikExample, draftIk, ikStartReview: startReview, ikName, ikToggle, ikRemove, ikDays, ikUp, ikDown, ikMoveTo, ikModName, ikModUp, ikModDown, ikNewModule, ikEdit, ikAddTopic, ikEnter, ikDirection, ikMore, ikFixOrder, ikPick, ikUseOptions, ikKeep, ikAccept, ikSpell, ikBack, ikCancel, ikBuild, ikResume, ikDiscard });
 root.StudyHallIntakeUI = { leaveStore, tooLong, coverageHTML, namesHTML, _names: { get: namesGet, key: nkey }, classHTML, materialsHTML, newPlanHTML, reviewHTML, bind, resumeCardHTML, _IK: IK, readFile, readLink, textToLines, addFiles, EXAMPLES, active: () => !!IK.rv };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -417,7 +417,7 @@ Kyle asked for the four bugs found by the hand-played student test to be fixed a
 - Picked days are the only study days in that period. Rejected: treating them as extra hours on top of the normal pace, because "I picked Tuesday" would still put work on Monday.
 - Topics that do not fit go after the last picked day with a message. Rejected: overfilling the chosen days (ignores the hours) and dropping topics.
 - Spare time is shared evenly over the picked days, so the first days are not filled up first.
-- A topic is still never split, so one longer than the day's hours goes over. Splitting is specified in `team/specs/split-topic-days.md` and waits for Kyle's approval.
+- A topic stays on one day unless the student gives it more days (see the next entry), so one longer than the day's hours goes over.
 - Compared with main on 540 generated plans without picked days: every schedule was identical. Rollback: set the flag default to false; saved days are kept but ignored.
 - "Spread over my remaining days" uses the picked days and their hours when there are any to come. Without that it put missed work on days the student had not picked. The review day is not kept free there, because the student chose each day.
 - QA re-check (2026-12-20): keeping finished topics in place first made today's hours look free again, so every later save added another topic to today. Finished work now counts toward today's hours and today's even share, so saving without changes leaves the plan alone. Known and left as is: a topic that is only partly finished moves as a whole to the next picked day, with its ticks and recorded time.
@@ -429,3 +429,18 @@ Kyle asked for the four bugs found by the hand-played student test to be fixed a
 - Saved plans are not rebuilt on load. Saving an edit to an existing plan rebuilds it, so its topics can move earlier then.
 - No flag: rollback is reverting the PR. Plans already built stay as they are.
 - Picked calendar days (`studyCal`) are left as the student chose them; the review day applies to topics placed after them.
+
+## 2026-12-20 - One topic over several days (flag `splitTopics`)
+
+- Kyle approved the screenshots on 2026-12-20 and asked for it to go live: `splitTopics` is on. Rollback: set its default to false in `FLAG_DEFAULTS`; saved `topicMeta[topic].days` is then ignored and nothing is lost.
+- Third QA re-check (2026-12-20, PASS): a topic that Spread squeezed onto fewer days goes back to its chosen days at the next save, even if no new days opened. This follows the spec (nothing is shortened without asking); the note then says the topic runs past the date. Known and left as is: in rare plans with several split topics finished out of order, the first unchanged save after that can still shift an unfinished block by a day; the next save leaves it alone and nothing is lost. The version before these fixes did this more often.
+- Merged with the review-day rule: a split topic first tries to finish before the review day; if it cannot even at 10 topics a day, it may use the review day and the note says no day is left for review; only after that does it run past the due date.
+
+- Kyle approved the spec and set the maximum at 7 days instead of 3.
+- With up to 7 days, cutting only practice is not enough, so vocabulary and review may be cut too, but only when needed. The video is never cut. Pieces are at least 5 minutes, and a message says when a topic has too little work for the days asked.
+- Each practice part starts with a different question set where the library has enough questions.
+- A topic already started on an earlier day keeps its days. Dividing the rest again would move work the student may have planned around.
+- Ticking a split topic marks one day, not the whole topic. Otherwise the first tick would finish days that have not been studied.
+- Compared with main on 1,080 generated and moved plans without split topics: identical with the flag off and on.
+
+- An independent QA review failed the first version: the Mastery lock could be passed by ticking practice days, re-adding a started topic lost its remaining work, progress could move between practice parts, and days chosen on the first New plan screen were dropped. The first design rebuilt every part and copied progress over by position. Replaced by: finished blocks never move or change, and only the unfinished rest is divided again (`resumeParts`). Every finding has a test in `tests/split.e2e.js`.
