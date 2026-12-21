@@ -1,8 +1,8 @@
 // The only file that talks to Stripe or reads its answers. It turns Stripe's records into the plain facts the ledger keeps
 // (see "Who has Premium" in premium.js), so another payment company could replace it. Secret: STRIPE_KEY. Setting: STRIPE_PRICE_ID.
 // Stripe is told a random reference, never a name, an email or an account id.
-// Endpoints and fields were checked against docs.stripe.com on 2026-12-20. Still to be confirmed by the sandbox run, because the pages read
-// did not spell them out: subscription_data[metadata], attempt_count, latest_charge, and cancelling or the card page under Managed Payments.
+// Endpoints and fields were checked against docs.stripe.com on 2026-12-20. The sandbox run on 2026-12-20 confirmed
+// what the pages did not spell out: subscription_data[metadata], attempt_count, latest_charge, and cancelling under Managed Payments.
 
 const API = 'https://api.stripe.com/v1/', VERSION = '2025-03-31.basil', TIMEOUT = 15000, MAX_AGE = 300;
 const ENDED = ['canceled', 'incomplete_expired'], UNPAID = ['past_due', 'unpaid'], SETTLED = ['won', 'warning_closed', 'prevented'];
@@ -59,7 +59,8 @@ export function stripeFor(env, fetchFn = fetch) {
     async closePage(id) { await call('POST', 'checkout/sessions/' + at(id) + '/expire', {}, { allow: [400, 404] }); }, // 400: it was already used or closed
     async setRenew(id, on) { await call('POST', 'subscriptions/' + at(id), { cancel_at_period_end: String(!on) }); },
     async endNow(id) { await call('DELETE', 'subscriptions/' + at(id), {}, { allow: [404] }); }, // 404: it has already ended
-    async cardPage(customer, site) { return (await call('POST', 'billing_portal/sessions', { customer, return_url: site + '/?premium=card', 'flow_data[type]': 'payment_method_update' })).url; },
+    /* The full portal, on purpose. Its short "payment_method_update" page changes the customer's card, but a Managed Payments subscription keeps charging its own (sandbox, 2026-12-20). */
+    async cardPage(customer, site) { return (await call('POST', 'billing_portal/sessions', { customer, return_url: site + '/?premium=card' })).url; },
     /* Which record a notice is about. Only ids are used: the facts are always looked up again. */
     async subjectOf(event) {
       const o = (event && event.data && event.data.object) || {};

@@ -25,11 +25,17 @@ Built December 18, 2026. The Worker with the ledger was deployed with AI off on 
 - `qa/practice/` is its practice page, at https://studymeadow-test.12kyleheadrick.workers.dev. It buys, cancels, keeps and changes the card with made-up cards. The real site never has it. Its address must be on the allowed list of the Firebase key.
 - Remove it with `npx wrangler delete -c wrangler.test.toml`.
 
+### Sandbox results (December 20, 2026)
+- Passed with made-up cards: buying, sales tax, declined card, failed renewal, paying the failed bill with another card, full refund, Cancel renewal, Keep Premium, cancelling in Stripe, and the server steps of deleting an account. Stripe's notices reached the ledger within about 3 seconds.
+- Found and fixed: Change card opened a page that said "Payment method added", but the subscription kept charging the old card. It now opens Stripe's full portal, where the student clicks the plan, "Change payment method", adds the card, selects it and clicks Save. Adding alone changes nothing, so the app must say so. A renewal then charged the new card.
+- **Decide before launch: CPU time.** Checkout, refresh, card, resume, cancel and Stripe's notices had medians of 4 to 11 ms, and 3 of 36 such requests went over 10 ms (highest 12). None failed, but the account was on Workers Paid that month, which allows more. The Free plan allows 10 ms.
+- Not tried: cancelling on Link's own page, disputes, and the 7 extra days in real time (automatic tests cover the last two).
+
 ### Stripe settings for later (Kyle enters keys himself, never in chat)
 - Notices to send to `/stripe/webhook`, with API version 2025-03-31.basil or later: `checkout.session.completed`, `checkout.session.expired`, `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`, `invoice.paid`, `invoice.payment_failed`, `charge.refunded`, `charge.dispute.created`, `charge.dispute.updated`, `charge.dispute.closed`.
 - Restricted key. Write: Checkout Sessions, Subscriptions, Customer portal. Read: Invoices, Payment Intents, Charges, Disputes.
 - Retries: 1 week, then cancel the subscription.
-- Check in the sandbox: ending a subscription also stops its open and draft invoices; cancelling, the card page and refunds work under Managed Payments; each request stays within 10 ms.
+- Check in the sandbox: ending a subscription also stops its open and draft invoices; the results above cover the rest.
 - Known gaps for the app part: a subscription Stripe ended early cannot be kept or bought again until its paid month is over (`keep_premium`, then `ended`). Part refunds and refunds of older months are visible in Stripe only.
 - Secrets: `npx wrangler secret put STRIPE_KEY` and `npx wrangler secret put STRIPE_WEBHOOK_SECRET`. The price id goes in `STRIPE_PRICE_ID`.
 - Undo: set `SALES_ENABLED` to "false" and deploy. Members keep Premium and can still cancel. Existing subscriptions are charged until they are cancelled in Stripe.

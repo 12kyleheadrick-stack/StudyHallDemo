@@ -84,7 +84,7 @@ await t('each notice leads to one subscription', async () => { const s = new Fak
   for (const o of [{ object: 'customer', id: 'cus_1' }, { object: 'invoice', parent: null }, {}]) assert.deepEqual(await of(o), {}); assert.deepEqual(await x.subjectOf({}), {}); });
 await t('renewal can be turned off and on, and ending twice is harmless', async () => { const s = new FakeStripe(), x = stripeFor(KEYS, s.fetch), sub = s.sub('sub_1', 'r'); await x.setRenew('sub_1', false); assert.equal(sub.cancel_at_period_end, true); await x.setRenew('sub_1', true); assert.equal(sub.cancel_at_period_end, false);
   await x.endNow('sub_1'); assert.equal(sub.status, 'canceled'); await x.endNow('sub_1'); await x.endNow('sub_gone'); s.down = /DELETE/; await assert.rejects(x.endNow('sub_1'), /stripe/); await assert.rejects(x.setRenew('sub_1', true), /stripe/); });
-await t('the card page returns to the site, and live keys are recognised', async () => { const s = new FakeStripe(), x = stripeFor(KEYS, s.fetch); assert.equal(await x.cardPage('cus_1', 'https://s.test'), 'https://billing.stripe.com/p/session/1'); assert.deepEqual(s.calls[0].p, { customer: 'cus_1', return_url: 'https://s.test/?premium=card', 'flow_data[type]': 'payment_method_update' });
+await t('the card page returns to the site, and live keys are recognised', async () => { const s = new FakeStripe(), x = stripeFor(KEYS, s.fetch); assert.equal(await x.cardPage('cus_1', 'https://s.test'), 'https://billing.stripe.com/p/session/1'); assert.deepEqual(s.calls[0].p, { customer: 'cus_1', return_url: 'https://s.test/?premium=card' });
   assert.equal(x.isLive, false); assert.equal(stripeFor({ STRIPE_KEY: 'rk_live_x' }).isLive, true); });
 
 /* ---------- Keeping memberships in step ---------- */
