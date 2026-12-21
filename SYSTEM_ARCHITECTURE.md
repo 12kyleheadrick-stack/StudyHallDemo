@@ -27,6 +27,8 @@ Topic intake (intake.js, intake-ui.js, catalog/*.js topic files, vendor/pdfjs) r
 ## Feature flags and experiments
 `flag(name)` in `app.js`: defaults in `FLAG_DEFAULTS`, per-browser override with `?flag=name:on|off|default`, percent rollout by a stable browser bucket. Stored under separate keys (`studyHallDemo_flags`, `studyHallDemo_bucket`), never in study data. The default Topic first dashboard requires both `design2` and `topicFirst`. The latter can be disabled independently to restore the previous dashboard and date controls.
 
+The `meadowGuide` flag defaults off. It adds [dashboard shortcuts](qa/GUIDE.md) that focus visible controls. Browser-local progress lives in `studyMeadow_guide` and stays outside plans, backups and account sync.
+
 ## Deploy and safety
 - Push to `main` -> `deploy.yml` publishes only the three site files. PRs run `tests.yml`.
 - CSP: `script-src 'self'`, `default-src 'none'`, `connect-src` only the Worker, images only `i.ytimg.com`, frames only `youtube-nocookie.com`.

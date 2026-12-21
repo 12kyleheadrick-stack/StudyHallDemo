@@ -288,6 +288,136 @@ const Q = require('./lib/qa'); const t = Q.counter();
     }
     await view.context().close();
   }
+  p = await qa.newPage('', Q.emptyState());
+  t.ok('guide is off by default', await p.locator('.meadow-guide').count() === 0);
+  await p.context().close();
+  for (const width of [390, 820, 1366]) {
+    p = await qa.newPage('?flag=meadowGuide:on', Q.fullState(), { viewport: { width, height: 844 } });
+    await p.context().setOffline(true);
+    const before = await p.evaluate(() => JSON.stringify(state.subjects));
+    const guide = p.locator('.meadow-guide'), search = guide.locator('input');
+    await guide.locator('> summary').click();
+    t.ok(width + ' guide fits and includes all controls', await guide.locator('button:visible').count() === 6 &&
+      await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    await search.fill('missing shortcut');
+    await search.press('Enter');
+    t.ok(width + ' unmatched query stays put', await guide.getByRole('status').innerText().then(s => s.includes('No matches')));
+    await search.fill('flashcards');
+    await search.press('Enter');
+    t.ok(width + ' keyboard highlights without navigating', await p.locator('#navFlash.guide-highlight:focus').count() === 1);
+    for (const [name, selector] of [['New plan','[data-click="goAdd"]'],['Today','[data-click="goToday"]'],['Quick tasks','#quickInput'],['Progress','#navProg'],['Settings','#navSet']]) {
+      await guide.locator('> summary').click();
+      await search.fill('');
+      await guide.getByRole('button', { name }).click();
+      t.ok(width + ' highlights ' + name, await p.locator(selector + '.guide-highlight:focus').evaluateAll(els => {
+        if (els.length !== 1) return false;
+        const r = els[0].getBoundingClientRect();
+        return r.top >= 0 && r.bottom <= innerHeight && els[0].contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));
+      }));
+    }
+    t.ok(width + ' plans unchanged', before === await p.evaluate(() => JSON.stringify(state.subjects)));
+    await p.context().close();
+  }
+  p = await qa.newPage('?flag=meadowGuide:on', Q.emptyState());
+  await p.locator('.meadow-guide > summary').click();
+  t.ok('new visitors only see available controls', (await p.locator('.meadow-guide button').allTextContents()).join() === 'New plan,Progress,Settings');
+  await p.context().close();
+  // Going through the whole guide: all six shortcuts plus "How it works". Then it stays hidden.
+  for (const width of [390, 820, 1366]) {
+    p = await qa.newPage('?flag=meadowGuide:on', Q.fullState(), { viewport: { width, height: 844 } });
+    const guide = p.locator('.meadow-guide'), how = guide.locator('details');
+    const names = ['New plan', 'Today', 'Quick tasks', 'Review cards', 'Progress', 'Settings'];
+    const open = async () => { if (!await guide.evaluate(el => el.open)) await guide.locator('summary').first().click(); };
+    const use = async name => { await open(); await guide.getByRole('button', { name }).click(); };
+    await open();
+    await guide.getByText('How it works', { exact: true }).click({ timeout: 3000 });
+    t.ok(width + ' guide has the 7 How it works steps', await how.locator('.steps li:visible').count() === 7 &&
+      await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    t.ok(width + ' dashboard keeps its own How it works', await p.locator('#app details.more:not(.meadow-guide *) .steps li').count() === 7);
+    for (const name of names.slice(0, 5)) await use(name);
+    t.ok(width + ' guide stays while a shortcut is left', await guide.count() === 1);
+    await p.reload(); await p.waitForFunction(() => document.querySelector('#quickInput'));
+    t.ok(width + ' progress survives a reload', /6 of 7/.test(await guide.locator('.guide-progress').textContent({ timeout: 3000 })));
+    await use('Settings');
+    t.ok(width + ' guide goes away after the last shortcut, which stays highlighted', await guide.count() === 0 && await p.locator('#navSet.guide-highlight:focus').count() === 1);
+    await p.evaluate(() => { go('settings'); go('dashboard'); });
+    t.ok(width + ' finished guide stays hidden after moving around', await guide.count() === 0);
+    await p.reload(); await p.waitForFunction(() => document.querySelector('#quickInput'));
+    t.ok(width + ' finished guide stays hidden after a reload', await guide.count() === 0);
+    await p.context().close();
+  }
+  // A first visit cannot finish the guide until a plan unlocks all six shortcuts.
+  p = await qa.newPage('?flag=meadowGuide:on', Q.emptyState());
+  {
+    const guide = p.locator('.meadow-guide');
+    for (const name of ['New plan', 'Progress', 'Settings']) {
+      await guide.locator('> summary').click();
+      await guide.getByRole('button', { name }).click();
+    }
+    await guide.locator('> summary').click();
+    await guide.locator('details summary').click();
+    await guide.locator('.guide-progress').filter({ hasText: '4 of 7' }).waitFor();
+    await guide.locator('details summary').click();
+    await p.reload();
+    await guide.locator('> summary').click();
+    t.ok('welcome guide keeps four of seven items after reload', (await guide.locator('.guide-progress').innerText()).includes('4 of 7'));
+    await p.evaluate(() => { addSamplePlan(); go('dashboard'); });
+    t.ok('a first plan unlocks the three remaining shortcuts', (await guide.locator('button:not(.guide-seen)').allTextContents()).join() === 'Today,Quick tasks,Review cards');
+    await p.evaluate(() => {
+      localStorage.setItem('studyMeadow_guide', JSON.stringify(['New plan', 'Progress', 'Settings', 'How it works', 'done']));
+      render();
+    });
+    t.ok('early preview completion does not hide new shortcuts', await guide.count() === 1);
+  }
+  await p.context().close();
+  // Two already-mounted guides must merge their visits. A real storage event redraws the reader.
+  p = await qa.newPage('?flag=meadowGuide:on', Q.fullState());
+  {
+    const other = await p.context().newPage();
+    other.on('pageerror', e => qa.errors.push(e.message));
+    await other.route(/workers\.dev|youtube|googleapis|firebase|gstatic/, r => r.abort());
+    await other.goto(p.url());
+    const guide = p.locator('.meadow-guide'), how = guide.locator('details'), search = guide.locator('input');
+    const saved = () => p.evaluate(() => JSON.parse(localStorage.studyMeadow_guide));
+    const use = async (page, name) => {
+      await page.locator('.meadow-guide > summary').click();
+      await page.locator('.meadow-guide').getByRole('button', { name }).click();
+    };
+    await p.evaluate(() => shiftDay(1));
+    const day = await p.evaluate(() => selectedDayISO);
+    await use(p, 'Today');
+    t.ok('highlighting Today leaves the selected day alone', day === await p.evaluate(() => selectedDayISO) && day !== await p.evaluate(() => todayISO()));
+    await use(other, 'Progress');
+    t.ok('two tabs keep both shortcut visits', (await saved()).sort().join() === 'Progress,Today');
+    for (const name of ['New plan', 'Quick tasks', 'Review cards', 'Settings']) await use(p, name);
+    t.ok('six shortcuts alone do not finish the guide', await guide.count() === 1 && !(await saved()).includes('done'));
+    await guide.locator('> summary').click();
+    await search.fill('flashcards');
+    await search.evaluate(el => { el.setSelectionRange(1, 4); render(); });
+    t.ok('redraw restores search, selection, focus and filter', await search.evaluate(el =>
+      document.activeElement === el && el.value === 'flashcards' && el.selectionStart === 1 && el.selectionEnd === 4) &&
+      (await guide.locator('button:visible').allTextContents()).join() === 'Review cards');
+    const summary = how.locator('summary');
+    await summary.press('Enter');
+    await guide.locator('.guide-progress').filter({ hasText: '7 of 7' }).waitFor();
+    t.ok('How it works last leaves completion pending', !(await saved()).includes('done'));
+    await other.fill('#quickInput', 'Redraw from another tab');
+    await other.evaluate(() => addQuick());
+    await p.waitForFunction(() => state.quickTasks.some(q => q.text === 'Redraw from another tab'));
+    t.ok('other tab redraw preserves reading position and focus', await how.locator('.steps li:visible').count() === 7 &&
+      await summary.evaluate(el => el === document.activeElement) && await search.inputValue() === 'flashcards' && !(await saved()).includes('done'));
+    await p.keyboard.press('Enter');
+    await guide.waitFor({ state: 'detached' });
+    t.ok('closing the final section saves completion and focuses the page', (await saved()).includes('done') && await p.evaluate(() => document.activeElement.id === 'app'));
+    await use(other, 'Settings');
+    await p.reload();
+    t.ok('a stale tab cannot undo completion', await guide.count() === 0 && (await saved()).includes('done'));
+  }
+  await p.context().close();
+  p = await qa.newPage('?flag=meadowGuide:on', Q.emptyState());
+  await p.evaluate(() => { localStorage.setItem('studyMeadow_guide', '{broken'); render(); });
+  t.ok('a damaged saved value shows the guide again', await p.locator('.meadow-guide').count() === 1);
+  await p.context().close();
   t.ok('no page errors', qa.errors.length === 0, qa.errors.join(' | '));
   await qa.stop(); process.exit(t.done());
 })();
