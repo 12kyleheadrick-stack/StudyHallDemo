@@ -1,0 +1,185 @@
+{
+ "persona": {
+  "key": "college-overloaded",
+  "label": "College student juggling several hard classes",
+  "age": 20,
+  "tech": 5,
+  "patience": 4,
+  "focus": "plan",
+  "device": "desktop",
+  "hours": 4,
+  "messy": 0.2,
+  "multiPlan": true,
+  "subjects": [
+   "Organic Chemistry",
+   "Calculus II",
+   "Microeconomics",
+   "Statistics"
+  ],
+  "id": "SIM-261220T20x-08",
+  "name": "Hana",
+  "planName": "Organic Chemistry",
+  "topicsText": "reaction rates, periodic trends, electron configuration, acids and bases, Stoichiometry ",
+  "daysToDeadline": 53,
+  "seed": 695373023
+ },
+ "device": "desktop",
+ "steps": [
+  {
+   "name": "first impression",
+   "ok": true,
+   "ms": 8193,
+   "clicks": 0,
+   "newFindings": 0
+  },
+  {
+   "name": "get a plan",
+   "ok": true,
+   "ms": 4312,
+   "clicks": 5,
+   "newFindings": 0
+  },
+  {
+   "name": "look at today",
+   "ok": true,
+   "ms": 7,
+   "clicks": 0,
+   "newFindings": 0
+  },
+  {
+   "name": "practice questions",
+   "ok": true,
+   "ms": 2378,
+   "clicks": 3,
+   "newFindings": 0
+  },
+  {
+   "name": "flashcards",
+   "ok": true,
+   "ms": 1210,
+   "clicks": 7,
+   "newFindings": 0
+  },
+  {
+   "name": "stopwatch",
+   "ok": true,
+   "ms": 1757,
+   "clicks": 1,
+   "newFindings": 0
+  },
+  {
+   "name": "come back later",
+   "ok": true,
+   "ms": 635,
+   "clicks": 0,
+   "newFindings": 0
+  }
+ ],
+ "findings": [
+  {
+   "sev": "env",
+   "kind": "third-party-blocked",
+   "area": "come back later",
+   "text": "1 request(s) to another site failed in this test run (e.g. console: Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED). Often a test-origin/CORS limit, not an app bug."
+  }
+ ],
+ "pageErrors": [
+  "console: Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED"
+ ],
+ "clicks": 16,
+ "gaveUp": false,
+ "probes": {
+  "first-screen": {
+   "horizontalOverflow": false,
+   "controls": 7,
+   "smallTargets": [],
+   "unnamedControls": [],
+   "inputsWithoutLabel": 0,
+   "imagesNoAlt": 0,
+   "lowContrast": [],
+   "minFontPx": 12,
+   "visibleTextChars": 513
+  },
+  "plan-form": {
+   "horizontalOverflow": false,
+   "controls": 21,
+   "smallTargets": [],
+   "unnamedControls": [],
+   "inputsWithoutLabel": 0,
+   "imagesNoAlt": 0,
+   "lowContrast": [],
+   "minFontPx": 13,
+   "visibleTextChars": 368
+  },
+  "today": {
+   "horizontalOverflow": false,
+   "controls": 26,
+   "smallTargets": [],
+   "unnamedControls": [],
+   "inputsWithoutLabel": 0,
+   "imagesNoAlt": 0,
+   "lowContrast": [],
+   "minFontPx": 12,
+   "visibleTextChars": 572
+  },
+  "practice": {
+   "horizontalOverflow": false,
+   "controls": 43,
+   "smallTargets": [],
+   "unnamedControls": [],
+   "inputsWithoutLabel": 0,
+   "imagesNoAlt": 0,
+   "lowContrast": [],
+   "minFontPx": 12,
+   "visibleTextChars": 1397
+  },
+  "flashcards": {
+   "horizontalOverflow": false,
+   "controls": 23,
+   "smallTargets": [],
+   "unnamedControls": [],
+   "inputsWithoutLabel": 0,
+   "imagesNoAlt": 0,
+   "lowContrast": [],
+   "minFontPx": 13,
+   "visibleTextChars": 751
+  }
+ },
+ "startedAt": 1797815456740,
+ "loadMs": 8114,
+ "firstScreenButtons": 5,
+ "tasksOnToday": 2,
+ "totalMs": 18492,
+ "review": {
+  "label": "AI-GENERATED SIMULATED FEEDBACK — not a real student review",
+  "draft": false,
+  "rating": 5,
+  "short": "★★★★★ I used it as college student juggling several hard classes. Creating a plan was the strongest part. I did not hit any real problems. I would keep it in my rotation.",
+  "favoriteFeature": "creating a plan",
+  "biggestFrustration": null,
+  "mostImportantSuggestion": null,
+  "wouldContinue": "yes",
+  "answers": {
+   "1 liked most": "Creating a plan worked smoothly for me.",
+   "2 disliked": "Nothing bothered me enough to mention.",
+   "3 confused": "Nothing confused me in the parts I tried.",
+   "4 unnecessary": "Nothing felt unnecessary in what I used.",
+   "5 hard to find": "Everything I looked for was findable.",
+   "6 worked well": "creating a plan, the Today list, practice questions, flashcards, the stopwatch, my plan still being there when I came back.",
+   "7 slow/frustrating": "first impression took 8s; the app threw errors in the background",
+   "8 expected but missing": "Nothing I expected was missing in the parts I tried.",
+   "9 use again if": "It already does what I need.",
+   "10 stop using if": "I would only stop if it started losing my plan.",
+   "11 would change": "No changes needed from this session.",
+   "12 recommend": "Yes, to friends who want something simple."
+  },
+  "completedSteps": "7/7",
+  "liked": [
+   "Creating a plan worked smoothly."
+  ],
+  "disliked": [],
+  "suggestions": [
+   "Confirm on the deployed site; if real, show a calm fallback instead of failing."
+  ]
+ }
+}

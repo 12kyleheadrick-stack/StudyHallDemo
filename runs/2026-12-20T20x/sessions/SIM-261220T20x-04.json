@@ -1,0 +1,98 @@
+{
+ "persona": {
+  "key": "bad-speller",
+  "journey": "bad-speller",
+  "label": "Student who misspells topic names",
+  "age": 20,
+  "tech": 3,
+  "patience": 3,
+  "focus": "plan",
+  "device": "phone",
+  "hours": 1,
+  "messy": 0,
+  "subjects": [
+   "Finals"
+  ],
+  "id": "SIM-261220T20x-04",
+  "name": "Ava",
+  "planName": "Finals",
+  "topicsText": "chapter 1 review, practice test, key vocabulary, lecture 3 notes, past papers",
+  "daysToDeadline": 36,
+  "seed": 34048980
+ },
+ "device": "phone",
+ "steps": [
+  {
+   "name": "first impression",
+   "ok": true,
+   "ms": 8718,
+   "clicks": 0,
+   "newFindings": 0
+  },
+  {
+   "name": "get a plan",
+   "ok": true,
+   "ms": 1868,
+   "clicks": 0,
+   "newFindings": 0
+  },
+  {
+   "name": "study misspelled topics",
+   "ok": true,
+   "ms": 1,
+   "clicks": 0,
+   "newFindings": 0
+  }
+ ],
+ "findings": [],
+ "pageErrors": [],
+ "clicks": 0,
+ "gaveUp": false,
+ "probes": {
+  "first-screen": {
+   "horizontalOverflow": false,
+   "controls": 7,
+   "smallTargets": [],
+   "unnamedControls": [],
+   "inputsWithoutLabel": 0,
+   "imagesNoAlt": 0,
+   "lowContrast": [],
+   "minFontPx": 12,
+   "visibleTextChars": 513
+  }
+ },
+ "startedAt": 1797815402987,
+ "loadMs": 8644,
+ "firstScreenButtons": 5,
+ "totalMs": 10587,
+ "review": {
+  "label": "AI-GENERATED SIMULATED FEEDBACK — not a real student review",
+  "draft": false,
+  "rating": 5,
+  "short": "★★★★★ ok so creating a plan was actually fine. No real complaints. Would use again.",
+  "favoriteFeature": "creating a plan",
+  "biggestFrustration": null,
+  "mostImportantSuggestion": null,
+  "wouldContinue": "yes",
+  "answers": {
+   "1 liked most": "Creating a plan worked smoothly for me.",
+   "2 disliked": "Nothing bothered me enough to mention.",
+   "3 confused": "Nothing confused me in the parts I tried.",
+   "4 unnecessary": "Nothing felt unnecessary in what I used.",
+   "5 hard to find": "Everything I looked for was findable.",
+   "6 worked well": "creating a plan.",
+   "7 slow/frustrating": "first impression took 9s",
+   "8 expected but missing": "Nothing I expected was missing in the parts I tried.",
+   "9 use again if": "It already does what I need.",
+   "10 stop using if": "I would only stop if it started losing my plan.",
+   "11 would change": "No changes needed from this session.",
+   "12 recommend": "Yes, to friends who want something simple."
+  },
+  "completedSteps": "3/3",
+  "liked": [
+   "Creating a plan worked smoothly."
+  ],
+  "disliked": [],
+  "suggestions": []
+ }
+}

@@ -1,0 +1,103 @@
+{
+ "date": "2026-12-20",
+ "sessions": 42,
+ "attempted": 42,
+ "avgRating": 4.595238095238095,
+ "bugCount": 0,
+ "counts": {
+  "P0": 0,
+  "P1": 5,
+  "P2": 1,
+  "P3": 5
+ },
+ "issues": [
+  {
+   "key": "buried-feature|stopwatch",
+   "kind": "buried-feature",
+   "title": "A tool is only reachable from inside a plan",
+   "p": "P1",
+   "count": 7,
+   "types": 5
+  },
+  {
+   "key": "todo-first|quick to-do list",
+   "kind": "todo-first",
+   "title": "Some students only want a to-do list",
+   "p": "P1",
+   "count": 6,
+   "types": 3
+  },
+  {
+   "key": "self-check|practice questions",
+   "kind": "self-check",
+   "title": "A topic has no built-in practice",
+   "p": "P1",
+   "count": 3,
+   "types": 3
+  },
+  {
+   "key": "overloaded-day|come back after a missed week",
+   "kind": "overloaded-day",
+   "title": "Catching up puts too much on one day",
+   "p": "P1",
+   "count": 2,
+   "types": 1
+  },
+  {
+   "key": "misspelled-topic|study misspelled topics",
+   "kind": "misspelled-topic",
+   "title": "Misspelled topics get no practice or cards",
+   "p": "P1",
+   "count": 1,
+   "types": 1
+  },
+  {
+   "key": "no-hours|settings",
+   "kind": "no-hours",
+   "title": "Could not find where to set daily study hours",
+   "p": "P2",
+   "count": 3,
+   "types": 2
+  },
+  {
+   "key": "third-party-blocked|come back later",
+   "kind": "third-party-blocked",
+   "title": "Requests to another site failed during the test",
+   "p": "P3",
+   "count": 6,
+   "types": 6
+  },
+  {
+   "key": "abandon|practice questions",
+   "kind": "abandon",
+   "title": "Distractible students leave mid-set",
+   "p": "P3",
+   "count": 1,
+   "types": 1
+  },
+  {
+   "key": "no-deadline|get a plan",
+   "kind": "no-deadline",
+   "title": "No obvious place to enter an exam date",
+   "p": "P3",
+   "count": 1,
+   "types": 1
+  },
+  {
+   "key": "third-party-blocked|keyboard only",
+   "kind": "third-party-blocked",
+   "title": "Requests to another site failed during the test",
+   "p": "P3",
+   "count": 1,
+   "types": 1
+  },
+  {
+   "key": "third-party-blocked|make a plan with the keyboard",
+   "kind": "third-party-blocked",
+   "title": "Requests to another site failed during the test",
+   "p": "P3",
+   "count": 1,
+   "types": 1
+  }
+ ]
+}

@@ -1,0 +1,1482 @@
+{
+ "seed": "2026-12-20T20x",
+ "target": "https://12kyleheadrick-stack.github.io/StudyHallDemo/",
+ "generatedAt": "2026-12-21T01:11:49.421Z",
+ "status": "complete",
+ "count": 10,
+ "traces": [
+  {
+   "persona": {
+    "key": "keyboard-only",
+    "label": "Keyboard-only user (cannot use a mouse)",
+    "age": 39,
+    "tech": 3,
+    "patience": 4,
+    "focus": "plan",
+    "device": "desktop",
+    "hours": 2,
+    "messy": 0.2,
+    "keyboardOnly": true,
+    "subjects": [
+     "Statistics"
+    ],
+    "rare": true,
+    "id": "SIM-261220T20x-01",
+    "name": "Maya",
+    "planName": "Statistics",
+    "topicsText": "inequalities, systems of equations, Quadratic formula , linear equations, exponents",
+    "daysToDeadline": 40,
+    "seed": 143102594
+   },
+   "device": "desktop",
+   "steps": [
+    {
+     "name": "first impression",
+     "ok": true,
+     "ms": 11338,
+     "clicks": 0,
+     "newFindings": 0
+    },
+    {
+     "name": "get a plan",
+     "ok": true,
+     "ms": 4357,
+     "clicks": 5,
+     "newFindings": 0
+    },
+    {
+     "name": "look at today",
+     "ok": true,
+     "ms": 8,
+     "clicks": 0,
+     "newFindings": 0
+    },
+    {
+     "name": "practice questions",
+     "ok": true,
+     "ms": 2440,
+     "clicks": 6,
+     "newFindings": 0
+    },
+    {
+     "name": "stopwatch",
+     "ok": true,
+     "ms": 1750,
+     "clicks": 1,
+     "newFindings": 0
+    },
+    {
+     "name": "come back later",
+     "ok": true,
+     "ms": 616,
+     "clicks": 0,
+     "newFindings": 0
+    },
+    {
+     "name": "keyboard only",
+     "ok": true,
+     "ms": 194,
+     "clicks": 0,
+     "newFindings": 0
+    }
+   ],
+   "findings": [
+    {
+     "sev": "env",
+     "kind": "third-party-blocked",
+     "area": "keyboard only",
+     "text": "1 request(s) to another site failed in this test run (e.g. console: Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED). Often a test-origin/CORS limit, not an app bug."
+    }
+   ],
+   "pageErrors": [
+    "console: Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED"
+   ],
+   "clicks": 12,
+   "gaveUp": false,
+   "probes": {
+    "first-screen": {
+     "horizontalOverflow": false,
+     "controls": 7,
+     "smallTargets": [],
+     "unnamedControls": [],
+     "inputsWithoutLabel": 0,
+     "imagesNoAlt": 0,
+     "lowContrast": [],
+     "minFontPx": 12,
+     "visibleTextChars": 513
+    },
+    "plan-form": {
+     "horizontalOverflow": false,
+     "controls": 21,
+     "smallTargets": [],
+     "unnamedControls": [],
+     "inputsWithoutLabel": 0,
+     "imagesNoAlt": 0,
+     "lowContrast": [],
+     "minFontPx": 13,
+     "visibleTextChars": 368
+    },
+    "today": {
+     "horizontalOverflow": false,
+     "controls": 26,
+     "smallTargets": [],
+     "unnamedControls": [],
+     "inputsWithoutLabel": 0,
+     "imagesNoAlt": 0,
+     "lowContrast": [],
+     "minFontPx": 12,
+     "visibleTextChars": 554
+    },
+    "practice": {
+     "horizontalOverflow": false,
+     "controls": 29,
+     "smallTargets": [],
+     "unnamedControls": [],
+     "inputsWithoutLabel": 0,
+     "imagesNoAlt": 0,
+     "lowContrast": [],
+     "minFontPx": 12,
+     "visibleTextChars": 1000
+    }
+   },
+   "startedAt": 1797815353138,
+   "loadMs": 11282,
+   "firstScreenButtons": 5,
+   "tasksOnToday": 2,
+   "practiceAnswered": 3,
+   "keyboard": {
+    "reached": 39,
+    "distinct": 26,
+    "noVisibleFocus": 0
+   },
+   "totalMs": 20703,
+   "review": {
+    "label": "AI-GENERATED SIMULATED FEEDBACK — not a real student review",
+    "draft": false,
+    "rating": 5,
+    "short": "★★★★★ ok so creating a plan was actually fine. No real complaints. Would use again.",
+    "favoriteFeature": "creating a plan",
+    "biggestFrustration": null,
+    "mostImportantSuggestion": null,
+    "wouldContinue": "yes",
+    "answers": {
+     "1 liked most": "Creating a plan worked smoothly for me.",
+     "2 disliked": "Nothing bothered me enough to mention.",
+     "3 confused": "Nothing confused me in the parts I tried.",
+     "4 unnecessary": "Nothing felt unnecessary in what I used.",
+     "5 hard to find": "Everything I looked for was findable.",
+     "6 worked well": "creating a plan, the Today list, practice questions, the stopwatch, my plan still being there when I came back.",
+     "7 slow/frustrating": "first impression took 11s; the app threw errors in the background",
+     "8 expected but missing": "Nothing I expected was missing in the parts I tried.",
+     "9 use again if": "It already does what I need.",
+     "10 stop using if": "I would only stop if it started losing my plan.",
+     "11 would change": "No changes needed from this session.",
+     "12 recommend": "Yes, to friends who want something simple."
+    },
+    "completedSteps": "7/7",
+    "liked": [
+     "Creating a plan worked smoothly."
+    ],
+    "disliked": [],
+    "suggestions": [
+     "Confirm on the deployed site; if real, show a calm fallback instead of failing."
+    ]
+   }
+  },
+  {
+   "persona": {
+    "key": "big-text",
+    "label": "Low-vision student who zooms the page to 200%+",
+    "age": 18,
+    "tech": 3,
+    "patience": 3,
+    "focus": "plan",
+    "device": "zoomed",
+    "hours": 2,
+    "messy": 0.2,
+    "subjects": [
+     "History"
+    ],
+    "rare": true,
+    "id": "SIM-261220T20x-02",
+    "name": "Owen",
+    "planName": "History",
+    "topicsText": "causes of WWI\nreconstruction\nthesis statements",
+    "daysToDeadline": 53,
+    "seed": 850690303
+   },
+   "device": "zoomed",
+   "steps": [
+    {
+     "name": "first impression",
+     "ok": true,
+     "ms": 8048,
+     "clicks": 0,
+     "newFindings": 0
+    },
+    {
+     "name": "get a plan",
+     "ok": true,
+     "ms": 4413,
+     "clicks": 5,
+     "newFindings": 0
+    },
+    {
+     "name": "look at today",
+     "ok": true,
+     "ms": 6,
+     "clicks": 0,
+     "newFindings": 0
+    },
+    {
+     "name": "practice questions",
+     "ok": true,
+     "ms": 2321,
+     "clicks": 3,
+     "newFindings": 0
+    },
+    {
+     "name": "stopwatch",
+     "ok": true,
+     "ms": 1782,
+     "clicks": 1,
+     "newFindings": 0
+    },
+    {
+     "name": "come back later",
+     "ok": true,
+     "ms": 635,
+     "clicks": 0,
+     "newFindings": 0
+    }
+   ],
+   "findings": [
+    {
+     "sev": "env",
+     "kind": "third-party-blocked",
+     "area": "come back later",
+     "text": "1 request(s) to another site failed in this test run (e.g. console: Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED). Often a test-origin/CORS limit, not an app bug."
+    }
+   ],
+   "pageErrors": [
+    "console: Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED"
+   ],
+   "clicks": 9,
+   "gaveUp": false,
+   "probes": {
+    "first-screen": {
+     "horizontalOverflow": false,
+     "controls": 7,
+     "smallTargets": [],
+     "unnamedControls": [],
+     "inputsWithoutLabel": 0,
+     "imagesNoAlt": 0,
+     "lowContrast": [],
+     "minFontPx": 12,
+     "visibleTextChars": 513
+    },
+    "plan-form": {
+     "horizontalOverflow": false,
+     "controls": 21,
+     "smallTargets": [],
+     "unnamedControls": [],
+     "inputsWithoutLabel": 0,
+     "imagesNoAlt": 0,
+     "lowContrast": [],
+     "minFontPx": 13,
+     "visibleTextChars": 356
+    },
+    "today": {
+     "horizontalOverflow": false,
+     "controls": 26,
+     "smallTargets": [],
+     "unnamedControls": [],
+     "inputsWithoutLabel": 0,
+     "imagesNoAlt": 0,
+     "lowContrast": [],
+     "minFontPx": 12,
+     "visibleTextChars": 534
+    },
+    "practice": {
+     "horizontalOverflow": false,
+     "controls": 40,
+     "smallTargets": [],
+     "unnamedControls": [],
+     "inputsWithoutLabel": 0,
+     "imagesNoAlt": 0,
+     "lowContrast": [],
+     "minFontPx": 12,
+     "visibleTextChars": 1488
+    }
+   },
+   "startedAt": 1797815373876,
+   "loadMs": 7985,
+   "firstScreenButtons": 5,
+   "tasksOnToday": 2,
+   "totalMs": 17205,
+   "review": {
+    "label": "AI-GENERATED SIMULATED FEEDBACK — not a real student review",
+    "draft": false,
+    "rating": 5,
+    "short": "★★★★★ ok so creating a plan was actually fine. No real complaints. Would use again.",
+    "favoriteFeature": "creating a plan",
+    "biggestFrustration": null,
+    "mostImportantSuggestion": null,
+    "wouldContinue": "yes",
+    "answers": {
+     "1 liked most": "Creating a plan worked smoothly for me.",
+     "2 disliked": "Nothing bothered me enough to mention.",
+     "3 confused": "Nothing confused me in the parts I tried.",
+     "4 unnecessary": "Nothing felt unnecessary in what I used.",
+     "5 hard to find": "Everything I looked for was findable.",
+     "6 worked well": "creating a plan, the Today list, practice questions, the stopwatch, my plan still being there when I came back.",
+     "7 slow/frustrating": "first impression took 8s; the app threw errors in the background",
+     "8 expected but missing": "Nothing I expected was missing in the parts I tried.",
+     "9 use again if": "It already does what I need.",
+     "10 stop using if": "I would only stop if it started losing my plan.",
+     "11 would change": "No changes needed from this session.",
+     "12 recommend": "Yes, to friends who want something simple."
+    },
+    "completedSteps": "6/6",
+    "liked": [
+     "Creating a plan worked smoothly."
+    ],
+    "disliked": [],
+    "suggestions": [
+     "Confirm on the deployed site; if real, show a calm fallback instead of failing."
+    ]
+   }
+  },
+  {
+   "persona": {
+    "key": "keyboard-plan",
+    "journey": "keyboard-plan",
+    "label": "Student who makes a plan with the keyboard only",
+    "age": 19,
+    "tech": 4,
+    "patience": 4,
+    "focus": "plan",
+    "device": "desktop",
+    "hours": 2,
+    "messy": 0,
+    "subjects": [
+     "Statistics"
+    ],
+    "id": "SIM-261220T20x-03",
+    "name": "Rosa",
+    "planName": "Statistics",
+    "topicsText": "exponents, domain and range, quadratic formula, systems of equations, inequalities",
+    "daysToDeadline": 72,
+    "seed": 37431179
+   },
+   "device": "desktop",
+   "steps": [
+    {
+     "name": "first impression",
+     "ok": true,
+     "ms": 9931,
+     "clicks": 0,
+     "newFindings": 0
+    },
+    {
+     "name": "make a plan with the keyboard",
+     "ok": true,
+     "ms": 1906,
+     "clicks": 0,
+     "newFindings": 0
+    }
+   ],
+   "findings": [
+    {
+     "sev": "env",
+     "kind": "third-party-blocked",
+     "area": "make a plan with the keyboard",
+     "text": "1 request(s) to another site failed in this test run (e.g. console: Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED). Often a test-origin/CORS limit, not an app bug."
+    }
+   ],
+   "pageErrors": [
+    "console: Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED"
+   ],
+   "clicks": 0,
+   "gaveUp": false,
+   "probes": {
+    "first-screen": {
+     "horizontalOverflow": false,
+     "controls": 7,
+     "smallTargets": [],
+     "unnamedControls": [],
+     "inputsWithoutLabel": 0,
+     "imagesNoAlt": 0,
+     "lowContrast": [],
+     "minFontPx": 12,
+     "visibleTextChars": 513
+    }
+   },
+   "startedAt": 1797815391116,
+   "loadMs": 9879,
+   "firstScreenButtons": 5,
+   "totalMs": 11837,
+   "review": {
+    "label": "AI-GENERATED SIMULATED FEEDBACK — not a real student review",
+    "draft": false,
+    "rating": 5,
+    "short": "★★★★★ Usable daily.",
+    "favoriteFeature": null,
+    "biggestFrustration": null,
+    "mostImportantSuggestion": null,
+    "wouldContinue": "yes",
+    "answers": {
+     "1 liked most": "Nothing stood out as a clear favorite this session.",
+     "2 disliked": "Nothing bothered me enough to mention.",
+     "3 confused": "Nothing confused me in the parts I tried.",
+     "4 unnecessary": "Nothing felt unnecessary in what I used.",
+     "5 hard to find": "Everything I looked for was findable.",
+     "6 worked well": "Little worked cleanly this session.",
+     "7 slow/frustrating": "first impression took 10s; the app threw errors in the background",
+     "8 expected but missing": "Nothing I expected was missing in the parts I tried.",
+     "9 use again if": "It already does what I need.",
+     "10 stop using if": "I would only stop if it started losing my plan.",
+     "11 would change": "No changes needed from this session.",
+     "12 recommend": "Yes, to friends who want something simple."
+    },
+    "completedSteps": "2/2",
+    "liked": [],
+    "disliked": [],
+    "suggestions": [
+     "Confirm on the deployed site; if real, show a calm fallback instead of failing."
+    ]
+   }
+  },
+  {
+   "persona": {
+    "key": "bad-speller",
+    "journey": "bad-speller",
+    "label": "Student who misspells topic names",
+    "age": 20,
+    "tech": 3,
+    "patience": 3,
+    "focus": "plan",
+    "device": "phone",
+    "hours": 1,
+    "messy": 0,
+    "subjects": [
+     "Finals"
+    ],
+    "id": "SIM-261220T20x-04",
+    "name": "Ava",
+    "planName": "Finals",
+    "topicsText": "chapter 1 review, practice test, key vocabulary, lecture 3 notes, past papers",
+    "daysToDeadline": 36,
+    "seed": 34048980
+   },
+   "device": "phone",
+   "steps": [
+    {
+     "name": "first impression",
+     "ok": true,
+     "ms": 8718,
+     "clicks": 0,
+     "newFindings": 0
+    },
+    {
+     "name": "get a plan",
+     "ok": true,
+     "ms": 1868,
+     "clicks": 0,
+     "newFindings": 0
+    },
+    {
+     "name": "study misspelled topics",
+     "ok": true,
+     "ms": 1,
+     "clicks": 0,
+     "newFindings": 0
+    }
+   ],
+   "findings": [],
+   "pageErrors": [],
+   "clicks": 0,
+   "gaveUp": false,
+   "probes": {
+    "first-screen": {
+     "horizontalOverflow": false,
+     "controls": 7,
+     "smallTargets": [],
+     "unnamedControls": [],
+     "inputsWithoutLabel": 0,
+     "imagesNoAlt": 0,
+     "lowContrast": [],
+     "minFontPx": 12,
+     "visibleTextChars": 513
+    }
+   },
+   "startedAt": 1797815402987,
+   "loadMs": 8644,
+   "firstScreenButtons": 5,
+   "totalMs": 10587,
+   "review": {
+    "label": "AI-GENERATED SIMULATED FEEDBACK — not a real student review",
+    "draft": false,
+    "rating": 5,
+    "short": "★★★★★ ok so creating a plan was actually fine. No real complaints. Would use again.",
+    "favoriteFeature": "creating a plan",
+    "biggestFrustration": null,
+    "mostImportantSuggestion": null,
+    "wouldContinue": "yes",
+    "answers": {
+     "1 liked most": "Creating a plan worked smoothly for me.",
+     "2 disliked": "Nothing bothered me enough to mention.",
+     "3 confused": "Nothing confused me in the parts I tried.",
+     "4 unnecessary": "Nothing felt unnecessary in what I used.",
+     "5 hard to find": "Everything I looked for was findable.",
+     "6 worked well": "creating a plan.",
+     "7 slow/frustrating": "first impression took 9s",
+     "8 expected but missing": "Nothing I expected was missing in the parts I tried.",
+     "9 use again if": "It already does what I need.",
+     "10 stop using if": "I would only stop if it started losing my plan.",
+     "11 would change": "No changes needed from this session.",
+     "12 recommend": "Yes, to friends who want something simple."
+    },
+    "completedSteps": "3/3",
+    "liked": [
+     "Creating a plan worked smoothly."
+    ],
+    "disliked": [],
+    "suggestions": []
+   }
+  },
+  {
+   "persona": {
+    "key": "syllabus-paster",
+    "journey": "syllabus-paster",
+    "label": "College student who pastes a whole syllabus",
+    "age": 30,
+    "tech": 3,
+    "patience": 3,
+    "focus": "plan",
+    "device": "desktop",
+    "hours": 3,
+    "messy": 0,
+    "subjects": [
+     "Pharmacology"
+    ],
+    "id": "SIM-261220T20x-05",
+    "name": "Noah",
+    "planName": "Pharmacology",
+    "topicsText": "mitosis, natural selection, photosynthesis, DNA replication, cell membrane",
+    "daysToDeadline": 72,
+    "seed": 237993397
+   },
+   "device": "desktop",
+   "steps": [
+    {
+     "name": "first impression",
+     "ok": true,
+     "ms": 8632,
+     "clicks": 0,
+     "newFindings": 0
+    },
+    {
+     "name": "paste a syllabus",
+     "ok": true,
+     "ms": 691,
+     "clicks": 0,
+     "newFindings": 0
+    }
+   ],
+   "findings": [],
+   "pageErrors": [],
+   "clicks": 0,
+   "gaveUp": false,
+   "probes": {
+    "first-screen": {
+     "horizontalOverflow": false,
+     "controls": 7,
+     "smallTargets": [],
+     "unnamedControls": [],
+     "inputsWithoutLabel": 0,
+     "imagesNoAlt": 0,
+     "lowContrast": [],
+     "minFontPx": 12,
+     "visibleTextChars": 513
+    }
+   },
+   "startedAt": 1797815413605,
+   "loadMs": 8551,
+   "firstScreenButtons": 5,
+   "totalMs": 9323,
+   "review": {
+    "label": "AI-GENERATED SIMULATED FEEDBACK — not a real student review",
+    "draft": false,
+    "rating": 5,
+    "short": "★★★★★ I used it as college student who pastes a whole syllabus. I did not hit any real problems. I would keep it in my rotation.",
+    "favoriteFeature": null,
+    "biggestFrustration": null,
+    "mostImportantSuggestion": null,
+    "wouldContinue": "yes",
+    "answers": {
+     "1 liked most": "Nothing stood out as a clear favorite this session.",
+     "2 disliked": "Nothing bothered me enough to mention.",
+     "3 confused": "Nothing confused me in the parts I tried.",
+     "4 unnecessary": "Nothing felt unnecessary in what I used.",
+     "5 hard to find": "Everything I looked for was findable.",
+     "6 worked well": "Little worked cleanly this session.",
+     "7 slow/frustrating": "first impression took 9s",
+     "8 expected but missing": "Nothing I expected was missing in the parts I tried.",
+     "9 use again if": "It already does what I need.",
+     "10 stop using if": "I would only stop if it started losing my plan.",
+     "11 would change": "No changes needed from this session.",
+     "12 recommend": "Yes, to friends who want something simple."
+    },
+    "completedSteps": "2/2",
+    "liked": [],
+    "disliked": [],
+    "suggestions": []
+   }
+  },
+  {
+   "persona": {
+    "key": "disorganized-hs",
+    "label": "High school student who struggles with organization",
+    "age": 14,
+    "tech": 3,
+    "patience": 4,
+    "focus": "plan",
+    "device": "phone",
+    "hours": 1.5,
+    "messy": 0.5,
+    "subjects": [
+     "Algebra 1",
+     "Biology",
+     "World History"
+    ],
+    "id": "SIM-261220T20x-06",
+    "name": "Liam",
+    "planName": "World History",
+    "topicsText": "thesis statements, rhetorical devices, causes of WWI, The Cold War, reconstruction",
+    "daysToDeadline": 48,
+    "seed": 408409332
+   },
+   "device": "phone",
+   "steps": [
+    {
+     "name": "first impression",
+     "ok": true,
+     "ms": 8923,
+     "clicks": 0,
+     "newFindings": 0
+    },
+    {
+     "name": "get a plan",
+     "ok": true,
+     "ms": 4495,
+     "clicks": 5,
+     "newFindings": 0
+    },
+    {
+     "name": "look at today",
+     "ok": true,
+     "ms": 7,
+     "clicks": 0,
+     "newFindings": 0
+    },
+    {
+     "name": "practice questions",
+     "ok": true,
+     "ms": 2290,
+     "clicks": 2,
+     "newFindings": 1
+    },
+    {
+     "name": "stopwatch",
+     "ok": true,
+     "ms": 1746,
+     "clicks": 1,
+     "newFindings": 0
+    },
+    {
+     "name": "come back later",
+     "ok": true,
+     "ms": 620,
+     "clicks": 0,
+     "newFindings": 0
+    }
+   ],
+   "findings": [
+    {
+     "sev": "friction",
+     "kind": "self-check",
+     "area": "practice questions",
+     "text": "No built-in set for this topic. The app offers a self-check."
+    },
+    {
+     "sev": "env",
+     "kind": "third-party-blocked",
+     "area": "come back later",
+     "text": "1 request(s) to another site failed in this test run (e.g. console: Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED). Often a test-origin/CORS limit, not an app bug."
+    }
+   ],
+   "pageErrors": [
+    "console: Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED"
+   ],
+   "clicks": 8,
+   "gaveUp": false,
+   "probes": {
+    "first-screen": {
+     "horizontalOverflow": false,
+     "controls": 7,
+     "smallTargets": [],
+     "unnamedControls": [],
+     "inputsWithoutLabel": 0,
+     "imagesNoAlt": 0,
+     "lowContrast": [],
+     "minFontPx": 12,
+     "visibleTextChars": 513
+    },
+    "plan-form": {
+     "horizontalOverflow": false,
+     "controls": 21,
+     "smallTargets": [
+      "Privacy policy"
+     ],
+     "unnamedControls": [],
+     "inputsWithoutLabel": 0,
+     "imagesNoAlt": 0,
+     "lowContrast": [],
+     "minFontPx": 12.48,
+     "visibleTextChars": 356
+    },
+    "today": {
+     "horizontalOverflow": false,
+     "controls": 26,
+     "smallTargets": [],
+     "unnamedControls": [],
+     "inputsWithoutLabel": 0,
+     "imagesNoAlt": 0,
+     "lowContrast": [],
+     "minFontPx": 12,
+     "visibleTextChars": 566
+    }
+   },
+   "startedAt": 1797815422968,
+   "loadMs": 8848,
+   "firstScreenButtons": 5,
+   "tasksOnToday": 2,
+   "totalMs": 18081,
+   "review": {
+    "label": "AI-GENERATED SIMULATED FEEDBACK — not a real student review",
+    "draft": false,
+    "rating": 4,
+    "short": "★★★★☆ ok so creating a plan was actually fine. But no built-in set for this topic. The app offers a self-check. Would use again.",
+    "favoriteFeature": "creating a plan",
+    "biggestFrustration": "No built-in set for this topic. The app offers a self-check.",
+    "mostImportantSuggestion": "Add questions for the topics that come up most often.",
+    "wouldContinue": "yes",
+    "answers": {
+     "1 liked most": "Creating a plan worked smoothly for me.",
+     "2 disliked": "No built-in set for this topic. The app offers a self-check.",
+     "3 confused": "Nothing confused me in the parts I tried.",
+     "4 unnecessary": "Nothing felt unnecessary in what I used.",
+     "5 hard to find": "Everything I looked for was findable.",
+     "6 worked well": "creating a plan, the Today list, the stopwatch, my plan still being there when I came back.",
+     "7 slow/frustrating": "first impression took 9s; the app threw errors in the background",
+     "8 expected but missing": "Nothing I expected was missing in the parts I tried.",
+     "9 use again if": "If this got fixed: Add questions for the topics that come up most often.",
+     "10 stop using if": "The friction above keeps happening.",
+     "11 would change": "Add questions for the topics that come up most often.",
+     "12 recommend": "Yes, to friends who want something simple."
+    },
+    "completedSteps": "6/6",
+    "liked": [
+     "Creating a plan worked smoothly."
+    ],
+    "disliked": [
+     "No built-in set for this topic. The app offers a self-check."
+    ],
+    "suggestions": [
+     "Add questions for the topics that come up most often.",
+     "Confirm on the deployed site; if real, show a calm fallback instead of failing."
+    ]
+   }
+  },
+  {
+   "persona": {
+    "key": "forgetful",
+    "label": "Student who frequently forgets assignments",
+    "age": 20,
+    "tech": 3,
+    "patience": 3,
+    "focus": "todo",
+    "device": "phone",
+    "hours": 1.5,
+    "messy": 0.5,
+    "revisitsOften": true,
+    "subjects": [
+     "Geometry",
+     "Spanish"
+    ],
+    "id": "SIM-261220T20x-07",
+    "name": "Priya",
+    "planName": "Spanish",
+    "topicsText": "practice test, Key vocabulary, past papers, practice test",
+    "daysToDeadline": 22,
+    "seed": 458478058
+   },
+   "device": "phone",
+   "steps": [
+    {
+     "name": "first impression",
+     "ok": true,
+     "ms": 8581,
+     "clicks": 0,
+     "newFindings": 0
+    },
+    {
+     "name": "get a plan",
+     "ok": true,
+     "ms": 4417,
+     "clicks": 5,
+     "newFindings": 0
+    },
+    {
+     "name": "look at today",
+     "ok": true,
+     "ms": 7,
+     "clicks": 0,
+     "newFindings": 0
+    },
+    {
+     "name": "quick to-do list",
+     "ok": true,
+     "ms": 236,
+     "clicks": 3,
+     "newFindings": 1
+    },
+    {
+     "name": "stopwatch",
+     "ok": true,
+     "ms": 1758,
+     "clicks": 1,
+     "newFindings": 0
+    },
+    {
+     "name": "come back later",
+     "ok": true,
+     "ms": 619,
+     "clicks": 0,
+     "newFindings": 0
+    }
+   ],
+   "findings": [
+    {
+     "sev": "idea",
+     "kind": "todo-first",
+     "area": "quick to-do list",
+     "text": "Priya only wanted a to-do list; the study-plan machinery around it is more than they need."
+    },
+    {
+     "sev": "env",
+     "kind": "third-party-blocked",
+     "area": "come back later",
+     "text": "1 request(s) to another site failed in this test run (e.g. console: Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED). Often a test-origin/CORS limit, not an app bug."
+    }
+   ],
+   "pageErrors": [
+    "console: Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED"
+   ],
+   "clicks": 9,
+   "gaveUp": false,
+   "probes": {
+    "first-screen": {
+     "horizontalOverflow": false,
+     "controls": 7,
+     "smallTargets": [],
+     "unnamedControls": [],
+     "inputsWithoutLabel": 0,
+     "imagesNoAlt": 0,
+     "lowContrast": [],
+     "minFontPx": 12,
+     "visibleTextChars": 513
+    },
+    "plan-form": {
+     "horizontalOverflow": false,
+     "controls": 21,
+     "smallTargets": [
+      "Privacy policy"
+     ],
+     "unnamedControls": [],
+     "inputsWithoutLabel": 0,
+     "imagesNoAlt": 0,
+     "lowContrast": [],
+     "minFontPx": 12.48,
+     "visibleTextChars": 356
+    },
+    "today": {
+     "horizontalOverflow": false,
+     "controls": 26,
+     "smallTargets": [],
+     "unnamedControls": [],
+     "inputsWithoutLabel": 0,
+     "imagesNoAlt": 0,
+     "lowContrast": [],
+     "minFontPx": 12,
+     "visibleTextChars": 538
+    }
+   },
+   "startedAt": 1797815441086,
+   "loadMs": 8515,
+   "firstScreenButtons": 5,
+   "tasksOnToday": 2,
+   "totalMs": 15618,
+   "review": {
+    "label": "AI-GENERATED SIMULATED FEEDBACK — not a real student review",
+    "draft": false,
+    "rating": 5,
+    "short": "★★★★★ ok so creating a plan was actually fine. But priya only wanted a to-do list; the study-plan machinery around it is more than they need. Would use again.",
+    "favoriteFeature": "creating a plan",
+    "biggestFrustration": "Priya only wanted a to-do list; the study-plan machinery around it is more than they need.",
+    "mostImportantSuggestion": "Make the quick to-do list prominent on Today instead of creating a new mode.",
+    "wouldContinue": "yes",
+    "answers": {
+     "1 liked most": "Creating a plan worked smoothly for me.",
+     "2 disliked": "Nothing bothered me enough to mention.",
+     "3 confused": "Nothing confused me in the parts I tried.",
+     "4 unnecessary": "The planning features were more than I needed; I only wanted a list.",
+     "5 hard to find": "Everything I looked for was findable.",
+     "6 worked well": "creating a plan, the Today list, the stopwatch, my plan still being there when I came back.",
+     "7 slow/frustrating": "first impression took 9s; the app threw errors in the background",
+     "8 expected but missing": "Nothing I expected was missing in the parts I tried.",
+     "9 use again if": "If this got fixed: Make the quick to-do list prominent on Today instead of creating a new mode.",
+     "10 stop using if": "I would only stop if it started losing my plan.",
+     "11 would change": "Make the quick to-do list prominent on Today instead of creating a new mode.",
+     "12 recommend": "Yes, to friends who want something simple."
+    },
+    "completedSteps": "6/6",
+    "liked": [
+     "Creating a plan worked smoothly."
+    ],
+    "disliked": [],
+    "suggestions": [
+     "Make the quick to-do list prominent on Today instead of creating a new mode.",
+     "Confirm on the deployed site; if real, show a calm fallback instead of failing."
+    ]
+   }
+  },
+  {
+   "persona": {
+    "key": "college-overloaded",
+    "label": "College student juggling several hard classes",
+    "age": 20,
+    "tech": 5,
+    "patience": 4,
+    "focus": "plan",
+    "device": "desktop",
+    "hours": 4,
+    "messy": 0.2,
+    "multiPlan": true,
+    "subjects": [
+     "Organic Chemistry",
+     "Calculus II",
+     "Microeconomics",
+     "Statistics"
+    ],
+    "id": "SIM-261220T20x-08",
+    "name": "Hana",
+    "planName": "Organic Chemistry",
+    "topicsText": "reaction rates, periodic trends, electron configuration, acids and bases, Stoichiometry ",
+    "daysToDeadline": 53,
+    "seed": 695373023
+   },
+   "device": "desktop",
+   "steps": [
+    {
+     "name": "first impression",
+     "ok": true,
+     "ms": 8193,
+     "clicks": 0,
+     "newFindings": 0
+    },
+    {
+     "name": "get a plan",
+     "ok": true,
+     "ms": 4312,
+     "clicks": 5,
+     "newFindings": 0
+    },
+    {
+     "name": "look at today",
+     "ok": true,
+     "ms": 7,
+     "clicks": 0,
+     "newFindings": 0
+    },
+    {
+     "name": "practice questions",
+     "ok": true,
+     "ms": 2378,
+     "clicks": 3,
+     "newFindings": 0
+    },
+    {
+     "name": "flashcards",
+     "ok": true,
+     "ms": 1210,
+     "clicks": 7,
+     "newFindings": 0
+    },
+    {
+     "name": "stopwatch",
+     "ok": true,
+     "ms": 1757,
+     "clicks": 1,
+     "newFindings": 0
+    },
+    {
+     "name": "come back later",
+     "ok": true,
+     "ms": 635,
+     "clicks": 0,
+     "newFindings": 0
+    }
+   ],
+   "findings": [
+    {
+     "sev": "env",
+     "kind": "third-party-blocked",
+     "area": "come back later",
+     "text": "1 request(s) to another site failed in this test run (e.g. console: Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED). Often a test-origin/CORS limit, not an app bug."
+    }
+   ],
+   "pageErrors": [
+    "console: Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED"
+   ],
+   "clicks": 16,
+   "gaveUp": false,
+   "probes": {
+    "first-screen": {
+     "horizontalOverflow": false,
+     "controls": 7,
+     "smallTargets": [],
+     "unnamedControls": [],
+     "inputsWithoutLabel": 0,
+     "imagesNoAlt": 0,
+     "lowContrast": [],
+     "minFontPx": 12,
+     "visibleTextChars": 513
+    },
+    "plan-form": {
+     "horizontalOverflow": false,
+     "controls": 21,
+     "smallTargets": [],
+     "unnamedControls": [],
+     "inputsWithoutLabel": 0,
+     "imagesNoAlt": 0,
+     "lowContrast": [],
+     "minFontPx": 13,
+     "visibleTextChars": 368
+    },
+    "today": {
+     "horizontalOverflow": false,
+     "controls": 26,
+     "smallTargets": [],
+     "unnamedControls": [],
+     "inputsWithoutLabel": 0,
+     "imagesNoAlt": 0,
+     "lowContrast": [],
+     "minFontPx": 12,
+     "visibleTextChars": 572
+    },
+    "practice": {
+     "horizontalOverflow": false,
+     "controls": 43,
+     "smallTargets": [],
+     "unnamedControls": [],
+     "inputsWithoutLabel": 0,
+     "imagesNoAlt": 0,
+     "lowContrast": [],
+     "minFontPx": 12,
+     "visibleTextChars": 1397
+    },
+    "flashcards": {
+     "horizontalOverflow": false,
+     "controls": 23,
+     "smallTargets": [],
+     "unnamedControls": [],
+     "inputsWithoutLabel": 0,
+     "imagesNoAlt": 0,
+     "lowContrast": [],
+     "minFontPx": 13,
+     "visibleTextChars": 751
+    }
+   },
+   "startedAt": 1797815456740,
+   "loadMs": 8114,
+   "firstScreenButtons": 5,
+   "tasksOnToday": 2,
+   "totalMs": 18492,
+   "review": {
+    "label": "AI-GENERATED SIMULATED FEEDBACK — not a real student review",
+    "draft": false,
+    "rating": 5,
+    "short": "★★★★★ I used it as college student juggling several hard classes. Creating a plan was the strongest part. I did not hit any real problems. I would keep it in my rotation.",
+    "favoriteFeature": "creating a plan",
+    "biggestFrustration": null,
+    "mostImportantSuggestion": null,
+    "wouldContinue": "yes",
+    "answers": {
+     "1 liked most": "Creating a plan worked smoothly for me.",
+     "2 disliked": "Nothing bothered me enough to mention.",
+     "3 confused": "Nothing confused me in the parts I tried.",
+     "4 unnecessary": "Nothing felt unnecessary in what I used.",
+     "5 hard to find": "Everything I looked for was findable.",
+     "6 worked well": "creating a plan, the Today list, practice questions, flashcards, the stopwatch, my plan still being there when I came back.",
+     "7 slow/frustrating": "first impression took 8s; the app threw errors in the background",
+     "8 expected but missing": "Nothing I expected was missing in the parts I tried.",
+     "9 use again if": "It already does what I need.",
+     "10 stop using if": "I would only stop if it started losing my plan.",
+     "11 would change": "No changes needed from this session.",
+     "12 recommend": "Yes, to friends who want something simple."
+    },
+    "completedSteps": "7/7",
+    "liked": [
+     "Creating a plan worked smoothly."
+    ],
+    "disliked": [],
+    "suggestions": [
+     "Confirm on the deployed site; if real, show a calm fallback instead of failing."
+    ]
+   }
+  },
+  {
+   "persona": {
+    "key": "procrastinator",
+    "label": "Procrastinator who needs motivation",
+    "age": 20,
+    "tech": 4,
+    "patience": 2,
+    "focus": "plan",
+    "device": "phone",
+    "hours": 1,
+    "messy": 0.4,
+    "lateStart": true,
+    "subjects": [
+     "Chemistry",
+     "English Lit"
+    ],
+    "id": "SIM-261220T20x-09",
+    "name": "Theo",
+    "planName": "English Lit",
+    "topicsText": "causes of WWI\nreconstruction\nThesis statements\nrhetorical devices\nThe Cold War",
+    "daysToDeadline": 69,
+    "seed": 53448766
+   },
+   "device": "phone",
+   "steps": [
+    {
+     "name": "first impression",
+     "ok": true,
+     "ms": 9030,
+     "clicks": 0,
+     "newFindings": 0
+    },
+    {
+     "name": "get a plan",
+     "ok": true,
+     "ms": 4448,
+     "clicks": 5,
+     "newFindings": 0
+    },
+    {
+     "name": "look at today",
+     "ok": true,
+     "ms": 6,
+     "clicks": 0,
+     "newFindings": 0
+    },
+    {
+     "name": "practice questions",
+     "ok": true,
+     "ms": 2260,
+     "clicks": 2,
+     "newFindings": 1
+    },
+    {
+     "name": "flashcards",
+     "ok": true,
+     "ms": 1224,
+     "clicks": 7,
+     "newFindings": 0
+    },
+    {
+     "name": "stopwatch",
+     "ok": true,
+     "ms": 1756,
+     "clicks": 1,
+     "newFindings": 0
+    },
+    {
+     "name": "come back later",
+     "ok": true,
+     "ms": 614,
+     "clicks": 0,
+     "newFindings": 0
+    }
+   ],
+   "findings": [
+    {
+     "sev": "friction",
+     "kind": "self-check",
+     "area": "practice questions",
+     "text": "No built-in set for this topic. The app offers a self-check."
+    },
+    {
+     "sev": "env",
+     "kind": "third-party-blocked",
+     "area": "come back later",
+     "text": "1 request(s) to another site failed in this test run (e.g. console: Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED). Often a test-origin/CORS limit, not an app bug."
+    }
+   ],
+   "pageErrors": [
+    "console: Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED"
+   ],
+   "clicks": 15,
+   "gaveUp": false,
+   "probes": {
+    "first-screen": {
+     "horizontalOverflow": false,
+     "controls": 7,
+     "smallTargets": [],
+     "unnamedControls": [],
+     "inputsWithoutLabel": 0,
+     "imagesNoAlt": 0,
+     "lowContrast": [],
+     "minFontPx": 12,
+     "visibleTextChars": 513
+    },
+    "plan-form": {
+     "horizontalOverflow": false,
+     "controls": 21,
+     "smallTargets": [
+      "Privacy policy"
+     ],
+     "unnamedControls": [],
+     "inputsWithoutLabel": 0,
+     "imagesNoAlt": 0,
+     "lowContrast": [],
+     "minFontPx": 12.48,
+     "visibleTextChars": 356
+    },
+    "today": {
+     "horizontalOverflow": false,
+     "controls": 26,
+     "smallTargets": [],
+     "unnamedControls": [],
+     "inputsWithoutLabel": 0,
+     "imagesNoAlt": 0,
+     "lowContrast": [],
+     "minFontPx": 12,
+     "visibleTextChars": 552
+    },
+    "flashcards": {
+     "horizontalOverflow": false,
+     "controls": 23,
+     "smallTargets": [],
+     "unnamedControls": [],
+     "inputsWithoutLabel": 0,
+     "imagesNoAlt": 0,
+     "lowContrast": [],
+     "minFontPx": 12.48,
+     "visibleTextChars": 698
+    }
+   },
+   "startedAt": 1797815475271,
+   "loadMs": 8952,
+   "firstScreenButtons": 5,
+   "tasksOnToday": 2,
+   "totalMs": 19338,
+   "review": {
+    "label": "AI-GENERATED SIMULATED FEEDBACK — not a real student review",
+    "draft": false,
+    "rating": 4,
+    "short": "★★★★☆ No built-in set for this topic. The app offers a self-check. That's the problem. Creating a plan was fine. I will keep it.",
+    "favoriteFeature": "creating a plan",
+    "biggestFrustration": "No built-in set for this topic. The app offers a self-check.",
+    "mostImportantSuggestion": "Add questions for the topics that come up most often.",
+    "wouldContinue": "yes",
+    "answers": {
+     "1 liked most": "Creating a plan worked smoothly for me.",
+     "2 disliked": "No built-in set for this topic. The app offers a self-check.",
+     "3 confused": "Nothing confused me in the parts I tried.",
+     "4 unnecessary": "Nothing felt unnecessary in what I used.",
+     "5 hard to find": "Everything I looked for was findable.",
+     "6 worked well": "creating a plan, the Today list, flashcards, the stopwatch, my plan still being there when I came back.",
+     "7 slow/frustrating": "first impression took 9s; the app threw errors in the background",
+     "8 expected but missing": "Nothing I expected was missing in the parts I tried.",
+     "9 use again if": "If this got fixed: Add questions for the topics that come up most often.",
+     "10 stop using if": "The friction above keeps happening.",
+     "11 would change": "Add questions for the topics that come up most often.",
+     "12 recommend": "Yes, to friends who want something simple."
+    },
+    "completedSteps": "7/7",
+    "liked": [
+     "Creating a plan worked smoothly."
+    ],
+    "disliked": [
+     "No built-in set for this topic. The app offers a self-check."
+    ],
+    "suggestions": [
+     "Add questions for the topics that come up most often.",
+     "Confirm on the deployed site; if real, show a calm fallback instead of failing."
+    ]
+   }
+  },
+  {
+   "persona": {
+    "key": "overwhelmed",
+    "label": "Student who gets overwhelmed by too many features",
+    "age": 19,
+    "tech": 1,
+    "patience": 3,
+    "focus": "todo",
+    "device": "phone",
+    "hours": 1,
+    "messy": 0.5,
+    "subjects": [
+     "Pre-Algebra"
+    ],
+    "id": "SIM-261220T20x-10",
+    "name": "Leila",
+    "planName": "Pre-Algebra",
+    "topicsText": "Factoring, linear equations, quadratic formula, Domain and range, exponents, Factoring",
+    "daysToDeadline": 15,
+    "seed": 139238585
+   },
+   "device": "phone",
+   "steps": [
+    {
+     "name": "first impression",
+     "ok": true,
+     "ms": 8272,
+     "clicks": 0,
+     "newFindings": 0
+    },
+    {
+     "name": "get a plan",
+     "ok": true,
+     "ms": 247,
+     "clicks": 1,
+     "newFindings": 0
+    },
+    {
+     "name": "look at today",
+     "ok": true,
+     "ms": 392,
+     "clicks": 2,
+     "newFindings": 0
+    },
+    {
+     "name": "quick to-do list",
+     "ok": true,
+     "ms": 241,
+     "clicks": 3,
+     "newFindings": 1
+    },
+    {
+     "name": "stopwatch",
+     "ok": true,
+     "ms": 4957,
+     "clicks": 2,
+     "newFindings": 1
+    },
+    {
+     "name": "come back later",
+     "ok": true,
+     "ms": 619,
+     "clicks": 0,
+     "newFindings": 0
+    }
+   ],
+   "findings": [
+    {
+     "sev": "idea",
+     "kind": "todo-first",
+     "area": "quick to-do list",
+     "text": "Leila only wanted a to-do list; the study-plan machinery around it is more than they need."
+    },
+    {
+     "sev": "friction",
+     "kind": "buried-feature",
+     "area": "stopwatch",
+     "text": "The stopwatch is not on the Today screen; it only appears after opening a plan."
+    }
+   ],
+   "pageErrors": [],
+   "clicks": 8,
+   "gaveUp": false,
+   "probes": {
+    "first-screen": {
+     "horizontalOverflow": false,
+     "controls": 7,
+     "smallTargets": [],
+     "unnamedControls": [],
+     "inputsWithoutLabel": 0,
+     "imagesNoAlt": 0,
+     "lowContrast": [],
+     "minFontPx": 12,
+     "visibleTextChars": 513
+    },
+    "today": {
+     "horizontalOverflow": false,
+     "controls": 57,
+     "smallTargets": [],
+     "unnamedControls": [],
+     "inputsWithoutLabel": 0,
+     "imagesNoAlt": 0,
+     "lowContrast": [],
+     "minFontPx": 12,
+     "visibleTextChars": 2143
+    }
+   },
+   "startedAt": 1797815494645,
+   "loadMs": 8198,
+   "firstScreenButtons": 5,
+   "tasksOnToday": 4,
+   "totalMs": 14728,
+   "review": {
+    "label": "AI-GENERATED SIMULATED FEEDBACK — not a real student review",
+    "draft": false,
+    "rating": 4,
+    "short": "★★★★☆ I liked creating a plan; it was simple. I got stuck: the stopwatch is not on the Today screen; it only appears after opening a plan. I would keep using it.",
+    "favoriteFeature": "creating a plan",
+    "biggestFrustration": "The stopwatch is not on the Today screen; it only appears after opening a plan.",
+    "mostImportantSuggestion": "Make the existing stopwatch reachable from Today (reuse it, do not add a second timer).",
+    "wouldContinue": "yes",
+    "answers": {
+     "1 liked most": "Creating a plan worked smoothly for me.",
+     "2 disliked": "The stopwatch is not on the Today screen; it only appears after opening a plan.",
+     "3 confused": "Nothing confused me in the parts I tried.",
+     "4 unnecessary": "The planning features were more than I needed; I only wanted a list.",
+     "5 hard to find": "Everything I looked for was findable.",
+     "6 worked well": "creating a plan, the Today list, my plan still being there when I came back.",
+     "7 slow/frustrating": "first impression took 8s",
+     "8 expected but missing": "Nothing I expected was missing in the parts I tried.",
+     "9 use again if": "If this got fixed: Make the existing stopwatch reachable from Today (reuse it, do not add a second timer).",
+     "10 stop using if": "The friction above keeps happening.",
+     "11 would change": "Make the existing stopwatch reachable from Today (reuse it, do not add a second timer).",
+     "12 recommend": "Yes, to friends who want something simple."
+    },
+    "completedSteps": "6/6",
+    "liked": [
+     "Creating a plan worked smoothly."
+    ],
+    "disliked": [
+     "The stopwatch is not on the Today screen; it only appears after opening a plan."
+    ],
+    "suggestions": [
+     "Make the quick to-do list prominent on Today instead of creating a new mode.",
+     "Make the existing stopwatch reachable from Today (reuse it, do not add a second timer)."
+    ]
+   }
+  }
+ ]
+}
