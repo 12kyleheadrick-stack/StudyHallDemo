@@ -28,7 +28,9 @@ Built December 18, 2026. The Worker with the ledger was deployed with AI off on 
 ### Sandbox results (December 20, 2026)
 - Passed with made-up cards: buying, sales tax, declined card, failed renewal, paying the failed bill with another card, full refund, Cancel renewal, Keep Premium, cancelling in Stripe, and the server steps of deleting an account. Stripe's notices reached the ledger within about 3 seconds.
 - Found and fixed: Change card opened a page that said "Payment method added", but the subscription kept charging the old card. It now opens Stripe's full portal, where the student clicks the plan, "Change payment method", adds the card, selects it and clicks Save. Adding alone changes nothing, so the app must say so. A renewal then charged the new card.
-- **Decide before launch: CPU time.** Checkout, refresh, card, resume, cancel and Stripe's notices had medians of 4 to 11 ms, and 3 of 36 such requests went over 10 ms (highest 12). None failed, but the account was on Workers Paid that month, which allows more. The Free plan allows 10 ms.
+- **CPU time, before the speed edits (December 20):** checkout, refresh, card, resume, cancel and Stripe's notices had medians of 4 to 11 ms, and 3 of 36 requests went over 10 ms (highest 12). The Free plan allows 10 ms.
+- **CPU time, after the speed edits (#279, December 21, test server):** 0 of 43 finished requests went over 10 ms. Main server, median / highest: Refresh 3 / 7 (17 requests), Buy when already a member 2 / 3 (3), Change card 1 / 1 (3), Cancel renewal 3 / 4 (5), Keep Premium 3 / 4 (5), Stripe's notices 3 / 6 (10). The ledger is counted separately: 1 ms or less in all 104 calls. Five more refreshes were cut off by the browser and are left out.
+- **CPU time, still not measured:** a new student's real checkout, the first notice after a purchase, and a busy day. A new purchase needs a new test account. Small samples: measure again after the first live deploy, and before selling.
 - Not tried: cancelling on Link's own page, disputes, and the 7 extra days in real time (automatic tests cover the last two).
 
 ### Stripe settings for later (Kyle enters keys himself, never in chat)
