@@ -1,5 +1,10 @@
 # Decision and knowledge log
 
+## 2026-12-20 · Premium sandbox run: Change card, and email links
+
+- Change card opens Stripe's full customer portal. The shorter "payment_method_update" page only changes the customer's card, and Stripe refuses to let us set the card of a Managed Payments subscription ourselves.
+- Email confirmation links said "expired or already used" because the Firebase browser key did not allow `https://studyhall-app.firebaseapp.com/*`, where Google's confirmation page lives. Nothing had used the link first, as we thought on 2026-12-13. Kyle added the address and the same links then worked. Keep it on the key's list.
+
 ## 2026-12-20 · Calculus topics get calculus content
 
 "Partial fractions" in a Calculus plan showed fraction arithmetic, because the first pattern that matched one word of the name won. Fifteen hand-written calculus entries (`first: 1` in `catalog/qlib-math.js`) are now looked up by full topic name before anything else. Each has a description and practice.
