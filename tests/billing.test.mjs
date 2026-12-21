@@ -211,4 +211,10 @@ await t('a dispute that opens while renewal is turned back on turns it off again
   await w.go('resume'); assert.equal(w.s.subs.get(sub).cancel_at_period_end, true); assert.equal((await w.go('status')).j.renews, false); });
 await t('Keep Premium believes Stripe’s reply, not its own wish', async () => { const w = await site(), sub = await w.buy(); w.s.subs.get(sub).cancel_at = 9; await w.go('refresh'); assert.equal((await w.go('resume')).j.renews, false); assert.equal((await w.go('status')).j.renews, false); });
 
+/* Another lookup of the same account begins whenever Stripe is about to be changed. */
+const raced = (w, uid) => ({ ...w.x, endNow: async id => { await w.led('ticket', { uid: uid(id) }); return w.x.endNow(id); } });
+await t('the daily check stays under 50 requests a round, also when other lookups overlap', async () => { const w = await world(), now = T0 + MONTH + 8 * D; await w.sync(T0); w.s.charges.get(w.inv.pi).disputed = true; for (let i = 0; i < 6; i++) { const uid = 'p' + i, id = 'sub_p' + i; await w.led('page', { uid, ref: 'r' + i, now: T0, budget: 1e9, sales: true }); w.s.sub(id, 'r' + i); for (const at of [T0 - MONTH, T0]) w.s.charges.get(w.s.bill(id, at, at + MONTH).pi).disputed = true; await syncSub(w.led, { ...w.x, setRenew: async () => true }, { uid, subId: id, now: T0 }); }
+  let after = null, rounds = 0; do { w.s.calls.length = 0; after = (await sweep(w.led, raced(w, id => id === 'sub_1' ? 'a' : id.slice(4)), { now, after })).next; assert.ok(w.s.calls.length <= 50, w.s.calls.length + ' requests'); } while (after && ++rounds < 9); assert.ok(rounds >= 1); assert.ok([...w.s.subs.values()].every(x => x.status === 'canceled')); });
+await t('looking up once more happens once, even if Stripe never shows the change', async () => { const w = await world(); w.s.charges.get(w.inv.pi).refunded = true; let ends = 0; const x = { ...w.x, endNow: async () => { if (++ends > 5) throw new Error('it does not stop'); await w.led('ticket', { uid: 'a' }); } }; await syncSub(w.led, x, { uid: 'a', subId: 'sub_1', now: T0 }); assert.equal(ends, 2); });
+
 console.log(n + ' passed, ' + bad + ' failed');

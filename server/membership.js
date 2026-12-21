@@ -12,8 +12,9 @@ export const canResume = (f, now) => f.live && !!f.paid && !f.refunded && !f.dis
 
 /* Looks one subscription up, stops charges that must not happen, then saves the facts. If anything fails nothing is saved, so it can be tried again.
    renew: what the student just asked for (true or false). It is done between the lookup and the saving, so one lookup is enough,
-   unless another lookup began meanwhile: that one may have read Stripe before the change, so then everything is looked up once more. */
-export async function syncSub(led, stripe, { uid, subId, pi, now, renew }) {
+   unless another lookup began meanwhile: that one may have read Stripe before the change, so then everything is looked up once more.
+   again: how often that may happen. The daily check allows none, to stay within its number of requests; the next notice or check covers it. */
+export async function syncSub(led, stripe, { uid, subId, pi, now, renew, again = 1 }) {
   let { uid: who, ticket } = await led('ticket', { uid, subId });
   if (!who) { // first time: the subscription carries the reference of the payment page
     const first = await stripe.refOf(subId); if (!first) return null; if (first.ref) ({ uid: who, ticket } = await led('ticket', { ref: first.ref }));
@@ -31,18 +32,18 @@ export async function syncSub(led, stripe, { uid, subId, pi, now, renew }) {
   if (action === 'end') { await stripe.endNow(subId); f = { ...f, ...ended }; changed = true; }
   if (action === 'stop_renewing') { f = { ...f, renews: await stripe.setRenew(subId, false) }; changed = true; }
   if (closed && f.paid && !f.refunded && !(old && old.paid && old.paid.to >= f.paid.to)) await led('note', { kind: 'paid_after_close', about: subId, now }); // money we did not know about when the account was deleted
-  const { newer } = await led('facts', { uid: who, ticket, facts: f, now }); if (changed && newer) return syncSub(led, stripe, { uid: who, subId, pi, now });
+  const { newer } = await led('facts', { uid: who, ticket, facts: f, now }); if (changed && newer && again) return syncSub(led, stripe, { uid: who, subId, pi, now, again: again - 1 });
   return { uid: who, facts: f };
 }
 
 /* What became of a payment page. An open page is left alone. */
-export async function syncPage(led, stripe, { sessionId, uid: whose, now }) {
+export async function syncPage(led, stripe, { sessionId, uid: whose, now, again }) {
   const page = await stripe.pageResult(sessionId);
   if (!page) { // Stripe does not know the page: perhaps the key was changed. Give it a day, then let the student start again
     await led('note', { kind: 'failed_lookup', about: sessionId, now }); const mine = whose && (await led('subs', { uid: whose })).page; if (mine && mine.sessionId === sessionId && now - mine.expires > DAY) await led('pageDone', { uid: whose, ref: mine.ref }); return;
   }
   if (page.open) return;
-  const { uid } = await led('owner', { ref: page.ref }); if (page.subId) await syncSub(led, stripe, { uid, subId: page.subId, now });
+  const { uid } = await led('owner', { ref: page.ref }); if (page.subId) await syncSub(led, stripe, { uid, subId: page.subId, now, again });
   if (uid) await led('pageDone', { uid, ref: page.ref });
 }
 
@@ -50,7 +51,7 @@ export async function syncPage(led, stripe, { sessionId, uid: whose, now }) {
 const PER_ROUND = 5;
 export async function sweep(led, stripe, { now, after }) {
   const { items, next } = await led('due', { now, after, max: PER_ROUND });
-  for (const i of items) try { if (i.subId) await syncSub(led, stripe, { ...i, now }); else await syncPage(led, stripe, { ...i, now }); } catch { await led('note', { kind: 'failed_lookup', about: i.subId || i.sessionId, now }); }
+  for (const i of items) try { if (i.subId) await syncSub(led, stripe, { ...i, now, again: 0 }); else await syncPage(led, stripe, { ...i, now, again: 0 }); } catch { await led('note', { kind: 'failed_lookup', about: i.subId || i.sessionId, now }); }
   return { next };
 }
 
