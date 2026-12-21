@@ -7,23 +7,32 @@ export const GRACE_DAYS = 7;                // extra days when a renewal has not
 /* When access through this subscription stops. 0: it gives none. */
 export const factsEnd = f => !f.paid || f.refunded ? 0 : f.paid.to + (f.renews ? GRACE_DAYS * DAY : 0);
 
-/* Looks one subscription up, stops charges that must not happen, then saves the facts. If anything fails nothing is saved, so it can be tried again. */
-export async function syncSub(led, stripe, { uid, subId, pi, now }) {
-  let who = uid || (await led('owner', { subId })).uid;
+/* Renewal can be turned back on only while a paid month lasts. */
+export const canResume = (f, now) => f.live && !!f.paid && !f.refunded && !f.disputed && now < f.paid.to;
+
+/* Looks one subscription up, stops charges that must not happen, then saves the facts. If anything fails nothing is saved, so it can be tried again.
+   renew: what the student just asked for (true or false). It is done between the lookup and the saving, so one lookup is enough,
+   unless another lookup began meanwhile: that one may have read Stripe before the change, so then everything is looked up once more. */
+export async function syncSub(led, stripe, { uid, subId, pi, now, renew }) {
+  let { uid: who, ticket } = await led('ticket', { uid, subId });
   if (!who) { // first time: the subscription carries the reference of the payment page
-    const first = await stripe.facts(subId); if (first.gone) return null; who = first.ref && (await led('owner', { ref: first.ref })).uid;
-    if (!who) { if (first.facts.live) await led('note', { kind: 'unknown_subscription', about: subId, now }); return null; }
+    const first = await stripe.refOf(subId); if (!first) return null; if (first.ref) ({ uid: who, ticket } = await led('ticket', { ref: first.ref }));
+    if (!who) { if (first.live) await led('note', { kind: 'unknown_subscription', about: subId, now }); return null; }
   }
-  const { ticket } = await led('ticket', { uid: who }), got = await stripe.facts(subId, pi), { subs, closed } = await led('subs', { uid: who });
+  const got = await stripe.facts(subId, pi), { subs, closed } = await led('subs', { uid: who });
   const old = subs.find(x => x.subId === subId); if (got.gone && !old) return null;
   const { ticket: _, refundedAt: __, ...kept } = old || {}, ended = { live: false, renews: false, failed: false, processing: false };
   let f = got.gone ? { ...kept, ...ended, gone: true } : got.facts; if (got.gone && old.live) await led('note', { kind: 'gone_subscription', about: subId, now });
   // After the paid time (and any extra days) Stripe must not be able to charge this subscription again.
-  const action = !f.live ? null : closed || f.refunded || (f.paid ? now >= factsEnd(f) : !f.processing) ? 'end' : f.disputed && f.renews ? (now >= f.paid.to ? 'end' : 'stop_renewing') : null;
-  if (action === 'end') { await stripe.endNow(subId); f = { ...f, ...ended }; }
-  if (action === 'stop_renewing') { await stripe.setRenew(subId, false); f = { ...f, renews: false }; }
+  let changed = false, action = !f.live ? null : closed || f.refunded || (f.paid ? now >= factsEnd(f) : !f.processing) ? 'end' : f.disputed && f.renews ? (now >= f.paid.to ? 'end' : 'stop_renewing') : null;
+  // Past the paid month Stripe is trying to charge the next one, and only ending the subscription stops that.
+  if (f.live && !action && renew === false && f.renews) action = f.paid && now < f.paid.to ? 'stop_renewing' : 'end';
+  if (canResume(f, now) && !action && renew === true && !f.renews) { f = { ...f, renews: await stripe.setRenew(subId, true) }; changed = true; }
+  if (action === 'end') { await stripe.endNow(subId); f = { ...f, ...ended }; changed = true; }
+  if (action === 'stop_renewing') { f = { ...f, renews: await stripe.setRenew(subId, false) }; changed = true; }
   if (closed && f.paid && !f.refunded && !(old && old.paid && old.paid.to >= f.paid.to)) await led('note', { kind: 'paid_after_close', about: subId, now }); // money we did not know about when the account was deleted
-  await led('facts', { uid: who, ticket, facts: f, now }); return { uid: who, facts: f };
+  const { newer } = await led('facts', { uid: who, ticket, facts: f, now }); if (changed && newer) return syncSub(led, stripe, { uid: who, subId, pi, now });
+  return { uid: who, facts: f };
 }
 
 /* What became of a payment page. An open page is left alone. */
