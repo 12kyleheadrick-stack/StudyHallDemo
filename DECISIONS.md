@@ -1,5 +1,9 @@
 # Decision and knowledge log
 
+## 2026-12-21 Meadow Guide preview
+
+Kyle approved the phone and tablet screenshots and chose to require all six shortcuts plus How it works. Finishing after only the welcome screen would hide three shortcuts that appear with the first plan. Keep `meadowGuide` off by default under A-20261221-vicw. The preview works offline and only highlights existing controls.
+
 ## 2026-12-20 · Premium sandbox run: Change card, and email links
 
 - Change card opens Stripe's full customer portal. The shorter "payment_method_update" page only changes the customer's card, and Stripe refuses to let us set the card of a Managed Payments subscription ourselves.

@@ -1,5 +1,16 @@
 :root{--bg:#121214;--card:#1B1B1F;--panel:#26262B;--border:#3A3A3F;--text:#EDEDEF;--muted:#A9A9B0;--accent:#003153;--accent-strong:#0F4A73;--accent-light:#8AB4D6;--input:#0F0F12;--danger:#F2A0A0;--s1:4px;--s2:8px;--s3:12px;--s4:16px;--s5:24px;--r:8px}
 *{box-sizing:border-box}
+.meadow-guide{background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:0 16px;margin-bottom:16px}
+.meadow-guide summary{cursor:pointer;font-weight:650;padding:12px 0;min-height:44px}
+.meadow-guide form{display:grid;gap:10px;padding:4px 0 16px}
+.meadow-guide input{font-size:16px;min-height:44px;width:100%;min-width:0}
+.meadow-guide .flex{flex-wrap:wrap;gap:8px}
+.meadow-guide button{min-height:44px}
+.meadow-guide button[hidden]{display:none}
+.meadow-guide button.guide-seen::after{content:" \2713"}
+.meadow-guide .guide-progress{margin:12px 0 16px}
+body .guide-highlight:focus{outline:3px solid var(--text)!important;outline-offset:3px!important}
+
 body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif}
 a{color:var(--accent-light)}
 button{cursor:pointer;font:inherit}
