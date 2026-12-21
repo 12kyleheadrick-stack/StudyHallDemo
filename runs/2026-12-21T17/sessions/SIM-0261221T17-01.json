@@ -1,0 +1,154 @@
+{
+ "persona": {
+  "key": "esl",
+  "label": "English-language learner reading slowly",
+  "age": 15,
+  "tech": 2,
+  "patience": 2,
+  "focus": "flash",
+  "device": "phone",
+  "hours": 2,
+  "messy": 0.4,
+  "subjects": [
+   "English Vocabulary",
+   "Algebra"
+  ],
+  "rare": true,
+  "id": "SIM-0261221T17-01",
+  "name": "Hana",
+  "planName": "English Vocabulary",
+  "topicsText": "Thesis statements , reconstruction, causes of WWI, rhetorical devices",
+  "daysToDeadline": 22,
+  "seed": 297335280
+ },
+ "device": "phone",
+ "steps": [
+  {
+   "name": "first impression",
+   "ok": true,
+   "ms": 11149,
+   "clicks": 0,
+   "newFindings": 0
+  },
+  {
+   "name": "get a plan",
+   "ok": true,
+   "ms": 273,
+   "clicks": 1,
+   "newFindings": 0
+  },
+  {
+   "name": "look at today",
+   "ok": true,
+   "ms": 239,
+   "clicks": 1,
+   "newFindings": 0
+  },
+  {
+   "name": "flashcards",
+   "ok": true,
+   "ms": 1250,
+   "clicks": 12,
+   "newFindings": 0
+  },
+  {
+   "name": "stopwatch",
+   "ok": true,
+   "ms": 4946,
+   "clicks": 2,
+   "newFindings": 1
+  },
+  {
+   "name": "come back later",
+   "ok": true,
+   "ms": 459,
+   "clicks": 0,
+   "newFindings": 0
+  }
+ ],
+ "findings": [
+  {
+   "sev": "friction",
+   "kind": "buried-feature",
+   "area": "stopwatch",
+   "text": "The stopwatch is not on the Today screen; it only appears after opening a plan."
+  }
+ ],
+ "pageErrors": [],
+ "clicks": 16,
+ "gaveUp": false,
+ "probes": {
+  "first-screen": {
+   "horizontalOverflow": false,
+   "controls": 7,
+   "smallTargets": [],
+   "unnamedControls": [],
+   "inputsWithoutLabel": 0,
+   "imagesNoAlt": 0,
+   "lowContrast": [],
+   "minFontPx": 12,
+   "visibleTextChars": 513
+  },
+  "today": {
+   "horizontalOverflow": false,
+   "controls": 57,
+   "smallTargets": [],
+   "unnamedControls": [],
+   "inputsWithoutLabel": 0,
+   "imagesNoAlt": 0,
+   "lowContrast": [],
+   "minFontPx": 12,
+   "visibleTextChars": 2143
+  },
+  "flashcards": {
+   "horizontalOverflow": false,
+   "controls": 24,
+   "smallTargets": [],
+   "unnamedControls": [],
+   "inputsWithoutLabel": 0,
+   "imagesNoAlt": 0,
+   "lowContrast": [],
+   "minFontPx": 12.48,
+   "visibleTextChars": 716
+  }
+ },
+ "startedAt": 1797892479562,
+ "loadMs": 11038,
+ "firstScreenButtons": 5,
+ "tasksOnToday": 4,
+ "totalMs": 18316,
+ "review": {
+  "label": "AI-GENERATED SIMULATED FEEDBACK — not a real student review",
+  "draft": false,
+  "rating": 4,
+  "short": "★★★★☆ ok so flashcards was actually fine. But the stopwatch is not on the Today screen; it only appears after opening a plan. Would use again.",
+  "favoriteFeature": "flashcards",
+  "biggestFrustration": "The stopwatch is not on the Today screen; it only appears after opening a plan.",
+  "mostImportantSuggestion": "Make the existing stopwatch reachable from Today (reuse it, do not add a second timer).",
+  "wouldContinue": "yes",
+  "answers": {
+   "1 liked most": "Flashcards worked smoothly for me.",
+   "2 disliked": "The stopwatch is not on the Today screen; it only appears after opening a plan.",
+   "3 confused": "Nothing confused me in the parts I tried.",
+   "4 unnecessary": "Nothing felt unnecessary in what I used.",
+   "5 hard to find": "Everything I looked for was findable.",
+   "6 worked well": "creating a plan, the Today list, flashcards, my plan still being there when I came back.",
+   "7 slow/frustrating": "first impression took 11s",
+   "8 expected but missing": "Nothing I expected was missing in the parts I tried.",
+   "9 use again if": "If this got fixed: Make the existing stopwatch reachable from Today (reuse it, do not add a second timer).",
+   "10 stop using if": "The friction above keeps happening.",
+   "11 would change": "Make the existing stopwatch reachable from Today (reuse it, do not add a second timer).",
+   "12 recommend": "Yes, to friends who want something simple."
+  },
+  "completedSteps": "6/6",
+  "liked": [
+   "Flashcards worked smoothly."
+  ],
+  "disliked": [
+   "The stopwatch is not on the Today screen; it only appears after opening a plan."
+  ],
+  "suggestions": [
+   "Make the existing stopwatch reachable from Today (reuse it, do not add a second timer)."
+  ]
+ }
+}
