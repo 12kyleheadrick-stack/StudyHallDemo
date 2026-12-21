@@ -6,7 +6,7 @@
 
 const API = 'https://api.stripe.com/v1/', VERSION = '2025-03-31.basil', TIMEOUT = 15000, MAX_AGE = 300;
 const ENDED = ['canceled', 'incomplete_expired'], UNPAID = ['past_due', 'unpaid'], SETTLED = ['won', 'warning_closed', 'prevented'];
-const ms = s => s * 1000;
+const ms = s => s * 1000, renewing = s => !ENDED.includes(s.status) && !s.cancel_at_period_end && !s.cancel_at;
 
 /* Stripe signs "time.body" with the shared secret. The body must be exactly what arrived. */
 export async function verifySignature(raw, header, secret, nowMs) {
@@ -40,14 +40,17 @@ export function stripeFor(env, fetchFn = fetch) {
     return { refunded: all.some(x => x.refunded), open: all.some(x => x.open), lost: all.some(x => x.lost) };
   }
   return {
+    /* The payment page reference of a subscription, and whether it could still be charged. null: Stripe does not have it. */
+    async refOf(subId) { const s = await call('GET', 'subscriptions/' + at(subId), {}, { allow: [404] }); return s && { ref: (s.metadata && s.metadata.ref) || '', live: !ENDED.includes(s.status) }; },
     isLive: /_live_/.test(env.STRIPE_KEY || ''),
     /* pi: a payment that a notice was about. It can be older than the two months checked here. */
     async facts(subId, pi) {
+      // Five invoices are plenty: one a month, and an unpaid one ends the subscription within 7 days.
       const s = await call('GET', 'subscriptions/' + at(subId), {}, { allow: [404] }); if (!s) return { gone: true };
-      const invoices = (await call('GET', 'invoices', { subscription: subId, limit: '12' })).data, live = !ENDED.includes(s.status);
+      const invoices = (await call('GET', 'invoices', { subscription: subId, limit: '5' })).data, live = !ENDED.includes(s.status);
       const paid = invoices.filter(i => i.status === 'paid').map(inv => ({ inv, month: monthOf(inv) })).filter(x => x.month).sort((a, b) => b.month.to - a.month.to);
       const now = paid[0] ? await paymentsOf(paid[0].inv) : {}, before = paid[1] ? await paymentsOf(paid[1].inv) : {}, named = pi ? await payment(pi) : {}; // a student may dispute last month's charge after the next one
-      return { ref: (s.metadata && s.metadata.ref) || '', facts: { subId, customer: typeof s.customer === 'string' ? s.customer : '', live, renews: live && !s.cancel_at_period_end && !s.cancel_at, paid: paid[0] ? paid[0].month : null,
+      return { ref: (s.metadata && s.metadata.ref) || '', facts: { subId, customer: typeof s.customer === 'string' ? s.customer : '', live, renews: renewing(s), paid: paid[0] ? paid[0].month : null,
         refunded: !!(now.refunded || now.lost), disputed: !!(now.open || before.open || before.lost || named.open || named.lost), failed: live && invoices.some(i => i.status === 'open' && i.attempt_count > 0), processing: live && !paid.length && !UNPAID.includes(s.status) } };
     },
     async createPage({ ref, expires, site }) {
@@ -57,7 +60,8 @@ export function stripeFor(env, fetchFn = fetch) {
     },
     async pageResult(id) { const c = await call('GET', 'checkout/sessions/' + at(id), {}, { allow: [404] }); return c && { ref: c.client_reference_id || '', subId: (c.subscription && c.subscription.id) || c.subscription || null, open: c.status === 'open' }; },
     async closePage(id) { await call('POST', 'checkout/sessions/' + at(id) + '/expire', {}, { allow: [400, 404] }); }, // 400: it was already used or closed
-    async setRenew(id, on) { await call('POST', 'subscriptions/' + at(id), { cancel_at_period_end: String(!on) }); },
+    /* Answers whether it now renews, from Stripe's own reply. */
+    async setRenew(id, on) { return renewing(await call('POST', 'subscriptions/' + at(id), { cancel_at_period_end: String(!on) })); },
     async endNow(id) { await call('DELETE', 'subscriptions/' + at(id), {}, { allow: [404] }); }, // 404: it has already ended
     /* The full portal, on purpose. Its short "payment_method_update" page changes the customer's card, but a Managed Payments subscription keeps charging its own (sandbox, 2026-12-20). */
     async cardPage(customer, site) { return (await call('POST', 'billing_portal/sessions', { customer, return_url: site + '/?premium=card' })).url; },

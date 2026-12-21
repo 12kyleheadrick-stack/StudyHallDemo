@@ -449,3 +449,10 @@ Kyle asked for the four bugs found by the hand-played student test to be fixed a
 - Compared with main on 1,080 generated and moved plans without split topics: identical with the flag off and on.
 
 - An independent QA review failed the first version: the Mastery lock could be passed by ticking practice days, re-adding a started topic lost its remaining work, progress could move between practice parts, and days chosen on the first New plan screen were dropped. The first design rebuilt every part and copied progress over by position. Replaced by: finished blocks never move or change, and only the unfinished rest is divided again (`resumeParts`). Every finding has a test in `tests/split.e2e.js`.
+
+## 2026-12-21 - Payment server speed (speed edits approved by Kyle)
+
+- Kyle approved small speed edits on the test server. A paid Cloudflare plan or a rebuild would need a separate yes. The edits cut the calls to Stripe and to our own ledger (Cancel renewal and Keep Premium 22 to 12).
+- Measured on the test server with Kyle's own clicks: medians of 1 to 3 ms and a highest of 7 ms, with 0 of 43 finished requests over 10 ms. Before: medians of 4 to 11 ms, and 3 of 36 over. The two runs were on different days, so part of the difference may be chance.
+- So there is no measured reason to buy Workers Paid or to move the payment work into the ledger. Look again if a new student's checkout, which is not measured yet, goes over 10 ms.
+- The live payment server is unchanged until Kyle has seen these numbers and says yes.

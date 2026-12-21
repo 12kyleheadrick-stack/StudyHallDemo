@@ -22,8 +22,8 @@ export const SALE_ROOM = PLANS_PER_MONTH * worstCase(MAX_BYTES); // one new memb
 
 /* ---------- Firebase ID tokens ---------- */
 const JWKS = 'https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com';
-let keyCache = { until: 0, keys: [], retry: 0 };
-export const _resetKeys = () => { keyCache = { until: 0, keys: [], retry: 0 }; };
+let keyCache = { until: 0, keys: [], retry: 0, ready: {} }; // ready: keys that are already prepared for checking, by id
+export const _resetKeys = () => { keyCache = { until: 0, keys: [], retry: 0, ready: {} }; };
 const b64 = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
 const part = s => JSON.parse(new TextDecoder().decode(b64(s)));
 async function publicKey(kid, fetchFn, now) {
@@ -34,11 +34,11 @@ async function publicKey(kid, fetchFn, now) {
     try {
       const r = await fetchFn(JWKS); if (!r.ok) throw new Error('keys ' + r.status);
       const age = /max-age=(\d+)/.exec(r.headers.get('Cache-Control') || ''), keys = (await r.json()).keys; if (!Array.isArray(keys) || !keys.length) throw new Error('keys');
-      keyCache = { keys, until: now + (age ? Math.min(+age[1], 86400) : 300) * 1000, retry: now + MIN };
+      keyCache = { keys, until: now + (age ? Math.min(+age[1], 86400) : 300) * 1000, retry: now + MIN, ready: {} };
     } catch (e) { keyCache.retry = Math.max(keyCache.retry, now + 10000); throw e; }
   }
-  const jwk = keyCache.keys.find(k => k.kid === kid);
-  return jwk ? crypto.subtle.importKey('jwk', { kty: jwk.kty, n: jwk.n, e: jwk.e }, { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, ['verify']) : null;
+  const { keys, ready } = keyCache, jwk = keys.find(k => k.kid === kid); if (!jwk) return null;
+  return Object.hasOwn(ready, kid) ? ready[kid] : (ready[kid] = await crypto.subtle.importKey('jwk', { kty: jwk.kty, n: jwk.n, e: jwk.e }, { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, ['verify']));
 }
 export async function verifyToken(token, project, fetchFn = fetch, now = Date.now()) {
   if (!project || typeof token !== 'string' || token.length > 4096) return null;
@@ -127,18 +127,20 @@ export class Ledger {
   async op_pageSaved(a) { const u = await this.user(a.uid); if (u && u.page && u.page.ref === a.ref) { u.page.sessionId = a.sessionId; u.page.url = a.url; await this.store.put('user:' + a.uid, u); return { saved: true }; } return { saved: false }; }
   async op_pageDone(a) { const u = await this.user(a.uid); if (u && u.page && u.page.ref === a.ref) { delete u.page; await this.store.put('user:' + a.uid, u); } await this.store.delete('ref:' + a.ref); return {}; }
   async op_owner(a) { const uid = (a.subId && await this.store.get('sub:' + a.subId)) || (a.ref && await this.store.get('ref:' + a.ref)); if (!uid) return {}; const u = await this.user(uid); return { uid, page: (u && u.page) || null }; }
-  /* Numbers the lookups of one account, so a slow old answer never replaces a newer one. */
-  async op_ticket(a) { const u = (await this.user(a.uid)) || { jobs: {} }; u.ticket = (u.ticket || 0) + 1; await this.store.put('user:' + a.uid, u); return { ticket: u.ticket }; }
+  /* Numbers the lookups of one account, so a slow old answer never replaces a newer one. The account can also be found by its subscription or payment page. */
+  async op_ticket(a) { const uid = a.uid || (await this.op_owner(a)).uid; if (!uid) return {}; const u = (await this.user(uid)) || { jobs: {} }; u.ticket = (u.ticket || 0) + 1; await this.store.put('user:' + uid, u); return { uid, ticket: u.ticket }; }
+  /* newer: another lookup of this account has begun since this one. */
   async op_facts(a) {
-    const u = (await this.user(a.uid)) || { jobs: {} }, id = a.facts.subId, old = (u.subs || {})[id]; if (old && old.ticket >= a.ticket) return { saved: false };
+    const u = (await this.user(a.uid)) || { jobs: {} }, id = a.facts.subId, old = (u.subs || {})[id], newer = u.ticket > a.ticket; if (old && old.ticket >= a.ticket) return { saved: false, newer };
     u.subs = { ...u.subs, [id]: { ...a.facts, ticket: a.ticket, ...(a.facts.refunded ? { refundedAt: (old && old.refundedAt) || a.now } : {}) } };
-    await this.store.put('user:' + a.uid, u); await this.store.put('sub:' + id, a.uid); return { saved: true };
+    await this.store.put('user:' + a.uid, u); await this.store.put('sub:' + id, a.uid); return { saved: true, newer };
   }
   /* The account was deleted. An old tab stays signed in for up to an hour, so even an account without Premium is remembered for a day. */
-  async op_closed(a) { const u = (await this.user(a.uid)) || { jobs: {} }; u.closed = a.now; await this.store.put('user:' + a.uid, u); return {}; }
+  async op_closed(a) { const u = (await this.user(a.uid)) || { jobs: {} }; u.closed = a.now; await this.store.put('user:' + a.uid, u); return this.billing(u); }
   async op_forget(a) { for (const [k, u] of await this.store.list({ prefix: 'user:' })) if (u.closed && a.now - u.closed >= DAY && !u.trial && !u.page && !Object.keys(u.subs || {}).length) await this.store.delete(k); return {}; }
-  async op_subs(a) { const u = await this.user(a.uid); return { subs: Object.values((u && u.subs) || {}), page: (u && u.page) || null, closed: (u && u.closed) || 0 }; }
-  async op_tries(a) { const u = await this.user(a.uid); if (!u) return { ok: true }; const ok = daily(u, 'tries', a.now, TRIES_PER_DAY); if (ok) await this.store.put('user:' + a.uid, u); return { ok }; }
+  billing(u) { return { subs: Object.values((u && u.subs) || {}), page: (u && u.page) || null, closed: (u && u.closed) || 0 }; }
+  async op_subs(a) { return this.billing(await this.user(a.uid)); }
+  async op_tries(a) { const u = await this.user(a.uid); if (!u) return { ok: true, ...this.billing(u) }; const ok = daily(u, 'tries', a.now, TRIES_PER_DAY); if (ok) await this.store.put('user:' + a.uid, u); return { ok, ...this.billing(u) }; }
   /* The next accounts for the daily check with Stripe: live subscriptions and payment pages whose time has passed. */
   async op_due(a) {
     const items = []; let next = null;
