@@ -202,7 +202,7 @@ async function simulate(browser, P) {
       T.daysPastDeadline = over; if (over > 0) find('bug', 'schedule-past-deadline', `${P.name}'s exam is on a set date, but ${over} study day(s) were scheduled after it.`);
     });
 
-    if (P.power) await step('export data', async () => { if (!await click('Settings', [page.locator('.nav').getByText(/settings/i)])) return; const b = await look('Export', [btn(/export/i)], { timeout: 900 }); if (b) { const [d] = await Promise.all([page.waitForEvent('download', { timeout: 3000 }).catch(() => null), b.click()]); T.clicks++; if (!d) find('bug', 'export', 'Export did not produce a downloadable file.'); } });
+    if (P.power) await step('export data', async () => { if (!await click('Settings', [page.locator('.nav').getByText(/settings/i)])) return; const b = await look('Save a backup file', [btn(/save a backup|export/i)], { timeout: 900 }); if (b) { const [d] = await Promise.all([page.waitForEvent('download', { timeout: 3000 }).catch(() => null), b.click()]); T.clicks++; if (!d) find('bug', 'export', 'Export did not produce a downloadable file.'); } });
   } catch (e) { if (e.message !== 'gave-up') T.fatal = e.message; }
 
   // Blocked requests to other sites (CORS, offline, DNS) are properties of the test environment, not app bugs.

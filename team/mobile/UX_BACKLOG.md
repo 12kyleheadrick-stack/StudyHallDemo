@@ -25,3 +25,8 @@ T-20261217-6s8r covers MB-14 and follow-up work for UX-1, UX-2, UX-5 and UX-7 be
 ### Phase 4 · December 17, 2026
 
 UX-2 follow-up in [the first-plan audit](reports/2026-12-17.md). The local form prototype puts Upload files and Review topics on screen at all five tested sizes. Review MB-15 and MB-16 with the design. No rollout approved. UX-3 still needs an installation decision. UX-5 and UX-6 need physical devices.
+
+
+### 2026-12-22 first-time student journey
+
+Done behind `easyStart`: date and study hours above Review topics; timer on Today while in use; calm plan coverage line. Note: at 320 x 568 "Review topics" is now below the first screen. Still open: the move-date box stays open after a topic is ticked; emulation only, no real phones.

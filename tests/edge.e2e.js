@@ -8,7 +8,7 @@ const KNOWN = new Set([]); const check = (n, c, d) => { if (!c && KNOWN.has(n)) 
 (async () => {
   const qa = await Q.start(process.argv[2]); const alive = async p => (await p.evaluate(() => document.body.innerText.trim().length)) > 50;
   // ---- broken backup imports: every bad file is refused or ignored, and the existing data is untouched
-  const importWith = async (p, text) => { await p.evaluate('go("settings")'); await p.fill('#importJson', text); await p.evaluate('document.getElementById("importChk").checked=true'); await p.evaluate('importData()'); await p.waitForTimeout(250); };
+  const importWith = async (p, text) => { await p.evaluate('go("settings")'); await p.click('.backup-card details summary'); await p.fill('#importJson', text); await p.evaluate('document.getElementById("importChk").checked=true'); await p.evaluate('importData()'); await p.waitForTimeout(250); };
   const bad = { 'empty text': '', 'not JSON': 'this is not json {{{', 'JSON but not a backup': '{"hello":"world"}', 'subjects is a string': '{"subjects":"nope"}', 'subjects holds numbers': '{"subjects":[1,2,null,"x"]}', 'truncated backup': JSON.stringify(Q.fullState()).slice(0, 200), 'cut-off array': '[[[[[[[[[[' , 'script in names': JSON.stringify({ subjects: [{ id: 'z', name: '<img src=x onerror=window.__xss=1>', topics: ['a'] }] }) };
   for (const [name, text] of Object.entries(bad)) {
     const p = await qa.newPage('', Q.fullState()); await qa.prime(p); const before = await p.evaluate(() => JSON.stringify(state.subjects.map(s => s.id)));
@@ -143,7 +143,7 @@ const KNOWN = new Set([]); const check = (n, c, d) => { if (!c && KNOWN.has(n)) 
     await p.waitForTimeout(200);
     check('storage full: no crash, and the student is told nothing was saved', pe.length === 0 && /Storage full/.test(await p.evaluate(() => document.body.innerText)), pe.join(' | '));
     await p.waitForTimeout(3200);
-    check('storage full: the notice stays on screen and offers a backup download', await p.evaluate(() => { const t = document.getElementById('toast'); return t.style.display !== 'none' && /Download backup/.test(t.innerText); }));
+    check('storage full: the notice stays on screen and offers a backup download', await p.evaluate(() => { const t = document.getElementById('toast'); return t.style.display !== 'none' && /Save a backup file/.test(t.innerText); }));
     check('storage full: a later message does not replace the notice', await p.evaluate(() => { toast('Completed: x'); const t = document.getElementById('toast'); return /could not be saved/.test(t.innerText) && t.getAttribute('role') === 'alert'; }));
     await p.context().close(); }
   // ---- two tabs open at once: each tab's saves must keep what the other tab added (issue #257), and a deleted item stays deleted
