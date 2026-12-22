@@ -164,6 +164,8 @@
     var now = opts.now || Date.now, store = opts.store, bk = keys.base(opts.uid);
     var readBase = function () { try { return JSON.parse(store.getItem(bk) || 'null'); } catch (e) { return null; } };
     var meta = (readBase() || {}).meta || { t: 0, s: {} };
+    /* opts.valid says whether this tab may still sync (same sign-in, no deletion under way). Asked right before every read, write and base update. */
+    function allowed() { if (opts.valid && !opts.valid()) { var e = new Error('stopped'); e.code = 'stopped'; throw e; } }
     function pull() {
       return opts.backend.get(opts.uid).then(function (rec) { return rec ? decode(rec.blob).then(function (env) { return { env: env, rev: rec.rev }; }) : null; });
     }
@@ -171,13 +173,15 @@
     function sync(localState, tries) {
       tries = tries == null ? 3 : tries; st.status = 'syncing';
       var base = readBase(), local = stamp(localState, base, meta, now());
-      return pull().then(function (r) {
+      return Promise.resolve().then(function () { allowed(); return pull(); }).then(function (r) {
         var merged = r ? merge(base, local, r.env) : local, expect = r ? r.rev : 0;
         if (r && eq(merged, r.env)) { st.rev = r.rev; return merged; }
         return encode(merged).then(function (blob) {
+          allowed();
           return opts.backend.put(opts.uid, { blob: blob, device: opts.deviceId || '', updatedAt: new Date(now()).toISOString(), schema: 1 }, expect).then(function (res) { st.rev = res.rev; return merged; });
         });
       }).then(function (merged) {
+        allowed(); /* the base must never run ahead of plans this tab will not keep: missing items would look deleted */
         meta = merged.meta;
         try { store.setItem(bk, JSON.stringify({ state: merged.state, meta: merged.meta })); } catch (e) { /* base is a cache; sync still worked */ }
         st.status = 'ok'; st.error = null; return merged.state;
