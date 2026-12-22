@@ -1,6 +1,6 @@
 // Tests for team/codex-review.mjs (Claude leads, Codex reviews). Uses a fake Codex and a temp git repo:
 // no network, no ChatGPT usage. Usage: node tests/codex-review.test.mjs  -> prints "N passed, M failed"
-import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import { spawnSync } from 'node:child_process'; import { fileURLToPath } from 'node:url';
+import { spawn } from 'node:child_process'; import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import { spawnSync } from 'node:child_process'; import { fileURLToPath } from 'node:url';
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const script = path.join(repoRoot, 'team/codex-review.mjs');
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'codex-review-'));
@@ -212,6 +212,8 @@ r = guard(pinCmd(77), PRS({ 77: { ...risky, base: 'release' } })); t('hook block
 r = guard(pinCmd(123), PRS({})); t('hook fails closed when the PR cannot be checked', r.code === 2 && /MERGE BLOCKED/.test(r.out), r.out);
 r = guard('gh pr merge 77 --squash --match-head-commit ' + 'c'.repeat(40), PRS({ 77: { head: 'c'.repeat(40), files: ['style.css'], diff: 'diff --git a/accounts.js b/auth.js\nsimilarity index 90%\nrename from accounts.js\nrename to auth.js\n' } }));
 t('a rename out of a risky file is still risky', r.code === 2 && /high-risk/.test(r.out), r.out);
+r = guard('gh pr merge 77 --squash --match-head-commit ' + 'c'.repeat(40), PRS({ 77: { head: 'c'.repeat(40), files: ['style.css'], diff: 'diff --git "a/accounts.js" "b/caf\\303\\251.js"\nsimilarity index 90%\nrename from accounts.js\nrename to "caf\\303\\251.js"\n' } }));
+t('a rename whose new name git quotes still exposes the risky old name', r.code === 2 && /high-risk/.test(r.out), r.out);
 // every way of hiding or rewording a merge of the risky, unreviewed PR 88 (PR 77 is harmless) must be refused
 const two = PRS({ 77: { head: riskyHead, files: ['style.css'] }, 88: { head: otherHead, files: ['sync.js'] } });
 const bypass = ["# it's reviewed\ngh pr merge 88 --squash", "cat <<EOF\ndon't\nEOF\ngh pr merge 88 --squash", 'bash -c "gh pr merge 88 --squash"', "eval 'gh pr merge 88 --squash'",
@@ -293,12 +295,18 @@ fs.rmSync(lockFile, { force: true });
   const brief = cli(['status', '--brief']); t('status warns about a damaged log', /damaged/.test(brief.out), brief.out);
   fs.writeFileSync(f, good); }
 
+// --- save and touch from two worktrees at once never lose the saved task ---
+{ const runs = [];
+  for (let i = 0; i < 4; i++) { runs.push(new Promise(res => spawn(process.execPath, [script, 'save', 'Task S' + i, 'p', 'n'], { cwd: work, env: env() }).on('close', res))); runs.push(new Promise(res => spawn(process.execPath, [script, 'touch'], { cwd: work, env: env() }).on('close', res))); }
+  await Promise.all(runs);
+  const f = path.join(work, '.git', 'meadow-handoff.json'); const cp = JSON.parse(fs.readFileSync(f, 'utf8'));
+  t('concurrent save and touch leave one whole, valid checkpoint with a task', /^Task S\d$/.test(cp.task) && !fs.existsSync(f + '.lock'), JSON.stringify(cp)); fs.rmSync(f, { force: true }); }
+
 // --- several worktrees recording at the same time ---
 const before = reviews().length;
 const jobs = Array.from({ length: 6 }, () => new Promise(res => { const p = spawnSync(process.execPath, [script, 'waive', 'Kyle said this is a concurrency test record, ignore it'], { cwd: work, env: env(), encoding: 'utf8' }); res(p.status); }));
 await Promise.all(jobs);
 t('sequential bursts of records all survive', reviews().filter(e => /concurrency test record/.test(e.note || '')).length === 6, String(reviews().length - before));
-const { spawn } = await import('node:child_process');
 const parallel = await Promise.all(Array.from({ length: 6 }, (_, i) => new Promise(res => { const p = spawn(process.execPath, [script, 'waive', 'Kyle said parallel record number ' + i + ' for the test'], { cwd: work, env: env() }); p.on('close', res); })));
 t('parallel records all survive and nothing is left locked', reviews().filter(e => /parallel record number/.test(e.note || '')).length === 6 && !fs.existsSync(path.join(work, '.git', 'meadow-reviews.json.lock')), String(reviews().length - before));
 

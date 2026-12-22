@@ -110,9 +110,9 @@ function writeJson(path, value) {
     }
   } finally { rmSync(temp, { force: true }); }
 }
-function addReview(r, entry) {
-  // Several worktrees share this file, so take a short lock around read-modify-write.
-  const lock = r.reviews + '.lock';
+// Several worktrees share these files, so take a short lock around any read-modify-write.
+function withLock(file, what, fn) {
+  const lock = file + '.lock';
   let held = false;
   for (let i = 0; i < 100 && !held; i++) {
     try { writeFileSync(lock, String(process.pid), { flag: 'wx' }); held = true; } catch {
@@ -120,15 +120,18 @@ function addReview(r, entry) {
       Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 50);
     }
   }
-  if (!held) throw new Stop('Could not record the review result (the log is locked by another process). Nothing was recorded; run the review again.', 4);
-  try {
+  if (!held) throw new Stop('Could not record the ' + what + ' (it is locked by another process). Nothing was recorded; run it again.', 4);
+  try { return fn(); } finally { rmSync(lock, { force: true }); }
+}
+function addReview(r, entry) {
+  withLock(r.reviews, 'review result', () => {
     const list = readReviews(r);
     list.push(entry);
-    // Trim old entries, but never a FAIL, and never the newest ones: a FAIL must keep blocking however many reviews follow, and a new PASS must always stay.
-    const recent = list.length - 300; // keep the newest 300, and everything about any commit that ever had a FAIL (so a later PASS or waiver stays with it)
+    // Keep the newest 300, and everything about any commit that ever had a FAIL (so a FAIL keeps blocking and a later PASS or waiver stays with it).
+    const recent = list.length - 300;
     const failed = new Set(list.filter(e => e.verdict === 'FAIL').map(e => e.head));
     writeJson(r.reviews, recent > 0 ? list.filter((e, i) => i >= recent || failed.has(e.head)) : list);
-  } finally { rmSync(lock, { force: true }); }
+  });
 }
 const ago = iso => {
   const m = Math.round((Date.now() - new Date(iso)) / 60000);
@@ -388,8 +391,10 @@ function cmdGate(args) {
     baseName = info.baseRefName; head = info.headRefOid;
     patch = gh(['pr', 'diff', ...target]);
     // 'gh pr view' lists at most 100 files and only a rename's new name, so read every path from the diff headers too.
-    const fromPatch = [...patch.matchAll(/^diff --git a\/(.+?) b\/(.+)$/gm)].flatMap(m => [m[1], m[2]]);
-    files = [...new Set([...info.files.map(f => f.path), ...fromPatch])];
+    const fromPatch = [...patch.matchAll(/^diff --git "?a\/(.+?)"? "?b\/(.+?)"?$/gm)].flatMap(m => [m[1], m[2]]);
+    // Git quotes names with unusual characters, which can hide the old name in the header; the rename/copy lines carry it too.
+    const renames = [...patch.matchAll(/^(?:rename|copy) (?:from|to) "?(.+?)"?$/gm)].map(m => m[1]);
+    files = [...new Set([...info.files.map(f => f.path), ...fromPatch, ...renames])];
   } else {
     head = head || r.git('rev-parse', 'HEAD').trim();
     if (!files) {
@@ -475,17 +480,18 @@ function brief(r) {
 function cmdSave(args) {
   const r = repo();
   if (args.length !== 3 || args.some(a => !a.trim() || a.length > 600)) throw new Stop('save "task" "progress and checks" "next step or blocker" (each under 600 characters, no private data)');
-  writeJson(r.handoff, {
+  withLock(r.handoff, 'checkpoint', () => writeJson(r.handoff, {
     time: now(), root: r.root, branch: r.git('branch', '--show-current').trim(), head: r.git('rev-parse', 'HEAD').trim(),
     task: args[0], progress: args[1], next: args[2]
-  });
+  }));
   console.log('Checkpoint saved.');
 }
 function cmdTouch() {
   const r = repo();
-  const cp = readJson(r.handoff, {});
+  const seen = { time: now(), root: r.root, branch: r.git('branch', '--show-current').trim(), head: r.git('rev-parse', 'HEAD').trim() };
   // Only note where we are now. The saved task keeps its own time, branch and commit, so another worktree cannot relabel it.
-  writeJson(r.handoff, { ...cp, seen: { time: now(), root: r.root, branch: r.git('branch', '--show-current').trim(), head: r.git('rev-parse', 'HEAD').trim() } });
+  // The read happens inside the lock, so a checkpoint saved a moment ago is never overwritten by an older copy.
+  withLock(r.handoff, 'checkpoint', () => writeJson(r.handoff, { ...readJson(r.handoff, {}), seen }));
 }
 
 function cmdStatus(args) {
