@@ -14,7 +14,7 @@ const out = [];
 if (unlisted.length) out.push('**Not in `team/INDEX.md`:** ' + unlisted.map(f => '`' + f + '`').join(', ') + '. Add one line each (what it is, when to read it).');
 if (base && head) {
   const files = execFileSync('git', ['diff', '--name-only', base + '...' + head], { encoding: 'utf8' }).split('\n').filter(Boolean);
-  const behavior = files.filter(f => /^(app|sync|accounts|mastery|intake|intake-ui|sw)\.js$|^server\/|^catalog\/|^\.github\/workflows\/|^index\.html$|^style\.css$|^wrangler\.toml$/.test(f));
+  const behavior = files.filter(f => /^(app|sync|accounts|mastery|intake|intake-ui|sw)\.js$|^server\/|^catalog\/|^\.github\/workflows\/|^index\.html$|^style\.css$|^wrangler[\w.]*\.toml$|^hosting\//.test(f));
   const knowledge = files.filter(f => /^(DECISIONS|PROJECT_CONTEXT)\.md$|^team\/(KNOWLEDGE|LESSONS|INDEX)\.md$|^overnight\/notes\.md$|^[A-Z_]+\.md$/.test(f));
   if (behavior.length >= 2 && !knowledge.length)
     out.push('**Knowledge-keeper due.** This change touches ' + behavior.length + ' behavior files (e.g. `' + behavior.slice(0, 3).join('`, `') + '`) but no knowledge doc. If it decides something, fails or changes how the app works, add a row to `DECISIONS.md` (and update `PROJECT_CONTEXT.md` for behavior). If it is routine, ignore this note.');
