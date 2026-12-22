@@ -2,7 +2,7 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-StudyMeadow is a static study planner served from GitHub Pages. There is no build step, no `package.json`, no framework and no runtime dependency beyond the files in this repo. Guest mode (all data in the visitor's browser) is the main product; optional accounts sync through Firebase. `PROJECT_CONTEXT.md` is the detailed architecture/data-model document: read it before changing scheduling, time tracking, flags or the data model, and keep it up to date when behavior changes.
+StudyMeadow is a static study planner at studymeadow.app, served from Cloudflare (GitHub Pages holds the standby copy). There is no build step, no `package.json`, no framework and no runtime dependency beyond the files in this repo. Guest mode (all data in the visitor's browser) is the main product; optional accounts sync through Firebase. `PROJECT_CONTEXT.md` is the detailed architecture/data-model document: read it before changing scheduling, time tracking, flags or the data model, and keep it up to date when behavior changes.
 
 ## Kyle's standing rules
 - Every change goes through a PR, never straight to `main`. When tests and checks pass, merge it yourself and tell Kyle in one line what went live. Ask first if tests fail, or the change is large or risky (data migrations, deleting features, anything touching saved user data).
@@ -43,7 +43,7 @@ Accounts are live for adults (18+); guest mode stays the default. Firebase proje
 
 ## Deploy and CI
 - Pushing to `main` runs `.github/workflows/deploy.yml`, which publishes only `index.html`, the JS modules listed above, `sw.js`, `manifest.webmanifest`, `icons/`, `privacy.html`, `style.css`, `vendor/` and `catalog/`. The list lives in `hosting/stage.js`; a new runtime file must be added there and to the script tags in `index.html`.
-- `.github/workflows/publish-cloudflare.yml` publishes the same files to the files-only Cloudflare Worker `studymeadow-site` (`wrangler.site.toml`); it skips until the secret `CLOUDFLARE_API_TOKEN` exists. studymeadow.app is still on GitHub Pages. Never deploy `wrangler.site.domain.toml` (it switches the domain) without the go-ahead in `team/HOSTING_MOVE.md`.
+- `.github/workflows/publish-cloudflare.yml` publishes the same files to the files-only Cloudflare Worker `studymeadow-site` (`wrangler.site.toml`); **this is the live site** (since 2026-12-22, by the route `studymeadow.app/*`). GitHub Pages stays on as the undo copy: do not turn it off or clear its custom domain. Undo and settings: `team/HOSTING_MOVE.md`.
 - `.github/workflows/tests.yml` runs `tests/run-all.js` on every PR.
 - `simtest/` plus the two `simtest-*` workflows run scripted "student" browsers hourly and write results to the `simtest-data` branch (never `main`) and a daily GitHub issue. It only reads the app; its output is simulated feedback, not real users. Its selectors can lag behind redesigns. Pause with repo variable `SIMTEST_ENABLED=false`. See `SIMULATED_USER_TESTING.md`.
 

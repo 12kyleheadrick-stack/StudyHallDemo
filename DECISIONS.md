@@ -10,6 +10,13 @@
 - Not decided here: a former paying member who wants Premium back while buying is paused stays view only until buying opens. Only ended trials stay open then (design, row 8).
 - Before turning it on: deploy the Worker first, so `/premium/status` sends `now`. Without it a member is asked to connect after 7 days.
 - Rollback: leave `premiumPay` false, which opens every plan, or revert the PR. A revert also removes the two timer fixes. Saved plans need no change either way.
+## 2026-12-22 · studymeadow.app switched to Cloudflare
+
+- Kyle asked for the whole move and signed in to Cloudflare for it. The live site is now the files-only Worker `studymeadow-site`; GitHub Pages stays on as the undo copy.
+- We used a Worker route plus one proxied DNS record, not a "custom domain". The dashboard refuses a custom domain until the GitHub records are deleted. This way nothing is deleted, there was no gap, and undo is one switch.
+- Cloudflare's automatic visitor analytics is turned off, because the privacy policy says we use none. It had only reached the "not found" page and was blocked there.
+- The privacy page now names Cloudflare as the host.
+- Rollback: `team/HOSTING_MOVE.md`, "Undo".
 
 ## 2026-12-22 · Cloudflare hosting prepared, not switched
 
