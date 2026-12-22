@@ -1,8 +1,21 @@
 # Moving studymeadow.app from GitHub Pages to Cloudflare
 
-Status (2026-12-22): prepared, **not switched**. The real site is still on GitHub Pages. Cost: $0, Free plan. Facts were read from the linked pages on 2026-12-22.
+Status: **switched on 2026-12-22, about 8:35 AM New York.** studymeadow.app is served by the Cloudflare Worker `studymeadow-site`. GitHub Pages still publishes every merge and is the undo copy. Cost of the site: $0 (static files are free on every Workers plan).
 
-The address stays `studymeadow.app`, so plans saved in a student's browser stay where they are. The switch happens only when the lead says so, with Kyle at the Cloudflare dashboard, because only Kyle can edit DNS and so only Kyle can undo it.
+## How it is set up now (use this, not Part B)
+Cloudflare's dashboard refused a "custom domain" while the GitHub records existed. Instead of deleting them we used a route, which deletes nothing:
+1. Worker `studymeadow-site` > Domains: route `studymeadow.app/*`.
+2. DNS: the A record `185.199.111.153` is **Proxied**. The other seven apex records are untouched and "DNS only". One proxied record is enough, because Cloudflare [treats all A/AAAA records on that name as proxied](https://developers.cloudflare.com/dns/proxy-status/).
+3. DNS: `www` CNAME is **Proxied**, with the redirect rule "www to studymeadow.app" (301, keeps the path and query).
+4. SSL/TLS > Edge Certificates: Always Use HTTPS on. Speed > Real user monitoring: disabled. It had added an analytics script to the "not found" page; our security policy blocked it from running.
+
+**Undo (about 5 minutes):** DNS > Records > `185.199.111.153` > switch the orange cloud off > Save. Do the same for `www`. Visitors are back on GitHub Pages. Nothing needs to be typed again. The route can stay; it does nothing while the records are "DNS only".
+
+**Checked right after:** `hosting/check.mjs` on the real address: 713 checks, 0 failed. A plan saved before the switch was still there. Offline reload of `/` and `/index.html` worked. `www`, `http://` and the old github.io address all end at `https://studymeadow.app/`. Not checked: signing in and video search with a real account after the switch (the address is the same, so nothing they check has changed), and an installed copy on a real phone.
+
+Parts A and B below are kept as the record of the original plan.
+
+The address stays `studymeadow.app`, so plans saved in a student's browser stay where they are. Only someone signed in to Kyle's Cloudflare dashboard can edit DNS, so only Kyle can undo it.
 
 ## What is in the repo
 | File | Job |
@@ -10,8 +23,8 @@ The address stays `studymeadow.app`, so plans saved in a student's browser stay 
 | `hosting/stage.js` | The one list of public files. Both workflows use it. It stops if a page or `sw.js` loads a file that is not on the list. |
 | `hosting/_headers`, `_redirects`, `404.html` | Cloudflare only: headers, page addresses, the "not found" page. |
 | `wrangler.site.toml` | The Worker `studymeadow-site`: files only, no code, no bindings, **no domain**. |
-| `wrangler.site.domain.toml` | The same plus `studymeadow.app`. Deploying it **is** the switch. |
-| `.github/workflows/publish-cloudflare.yml` | Publishes after each merge. Skips with a notice until the token exists. It never touches the domain. |
+| `wrangler.site.domain.toml` | The same plus the route `studymeadow.app/*`. Only for putting the route back. |
+| `.github/workflows/publish-cloudflare.yml` | Publishes after each merge. It never touches the domain. |
 | `hosting/check.mjs` | Compares a live copy with the repo: files, types, headers, 404s. Read-only. |
 | `tests/hosting.test.mjs`, `tests/hosting.e2e.js` | File list and settings (in run-all); the browser proof of the move (by hand, needs wrangler). |
 
@@ -47,8 +60,6 @@ The address stays `studymeadow.app`, so plans saved in a student's browser stay 
    - What happens to the old A/AAAA records: Cloudflare's page only says a custom domain cannot be added while a **CNAME** exists on the name. It does not describe A and AAAA records. If the dashboard offers to replace them, accept. If it refuses, delete the eight apex records and add the domain again at once. The site is down between those two clicks.
    - Afterwards the DNS page must show one Worker record for `studymeadow.app` and **none** of the eight GitHub addresses.
 
-   Other way, from the PC: `npx wrangler@4.176.2 deploy -c wrangler.site.domain.toml`. Outside an interactive terminal wrangler tells Cloudflare to override existing DNS records **without asking** (we watched the request it sends).
-
 **Who can do it**
 | Who | Switch | Undo |
 |---|---|---|
@@ -68,7 +79,7 @@ The address stays `studymeadow.app`, so plans saved in a student's browser stay 
 
 If 1 to 5 fail and the cause is not clear within 10 minutes, undo.
 
-## Undo (Kyle, in the dashboard, about 5 minutes)
+## Undo if the DNS records were ever removed (not needed today)
 1. Workers & Pages > `studymeadow-site` > Settings > Domains & Routes: remove `studymeadow.app`. If its DNS record is still listed on the DNS page, delete it.
 2. DNS > Records: put these back, all **DNS only** (grey cloud), TTL Auto:
 
@@ -115,9 +126,5 @@ Requests become countable only if someone adds code to this Worker. `tests/hosti
 - Worth turning on, free on all plans: Notifications > **Universal SSL Alert** (certificate trouble). Kyle picks the email address.
 - To notice an outage: the hourly simulated-student run already opens the site.
 
-## Privacy text (draft, not published)
-`privacy.html` and `PRIVACY_POLICY_DRAFT.md` say "The site is hosted on GitHub Pages." On switch day, replace that sentence with:
-
-> The site is hosted on Cloudflare, which handles technical details of each visit, such as your IP address and browser type, to deliver and protect the pages.
-
-Update the "Effective" date on the same day. This has not been checked by a lawyer. Until the switch, the current sentence is the true one.
+## Privacy text
+The hosting sentence in `privacy.html` and the draft changed with the switch. Not checked by a lawyer. If the switch is undone for good, change it back.

@@ -5,6 +5,13 @@
 - `qa/live-smoke.js` opens the real site as a guest on a phone and a desktop size and checks the things checklist item D4 asks for: a plan, a ticked topic after a reload, offline, no outside requests or cookies, no paid offer, error page, privacy and terms. It runs in about 40 seconds and changes nothing on a server.
 - Not in CI: it tests what is live, not the pull request. Sign-in, video search and an installed phone app stay checks by hand.
 - Rollback: delete the file.
+## 2026-12-22 · studymeadow.app switched to Cloudflare
+
+- Kyle asked for the whole move and signed in to Cloudflare for it. The live site is now the files-only Worker `studymeadow-site`; GitHub Pages stays on as the undo copy.
+- We used a Worker route plus one proxied DNS record, not a "custom domain". The dashboard refuses a custom domain until the GitHub records are deleted. This way nothing is deleted, there was no gap, and undo is one switch.
+- Cloudflare's automatic visitor analytics is turned off, because the privacy policy says we use none. It had only reached the "not found" page and was blocked there.
+- The privacy page now names Cloudflare as the host.
+- Rollback: `team/HOSTING_MOVE.md`, "Undo".
 
 ## 2026-12-22 · Cloudflare hosting prepared, not switched
 
