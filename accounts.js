@@ -3,7 +3,7 @@
    The web API key in the page is a public identifier; it is restricted to the site's origin in the Google Cloud console. Passwords go only to Google. */
 (function (root) {
   'use strict';
-  var S = root.StudyHallSync, SESSION_KEY = 'studyHallDemo_session', IDLE_MS = 30 * 60 * 1000;
+  var S = root.StudyHallSync, SESSION_KEY = 'studyHallDemo_session', IDLE_MS = 30 * 60 * 1000, WAIT_MS = 15000;
   var cfg = {}; try { cfg = JSON.parse(((document.querySelector('meta[name="studyhall-firebase"]') || {}).content) || '{}'); } catch (e) { cfg = {}; }
   var host = null, session = null, ui = { busy: false, msg: '', err: '', choice: null, confirmDelete: false }, engine = null, timer = null, lastSync = 0, lastActive = Date.now();
   var IT = 'https://identitytoolkit.googleapis.com/v1/', ST = 'https://securetoken.googleapis.com/v1/token', FS = 'https://firestore.googleapis.com/v1/';
@@ -36,7 +36,7 @@
   function deletionRunning(s) { var since = Date.now() - Number(deleting(s).replace('busy ', '')); return since >= 0 && since < 60000; }
   var HALF_DELETED = 'Your cloud copy was removed but the account was not, so syncing is paused. Sign out, sign in again, then delete again.';
   var NOT_FINISHED = 'Deleting your account did not finish, so syncing is paused. Sign out and sign in again. Then delete it again, or keep using it.';
-  var NO_ROOM = 'Nothing was deleted. This browser has no room to keep your plans after the account is gone. Use Export under Data first, or press the button again to delete the account and its plans.';
+  var NO_ROOM = 'Nothing was deleted. This browser has no room to keep your plans after the account is gone. Tap "Save a backup file" in Settings first, or press the button again to delete the account and its plans.';
   function clearSession() { try { if (current(session)) store(session.shared).removeItem(SESSION_KEY); } catch (e) {} session = null; engine = null; }
 
   function post(url, body, form) {
@@ -79,6 +79,7 @@
   function deviceId() { try { var d = root.localStorage.getItem('studyHallDemo_device'); if (!d) { d = Math.random().toString(36).slice(2, 10); root.localStorage.setItem('studyHallDemo_device', d); } return d; } catch (e) { return ''; } }
   function getEngine() { var owner = session; if (!engine) engine = S.createEngine({ manualCommit: true, valid: function () { return current(owner) && !deleting(owner); }, backend: backend, uid: session.uid, store: store(session.shared), deviceId: deviceId() }); return engine; }
   var hasData = function (st) { return !!(st && st.subjects && st.subjects.length); };
+  var hasWork = function (st) { return hasData(st) || ['quickTasks', 'assignments'].some(function (k) { return (st[k] || []).length; }) || Object.keys(st.activity || {}).length > 0; };
   var snap = function () { return JSON.stringify(S.syncable(host.getState())); };
 
   /* One sync round. Adopts the merged state only if the student did not change anything while it was running. */
@@ -99,7 +100,8 @@
       if (!current(sess)) return null; /* signed out or switched account while syncing: drop the result, never write it into someone else's storage */
       lastSync = Date.now();
       if (merged) {
-        if (snap() === before) { if (JSON.stringify(S.syncable(merged)) !== before) host.adopt(merged); }
+        opts.clean = snap() === before; /* false: something changed here meanwhile, so the account does not have it yet */
+        if (opts.clean) { if (JSON.stringify(S.syncable(merged)) !== before) host.adopt(merged); }
         else { /* the student changed things while syncing: keep their newer edits on top of what came back; the next sync pushes them */
           var zero = { t: 0, s: {} }, b = { state: beforeSt, meta: zero }, l = S.stamp(host.getState(), b, zero, Date.now());
           host.adopt(S.merge(b, l, { state: S.syncable(merged), meta: zero }).state);
@@ -144,6 +146,7 @@
         else if (!guestChoice) { ui.addGuest = true; ui.busy = false; ui.msg = ''; host.render(); return Promise.resolve(null); }
       }
     }
+    if (host.pauseTimer) host.pauseTimer(key); /* a guest timer left running would count these hours for the guest */
     host.switchStore(st, key, local);
     var owner = session;
     return lookup().then(function (ok) {
@@ -190,7 +193,7 @@
       var em = (document.getElementById('acctEmail') || {}).value || ''; if (!em.trim()) { ui.err = 'Type your email above first.'; host.render(); return; }
       return post(IT + 'accounts:sendOobCode?key=' + encodeURIComponent(cfg.apiKey), { requestType: 'PASSWORD_RESET', email: em.trim() }).then(function () { ui.msg = 'If that email has an account, a reset link is on its way.'; ui.err = ''; host.render(); }, function (e) { if (e && e.code === 'EMAIL_NOT_FOUND') { ui.msg = 'If that email has an account, a reset link is on its way.'; ui.err = ''; host.render(); } else fail(e); });
     },
-    sync: function () { return syncNow({ force: true }); },
+    sync: function () { ui.confirmSignOut = false; return syncNow({ force: true }); },
     addGuest: function () { ui.addGuest = false; ui.busy = true; host.render(); return begin('add').then(function () { ui.busy = false; host.render(); }, fail); },
     skipGuest: function () { ui.addGuest = false; ui.busy = true; host.render(); return begin('skip').then(function () { ui.busy = false; host.render(); }, fail); },
     signOutAnyway: function () { return signOut(true, 'Signed out. Changes that were not saved to your account were discarded.'); },
@@ -223,7 +226,7 @@
         .then(function () {
           var kept = typeof root.flag === 'function' && root.flag('aiPlans') ? ' If you used Premium, a small record of it stays for about a year (see the privacy policy).' : '';
           var lost = '', put = function (text) { try { root.localStorage.setItem(S.keys.guest, text); return true; } catch (e) { return false; } };
-          var clear = function () { try { store(sess.shared).removeItem(S.keys.account(sess.uid)); store(sess.shared).removeItem(S.keys.base(sess.uid)); store(sess.shared).removeItem(S.keys.account(sess.uid) + '_corrupt_backup'); if (root.dropCopies) root.dropCopies(S.keys.account(sess.uid)); } catch (e) {} };
+          var clear = function () { try { store(sess.shared).removeItem(S.keys.account(sess.uid)); store(sess.shared).removeItem('studyHallDemo_backup_' + S.keys.account(sess.uid)); store(sess.shared).removeItem(S.keys.base(sess.uid)); store(sess.shared).removeItem(S.keys.account(sess.uid) + '_corrupt_backup'); if (root.dropCopies) root.dropCopies(S.keys.account(sess.uid)); } catch (e) {} };
           if (!drop) {
             var latest = plansToKeep(host.getState()); forget(); /* its room is what the guest plans now need */
             if (!put(latest)) { clear(); if (!put(latest)) { put(saved); lost = ' Changes made while the account was being deleted could not be kept.'; } }
@@ -265,18 +268,29 @@
   function signOut(skipSync, message) {
     var done = function () {
       var shared = session && session.shared, uid = session && session.uid;
+      /* Shared computer: every StudyMeadow key in this tab goes, the account's backup date too. */
       var tidy = function () { if (!shared || !uid) return; try { Object.keys(root.sessionStorage).forEach(function (k) { if (/^studyHallDemo_/.test(k)) root.sessionStorage.removeItem(k); }); } catch (e) {} };
       clearSession(); ui = { busy: false, msg: message || 'Signed out.', err: '', choice: null, confirmDelete: false, addGuest: false, confirmSignOut: false };
       host.switchStore(root.localStorage, S.keys.guest, null); tidy(); host.render(); /* tidy last: closing the account's screens must not write anything back */
     };
     if (!session) return Promise.resolve();
     if (skipSync) { done(); return Promise.resolve(); }
-    var sess = session;
-    return (session.emailVerified ? syncNow({ force: true }) : Promise.resolve(null)).then(function () {
+    var sess = session, tries = 3;
+    if (host.pauseTimer) host.pauseTimer(); /* a running timer is not synced: record its time first */
+    var round = function () {
+      var o = { force: true };
+      return syncNow(o).then(function (m) { return m && !o.clean && current(sess) && --tries > 0 ? round() : !!(m && o.clean); });
+    };
+    /* A server that never answers must not hold the student here. The requests themselves go on, because a big upload on a slow line can take longer; a late answer still counts. */
+    var late = false, slow = new Promise(function (done) { setTimeout(function () { late = true; done(false); }, WAIT_MS); });
+    var saving = session.emailVerified ? round() : Promise.resolve(false);
+    saving.then(function (clean) { if (late && clean && current(sess) && ui.confirmSignOut) { ui.confirmSignOut = false; ui.err = ''; host.render(); } });
+    return Promise.race([saving, slow]).then(function (clean) {
       if (!current(sess)) return;
-      var saved = sess.emailVerified && getEngine().status().status === 'ok' && !deleting(sess);
+      var saved = clean && !deleting(sess), kept = !sess.shared && (!host.isSaved || host.isSaved()); /* kept: this browser stores the latest changes and keeps them */
       /* on a shared computer sign-out deletes the local copy: never do that silently if the latest edits are not in the cloud */
-      if (sess.shared && !saved && hasData(host.getState())) { ui.confirmSignOut = true; ui.err = 'Your latest changes are not saved to your account yet. Try Sync now, or sign out anyway and lose them.'; ui.msg = ''; host.render(); return; }
+      var agreed = (getEngine().base() || {}).state || {}; /* what the account had last: deleting all of it is a change too */
+      if (!kept && !saved && (hasWork(host.getState()) || hasWork(agreed))) { ui.confirmSignOut = true; ui.err = 'Your latest changes are not saved to your account yet. Try Sync now, or sign out anyway and lose them.'; ui.msg = ''; host.render(); return; }
       done();
     });
   }

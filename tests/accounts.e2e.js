@@ -296,7 +296,7 @@ const guestState = (name, id = 'g1') => ({ subjects: [subj(id, name)], quickTask
   // 9. sign out on own device keeps cache; guest data back; delete account
   await A.click('button:text-is("Sign out")'); await A.waitForSelector('text=Signed out');
   ok('own device: sign out returns to guest mode and keeps the local account copy', (await text(A)).includes('Sign in') && await A.evaluate(() => !!localStorage.getItem('studyHallDemo_acct_u1') && !localStorage.getItem('studyHallDemo_session')));
-  await signIn(A, 'ann@example.com'); await A.waitForSelector('text=Sync now'); await A.click('text=Delete my account'); await A.click('text=Really delete'); await A.waitForSelector('text=deleted');
+  await signIn(A, 'ann@example.com'); await A.waitForSelector('text=Sync now'); await A.click('text=Delete my account'); await A.click('text=Really delete'); await A.waitForSelector('text=were deleted'); /* the Settings page also says "deleted" in its backup text */
   ok('delete account removes the cloud copy and the login', !srv.docs.u1 && Object.keys(srv.users).length === 0);
   ok('delete account keeps plans on the device', (await stateOf(A)).subjects.length > 0);
   // 3. verification link that lands on StudyHall itself (works even if a scanner opens the link first)
@@ -319,6 +319,7 @@ const guestState = (name, id = 'g1') => ({ subjects: [subj(id, name)], quickTask
     await P.fill('#acctLink', 'not a link'); await P.click('#acctCard button:text-is("Confirm")'); await P.waitForSelector('text=Paste the whole link');
     ok('a bad paste gets a plain message and verifies nothing', Object.values(srv4.users)[0].verified === false);
     await P.fill('#acctLink', 'https://studyhall-app.firebaseapp.com/__/auth/action?mode=verifyEmail&oobCode=good-lee@example.com&apiKey=x&lang=en'); await P.click('#acctCard button:text-is("Confirm")'); await P.waitForSelector('text=Sync now', { timeout: 15000 });
+    for (let i = 0; i < 100 && !srv4.docs.u1; i++) await P.waitForTimeout(50); // as above: "Sync now" shows before the upload has finished
     ok('pasting the email link verifies the account without opening the link page', Object.values(srv4.users)[0].verified === true && !!srv4.docs.u1);
     ok('no page errors in the paste flow', P.errs.length === 0, P.errs.join(' | ')); }
   const allErrs = [A, B, C, D, E].flatMap(p => p.errs); ok('no page errors during account flows', allErrs.length === 0, allErrs.join(' | '));

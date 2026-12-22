@@ -7,7 +7,12 @@
   'use strict';
   var SYNC_KEYS = ['subjects', 'quickTasks', 'assignments', 'activity', 'settings', 'logged'];
   var MAX_BLOB = 900000; /* the size limit in server/firestore.rules */
-  var eq = function (a, b) { return JSON.stringify(a) === JSON.stringify(b); };
+  /* Same content, whatever the order of the keys: devices write the same data with keys in different order. The order of a list does count. */
+  function eq(a, b) {
+    if (a === b) return true; if (!a || !b || typeof a !== 'object' || typeof b !== 'object' || Array.isArray(a) !== Array.isArray(b)) return false;
+    if (Array.isArray(a)) return a.length === b.length && a.every(function (x, i) { return eq(x, b[i]); });
+    return Object.keys(a).every(function (k) { return eq(a[k], b[k]); }) && Object.keys(b).every(function (k) { return b[k] === undefined || a[k] !== undefined; });
+  }
   var clone = function (o) { return o === undefined ? undefined : JSON.parse(JSON.stringify(o)); };
   var isObj = function (o) { return o && typeof o === 'object' && !Array.isArray(o); };
 
@@ -20,13 +25,28 @@
     return out;
   }
 
+  /* Puts what only list has into order, each right before the item that follows it in list; what list has at its end goes to the end. */
+  function placeNew(order, list) {
+    for (var i = list.length - 1; i >= 0; i--) if (order.indexOf(list[i]) < 0) { if (i === list.length - 1) order.push(list[i]); else order.splice(order.indexOf(list[i + 1]), 0, list[i]); }
+    return order;
+  }
+
+  /* Both orders in one: w's, unless only l changed the order since b, then l's. */
+  function mergeOrder(w, l, b) {
+    var kept = function (list) { return list.filter(function (i) { return b.indexOf(i) >= 0 && w.indexOf(i) >= 0 && l.indexOf(i) >= 0; }); };
+    return eq(kept(w), kept(b)) && !eq(kept(l), kept(b)) ? placeNew(l.slice(), w) : placeNew(w.slice(), l);
+  }
+
   /* Three-way merge of arrays of items that have an identity. base may be undefined (first sign-in): then it is a plain union.
      Item only on one side: if it was in base, the other side deleted it (kept if this side changed it since); if not in base it is new, keep it. */
   function mergeList(base, local, remote, idOf, both) {
     var bm = {}, lm = {}, rm = {}, order = [];
     (base || []).forEach(function (x) { bm[idOf(x)] = x; });
     (local || []).forEach(function (x) { var i = idOf(x); lm[i] = x; order.push(i); });
-    (remote || []).forEach(function (x) { var i = idOf(x); rm[i] = x; if (!(i in lm)) order.push(i); });
+    (remote || []).forEach(function (x) { rm[idOf(x)] = x; });
+    /* Order: the other side's, with what is only here put in its place, so that two devices settle on one order. Unless the order was changed here since base: then this side's. */
+    var common = function (l) { return (l || []).map(idOf).filter(function (i) { return i in bm && i in lm && i in rm; }); }, moved = Array.isArray(base) && !eq(common(base), common(local));
+    var rest = (remote || []).map(idOf); order = moved ? placeNew(order, rest) : placeNew(rest, order);
     var out = [], hasBase = Array.isArray(base);
     order.forEach(function (i) {
       var L = lm[i], R = rm[i], B = bm[i];
@@ -42,37 +62,105 @@
   }
   var idOrKey = function (x) { return x && (x.id || x.key || JSON.stringify(x)); };
 
-  function mergeBlocks(win, lose) {
-    // Same date, both sides changed: keep the winner's blocks, but never lose a finished block or logged time from the other side.
-    var lm = {}; (lose || []).forEach(function (b) { if (b && b.id) lm[b.id] = b; });
-    var wm = {}; (win || []).forEach(function (b) { if (b && b.id) wm[b.id] = 1; });
-    var out = (win || []).map(function (b) {
-      var o = lm[b && b.id]; if (!o) return b; var m = Object.assign({}, b);
-      if (o.done) m.done = true;
-      if ((o.actualSec || 0) > (m.actualSec || 0)) m.actualSec = o.actualSec;
-      return m;
+  /* Not filled in yet: missing, '', 0, false, [] or {}. The screens save all their boxes together, so an empty box is no edit when base had nothing there either. */
+  var blank = function (x) { return !x || (typeof x === 'object' && !Object.keys(x).length); };
+  /* Fields that are lists by name or number, where each entry stands on its own. Other objects (a video, a goal) are one value and never mixed. */
+  var MAPS = ['correct', 'mFirst', 'mMiss', 'missed', 'moduleDesc', 'recall'], MARKS = ['correct', 'mFirst', 'mMiss'], noMarks = function (b) { return MARKS.every(function (k) { return blank(b[k]); }); };
+  /* Both sides changed the same thing. A field only one side changed since base keeps that change; the winner (w) decides fields both changed. Where base has nothing, or there is no base,
+     a field only one side filled in is kept. */
+  function mergeFields(w, l, b) {
+    var out = Object.assign({}, w); if (!isObj(l)) return out; if (!isObj(b)) b = {};
+    Object.keys(Object.assign({}, w, l)).forEach(function (k) {
+      if (eq(w[k], l[k])) return;
+      if (MAPS.indexOf(k) >= 0 && isObj(w[k]) && isObj(l[k])) out[k] = mergeFields(w[k], l[k], b[k]);
+      else if (blank(b[k]) ? blank(w[k]) && !blank(l[k]) : eq(w[k], b[k])) { if (l[k] === undefined) delete out[k]; else out[k] = l[k]; }
     });
-    (lose || []).forEach(function (b) { if (b && b.id && !wm[b.id] && (b.done || b.actualSec)) out.push(b); });
+    return out;
+  }
+  /* A schedule block holds groups of fields that only mean something together. Each group comes from one side as a whole. The questions of a practice block follow from SET (and its id and topic). */
+  var PART = ['part', 'parts', 'sd'], LAYOUT = PART.concat('type', 'topic', 'durationMin'), VIDEO = ['video', 'savedVideo'], SET = ['practiceSet', 'drillCount', 'wordCount', 'level'];
+  function group(b, keys) { return keys.map(function (k) { return b && !blank(b[k]) ? b[k] : null; }); }
+  /* One schedule block on both sides. Every group and every other field (done too) comes from the side that changed it since the common copy b; if both did, from the side whose plan is used
+     (planner, or else the winner w). Marks are combined when both sides answered the same questions. Time is the larger one. */
+  function mergeBlock(w, l, b, planner) {
+    var from = planner || w, other = from === w ? l : w, out = mergeFields(from, other, b);
+    var same = function (keys) { return eq(group(w, keys), group(l, keys)); };
+    var pick = function (keys) { var o = group(b, keys), mine = eq(group(from, keys), o), theirs = eq(group(other, keys), o); return mine && !theirs ? other : !mine && theirs ? from : null; };
+    var take = function (keys, side) { keys.forEach(function (k) { if (side[k] === undefined) delete out[k]; else out[k] = side[k]; }); };
+    take(VIDEO, pick(VIDEO) || from);
+    take(LAYOUT, planner && !same(PART) ? planner : pick(LAYOUT) || from); /* parts are numbered across the whole topic: only the side that planned it knows them */
+    var marked = noMarks(from) ? other : from; /* qv says which questions the marks belong to, so it always comes with them */
+    if (!same(SET.concat('topic'))) take(SET.concat(MARKS, 'qv', 'started'), !same(['topic']) ? (eq(out.topic, from.topic) ? from : other) : b && pick(SET) || marked);
+    else if (!same(['qv'])) { if (noMarks(w) && noMarks(l)) out.qv = w.qv || l.qv; else take(MARKS.concat('qv'), marked); }
+    var sec = Math.max(w.actualSec || 0, l.actualSec || 0); if (sec) out.actualSec = sec;
+    return out;
+  }
+  var each = function (s, f) { Object.keys(s || {}).forEach(function (d) { (Array.isArray(s[d]) ? s[d] : []).forEach(function (x) { if (x) f(x, d); }); }); };
+  /* The topics with a block that was finished, timed or answered since the common copy b. */
+  function studied(s, b) {
+    var old = Object.create(null), out = Object.create(null), kind = function (x) { return x.id + '|' + x.type + '|' + topicOf(x); }, work = function (x) { return [!!x.done, x.actualSec || 0, group(x, MARKS)]; };
+    each(b, function (x) { old[kind(x)] = x; });
+    each(s, function (x) { var o = old[kind(x)]; if ((x.done || x.actualSec || !noMarks(x)) && !(o && eq(work(o), work(x)))) out[topicOf(x)] = 1; });
+    return out;
+  }
+  /* The schedule of a plan that changed on both sides. The unit is a topic: when one side planned it again (moved, split, added or removed blocks), all its blocks come from that side, on that side's days.
+     Then ticks, time and marks of the other side are put on the same blocks. topics = the topics the merged plan has, wt and lt those each side has: a topic that one side had removed
+     and that is still in the plan is taken whole from the side that kept it. */
+  function mergeSchedule(w, l, b, topics, wt, lt) {
+    /* ids used for two different blocks, on one side or on two: there the type and topic tell them apart */
+    var kind = function (x) { return x.id + '|' + x.type + '|' + topicOf(x); }, shared = Object.create(null), seen = Object.create(null);
+    [w, l, b].forEach(function (s) { each(s, function (x) { if (x.id && seen[x.id] && seen[x.id] !== kind(x)) shared[x.id] = 1; seen[x.id] = kind(x); }); });
+    var index = function (s) {
+      var r = { by: Object.create(null), shape: Object.create(null), ids: [], n: 0 };
+      /* An older version could leave one block on two days. Such copies become one: the last one, which findBlock in app.js uses, with the work done on the others added. */
+      each(s, function (x, d) {
+        var id = shared[x.id] ? kind(x) : x.id, n = 0, had;
+        if (!id) { do id = d + '|' + n++ + '|' + JSON.stringify(x); while (r.by[id]); } /* equal blocks without an id are separate blocks */
+        had = r.by[id]; r.by[id] = { b: had ? mergeBlock(x, had.b, null) : x, d: d, id: id, at: d + '|' + (1e6 + r.n++), used: had && x };
+      });
+      r.ids = Object.keys(r.by).sort(function (p, q) { return r.by[p].at < r.by[q].at ? -1 : 1; });
+      r.ids.forEach(function (id) { var e = r.by[id], x = e.b, t = e.t = topicOf(x); (r.shape[t] = r.shape[t] || []).push([id, e.d, x.type, x.part || 0, x.parts || 0, x.sd || 0]); });
+      return r;
+    };
+    var W = index(w), L = index(l), B = b ? index(b) : null, use = Object.create(null), out = {}, placed = Object.create(null), has = function (list, t) { return !Array.isArray(list) || list.indexOf(t) >= 0; };
+    /* the copy the app uses was unticked since: that counts, although another copy is still ticked */
+    if (B) [W, L].forEach(function (S) { S.ids.forEach(function (id) { var e = S.by[id], o = B.by[id]; if (e.used && !e.used.done && o && (o.used || o.b).done) { e.b.done = false; delete e.b.doneAt; } }); });
+    /* undefined: neither side planned it again; true: take the winner's; false: the other side's */
+    Object.keys(Object.assign({}, W.shape, L.shape)).forEach(function (t) {
+      var a = W.shape[t], c = L.shape[t], o = B && B.shape[t];
+      if (eq(a, c)) return; use[t] = !(B && eq(a, o)); var listed = topics.indexOf(t) >= 0, mine = has(wt, t);
+      if (mine !== has(lt, t)) use[t] = listed ? mine : !mine; /* not listed: it stays removed, so only finished work of it is kept */ else if (listed || !B) { if (!a) use[t] = false; else if (!c) use[t] = true; }
+    });
+    var put = function (e, x) { if (placed[e.id]) return; placed[e.id] = 1; (out[e.d] = out[e.d] || Object.create(null))[e.id] = x; };
+    [W, L].forEach(function (S) { S.ids.forEach(function (id) {
+      var e = S.by[id], a = W.by[id], c = L.by[id], u = use[e.t]; if (S !== (u === false ? L : W)) return;
+      put(e, a && c ? mergeBlock(a.b, c.b, B && B.by[id] && B.by[id].b, u === undefined ? null : u ? a.b : c.b) : e.b);
+    }); });
+    /* finished or timed blocks the chosen side does not have, unless it dropped them knowing they were finished */
+    [W, L].forEach(function (S) { S.ids.forEach(function (id) { var e = S.by[id], o = B && B.by[id]; if (!placed[id] && (e.b.done || e.b.actualSec || !noMarks(e.b)) && !(o && o.d === e.d && eq(o.b, e.b))) put(e, e.b); }); });
+    /* the order within a day: like topics, the winner's unless only the other side changed it, and what one side added stays where it was put */
+    Object.keys(out).forEach(function (d) {
+      var day = function (S) { return S ? S.ids.filter(function (id) { return S.by[id].d === d; }) : []; };
+      out[d] = mergeOrder(day(W), day(L), day(B)).filter(function (id) { return out[d][id]; }).map(function (id) { return out[d][id]; });
+    });
     return out;
   }
 
+  function topicOf(b) { return String(b.topic == null ? '' : b.topic).replace(/^Vocab: /, ''); }
   function mergeSubject(L, R, B, localWins) {
-    var w = localWins ? L : R, l = localWins ? R : L, out = clone(w);
-    // a card changed on both sides: the winner's version
-    var wc = {}; (w.cards || []).forEach(function (c) { wc[idOrKey(c)] = c; });
-    out.cards = mergeList(B && B.cards, L.cards, R.cards, idOrKey, function (a, b) { return wc[idOrKey(a)] || a; });
+    var w = localWins ? L : R, l = localWins ? R : L, out = clone(mergeFields(w, l, B));
+    // topics: both lists together, without those one side removed since the common copy. One that was added is never lost.
+    // A removed topic comes back if the other side studied it meanwhile. Only its finished blocks would not do: the app marks no topic as done that is not in the list, so Today would show it as open work.
+    var wt = w.topics || [], lt = l.topics || [], bt = B && B.topics || [], bs = B && B.schedule, work = studied(l.schedule, bs), mine = studied(w.schedule, bs);
+    out.topics = mergeOrder(wt, lt, bt).filter(function (t) { var inW = wt.indexOf(t) >= 0, inL = !Array.isArray(l.topics) || lt.indexOf(t) >= 0; return bt.indexOf(t) < 0 || (inW && inL) || (inW ? mine[t] : work[t]); });
+    out.cards = mergeList(B && B.cards, L.cards, R.cards, idOrKey, function (a, b, c) { return mergeFields(localWins ? a : b, localWins ? b : a, c); });
     out.materials = mergeList(B && B.materials, L.materials, R.materials, idOrKey, function (a, b) { return localWins ? a : b; });
-    out.vocabGone = Array.from(new Set([].concat(L.vocabGone || [], R.vocabGone || [])));
-    var sched = {}; var dates = new Set(Object.keys(L.schedule || {}).concat(Object.keys(R.schedule || {})));
-    dates.forEach(function (d) {
-      var a = (L.schedule || {})[d], b = (R.schedule || {})[d], c = B && B.schedule && B.schedule[d];
-      if (a === undefined) { sched[d] = b; return; } if (b === undefined) { sched[d] = a; return; }
-      if (eq(a, b)) sched[d] = a; else if (c !== undefined && eq(a, c)) sched[d] = b; else if (c !== undefined && eq(b, c)) sched[d] = a;
-      else sched[d] = mergeBlocks(localWins ? a : b, localWins ? b : a);
-    });
-    out.schedule = sched;
+    out.vocabGone = Array.from(new Set([].concat(R.vocabGone || [], L.vocabGone || [])));
+    out.schedule = mergeSchedule(w.schedule, l.schedule, B && B.schedule, out.topics, w.topics, l.topics);
     out.topicMeta = Object.assign({}, l.topicMeta, w.topicMeta);
-    Object.keys(out.topicMeta).forEach(function (t) { var a = (L.topicMeta || {})[t], b = (R.topicMeta || {})[t]; if (a && b && (a.complete || b.complete)) out.topicMeta[t] = Object.assign({}, out.topicMeta[t], { complete: true }); });
+    Object.keys(out.topicMeta).forEach(function (t) {
+      var a = (L.topicMeta || {})[t], b = (R.topicMeta || {})[t]; if (a && b && !eq(a, b)) out.topicMeta[t] = mergeFields(localWins ? a : b, localWins ? b : a, ((B && B.topicMeta) || {})[t]);
+    });
     return out;
   }
 
@@ -98,9 +186,9 @@
       return mergeSubject(a, b, c, ((lm.s || {})[a.id] || 0) >= ((rm.s || {})[a.id] || 0));
     });
     out.subjects = keepMarks(out.subjects, L.subjects, R.subjects);
-    var pick = function (a, b) { return a; };
-    out.quickTasks = mergeList(B && B.quickTasks, L.quickTasks || [], R.quickTasks || [], idOrKey, function (a, b) { return a.done ? a : b.done ? b : lm.t >= rm.t ? a : b; });
-    out.assignments = mergeList(B && B.assignments, L.assignments || [], R.assignments || [], idOrKey, function (a, b) { return a.done ? a : b.done ? b : lm.t >= rm.t ? a : b; });
+    var item = function (a, b, c) { return lm.t >= rm.t ? mergeFields(a, b, c) : mergeFields(b, a, c); };
+    out.quickTasks = mergeList(B && B.quickTasks, L.quickTasks || [], R.quickTasks || [], idOrKey, item);
+    out.assignments = mergeList(B && B.assignments, L.assignments || [], R.assignments || [], idOrKey, item);
     // activity: real time already studied, take the larger value per date and per field, never add.
     var act = {}, ad = new Set(Object.keys(L.activity || {}).concat(Object.keys(R.activity || {})));
     ad.forEach(function (d) {
@@ -127,11 +215,11 @@
     return { state: out, meta: meta };
   }
 
-  /* Updates meta for what changed on this device since the last synced copy (base). */
+  /* Updates meta for what changed on this device since the last synced copy (base). A change is always later than what it was based on, even if another device's clock is ahead or this one was set back. */
   function stamp(state, base, meta, now) {
     var m = { t: (meta && meta.t) || 0, s: Object.assign({}, meta && meta.s) }, cur = syncable(state), B = base && base.state;
-    if (!B || !eq(cur, B)) m.t = now;
-    (cur.subjects || []).forEach(function (s) { var b = B && (B.subjects || []).find(function (x) { return x.id === s.id; }); if (!b || !eq(b, s)) m.s[s.id] = now; });
+    if (!B || !eq(cur, B)) m.t = B ? Math.max(now, m.t + 1) : now;
+    (cur.subjects || []).forEach(function (s) { var b = B && (B.subjects || []).find(function (x) { return x.id === s.id; }); if (!b || !eq(b, s)) m.s[s.id] = b ? Math.max(now, (m.s[s.id] || 0) + 1) : now; });
     return { state: cur, meta: m };
   }
 

@@ -5,6 +5,43 @@
 - `qa/live-smoke.js` opens the real site as a guest on a phone and a desktop size and checks the things checklist item D4 asks for: a plan, a ticked topic after a reload, offline, no outside requests or cookies, no paid offer, error page, privacy and terms. It runs in about 40 seconds and changes nothing on a server.
 - Not in CI: it tests what is live, not the pull request. Sign-in, video search and an installed phone app stay checks by hand.
 - Rollback: delete the file.
+## 2026-12-22 · Saved work tested together (launch check C1)
+
+New suite `tests/together.e2e.js`: a guest and two accounts through backups, two tabs, two devices, sign-outs, late replies, a full browser, a changed clock and the timer. It found these, each now fixed:
+
+- Two tabs or devices editing the same plan: the later one overwrote changes only the other had made (name, end date, added topics, notes, practice answers, an assignment's due date). The merge now compares field by field with the last common copy. The same field changed on both sides still takes the newer change.
+- Sign-out: the running timer was not recorded in the account, edits made while the sign-out was saving were lost on a shared computer, and a task or assignment without a plan, or work a full browser could not store, was dropped without asking.
+- Signing out while a file or backup was being read could leave the file on a shared computer or put the plans into the guest plans. A file attached during a sync was reported as added but was lost.
+- A backup too big for the browser stayed in memory, so every later change failed to save. It is now undone and the student is told.
+- A device with a clock far ahead won every later conflict. A timer went negative when the clock was set back.
+
+Two independent reviews found more, all fixed:
+
+- Notes, marks or card details filled in on both sides where the common copy had nothing yet. An empty box counts as not filled in.
+- Schedules merge by topic, not by day or by field. A topic planned again on one side (split, moved) comes whole from that side, and ticks and time of the other side are put on it. Practice marks combine only when both sides had the same questions. Rejected: merging blocks field by field, which put marks on the wrong questions and lost half of a split practice.
+- Unticking something on one device came back when the other device edited the same plan, and a new question set or video on a topic moved elsewhere was dropped. Both also happened before this work. Each group of fields now comes from the side that changed it.
+- The older merge could leave one block on two days, and the first version of this work kept the earlier copy and dropped the work on the later one. Copies are now combined, not dropped, on the day the app itself uses.
+- A topic removed on one device while another had just ticked one of its blocks could come back with only that block, and then count as finished. It now comes back whole. The same holds when the removal is the newer change: keeping only the finished blocks as a record was tried and rejected, because the app marks no topic as done that is not in the list, so Today showed it as open work. A removed topic nobody studied meanwhile stays removed. One block id used on two devices for different topics or types is two blocks. New items no longer move to the end of a list when two devices sync, and a topic order changed on the older side is kept.
+- A backup that did not fit left its attached files in the browser, and a file with an id already in use overwrote the stored one. Both are fixed. The account a restore belongs to is noted once, at its start, and checked again before every file is written.
+- Devices kept writing to the cloud forever when lists or keys only differed in order. They now settle on one order; an order the student chose still wins.
+- Undoing a too big backup erased what another tab had just saved. Signing out during a restore with many files left files on a shared computer.
+- Sign-out waited forever for a server that never answers. After 15 seconds it offers "Sign out anyway". The request itself is not cut off, because a big upload on a slow line can take longer than that.
+- Deleting the last item without a connection on a shared computer was lost without a question.
+
+Chosen: a topic removed on one side while the other side also edited that plan can come back. A returned topic is better than a lost one. With no common copy, topics of both sides are kept.
+Not changed, needs a decision: study time on one day on two devices that had not synced keeps the larger value, not the sum. Adding is only right if the same minutes can never be on both sides, and two tabs share one timer.
+No stored shape changed, no migration. Rollback: revert the commit.
+## 2026-12-22 · First-time student: date and hours up front, timer on Today
+- What (flag `easyStart`, on): the test date and "Study days and hours" (was "Study calendar") sit above "Review topics" on a new plan; the timer bar also shows on Today while it has time on it or a break is going; a plan with nothing wrong says "All N topics are on your schedule" in place of the box of counts. Also: the video error no longer shows the browser's raw message, and the new-plan form is centred on an upright tablet.
+- Why: students missed the date and hours, lost sight of a running stopwatch, and read "0 missed · 0 unplaced" as a problem.
+- Left off: `copyList` (recommend turning on) and `countdown` (recommend not yet: its daily amount counts days off and says "on track" from overdue topics only).
+- Rollback: `easyStart:false` in FLAG_DEFAULTS, or `?flag=easyStart:off` on one device; no saved data changes.
+
+## 2026-12-22 · Backup in plain words
+- What: the Settings "Data" card is now "Back up your plans": "Save a backup file", "Restore from a backup file" (a file chooser with a confirm), pasting text tucked away. No "JSON/export/import" wording for students. File name and format unchanged; restoring still only adds. The flag `copyList` list now shows only deleted plans, by name (flag still off).
+- A web page cannot see whether the student cancelled the browser's Save window, so the message says the browser is saving the file, asks to check it, and says to save again if it was cancelled. The reminder still counts from that moment. Each account has its own backup date.
+- Why: a 14-year-old could not tell what Export, Prepare import or Import JSON did.
+- Rollback: revert this commit (wording and one new restore button; no saved-data change).
 ## 2026-12-22 · studymeadow.app switched to Cloudflare
 
 - Kyle asked for the whole move and signed in to Cloudflare for it. The live site is now the files-only Worker `studymeadow-site`; GitHub Pages stays on as the undo copy.
@@ -552,3 +589,4 @@ Kyle allowed work on saved data as long as it makes the data safer and never lea
 - Flag `copyList` (off until Kyle approves the screenshots): a list in Settings to bring back a plan deleted by mistake.
 - The privacy page also said the video search receives only the topic. It also receives the module, level and plan name, so the text now says that.
 - Rollback: set `safetyCopies` to false (existing copies stay unused), or revert the PR. The stored plans have the same shape as before.
+- 2026-12-22 Saved work, last review round: a topic removed on one device stays removed when another device only edited something else in that plan (it still comes back whole if it was studied there meanwhile), and its unfinished blocks go with it. A backup file that only points at a file stored in this browser does not get that file. A backup in which a file could not be read says so and does not count as a backup. Rollback: revert the PR; the saved format is unchanged.

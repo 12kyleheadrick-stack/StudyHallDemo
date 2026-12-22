@@ -327,11 +327,13 @@ document.addEventListener('toggle', e => {
   const open = sections();
   if (el.open) open.add(el.dataset.section); else open.delete(el.dataset.section);
 }, true);
-function newPlanHTML({subject,date,calendar,modules,added,messages,options}) {
+function newPlanHTML({subject,date,dateField,classBox,calendar,modules,added,messages,options}) {
   const k = ikDraft(), linkOpen = sections().has('link');
   const {upload, link, sources, goal} = materialFields(k, true);
   const review = '<button class="btn" onclick="ikStartReview()">Review topics</button>';
   const ready = k.sources.some(s => s.status === 'ok') && !k.sources.some(s => s.status === 'reading');
+  // Flag easyStart: the test date and study hours sit above the button instead of in closed sections below it.
+  const easy = root.flag('easyStart');
   return '<div class="p4-bar"><button class="btn-ghost btn-small tf-back" onclick="closeEditor()">&lsaquo; Back</button><span>Step 1 of 2</span></div>'
     + '<div class="p4-title"><h1>New plan</h1><button type="button" class="p4-sample">Use example</button></div>'
     + '<div class="card form p4"><div class="p4-entry">' + subject
@@ -341,8 +343,8 @@ function newPlanHTML({subject,date,calendar,modules,added,messages,options}) {
     + '<button class="btn-ghost" type="button" aria-expanded="' + linkOpen + '" aria-controls="p4-link">Add link</button></div>'
     + '<div id="p4-link"' + (linkOpen ? '' : ' hidden') + '><p class="small">Use a public course page or document. Read link sends its address to StudyMeadow’s reader service.</p>' + link + '</div>'
     + sources + added + '<div class="p4-note">PDF, Word, slides, text or images. 25 MB per file. ' + (root.StudyHallPremium ? root.StudyHallPremium.filesNote() : 'Files stay on this device.') + ' <a href="privacy.html" target="_blank" rel="noopener">Privacy policy</a></div>'
-    + messages + '<div class="p4-action">' + (ready ? '<div class="ik-ready">' + review + '</div>' : review) + '</div></div>'
-    + '<div class="p4-extras">' + foldStart('date','Due date &amp; class details') + date + '</details>' + calendar
+    + messages + (easy ? '<div class="p4-when">' + dateField + calendar + '</div>' : '') + '<div class="p4-action">' + (ready ? '<div class="ik-ready">' + review + '</div>' : review) + '</div></div>'
+    + '<div class="p4-extras">' + (easy ? foldStart('date','Class details') + classBox + '</details>' : foldStart('date','Due date &amp; class details') + date + '</details>' + calendar)
     + foldStart('modules','Group topics by module') + modules + '</details>'
     + foldStart('goal','Learning goal') + goal + '</details>' + options + '</div>'
     + '<div class="flex mt"><button class="btn-ghost" onclick="closeEditor()">Cancel</button></div></div>';
@@ -631,6 +633,10 @@ function coverageHTML(s, rv) {
   const suggested = rv ? rv.all.filter(i => i.origin === 'prereq' && !i.include).length : 0;
   const headline = s.endDate ? inTime + ' of ' + count + ' selected topics complete or scheduled by ' + E(root.shortDate(s.endDate))
     : inTime + ' of ' + count + ' selected topics complete or scheduled';
+  // Flag easyStart: on a plan with nothing wrong, one plain line says so instead of a box of counts.
+  if (!rv && root.flag('easyStart') && count && inTime === count && !missing.length && !c.late.length && !c.missed.length && !c.unplaced.length)
+    return '<p class="small ik-coverage ik-allset">' + (c.completed.length === count ? 'All ' + count + ' topics are done.'
+      : (count === 1 ? 'Your topic is' : 'All ' + count + ' topics are') + ' on your schedule' + (s.endDate ? ' by ' + E(root.shortDate(s.endDate)) : '') + '.') + '</p>';
   return '<section class="card ik-coverage" aria-label="Schedule coverage" style="overflow-wrap:anywhere;margin-bottom:12px">' +
     (rv ? '<div class="small ik-preview-label">Schedule preview</div>' : '') + '<b>' + headline + '</b><div class="small">' + c.completed.length + ' complete &middot; ' +
     c.planned.length + (s.endDate ? ' within deadline' : ' planned') + ' &middot; ' +
@@ -898,7 +904,7 @@ function ikBuild() {
   saved.course = (k.course || '').trim().slice(0, 60); saved.subjectArea = (k.subject || '').trim().slice(0, 60);
   saved.goal = { text: rv.goal.text.slice(0, 600), direction: rv.goal.direction, reasons: rv.goal.reasons.slice(0, 4), tweaks: tw.map(t => ({ k: t.k, v: t.v })), at: root.todayISO ? root.todayISO() : '' };
   names.forEach(n => { const x = meta[n]; if (!x) return; const m = root.metaOf(saved, n); m.src = x.src; if (x.why) m.why = x.why; if (x.from.length) m.from = x.from; if (x.nodes.length) m.nodes = x.nodes; });
-  if (files.length && root.handleFiles) root.handleFiles(files, saved.materials);
+  if (files.length && root.handleFiles) root.handleFiles(files, saved.materials, saved.id);
   root.save(); IK.rv = null; clearSaved(d); repaint();
   if (returnToToday && state.view === 'dashboard') {
     const heading = document.querySelector('#app h1');
