@@ -106,6 +106,7 @@
         }
         /* If this browser could not store the plans (full), the base on disk must stay the old one. Otherwise the next start would find them missing and delete them from the account. */
         if (eng.commit) eng.commit(merged, !host.isSaved || host.isSaved());
+        if (host.synced) host.synced();
       }
       var s = getEngine().status().status; ui.msg = s === 'ok' ? 'Synced just now.' : ''; ui.err = s === 'paused' ? 'Syncing is paused for today (free limit reached). Your plans are safe on this device.' : s === 'toobig' ? 'Your plans are too big to sync. They are safe on this device. Use Export under Data to keep a copy.' : s === 'offline' ? 'Offline or busy. Saved on this device; will retry.' : '';
       host.render(); return merged;
@@ -222,7 +223,7 @@
         .then(function () {
           var kept = typeof root.flag === 'function' && root.flag('aiPlans') ? ' If you used Premium, a small record of it stays for about a year (see the privacy policy).' : '';
           var lost = '', put = function (text) { try { root.localStorage.setItem(S.keys.guest, text); return true; } catch (e) { return false; } };
-          var clear = function () { try { store(sess.shared).removeItem(S.keys.account(sess.uid)); store(sess.shared).removeItem(S.keys.base(sess.uid)); } catch (e) {} };
+          var clear = function () { try { store(sess.shared).removeItem(S.keys.account(sess.uid)); store(sess.shared).removeItem(S.keys.base(sess.uid)); store(sess.shared).removeItem(S.keys.account(sess.uid) + '_corrupt_backup'); } catch (e) {} };
           if (!drop) {
             var latest = plansToKeep(host.getState()); forget(); /* its room is what the guest plans now need */
             if (!put(latest)) { clear(); if (!put(latest)) { put(saved); lost = ' Changes made while the account was being deleted could not be kept.'; } }
@@ -264,9 +265,9 @@
   function signOut(skipSync, message) {
     var done = function () {
       var shared = session && session.shared, uid = session && session.uid;
-      if (shared && uid) { try { root.sessionStorage.removeItem(S.keys.account(uid)); root.sessionStorage.removeItem(S.keys.base(uid)); setDeleting(session, ''); } catch (e) {} }
+      var tidy = function () { if (!shared || !uid) return; try { Object.keys(root.sessionStorage).forEach(function (k) { if (/^studyHallDemo_/.test(k)) root.sessionStorage.removeItem(k); }); } catch (e) {} };
       clearSession(); ui = { busy: false, msg: message || 'Signed out.', err: '', choice: null, confirmDelete: false, addGuest: false, confirmSignOut: false };
-      host.switchStore(root.localStorage, S.keys.guest, null); host.render();
+      host.switchStore(root.localStorage, S.keys.guest, null); tidy(); host.render(); /* tidy last: closing the account's screens must not write anything back */
     };
     if (!session) return Promise.resolve();
     if (skipSync) { done(); return Promise.resolve(); }
