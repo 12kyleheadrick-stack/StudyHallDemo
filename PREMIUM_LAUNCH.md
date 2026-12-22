@@ -16,7 +16,7 @@ Built December 18, 2026. The Worker with the ledger was deployed with AI off on 
 - `server/stripe.js` reads Stripe, `server/membership.js` keeps the ledger in step with it, `server/billing.js` has the routes. The ledger in `server/premium.js` decides who has Premium, from paid invoices only.
 - Nothing can be bought or tried until `SALES_ENABLED` is "true" and the Stripe key, webhook secret and price are set. Trials need this too, so nobody gets a trial without a way to continue.
 - [Stripe setup and sandbox checklist](STRIPE_SETUP.md). Settings has billing controls behind `billing` (off). Keep both billing and aiPlans off pending separate launch approval.
-- **Warnings to Kyle:** the dashboard, and a daily check (`.github/workflows/premium-check.yml`) that opens a GitHub issue. "Soon" at half of the month's AI money or 6 members at $5. "Now" at 80%. Buying pauses by itself when less than $0.31 is left after the money that is set aside (next section), and the dashboard then says "now".
+- **Warnings to Kyle:** the dashboard, and a daily check (`.github/workflows/premium-check.yml`) that opens a GitHub issue. "Soon" at half of the month's AI money, at two-thirds of next month's, or when only 3 more students can join, whichever comes first (at $5: after 5 members). "Now" at 80%, or when new students have to wait. The check runs once a day, so a day with many new members can go past "soon".
 - **To raise the AI budget (needs Kyle's yes to the amount):** change `AI_MONTHLY_BUDGET_USD` in `wrangler.toml` and the test that checks it, add credit in the Anthropic account, then deploy.
 
 ### Money set aside (built December 21, 2026, local only, not deployed)
@@ -29,8 +29,8 @@ Built December 18, 2026. The Worker with the ledger was deployed with AI off on 
 - **Next month counts too (December 22, 2026).** One member can read 20 plans before a renewal and 20 after it in the same calendar month, $0.612 at the highest price. A sale needs that much free next month as well, after the same amount for every renewing member and open payment page. Members at the highest price: $5: 8. $15: 24. $20: 32. Raising the budget opens more places at once.
 - Before this, 16 members could join at $5 on January 20. When all of them read 20 plans before and 20 after their February renewal at the highest price, 314 of the last 320 readings were refused. Now 8 can join and all their readings work.
 - **What counts as a plan:** each reading that finds topics. A failed reading does not count. A draft the student discards does count, and so does a reading of changed files for the same plan. So 20 a month means 20 successful readings, which can be fewer than 20 finished plans. The app says this before each reading.
-- **Not covered:** failed reads are not set aside. They cost real money and can use up a member's $0.75 or the shared budget. A lower budget in a later month also breaks the promise, so lower it only while there are few members.
-- **Kyle can choose:** 8 places at $5 is the safe number. A normal long syllabus costs about $0.003, a fifth of the highest price, so the real spending is much lower. To sell more places, raise the budget.
+- **Not covered:** failed reads are not set aside. They cost real money and can use up that member's own $0.75 and plans, but not the plans of other members. A lower budget in a later month also breaks the promise, so lower it only while there are few members.
+- **There is no member limit** (Kyle, December 20). The numbers above are only how far the AI money goes at the highest price. When it is all set aside, new students wait until Kyle adds money, and he is warned before that. Members who already pay keep everything. A normal long syllabus costs about $0.003, a fifth of the highest price, so real spending is much lower.
 - One small ledger record, `claims`, holds these figures. It is made by itself from the saved accounts and made anew every day.
 - **After a rollback and a new deploy:** open the developer dashboard once, before selling is on. That makes `claims` anew. The older Worker does not keep it up to date, so until then, or until the daily check, too many places could be sold. It is not remade at every start, because reading 500 accounts took about 20 ms on a PC and the ledger starts often. `node qa/allowance-simulation.mjs` shows the numbers and times.
 
@@ -57,13 +57,13 @@ Built December 18, 2026. The Worker with the ledger was deployed with AI off on 
 - Secrets: `npx wrangler secret put STRIPE_KEY` and `npx wrangler secret put STRIPE_WEBHOOK_SECRET`. The price id goes in `STRIPE_PRICE_ID`.
 - Undo: set `SALES_ENABLED` to "false" and deploy. Members keep Premium and can still cancel. Existing subscriptions are charged until they are cancelled in Stripe.
 
-### Fix before selling is turned on (independent review, 2026-12-20, all minor)
-- Keep a list of charged deleted accounts and unknown subscriptions. Today only the latest one is shown (`op_note`).
-- Clear a problem once it is handled, such as after the refund is seen. Today it stays for 30 days, and the daily issue opens again if it was closed.
-- A payment page that Stripe never created (no `sessionId`) should not keep a record from being cleaned up after its time has passed.
-- If Stripe does not know an expired page, give an error instead of the old address.
-- Refuse to turn renewal back on while any payment is disputed, also an older one.
-- If Stripe itself gives up before day 7, the extra days end early. The design says 7 days whatever Stripe does.
+### Fixed before selling (December 22, 2026, not deployed)
+- Every charged deleted account and unknown subscription is listed on the dashboard, not only the latest. An entry goes away when it is solved: a full refund, an ended subscription, or a student found. Charged deleted accounts are looked at daily for 90 days. A part refund does not clear one.
+- A payment page that Stripe never made no longer blocks the cleanup of a record.
+- An expired page that Stripe does not know gives an error (`processing`), never the old address. After a day the student can start again.
+- Renewal stays off while any payment is disputed or lost, also an older one. Up to 3 disputed payments per subscription are looked at each time.
+- If Stripe gives up on a renewal early, the student still has all 7 days and can subscribe again at once. This uses Stripe's `cancellation_details.reason`, tried only with made-up records: check it in the sandbox.
+- After a failed read, a member can no longer use AI money set aside for other members. Their own unused plans give way first, and the app shows the lower number.
 
 ## How it works
 - `premium.js` shows the popup and calls the Worker. `server/premium.js` checks the Firebase sign-in, the plan allowance and the budget, then asks Claude Haiku 5.5.

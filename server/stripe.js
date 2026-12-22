@@ -4,7 +4,7 @@
 // Endpoints and fields were checked against docs.stripe.com on 2026-12-20. The sandbox run on 2026-12-20 confirmed
 // what the pages did not spell out: subscription_data[metadata], attempt_count, latest_charge, and cancelling under Managed Payments.
 
-const API = 'https://api.stripe.com/v1/', VERSION = '2025-03-31.basil', TIMEOUT = 15000, MAX_AGE = 300;
+const API = 'https://api.stripe.com/v1/', VERSION = '2025-03-31.basil', TIMEOUT = 15000, MAX_AGE = 300, WATCHED = 3;
 const ENDED = ['canceled', 'incomplete_expired'], UNPAID = ['past_due', 'unpaid'], SETTLED = ['won', 'warning_closed', 'prevented'];
 const ms = s => s * 1000, renewing = s => !ENDED.includes(s.status) && !s.cancel_at_period_end && !s.cancel_at;
 
@@ -36,22 +36,27 @@ export function stripeFor(env, fetchFn = fetch) {
     return out;
   }
   async function paymentsOf(inv) {
-    const all = []; for (const p of (await call('GET', 'invoice_payments', { invoice: inv.id, status: 'paid' })).data) if (p.payment && p.payment.payment_intent) all.push(await payment(p.payment.payment_intent));
-    return { refunded: all.some(x => x.refunded), open: all.some(x => x.open), lost: all.some(x => x.lost) };
+    const all = [], ids = []; for (const p of (await call('GET', 'invoice_payments', { invoice: inv.id, status: 'paid' })).data) if (p.payment && p.payment.payment_intent) { ids.push(p.payment.payment_intent); all.push(await payment(p.payment.payment_intent)); }
+    return { refunded: all.some(x => x.refunded), open: all.some(x => x.open), lost: all.some(x => x.lost), ids, disputed: ids.filter((_, i) => all[i].open || all[i].lost) };
   }
   return {
     /* The payment page reference of a subscription, and whether it could still be charged. null: Stripe does not have it. */
     async refOf(subId) { const s = await call('GET', 'subscriptions/' + at(subId), {}, { allow: [404] }); return s && { ref: (s.metadata && s.metadata.ref) || '', live: !ENDED.includes(s.status) }; },
     isLive: /_live_/.test(env.STRIPE_KEY || ''),
-    /* pi: a payment that a notice was about. It can be older than the two months checked here. */
-    async facts(subId, pi) {
+    /* pi: a payment that a notice was about. It can be older than the two months checked here. watch: older payments that were disputed at the last look. */
+    async facts(subId, pi, watch = []) {
       // Five invoices are plenty: one a month, and an unpaid one ends the subscription within 7 days.
       const s = await call('GET', 'subscriptions/' + at(subId), {}, { allow: [404] }); if (!s) return { gone: true };
       const invoices = (await call('GET', 'invoices', { subscription: subId, limit: '5' })).data, live = !ENDED.includes(s.status);
       const paid = invoices.filter(i => i.status === 'paid').map(inv => ({ inv, month: monthOf(inv) })).filter(x => x.month).sort((a, b) => b.month.to - a.month.to);
-      const now = paid[0] ? await paymentsOf(paid[0].inv) : {}, before = paid[1] ? await paymentsOf(paid[1].inv) : {}, named = pi ? await payment(pi) : {}; // a student may dispute last month's charge after the next one
+      const now = paid[0] ? await paymentsOf(paid[0].inv) : {}, before = paid[1] ? await paymentsOf(paid[1].inv) : {}; // a student may dispute last month's charge after the next one
+      const seen = [...(now.ids || []), ...(before.ids || [])], disputed = [...(now.disputed || []), ...(before.disputed || [])];
+      for (const id of new Set([...(pi ? [pi] : []), ...watch])) if (!seen.includes(id)) { const x = await payment(id); if (x.open || x.lost) disputed.push(id); }
+      const given = !!(now.refunded || now.lost), open = !!now.open || disputed.some(id => !(now.ids || []).includes(id));
       return { ref: (s.metadata && s.metadata.ref) || '', facts: { subId, customer: typeof s.customer === 'string' ? s.customer : '', live, renews: renewing(s), paid: paid[0] ? paid[0].month : null,
-        refunded: !!(now.refunded || now.lost), disputed: !!(now.open || before.open || before.lost || named.open || named.lost), failed: live && invoices.some(i => i.status === 'open' && i.attempt_count > 0), processing: live && !paid.length && !UNPAID.includes(s.status) } };
+        refunded: given, disputed: open, ...(disputed.length ? { watch: disputed.slice(0, WATCHED) } : {}),
+        // Stripe gave up on the renewal by itself. The student still gets the extra days (membership.js).
+        ...(s.status === 'canceled' && s.cancellation_details && s.cancellation_details.reason === 'payment_failed' && !open ? { lapsed: true } : {}), failed: live && invoices.some(i => i.status === 'open' && i.attempt_count > 0), processing: live && !paid.length && !UNPAID.includes(s.status) } };
     },
     async createPage({ ref, expires, site }) {
       const c = await call('POST', 'checkout/sessions', { mode: 'subscription', 'managed_payments[enabled]': 'true', 'line_items[0][price]': env.STRIPE_PRICE_ID, 'line_items[0][quantity]': '1', client_reference_id: ref, 'subscription_data[metadata][ref]': ref,

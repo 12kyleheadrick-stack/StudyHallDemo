@@ -20,6 +20,7 @@ export const cost = (i, o) => Math.ceil((i * IN + o * OUT) * (i > 100000 ? 5 : 1
 export const worstCase = bytes => cost(bytes + OVERHEAD_TOKENS, MAX_TOKENS);
 const READ_PRICE = worstCase(MAX_BYTES); // one read at the highest price
 export const SALE_ROOM = PLANS_PER_MONTH * READ_PRICE; // one new member's plans at the highest price
+const PLACES_WARN = 3; // the warning comes while this many students can still buy
 export const MONTH_ROOM = 2 * SALE_ROOM; // the most a renewing member's plans can cost in one calendar month: a set before the renewal and one after it
 
 /* ---------- Firebase ID tokens ---------- */
@@ -69,21 +70,22 @@ export function access(u, now) {
   const none = { state: 'none', from: 0, until: 0, end: 0, renews: false, failed: false, processing, limit: 0, cap: 0 };
   if (paid.length) { // after a purchase the trial no longer counts
     const f = paid.reduce((a, b) => (factsEnd(b) - factsEnd(a) || b.paid.to - a.paid.to) > 0 ? b : a), end = Math.min(factsEnd(f), last), on = now < end;
-    return { ...none, state: on ? 'member' : 'ended', from: f.paid.from, until: f.refunded ? f.refundedAt || f.paid.to : f.paid.to, end, renews: on && f.renews && !u.closed, failed: on && f.failed, ...(on ? { limit: PLANS_PER_MONTH, cap: MEMBER_CAP } : {}) };
+    return { ...none, state: on ? 'member' : 'ended', lapsed: on && !!f.lapsed, from: f.paid.from, until: f.refunded ? f.refundedAt || f.paid.to : f.paid.to, end, renews: on && (f.renews || !!f.lapsed) && !u.closed, failed: on && (f.failed || !!f.lapsed), ...(on ? { limit: PLANS_PER_MONTH, cap: MEMBER_CAP } : {}) };
   }
   if (!u || !u.trial) return none;
   const end = Math.min(u.until || 0, last), on = now < end; return { ...none, state: on ? 'trial' : 'ended', from: u.start || 0, until: u.until || 0, end, ...(on ? { limit: TRIAL_PLANS, cap: TRIAL_CAP } : {}) };
 }
 /* Warns Kyle before the AI money runs out. There is no member limit (Kyle, 2026-12-20): the budget is the only stop, and only Kyle raises it. */
 export function budgetLevel({ used, budget, members, salesWanted, committed = 0, next = 0 }) {
-  const might = members * MONTH_ROOM; let level = 'ok', reason = '';
+  const might = Math.max(members * MONTH_ROOM, next); let level = 'ok', reason = '';
   if (budget > 0) {
-    if (salesWanted && budget - used < SALE_ROOM) [level, reason] = ['now', 'Buying is paused, because less than one new member’s 20 plans of AI money is left this month.'];
-    else if (salesWanted && budget - used - committed < SALE_ROOM) [level, reason] = ['now', 'Buying is paused, because the AI money left this month is set aside for plans students already have or are paying for.'];
-    else if (salesWanted && budget - next < MONTH_ROOM) [level, reason] = ['now', 'Buying is paused, because next month’s AI money is set aside for the plans of the members there are now.'];
+    const places = Math.max(0, Math.min(Math.floor((budget - used - committed) / SALE_ROOM), Math.floor((budget - next) / MONTH_ROOM))); // students who can still buy
+    if (salesWanted && budget - used < SALE_ROOM) [level, reason] = ['now', 'New students cannot buy until you add AI money, because less than 20 plans of it are left this month.'];
+    else if (salesWanted && !places) [level, reason] = ['now', 'New students cannot buy until you add AI money. What is left is set aside for the plans of the ' + members + ' members there are now, for plans in a trial and for open payment pages.'];
     else if (used >= budget * MEMBERS_ONLY) [level, reason] = ['now', 'At least 80% of this month’s AI money is used.'];
     else if (used >= budget / 2) [level, reason] = ['soon', 'At least half of this month’s AI money is used.'];
-    else if (might >= budget * 2 / 3) [level, reason] = ['soon', members + ' members could use two-thirds of the AI money or more if they all read 20 long plans before and 20 after their renewal.'];
+    else if (salesWanted && places <= PLACES_WARN) [level, reason] = ['soon', 'There is AI money for ' + places + ' more member(s). After that, new students wait until you add more.'];
+    else if (might >= budget * 2 / 3) [level, reason] = ['soon', 'Two-thirds of next month’s AI money is set aside for ' + members + ' member(s) and open payments.'];
   }
   const want = Math.ceil(Math.max(might * 1.5, used * 2, used + committed + SALE_ROOM, next + MONTH_ROOM) / 5e6) * 5; return { level, reason, suggestUsd: level === 'ok' ? 0 : Math.max(want, Math.floor(budget / 1e6) + 5) };
 }
@@ -109,7 +111,7 @@ export function claimOf(u) {
   if (!on) return hold ? { hold } : null;
   const jobs = Object.values(u.jobs || {}).filter(j => j.at >= a.from), sum = x => x.spent + x.held;
   return { hold, trial: a.state === 'trial', end: a.end,
-    renewal: a.renews || (!u.closed && Object.values(u.subs || {}).some(f => mayResume(f, a.until - 1))) ? a.until : 0, // a cancelled member may resume until the paid month ends, also after winning a dispute
+    renewal: (a.renews && !a.lapsed) || (!u.closed && Object.values(u.subs || {}).some(f => mayResume(f, a.until - 1))) ? a.until : 0, // a cancelled member may resume until the paid month ends, also after winning a dispute
     left: a.limit - jobs.filter(j => j.state === 'done').length, running: jobs.filter(j => j.state === 'held').map(j => j.at),
     spent: u.money && u.money.from === a.from ? sum(u.money) : 0, cal: u.cal ? u.cal.key : '', calSpent: u.cal ? sum(u.cal) : 0 };
 }
@@ -130,6 +132,11 @@ export function claimedNext(c, t, withPayment = true) {
   if (!c) return 0; const payment = withPayment && t.now < c.hold ? MONTH_ROOM : 0; if (!(t.now < c.end)) return payment; if (c.renewal) return MONTH_ROOM;
   const kept = c.end > t.next ? Math.min(c.left * READ_PRICE, Math.max(0, (c.trial ? TRIAL_CAP : MEMBER_CAP) - c.spent)) : 0; return kept + (c.trial ? payment : 0);
 }
+/* A page without a sessionId was never shown, so nobody can pay on it. After its time it is nothing. */
+const pageLives = (p, now) => !!p && (!!p.sessionId || now < p.expires);
+/* The problems of one kind: what it is about -> when it was last seen. A record from before the list has only the latest. */
+const OWED_DAYS = 90;
+const itemsOf = x => x ? x.items || { [x.about || '']: x.at } : {};
 export class Ledger {
   constructor(store) { this.store = store; this.queue = Promise.resolve(); }
   run(op, a) { const r = this.queue.then(() => this['op_' + op](a)); this.queue = r.catch(() => {}); return r; }
@@ -157,13 +164,13 @@ export class Ledger {
     for (const [uid, c] of await this.claims()) if (uid !== a.uid) { const n = claimed(c, t); others += n; next += claimedNext(c, t); if (!c.trial || !(t.now < c.end)) paying += n; else if (t.now < c.hold) paying += SALE_ROOM; }
     const free = a.budget - used - others - claimed(mine, t), sale = !!a.sales && a.budget - used - others - claimed(mine, t, false) >= SALE_ROOM && budgetNext - next >= MONTH_ROOM;
     const later = u && ((u.failMonth === t.key && u.fails >= FAILS_PER_MONTH) || (u.cal && u.cal.key === t.key && u.cal.spent + u.cal.held + SALE_ROOM > MEMBER_CAP)) ? t.next : 0;
-    return { t, m, mine, used, free, sale, later, trial: sale && a.budget - free + TRIAL_CAP <= a.budget * MEMBERS_ONLY && (a.now + TRIAL_DAYS * DAY <= t.next || next + TRIAL_CAP <= budgetNext * MEMBERS_ONLY), extra: Math.min(Math.floor(a.budget * MEMBERS_ONLY), a.budget - paying) - used };
+    return { t, m, mine, used, free, paying, sale, later, trial: sale && a.budget - free + TRIAL_CAP <= a.budget * MEMBERS_ONLY && (a.now + TRIAL_DAYS * DAY <= t.next || next + TRIAL_CAP <= budgetNext * MEMBERS_ONLY), extra: Math.min(Math.floor(a.budget * MEMBERS_ONLY), a.budget - paying) - used };
   }
   /* Shows only plans that would be accepted at the highest price. short: why there are fewer than the unused ones. */
   honest(v, u, a, g) {
     if (!v.remaining) return v; const { t, mine } = g, day = Math.floor(a.now / DAY), less = (remaining, why, resets) => ({ ...v, remaining, short: { why, resets } });
     if (u.failMonth === t.key && u.fails >= FAILS_PER_MONTH) return less(0, 'too_many_failed', t.next);
-    const period = (mine.trial ? TRIAL_CAP : MEMBER_CAP) - mine.spent, cal = MEMBER_CAP - calSpent(mine, t), shared = a.budget === undefined ? Infinity : mine.trial ? g.extra : a.budget - g.used;
+    const period = (mine.trial ? TRIAL_CAP : MEMBER_CAP) - mine.spent, cal = MEMBER_CAP - calSpent(mine, t), shared = a.budget === undefined ? Infinity : mine.trial ? g.extra : a.budget - g.used - (u.cal && u.cal.key === t.key && u.cal.wasted > 0 ? g.paying : 0);
     const fits = Math.max(0, Math.floor(Math.min(period, cal, shared) / READ_PRICE)), calls = CALLS_PER_DAY - (u.day === day ? u.calls : 0);
     if (Math.min(fits, calls) >= v.remaining) return v; if (calls < fits) return less(calls, 'too_many', (day + 1) * DAY);
     return shared <= Math.min(period, cal) ? less(fits, 'budget', t.next) : less(fits, 'member_cap', cal < period ? t.next : v.resets);
@@ -182,46 +189,61 @@ export class Ledger {
     // A trial that ended while nobody can buy stays open, so a student is never locked out with no way to pay.
     const state = a.dev ? 'developer' : p.state === 'ended' && !paid && (!open || g.later) ? 'extra' : p.state;
     return { now: a.now, state, canManage: Object.values((u && u.subs) || {}).some(f => f.live && f.customer), plansOpen: ['developer', 'member', 'trial', 'extra'].includes(state), until: p.until, graceUntil: p.renews ? p.end : 0, renews: p.renews, failed: p.failed, processing: p.processing,
-      limit: v.limit, used: v.used, remaining: v.remaining, ...(v.short ? { short: v.short } : {}), resets: v.resets || 0, trialAvailable: !a.dev && p.state === 'none' && !p.processing && g.trial && !gone, canBuy: !a.dev && open && !g.later && !gone && p.state !== 'member' && !p.processing };
+      limit: v.limit, used: v.used, remaining: v.remaining, ...(v.short ? { short: v.short } : {}), resets: v.resets || 0, trialAvailable: !a.dev && p.state === 'none' && !p.processing && g.trial && !gone, canBuy: !a.dev && open && !g.later && !gone && (p.state !== 'member' || p.lapsed) && !p.processing };
   }
   /* One open payment page per account, so two tabs cannot buy twice. Looking for room and taking it are one operation, so two students cannot take the same room. */
   async op_page(a) {
     const u = (await this.user(a.uid)) || { jobs: {} }, p = access(u, a.now), old = u.page; if (u.closed) return { error: 'ended' };
-    if (p.state === 'member') return { error: p.renews ? 'already_member' : 'keep_premium' }; if (p.processing) return { error: 'processing' };
+    if (p.state === 'member' && !p.lapsed) return { error: p.renews ? 'already_member' : 'keep_premium' }; if (p.processing) return { error: 'processing' };
     const { sale, later } = await this.money(a, u); if (!sale) return { error: 'sales_paused' }; if (later) return { error: 'buy_later', from: later };
     if (Object.values(u.subs || {}).some(f => f.live)) return { error: 'processing' }; // it could still be charged: the route ends it or finds it paid first
+    if (old && old.sessionId && a.now >= old.expires) return { error: 'processing' }; // its time is over and Stripe could not say what became of it: never the old address
     if (old && (old.sessionId || (a.now < old.expires && a.now - old.at < 30000))) return { ref: old.ref, expires: old.expires, url: old.url }; // a page that was shown stays until Stripe says what became of it
     if (!daily(u, 'pages', a.now, PAGES_PER_DAY)) return { error: 'too_many' };
     if (old) await this.store.delete('ref:' + old.ref); // never shown to the student, so nobody can pay on it
     u.page = { ref: a.ref, at: a.now, expires: a.now + PAGE_MS }; await this.save(a.uid, u); await this.store.put('ref:' + a.ref, a.uid); return { ref: a.ref, expires: u.page.expires };
   }
   async op_pageSaved(a) { const u = await this.user(a.uid); if (u && u.page && u.page.ref === a.ref) { u.page.sessionId = a.sessionId; u.page.url = a.url; await this.save(a.uid, u); return { saved: true }; } return { saved: false }; }
-  async op_pageDone(a) { const u = await this.user(a.uid); if (u && u.page && u.page.ref === a.ref) { delete u.page; await this.save(a.uid, u); } await this.store.delete('ref:' + a.ref); return {}; }
+  async op_pageDone(a) { const u = await this.user(a.uid); if (u && u.page && u.page.ref === a.ref) { const { sessionId } = u.page; delete u.page; await this.save(a.uid, u); if (sessionId) await this.solve([['failed_lookup', sessionId]]); } await this.store.delete('ref:' + a.ref); return {}; }
   async op_owner(a) { const uid = (a.subId && await this.store.get('sub:' + a.subId)) || (a.ref && await this.store.get('ref:' + a.ref)); if (!uid) return {}; const u = await this.user(uid); return { uid, page: (u && u.page) || null }; }
   /* Numbers the lookups of one account, so a slow old answer never replaces a newer one. The account can also be found by its subscription or payment page. */
-  async op_ticket(a) { const uid = a.uid || (await this.op_owner(a)).uid; if (!uid) return {}; const u = (await this.user(uid)) || { jobs: {} }; u.ticket = (u.ticket || 0) + 1; await this.store.put('user:' + uid, u); return { uid, ticket: u.ticket }; }
+  async op_ticket(a) { const uid = a.uid || (await this.op_owner(a)).uid; if (!uid) return {}; const u = (await this.user(uid)) || { jobs: {} }; u.ticket = (u.ticket || 0) + 1; await this.store.put('user:' + uid, u); const old = (u.subs || {})[a.subId]; return { uid, ticket: u.ticket, ...(old && old.watch ? { watch: old.watch } : {}) }; }
   /* newer: another lookup of this account has begun since this one. */
   async op_facts(a) {
     const u = (await this.user(a.uid)) || { jobs: {} }, id = a.facts.subId, old = (u.subs || {})[id], newer = u.ticket > a.ticket; if (old && old.ticket >= a.ticket) return { saved: false, newer };
     u.subs = { ...u.subs, [id]: { ...a.facts, ticket: a.ticket, ...(a.facts.refunded ? { refundedAt: (old && old.refundedAt) || a.now } : {}) } };
-    await this.save(a.uid, u); await this.store.put('sub:' + id, a.uid); return { saved: true, newer };
+    await this.save(a.uid, u); await this.store.put('sub:' + id, a.uid);
+    await this.solve([['failed_lookup', id], ['unknown_subscription', id], ...(a.facts.gone ? [] : [['gone_subscription', id]]), ...(u.closed && a.facts.refunded ? [['paid_after_close', id]] : [])]); return { saved: true, newer };
   }
   /* The account was deleted. An old tab stays signed in for up to an hour, so even an account without Premium is remembered for a day. */
   async op_closed(a) { const u = (await this.user(a.uid)) || { jobs: {} }; u.closed = a.now; await this.save(a.uid, u); return this.billing(u); }
-  async op_forget(a) { for (const [k, u] of await this.store.list({ prefix: 'user:' })) if (u.closed && a.now - u.closed >= DAY && !u.trial && !u.page && !Object.keys(u.subs || {}).length) await this.store.delete(k); await this.recount(a.now); return {}; }
+  async op_forget(a) { for (const [k, u] of await this.store.list({ prefix: 'user:' })) if (u.closed && a.now - u.closed >= DAY && !u.trial && !pageLives(u.page, a.now) && !Object.keys(u.subs || {}).length) { if (u.page) await this.store.delete('ref:' + u.page.ref); await this.store.delete(k); } await this.recount(a.now); return {}; }
   billing(u) { return { subs: Object.values((u && u.subs) || {}), page: (u && u.page) || null, closed: (u && u.closed) || 0 }; }
   async op_subs(a) { return this.billing(await this.user(a.uid)); }
   async op_tries(a) { const u = await this.user(a.uid); if (!u) return { ok: true, ...this.billing(u) }; const ok = daily(u, 'tries', a.now, TRIES_PER_DAY); if (ok) await this.store.put('user:' + a.uid, u); return { ok, ...this.billing(u) }; }
   /* The next accounts for the daily check with Stripe: live subscriptions and payment pages whose time has passed. */
   async op_due(a) {
-    const items = []; let next = null;
+    const items = [], b = (await this.store.get('billing')) || {}, owed = itemsOf(b.paid_after_close); let next = null; // owed: a deleted account's money, until the refund is seen
     for (const [k, u] of await this.store.list({ prefix: 'user:', ...(a.after ? { startAfter: 'user:' + a.after } : {}) })) {
-      const uid = k.slice(5), mine = Object.values(u.subs || {}).filter(f => toCheck(f, a.now)).map(f => ({ uid, subId: f.subId })); if (u.page && u.page.sessionId && u.page.expires <= a.now) mine.push({ uid, sessionId: u.page.sessionId, ref: u.page.ref });
+      const uid = k.slice(5), mine = Object.values(u.subs || {}).filter(f => toCheck(f, a.now) || (f.subId in owed && a.now - owed[f.subId] < OWED_DAYS * DAY)).map(f => ({ uid, subId: f.subId })); if (u.page && u.page.sessionId && u.page.expires <= a.now) mine.push({ uid, sessionId: u.page.sessionId, ref: u.page.ref });
       if (!mine.length) continue; if (items.length && items.length + mine.length > a.max) return { items, next }; items.push(...mine); next = uid;
     }
-    return { items, next: null };
+    // Last, in a round of their own: subscriptions that belong to nobody here, longest ago first. '~' comes after every account id.
+    const nobody = Object.entries(itemsOf(b.unknown_subscription)).sort((x, y) => x[1] - y[1]).slice(0, a.max).map(([subId]) => ({ subId })).filter(x => x.subId);
+    if (items.length && nobody.length) return { items, next: '~' }; return { items: items.length ? items : nobody, next: null };
   }
-  async op_note(a) { const b = (await this.store.get('billing')) || {}; b[a.kind] = { at: a.now, ...(a.about ? { about: a.about } : {}) }; await this.store.put('billing', b); return {}; }
+/* Problems for Kyle, kept per subscription or payment page until they are solved. at and about are the latest one, which an older Worker reads. */
+  async op_note(a) {
+    const b = (await this.store.get('billing')) || {}, old = b[a.kind]; if (!a.about) b[a.kind] = { at: a.now };
+    else { const all = Object.entries({ ...itemsOf(old), [a.about]: a.now }).sort((x, y) => y[1] - x[1]).slice(0, 500); b[a.kind] = { at: a.now, about: a.about, items: Object.fromEntries(all) }; }
+    await this.store.put('billing', b); return {};
+  }
+  async op_solved(a) { await this.solve([[a.kind, a.about]]); return {}; }
+  async solve(list) {
+    const b = await this.store.get('billing'); if (!b) return; let changed = false;
+    for (const [kind, about] of list) { const items = itemsOf(b[kind]); if (!(about in items)) continue; delete items[about]; changed = true; const [last] = Object.entries(items).sort((x, y) => y[1] - x[1]); if (last) b[kind] = { at: last[1], about: last[0], items }; else delete b[kind]; }
+    if (changed) { await this.store.put('billing', b); await this.store.delete('health'); }
+  }
   /* Anyone may ask for this, so the accounts are read at most once in 10 minutes. */
   async op_health(a) { const h = await this.store.get('health'); if (h && a.now - h.at < 10 * MIN) return h; const s = await this.op_stats(a), n = { at: a.now, level: s.level, problems: s.problems.length > 0 }; await this.store.put('health', n); return n; }
   async op_trial(a) {
@@ -257,6 +279,8 @@ export class Ledger {
       const plans = v.remaining * READ_PRICE, later = !mine.trial && who.until < t.next ? SALE_ROOM : 0;
       if (calls + 1 + v.remaining > CALLS_PER_DAY || mine.spent + a.worst + plans > who.cap || calSpent(mine, t) + a.worst + plans + later > MEMBER_CAP || a.worst > g.free || (mine.trial && a.worst + plans > g.extra)) return { error: 'repeat_reserved' };
     }
+    // Failed reads are free to the student, but not for the others: after one, this account may not touch money that is set aside for other members.
+    if (!a.dev && u.cal.wasted > 0 && a.worst > a.budget - g.used - g.paying) return { error: 'budget' };
     if (!a.dev) { u.money.held += a.worst; u.cal.held += a.worst; }
     if (replay) { old.replays++; old.from = who.from; } else u.jobs[a.id] = { hash: a.hash, state: 'held', at: a.now, replays: 0, from: who.from };
     u.day = day; u.calls = calls + 1; m.held += a.worst; m.calls++;
@@ -269,7 +293,7 @@ export class Ledger {
     m.held = Math.max(0, m.held - a.worst); m.spent += a.cost;
     const done = x => { x.held = Math.max(0, x.held - a.worst); x.spent += a.cost; };
     if (!a.dev && u.money && (j ? j.from === u.money.from : a.startedAt >= u.money.from)) done(u.money); // a late result belongs to the month it started in
-    if (!a.dev && u.cal && u.cal.key === key) done(u.cal);
+    if (!a.dev && u.cal && u.cal.key === key) { done(u.cal); if (!a.ok && a.cost) u.cal.wasted = (u.cal.wasted || 0) + a.cost; }
     if (a.ok) { if (first) { j.state = 'done'; m.plans++; } } else { m.failed++; if (!(u.failMonth > key)) { u.fails = (u.failMonth === key ? u.fails : 0) + 1; u.failMonth = key; } /* a late failure from last month leaves this month's count alone */ if (first) delete u.jobs[a.id]; }
     await this.save(a.uid, u, [key, m]); return this.honest(this.view(u, a), u, a, await this.money(a, u));
   }
@@ -280,16 +304,20 @@ export class Ledger {
       if (p.state === 'member') { premium++; if (a.now >= p.until) inGrace++; if (!p.renews) cancelled++; } if (Object.values(u.subs || {}).filter(f => f.live && f.renews).length > 1) twice++;
     }
     const m = await this.month(a.now), b = (await this.store.get('billing')) || {}, { checked } = (await this.store.get('alarm')) || {}, problems = [];
-    const seen = (kind, days, text) => { const x = b[kind]; if (x && a.now - x.at < days * DAY) problems.push(text + ' Last seen ' + new Date(x.at).toISOString().slice(0, 10) + (x.about ? ' (' + x.about + ').' : '.')); };
+    const seen = (kind, days, text) => {
+      const all = Object.entries(itemsOf(b[kind])).filter(([, at]) => a.now - at < days * DAY).sort((x, y) => y[1] - x[1]); if (!all.length) return;
+      problems.push(text + ' Last seen ' + new Date(all[0][1]).toISOString().slice(0, 10) + (all.some(([id]) => id) ? ' (' + all.slice(0, 20).map(([id]) => id).filter(Boolean).join(', ') + (all.length > 20 ? ' and ' + (all.length - 20) + ' more' : '') + ').' : '.'));
+    };
     if (twice) problems.push(twice + ' account(s) pay for two subscriptions. Cancel and refund one in Stripe.');
     if (premium && a.ai === false) problems.push('AI is off while ' + premium + ' member(s) are paying for it.');
     if (checked && a.now - checked > 2 * DAY) problems.push('The daily check with Stripe has stopped. It last finished on ' + new Date(checked).toISOString().slice(0, 10) + '.');
     seen('failed_lookup', 7, 'A check with Stripe failed. It is tried again every day.'); seen('gone_subscription', 7, 'Stripe no longer has a subscription. This is normal if a student asked Stripe to erase their data. If it happens to many, check the Stripe key.');
-    seen('unknown_subscription', 30, 'Stripe has a subscription that belongs to no account here.'); seen('paid_after_close', 30, 'A deleted account was charged. Refund it in Stripe.');
+    seen('unknown_subscription', 30, 'Stripe has a subscription that belongs to no account here. End it in Stripe.'); seen('paid_after_close', OWED_DAYS, 'A deleted account was charged. Refund it in Stripe. This goes away when the full refund is seen.');
     return { months, activeTrials: trials, activePremium: premium, trialsEver: ever, inGrace, cancelled, committed, committedNext: next, lastNotice: b.notice ? b.notice.at : 0, problems, ...budgetLevel({ used: m.spent + m.held, budget: a.budget, members: premium, salesWanted: !!a.sales, committed, next }) };
   }
   /* A year after Premium ends, only the date of the trial is kept, so it cannot be claimed twice. */
-  async op_purge(a) { for (const [k, u] of await this.store.list({ prefix: 'user:' })) { const p = access(u, a.now); if (p.state === 'ended' && p.until && a.now - p.until > 365 * DAY && !u.page && !Object.values(u.subs || {}).some(f => f.live)) {
+  async op_purge(a) { for (const [k, u] of await this.store.list({ prefix: 'user:' })) { const p = access(u, a.now); if (p.state === 'ended' && p.until && a.now - p.until > 365 * DAY && !pageLives(u.page, a.now) && !Object.values(u.subs || {}).some(f => f.live)) {
+    if (u.page) await this.store.delete('ref:' + u.page.ref);
     for (const id of Object.keys(u.subs || {})) await this.store.delete('sub:' + id);
     await this.store.put(k, { trial: u.trial || p.from, jobs: {} });
   } } return {}; }

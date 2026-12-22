@@ -92,6 +92,12 @@ const usage = (n, limit = 20) => ({ tier: limit === 3 ? 'trial' : 'premium', lim
       ok('checkout sends no course data', p.calls.some(c => c.path === '/premium/checkout' && c.auth === 'Bearer tok' && JSON.stringify(c.body) === '{}'));
       await p.context().close();
     },
+    async () => {
+      const p = await open({ width: 390, flags: A + '&flag=billing:on', session: me, worker: { '/premium/status': { state: 'member', renews: true, failed: true, canManage: false, canBuy: true, remaining: 3, limit: 20, until: Date.now() - 864e5, graceUntil: Date.now() + 6 * 864e5 }, '/premium/checkout': () => ({ error: 'sales_paused' }) } });
+      await p.click('#navSet'); await p.click('#pmBilling'); await p.waitForSelector('text=Continue to Stripe'); const said = await dlg(p).innerText();
+      ok('a renewal Stripe gave up on: says so, offers to subscribe again, and never says renewal is on', /did not go through/.test(said) && /Renewal is off/.test(said) && !/Renewal is on|payment method in Stripe/.test(said), said);
+      await p.context().close();
+    },
     ...[390, 820].map(width => async () => {
       const p = await open({ width, flags: '?flag=billing:on&premium=return', session: me, worker: {
         '/premium/refresh': { state: 'member', canManage: true, renews: false, remaining: 18, limit: 20, until: Date.UTC(2027,1,1) },

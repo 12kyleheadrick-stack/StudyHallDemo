@@ -144,9 +144,11 @@
         const add = (label, op) => buttons.push({ label, keep: true, go: () => load(op) });
         let html = '';
         if (s.processing) html += '<p>Payment is processing. Check again shortly.</p>';
-        if (s.failed) html += '<p>A payment failed. Check your payment method in Stripe.</p>';
+        const lapsed = s.state === 'member' && s.renews && s.canManage === false; // Stripe gave up on the renewal, the extra days are still running
+        if (lapsed) html += '<p>Your renewal payment did not go through, so your subscription ended.' + (s.canBuy ? ' Subscribe again to keep Premium.' : '') + '</p>';
+        else if (s.failed) html += '<p>A payment failed. Check your payment method in Stripe.</p>';
         if (trial || s.state === 'trial' || s.state === 'member') {
-          html += '<p>' + (s.state === 'member' ? (s.renews ? 'Renewal is on.' : 'Renewal is off.') : 'Free trial.') +
+          html += '<p>' + (s.state === 'member' ? (s.renews && !lapsed ? 'Renewal is on.' : 'Renewal is off.') : 'Free trial.') +
             ' ' + E(s.remaining) + ' of ' + E(s.limit) + ' plans left until ' + E(day(s.graceUntil && Date.now() >= s.until ? s.graceUntil : s.until)) + '.</p>';
         } else if (!s.processing) html += '<p>' + (s.state === 'extra' ? 'Your trial ended. Existing plans remain available.' : s.state === 'ended' ? 'Premium has ended.' : s.state === 'developer' ? 'Developer account.' : 'No active subscription.') + '</p>';
         if (s.canManage || (s.canManage == null && (s.state === 'member' || s.failed))) {
@@ -169,7 +171,8 @@
         const reasons = new Map([
           ['too_many', 'Daily request limit reached. Try tomorrow or contact support for cancellation.'],
           ['trial_used', 'This account already used its free trial.'],
-          ['sales_paused', 'New purchases and trials are paused.'],
+          ['sales_paused', 'Nobody new can start Premium right now. Nothing was charged. Please try again later.'],
+          ['buy_later', 'You can subscribe again next month. Nothing was charged.'],
           ['ended', 'There is no active subscription to manage.'],
           ['sign_in', 'Please sign in again.'],
           ['processing', 'Payment is still processing. Check again shortly.'],

@@ -1,5 +1,14 @@
 # Decision and knowledge log
 
+## 2026-12-22 · Payments: the list of things to fix before selling
+
+- All six points of the December 20 review are fixed. Details: PREMIUM_LAUNCH.md, "Fixed before selling".
+- Kyle's rule "no member limit" stays. New students wait only when the AI money is all set aside, and he is warned while 3 more can still join.
+- A member's failed reads use up their own room first, never the plans of others. Rejected: stopping reads after fewer failures, because that would lock a paying student out for the rest of the month.
+- The daily check now looks at 3 accounts a round instead of 5, to stay under 50 requests with older disputes. It takes more rounds, one minute apart.
+- New optional fields in the ledger only: `lapsed`, `watch`, `cal.wasted`, and `items` in the `billing` record. Old records are read as they are, and an older Worker ignores the new fields.
+- Selling stays off, nothing deployed. Rollback: revert the PR, or `npx wrangler rollback` if it was deployed. A member in the extra days after Stripe gave up would then lose the rest of them.
+
 ## 2026-12-22 · Premium places: next month's AI money is promised only once
 
 - What: buying and trials now also check next month. Each renewing member and open payment page keeps $0.612 there: 20 plans before a renewal and 20 after it, at the highest price. At $5 a month, 8 members can join instead of 16.
