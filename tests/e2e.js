@@ -146,7 +146,7 @@ ok('app has no available-time code left', !/availab/i.test(fs.readFileSync(path.
   await page.click('#swStart'); await sleep(1300); await page.click('#swStart');
   st = await LS(page); const pr = Object.values(st.subjects[0].schedule).flat().find(a => a.type === 'Practice' && a.topic === 'Factoring');
   ok('timer started on a topic page logs actual time to that topic’s session', pr.actualSec >= 1, pr.actualSec);
-  ok('timer survives navigation (in the top bar on every view except the dashboard, where it is hidden)', await (async () => { for (const v of ['flash', 'progress', 'settings']) { await page.evaluate(v => go(v), v); if (!(await page.locator('#timer #swTime').isVisible())) return false } await page.evaluate(() => go('dashboard')); return !(await page.locator('#timer #swTime').isVisible()) })());
+  ok('timer survives navigation (in the top bar on every view, the dashboard too while it has time on it)', await (async () => { for (const v of ['flash', 'progress', 'settings']) { await page.evaluate(v => go(v), v); if (!(await page.locator('#timer #swTime').isVisible())) return false } await page.evaluate(() => go('dashboard')); return await page.locator('#timer #swTime').isVisible() })());
   ok('timer buttons are real buttons with text', (await page.locator('#timer button').allInnerTexts()).slice(0, 3).join().replace(/^(Start|Pause|Resume),/, 'S,') === 'S,Break,Reset');
   await page.ctx.close();
 
@@ -530,13 +530,13 @@ ok('app has no available-time code left', !/availab/i.test(fs.readFileSync(path.
     await addPlan(bp, 'Biology', ['Mitosis', 'Meiosis'], { topicsPerDay: 2 }); await bp.evaluate(() => go('dashboard'));
     ok('backup: no reminder on a fresh plan', await bp.locator('text=Back up your plans').count() === 0);
     await bp.evaluate(d => { localStorage.setItem('studyHallDemo_backup', JSON.stringify({ since: Date.now() - 8 * d })); render(); }, D);
-    ok('backup: reminder appears after 7 days with no backup', await bp.locator('text=Back up your plans').count() === 1 && /not made a backup yet/.test(await bp.locator('[aria-label="Backup reminder"]').innerText()));
+    ok('backup: reminder appears after 7 days with no backup', await bp.locator('text=Back up your plans').count() === 1 && /no record of a backup of them here/.test(await bp.locator('[aria-label="Backup reminder"]').innerText()));
     await bp.click('text=Remind me later');
     ok('backup: "Remind me later" hides it', await bp.locator('text=Back up your plans').count() === 0);
-    await bp.evaluate(d => { localStorage.setItem('studyHallDemo_backup', JSON.stringify({ since: Date.now() - 20 * d, last: Date.now() - 9 * d, snoozeUntil: Date.now() - 1 })); render(); }, D);
+    await bp.evaluate(d => { localStorage.setItem('studyHallDemo_backup', JSON.stringify({ since: Date.now() - 20 * d, last: Date.now() - 2 * d, made: Date.now() - 9 * d, snoozeUntil: Date.now() - 1 })); render(); }, D);
     ok('backup: after the snooze it returns and says how old the last backup is', /9 days ago/.test(await bp.locator('[aria-label="Backup reminder"]').innerText()));
-    const dl = bp.waitForEvent('download'); await bp.click('text=Download backup'); await dl; await sleep(200);
-    ok('backup: downloading clears the reminder and records the date', await bp.locator('text=Back up your plans').count() === 0 && await bp.evaluate(() => Date.now() - JSON.parse(localStorage.getItem('studyHallDemo_backup')).last < 10000));
+    const dl = bp.waitForEvent('download'); await bp.click('text=Save a backup file'); await dl; await sleep(200);
+    ok('backup: downloading clears the reminder and records the date', await bp.locator('text=Back up your plans').count() === 0 && await bp.evaluate(() => Date.now() - JSON.parse(localStorage.getItem('studyHallDemo_backup')).made < 10000));
     await bp.evaluate(() => { window.__moveNoticeTest = true; render(); });
     ok('move notice: shows on the old address with plans', await bp.locator('[aria-label="Moving notice"]').count() === 1);
     await bp.click('text=Remind me tomorrow'); await sleep(100);
@@ -612,6 +612,8 @@ ok('app has no available-time code left', !/availab/i.test(fs.readFileSync(path.
     await sp.evaluate(() => go('dashboard')); await sp.waitForTimeout(200);
     await sp.locator('.trow2 button[aria-label^="Start timer"]').first().click(); await sp.waitForTimeout(200);
     ok('S1: Start while a timer runs does not pause it', await sp.evaluate(() => state.stopwatch.running));
+    const none = await sp.evaluate(() => { const keep = state.subjects; state.subjects = []; go('dashboard'); const seen = !document.getElementById('timer').hidden; toggleStopwatch('start'); const paused = !state.stopwatch.running; state.subjects = keep; toggleStopwatch('start'); go('dashboard'); return { seen, paused }; });
+    ok('S1: a running timer shows on Today and can be paused even with no plans', none.seen && none.paused, JSON.stringify(none));
     await addPlan(sp, 'Second plan', ['Logarithms', 'Vectors']);
     await sp.evaluate(() => go('dashboard')); await sp.waitForTimeout(200);
     const old = await sp.evaluate(() => { state.stopwatch.lastStart -= 120000; const k = state.stopwatch.task; const f = findBlock(k.aid, k.sid); return { aid: k.aid, sid: k.sid, sec: f.a.actualSec || 0 }; });

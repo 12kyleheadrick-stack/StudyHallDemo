@@ -296,7 +296,7 @@ const guestState = (name, id = 'g1') => ({ subjects: [subj(id, name)], quickTask
   // 9. sign out on own device keeps cache; guest data back; delete account
   await A.click('button:text-is("Sign out")'); await A.waitForSelector('text=Signed out');
   ok('own device: sign out returns to guest mode and keeps the local account copy', (await text(A)).includes('Sign in') && await A.evaluate(() => !!localStorage.getItem('studyHallDemo_acct_u1') && !localStorage.getItem('studyHallDemo_session')));
-  await signIn(A, 'ann@example.com'); await A.waitForSelector('text=Sync now'); await A.click('text=Delete my account'); await A.click('text=Really delete'); await A.waitForSelector('text=deleted');
+  await signIn(A, 'ann@example.com'); await A.waitForSelector('text=Sync now'); await A.click('text=Delete my account'); await A.click('text=Really delete'); await A.waitForSelector('text=were deleted'); /* the Settings page also says "deleted" in its backup text */
   ok('delete account removes the cloud copy and the login', !srv.docs.u1 && Object.keys(srv.users).length === 0);
   ok('delete account keeps plans on the device', (await stateOf(A)).subjects.length > 0);
   // 3. verification link that lands on StudyHall itself (works even if a scanner opens the link first)

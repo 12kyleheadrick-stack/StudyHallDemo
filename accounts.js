@@ -36,7 +36,7 @@
   function deletionRunning(s) { var since = Date.now() - Number(deleting(s).replace('busy ', '')); return since >= 0 && since < 60000; }
   var HALF_DELETED = 'Your cloud copy was removed but the account was not, so syncing is paused. Sign out, sign in again, then delete again.';
   var NOT_FINISHED = 'Deleting your account did not finish, so syncing is paused. Sign out and sign in again. Then delete it again, or keep using it.';
-  var NO_ROOM = 'Nothing was deleted. This browser has no room to keep your plans after the account is gone. Use Export under Data first, or press the button again to delete the account and its plans.';
+  var NO_ROOM = 'Nothing was deleted. This browser has no room to keep your plans after the account is gone. Tap "Save a backup file" in Settings first, or press the button again to delete the account and its plans.';
   function clearSession() { try { if (current(session)) store(session.shared).removeItem(SESSION_KEY); } catch (e) {} session = null; engine = null; }
 
   function post(url, body, form) {
@@ -226,7 +226,7 @@
         .then(function () {
           var kept = typeof root.flag === 'function' && root.flag('aiPlans') ? ' If you used Premium, a small record of it stays for about a year (see the privacy policy).' : '';
           var lost = '', put = function (text) { try { root.localStorage.setItem(S.keys.guest, text); return true; } catch (e) { return false; } };
-          var clear = function () { try { store(sess.shared).removeItem(S.keys.account(sess.uid)); store(sess.shared).removeItem(S.keys.base(sess.uid)); store(sess.shared).removeItem(S.keys.account(sess.uid) + '_corrupt_backup'); if (root.dropCopies) root.dropCopies(S.keys.account(sess.uid)); } catch (e) {} };
+          var clear = function () { try { store(sess.shared).removeItem(S.keys.account(sess.uid)); store(sess.shared).removeItem('studyHallDemo_backup_' + S.keys.account(sess.uid)); store(sess.shared).removeItem(S.keys.base(sess.uid)); store(sess.shared).removeItem(S.keys.account(sess.uid) + '_corrupt_backup'); if (root.dropCopies) root.dropCopies(S.keys.account(sess.uid)); } catch (e) {} };
           if (!drop) {
             var latest = plansToKeep(host.getState()); forget(); /* its room is what the guest plans now need */
             if (!put(latest)) { clear(); if (!put(latest)) { put(saved); lost = ' Changes made while the account was being deleted could not be kept.'; } }
@@ -268,6 +268,7 @@
   function signOut(skipSync, message) {
     var done = function () {
       var shared = session && session.shared, uid = session && session.uid;
+      /* Shared computer: every StudyMeadow key in this tab goes, the account's backup date too. */
       var tidy = function () { if (!shared || !uid) return; try { Object.keys(root.sessionStorage).forEach(function (k) { if (/^studyHallDemo_/.test(k)) root.sessionStorage.removeItem(k); }); } catch (e) {} };
       clearSession(); ui = { busy: false, msg: message || 'Signed out.', err: '', choice: null, confirmDelete: false, addGuest: false, confirmSignOut: false };
       host.switchStore(root.localStorage, S.keys.guest, null); tidy(); host.render(); /* tidy last: closing the account's screens must not write anything back */

@@ -26,6 +26,17 @@ Two independent reviews found more, all fixed:
 Chosen: a topic removed on one side while the other side also edited that plan can come back. A returned topic is better than a lost one. With no common copy, topics of both sides are kept.
 Not changed, needs a decision: study time on one day on two devices that had not synced keeps the larger value, not the sum. Adding is only right if the same minutes can never be on both sides, and two tabs share one timer.
 No stored shape changed, no migration. Rollback: revert the commit.
+## 2026-12-22 · First-time student: date and hours up front, timer on Today
+- What (flag `easyStart`, on): the test date and "Study days and hours" (was "Study calendar") sit above "Review topics" on a new plan; the timer bar also shows on Today while it has time on it or a break is going; a plan with nothing wrong says "All N topics are on your schedule" in place of the box of counts. Also: the video error no longer shows the browser's raw message, and the new-plan form is centred on an upright tablet.
+- Why: students missed the date and hours, lost sight of a running stopwatch, and read "0 missed · 0 unplaced" as a problem.
+- Left off: `copyList` (recommend turning on) and `countdown` (recommend not yet: its daily amount counts days off and says "on track" from overdue topics only).
+- Rollback: `easyStart:false` in FLAG_DEFAULTS, or `?flag=easyStart:off` on one device; no saved data changes.
+
+## 2026-12-22 · Backup in plain words
+- What: the Settings "Data" card is now "Back up your plans": "Save a backup file", "Restore from a backup file" (a file chooser with a confirm), pasting text tucked away. No "JSON/export/import" wording for students. File name and format unchanged; restoring still only adds. The flag `copyList` list now shows only deleted plans, by name (flag still off).
+- A web page cannot see whether the student cancelled the browser's Save window, so the message says the browser is saving the file, asks to check it, and says to save again if it was cancelled. The reminder still counts from that moment. Each account has its own backup date.
+- Why: a 14-year-old could not tell what Export, Prepare import or Import JSON did.
+- Rollback: revert this commit (wording and one new restore button; no saved-data change).
 ## 2026-12-22 · studymeadow.app switched to Cloudflare
 
 - Kyle asked for the whole move and signed in to Cloudflare for it. The live site is now the files-only Worker `studymeadow-site`; GitHub Pages stays on as the undo copy.
