@@ -39,6 +39,7 @@ const git = (...a) => { const r = spawnSync('git', a, { cwd: work, encoding: 'ut
 
 git('init', '-q', '-b', 'main'); git('config', 'user.email', 't@example.com'); git('config', 'user.name', 't'); git('config', 'core.autocrlf', 'false');
 fs.writeFileSync(path.join(work, 'README.md'), 'hi\n'); git('add', '.'); git('commit', '-qm', 'base');
+git('update-ref', 'refs/remotes/origin/main', git('rev-parse', 'HEAD')); // stands in for the pushed main
 const commitFile = (rel, text, msg = 'change') => { fs.mkdirSync(path.dirname(path.join(work, rel)), { recursive: true }); fs.writeFileSync(path.join(work, rel), text); git('add', '.'); git('commit', '-qm', msg); return git('rev-parse', 'HEAD'); };
 const reviews = () => { const f = path.join(work, '.git', 'meadow-reviews.json'); return fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, 'utf8')) : []; };
 
@@ -100,7 +101,8 @@ t('inconclusive is recorded, not passed', reviews().pop().verdict === 'INCONCLUS
 for (const n of [1, 2, 3]) fs.writeFileSync(path.join(work, 'two' + n + '.js'), 'z'.repeat(40000) + '\n');
 git('add', '.'); git('commit', '-qm', 'two batches');
 r = cli(['review'], { FAKE_MODE: 'failthenlimit', FAKE_STATE: path.join(tmp, 'batch-state') });
-t('FAIL then LIMITED keeps the FAIL on record', r.code === 3 && reviews().some(e => e.verdict === 'FAIL' && /earlier batch/.test(e.note || '')), r.out);
+t('FAIL then LIMITED keeps the FAIL on record', r.code === 3 && reviews().some(e => e.verdict === 'FAIL' && /earlier batch/.test(e.note || '') && /bug/.test(e.findings || '')), r.out);
+t('FAIL then LIMITED still prints the findings that finished', /Findings from the batches that finished/.test(r.out) && /bug/.test(r.out), r.out);
 git('reset', '-q', '--hard', 'HEAD~1');
 r = cli(['review'], { FAKE_MODE: 'limit' });
 t('usage limit exits 3 and says nothing was skipped', r.code === 3 && /allowance/i.test(r.out) && /no paid fallback/i.test(r.out), r.out);
@@ -178,6 +180,8 @@ t('hook demands the head be pinned even after a pass', r.code === 2 && /--match-
 r = cli(['hook-merge-guard'], prs(riskyHead), JSON.stringify({ tool_input: { command: 'gh pr merge --squash --match-head-commit ' + riskyHead } }));
 t('hook allows it after a passing full review with the head pinned', r.code === 0, r.out);
 r = cli(['hook-merge-guard'], prs(riskyHead), JSON.stringify({ tool_input: { command: 'gh pr merge --squash --match-head-commit ' + 'b'.repeat(40) } }));
+r = cli(['hook-merge-guard'], prs(riskyHead), JSON.stringify({ tool_input: { command: 'gh pr merge --squash --match-head-commit ' + riskyHead.slice(0, 7) } }));
+t('a short commit prefix is not accepted as the pin', r.code === 2 && /40-character/.test(r.out), r.out);
 t('hook refuses a pin to a different commit', r.code === 2, r.out);
 const otherHead = 'a'.repeat(40);
 r = cli(['hook-merge-guard'], prs(otherHead), JSON.stringify({ tool_input: { command: 'gh pr merge --squash' } }));
@@ -218,6 +222,12 @@ cli(['waive', 'Kyle said to merge it anyway, the finding is a false alarm']);
 r = cli(['hook-merge-guard'], { FAKE_PRS: JSON.stringify({ '@current': { head: cssHead, files: ['style.css'] } }) }, JSON.stringify({ tool_input: { command: 'gh pr merge --squash' } }));
 t('a waiver from Kyle overrides the FAIL', r.code === 0, r.out);
 git('checkout', '-q', 'feature');
+// without a pushed origin/main the base cannot be trusted, so the review is feedback only
+const mainSha = git('rev-parse', 'refs/remotes/origin/main'); git('update-ref', '-d', 'refs/remotes/origin/main');
+git('checkout', '-q', 'main'); git('checkout', '-q', '-b', 'nobase'); commitFile('accounts.js', 'export const q = 1;\n', 'risky nobase');
+r = cli(['review']); t('review without origin/main still runs', r.code === 0, r.out);
+r = cli(['gate']); t('review against an unpushed main does not clear the gate', r.code === 2, r.out);
+git('update-ref', 'refs/remotes/origin/main', mainSha);
 // a narrower review can not clear a bigger change
 git('checkout', '-q', 'main'); git('checkout', '-q', '-b', 'narrow');
 commitFile('accounts.js', 'export const one = 1;\n', 'first risky'); commitFile('accounts.js', 'export const two = 2;\n', 'second risky');
