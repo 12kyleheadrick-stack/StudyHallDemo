@@ -108,6 +108,8 @@ r = cli(['review', '--context', '--ignore-untracked', 'safe.js']); cap = JSON.pa
 t('the unfiltered archive is not left next to the context copy', !cap.listing.some(f => /\.tar$/.test(f)) && !cap.parentListing.some(f => /\.tar$/.test(f)), JSON.stringify(cap.parentListing));
 t('context copy has the code but not legacy, vendor, env files, secrets or untracked files', r.code === 0 && cap.listing.includes('safe.js') && !cap.listing.some(f => /legacy|vendor|\.env|secret|untracked-private|npmrc|id_rsa|\.key|credential|app-config|huge-config/i.test(f)), JSON.stringify(cap.listing));
 fs.rmSync(path.join(work, 'untracked-private.txt'));
+// single-quoted tokens too
+{ commitFile('lib/oauth-helper.js', "let access_token = '" + 'abcdefghijklmnopqrstuvwxyz123456' + "';\n", 'single quoted'); r = cli(['review', '--context', 'lib/oauth-helper.js']); t('a single-quoted access token is not sent', r.code === 2 && /key or token/.test(r.out), r.out); git('reset', '-q', '--hard', 'HEAD~1'); }
 // bearer and refresh tokens inside ordinary-looking files are caught by content
 { commitFile('lib/session-notes.js', 'const h = { Authorization: "Bearer ' + 'abcdefghijklmnopqrstuvwxyz0123456789' + '" };\n', 'bearer'); r = cli(['review', '--context', 'lib/session-notes.js']); t('a bearer token in an ordinary file is not sent', r.code === 2 && /key or token/.test(r.out), r.out); git('reset', '-q', '--hard', 'HEAD~1'); }
 // a damaged record in the review log blocks instead of quietly restoring an older PASS
@@ -135,6 +137,7 @@ t('inconclusive is recorded, not passed', reviews().pop().verdict === 'INCONCLUS
 // --- the checkout changing during a review never records a result ---
 { const before = reviews().length; const headBefore = git('rev-parse', 'HEAD'); r = cli(['review'], { FAKE_MODE: 'movehead', FAKE_REPO: work });
   t('a checkout that moves during the review still records the result for the reviewed commit', r.code === 0 && reviews().length === before + 1 && reviews().pop().head === headBefore, r.out);
+  t('the fake reviewer really moved the checkout during that review', git('rev-parse', '--abbrev-ref', 'HEAD') === 'main');
   git('checkout', '-q', 'feature'); }
 
 // --- file names are data: a name with a newline stays inside the untrusted part of the prompt ---

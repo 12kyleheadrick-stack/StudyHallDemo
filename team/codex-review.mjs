@@ -45,7 +45,7 @@ const HIGH_RISK_CONTENT = /normalizeState|migrateTopics|studyHallDemo_v1|localSt
 // Instruction files in the repository would let the change under review steer its own reviewer.
 const AGENT_FILES = /(^|\/)(AGENTS|CLAUDE|GEMINI)\.md$|(^|\/)\.(claude|codex|cursor|agents|github\/copilot)(\/|$)/i;
 const BLOCKED_FILES = /(^|\/)\.env|\.dev\.vars|\.npmrc|\.netrc|_netrc|auth\.json|tokens?\.json|\.git-credentials|\.aws\/|\.ssh\/|id_rsa|secret|credential|\.pem$|\.key$|\.pfx$|\.p12$|^legacy\//i;
-const SECRET_CONTENT = /BEGIN [A-Z ]*PRIVATE KEY|\bsk-[A-Za-z0-9_-]{20,}|\b(?:sk|rk)_(?:live|test)_[A-Za-z0-9]{10,}|\bBearer\s+[A-Za-z0-9._~+\/=-]{30,}|\b(?:refresh|access)_token"?\s*[:=]\s*"?[A-Za-z0-9._~+\/=-]{20,}|\bwhsec_[A-Za-z0-9]{10,}|\bgh[pousr]_[A-Za-z0-9]{20,}|\bgithub_pat_[A-Za-z0-9_]{20,}/;
+const SECRET_CONTENT = /BEGIN [A-Z ]*PRIVATE KEY|\bsk-[A-Za-z0-9_-]{20,}|\b(?:sk|rk)_(?:live|test)_[A-Za-z0-9]{10,}|\bBearer\s+[A-Za-z0-9._~+\/=-]{30,}|\b(?:refresh|access)_token["']?\s*[:=]\s*["']?[A-Za-z0-9._~+\/=-]{20,}|\bwhsec_[A-Za-z0-9]{10,}|\bgh[pousr]_[A-Za-z0-9]{20,}|\bgithub_pat_[A-Za-z0-9_]{20,}/;
 const LIMIT_TEXT = /usage limit|rate.?limit|quota|limit (?:has been )?reached|too many requests|\b429\b|try again (?:in|at|after)|upgrade your plan|credits? (?:are|is) (?:exhausted|required)/i;
 const MAX_PATCH = 90000;
 
