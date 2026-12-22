@@ -18,7 +18,7 @@ const fake = path.join(tmp, 'fake-codex.mjs');
 fs.writeFileSync(fake, `
 import fs from 'node:fs';
 const a = process.argv.slice(2), mode = process.env.FAKE_MODE || 'pass';
-if (a[0] === 'login') { if (mode === 'signedout') { console.error('Not logged in'); process.exit(1); } console.log(mode === 'apikey' ? 'Logged in using an API key' : 'Logged in using ChatGPT'); process.exit(mode === 'apikey' ? 1 : 0); }
+if (a[0] === 'login') { if (mode === 'signedout') { console.error('Not logged in'); process.exit(1); } console.log(mode === 'apikey' ? 'Logged in using an API key' : 'Logged in using ChatGPT'); process.exit(0); }
 if (a[0] === 'exec' && a.includes('--help')) { console.log('--ignore-user-config --ephemeral --sandbox --no-subagents --output-last-message'); process.exit(0); }
 const input = fs.readFileSync(0, 'utf8');
 const list = (d, p = '') => fs.readdirSync(d, { withFileTypes: true }).flatMap(e => e.isDirectory() ? list(d + '/' + e.name, p + e.name + '/') : [p + e.name]);
@@ -99,9 +99,9 @@ t('--context keeps the shell tool but stays read-only', !cap.args.includes('shel
 t('--context runs in a copy, not the working repo', path.resolve(cap.cwd) !== path.resolve(work) && cap.listing.includes('README.md') && cap.listing.includes('qa/demo.js'));
 t('tokens never reach Codex', !cap.envKeys.some(k => /TOKEN|OPENAI|MEADOW/i.test(k)) && cap.envKeys.some(k => /^PATH$/i.test(k)));
 
-git('checkout', '-q', '-b', 'ctx'); commitFile('worker/.dev.vars', 'X=1\n', 'dev vars'); r = cli(['review', 'worker/.dev.vars']); t('.dev.vars is never sent', r.code === 2 && /Not sending/.test(r.out), r.out); for (const f of ['legacy/old.js', 'vendor/lib.js', '.env.local', 'notes/secret-plan.txt', '.npmrc', 'deploy/id_rsa', 'deploy.KEY', 'big/huge-config.js', 'MyCredentials.json', 'Secret-Notes.txt', 'secrets/prod.txt', 'safe.js']) commitFile(f, 'x\n', 'add ' + f);
+git('checkout', '-q', '-b', 'ctx'); commitFile('worker/.dev.vars', 'X=1\n', 'dev vars'); r = cli(['review', 'worker/.dev.vars']); t('.dev.vars is never sent', r.code === 2 && /Not sending/.test(r.out), r.out); for (const f of ['legacy/old.js', 'vendor/lib.js', '.env.local', 'notes/secret-plan.txt', '.npmrc', 'home/.netrc', 'deploy/id_rsa', 'deploy.KEY', 'big/huge-config.js', 'MyCredentials.json', 'Secret-Notes.txt', 'secrets/prod.txt', 'safe.js']) commitFile(f, 'x\n', 'add ' + f);
 fs.mkdirSync(path.join(work, 'big'), { recursive: true }); fs.writeFileSync(path.join(work, 'big/huge-config.js'), 'q'.repeat(2100000)); git('add', '.'); git('commit', '-qm', 'huge file');
-commitFile('config/app-config.js', 'export const k = "ghp_' + 'A'.repeat(30) + '";\n', 'config with a token');
+commitFile('config/app-config.js', 'export const k = "ghs_' + 'A'.repeat(30) + '";\n', 'config with a token');
 fs.writeFileSync(path.join(work, 'untracked-private.txt'), 'x');
 r = cli(['review', '--context', '--ignore-untracked', 'safe.js']); cap = JSON.parse(fs.readFileSync(capture, 'utf8'));
 t('the unfiltered archive is not left next to the context copy', !cap.listing.some(f => /\.tar$/.test(f)) && !cap.parentListing.some(f => /\.tar$/.test(f)), JSON.stringify(cap.parentListing));
