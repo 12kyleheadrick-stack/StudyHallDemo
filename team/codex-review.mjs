@@ -240,22 +240,26 @@ function cmdReview(args) {
 
   const answers = [];
   let worst = 'PASS';
+  const stopped = (verdict, note) => { // a later batch could not finish: keep an earlier FAIL on record
+    if (worst === 'FAIL') addReview(r, { ...entryBase, verdict: 'FAIL', note: 'an earlier batch failed' });
+    addReview(r, { ...entryBase, verdict, note });
+  };
   for (const [index, batch] of batches.entries()) {
     const prompt = PROMPT + '\n\nBase ' + base + ' / head ' + head + ' / batch ' + (index + 1) + ' of ' + batches.length + '\nFiles: ' + batch.files.join(', ') + '\n=== PATCH ===\n' + batch.patch;
     const result = askCodex(r, ready, prompt, context);
     const limit = limitMessage(result.noise + '\n' + result.answer);
     if (!result.answer && limit || result.status !== 0 && limit) {
-      addReview(r, { ...entryBase, verdict: 'LIMITED', note: limit });
+      stopped('LIMITED', limit);
       throw new Stop('REVIEW NOT DONE: Codex says its subscription allowance is used up (' + limit + '). Nothing was skipped and no paid fallback was used. Retry after the reset, or ask Kyle whether to wait. Do not merge a risky PR without it.', 3);
     }
     if (result.error || result.status !== 0 || !result.answer) {
       const detail = result.error ? result.error.message : 'exit ' + result.status;
-      addReview(r, { ...entryBase, verdict: 'UNAVAILABLE', note: detail });
+      stopped('UNAVAILABLE', detail);
       throw new Stop('REVIEW NOT DONE: Codex did not return an answer (' + detail + '). Work is saved. Retry once; if it repeats, tell Kyle it is blocked.', 4);
     }
     const verdict = parseVerdict(result.answer);
     if (!verdict) {
-      addReview(r, { ...entryBase, verdict: 'INCONCLUSIVE', note: 'no VERDICT line' });
+      stopped('INCONCLUSIVE', 'no usable VERDICT line');
       throw new Stop('REVIEW NOT DONE: Codex answered without a VERDICT line, so it counts as inconclusive.\n' + result.answer, 4);
     }
     if (verdict === 'FAIL') worst = 'FAIL'; else if (verdict === 'BLOCKED' && worst === 'PASS') worst = 'BLOCKED';
@@ -283,10 +287,11 @@ function gh(args) {
   const [bin, ...pre] = process.env.MEADOW_GH_CMD ? JSON.parse(process.env.MEADOW_GH_CMD) : ['gh']; // test hook: a fake gh
   return run(bin, [...pre, ...args], { timeout: 60000 });
 }
-function gateCheck({ pr, head, files, patch }) {
+function gateCheck({ pr, head, files, patch, baseName }) {
   const r = repo();
   const reasons = riskReasons(files, patch);
   if (!reasons.length) return { ok: true, message: 'Not a high-risk change, no Codex review required.' };
+  if (baseName && baseName !== 'main') return { ok: false, message: 'MERGE BLOCKED: this high-risk PR targets "' + baseName + '", but reviews are made against main, so they cannot clear it. Ask Kyle.' };
   // The latest definite answer for this exact commit decides. A later FAIL cancels an earlier PASS.
   const mine = readJson(r.reviews, []).filter(e => e.head === head);
   // A PASS counts only if it was a full review. A FAIL or a waiver counts whatever its scope.
@@ -304,13 +309,13 @@ function gateCheck({ pr, head, files, patch }) {
 function cmdGate(args) {
   const opt = name => { const i = args.indexOf(name); return i >= 0 ? args[i + 1] : null; };
   const r = repo();
-  let pr = opt('--pr'), head = opt('--head'), files = opt('--files') ? opt('--files').split(',') : null, patch = '';
+  let pr = opt('--pr'), head = opt('--head'), files = opt('--files') ? opt('--files').split(',') : null, patch = '', baseName = null;
   if (pr) {
     // '@current' = the pull request of the checked-out branch (gh merge with no argument). Always asks GitHub,
     // so a newer commit pushed from another worktree is seen.
     const target = pr === '@current' ? [] : [pr];
-    const info = JSON.parse(gh(['pr', 'view', ...target, '--json', 'headRefOid,files']));
-    head = info.headRefOid; files = info.files.map(f => f.path);
+    const info = JSON.parse(gh(['pr', 'view', ...target, '--json', 'headRefOid,files,baseRefName']));
+    baseName = info.baseRefName; head = info.headRefOid; files = info.files.map(f => f.path);
     patch = gh(['pr', 'diff', ...target]);
   } else {
     head = head || r.git('rev-parse', 'HEAD').trim();
@@ -320,7 +325,7 @@ function cmdGate(args) {
       patch = r.git('diff', '--no-color', base, head);
     }
   }
-  const result = gateCheck({ pr, head, files, patch });
+  const result = gateCheck({ pr, head, files, patch, baseName });
   console.log(result.message);
   if (!result.ok) throw new Stop(result.message, 2);
 }
@@ -343,6 +348,10 @@ function cmdHookMergeGuard() {
   const command = (input.tool_input && input.tool_input.command) || '';
   // Every "gh pr merge" in the line (it may be chained with && or ;) must pass.
   for (const m of command.matchAll(/\bgh\s+pr\s+merge\b([^|;&\n]*)/g)) {
+    if (/(^|\s)(-R|--repo)([\s=]|$)/.test(m[1])) {
+      console.error('MERGE BLOCKED: the merge guard cannot check a pull request in another repository (--repo). Merge it from that repository.');
+      process.exit(2);
+    }
     try { cmdGate(['--pr', mergeTarget(m[1]) || '@current']); } catch (error) {
       // Fail closed: cannot prove the review exists, so do not merge.
       console.error(error instanceof Stop ? error.message : 'MERGE BLOCKED: could not check for a Codex review (' + error.message.split('\n')[0] + ').');

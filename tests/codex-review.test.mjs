@@ -18,6 +18,7 @@ if (a[0] === 'exec' && a.includes('--help')) { console.log('--ignore-user-config
 const input = fs.readFileSync(0, 'utf8');
 fs.writeFileSync(process.env.FAKE_CAPTURE, JSON.stringify({ args: a, input, hasApiKey: !!process.env.OPENAI_API_KEY, cwd: process.cwd() }));
 const out = a[a.indexOf('-o') + 1];
+if (mode === 'failthenlimit') { const f = process.env.FAKE_STATE; if (!fs.existsSync(f)) { fs.writeFileSync(f, '1'); fs.writeFileSync(out, 'VERDICT: FAIL\\nbug'); process.exit(0); } console.error('usage limit reached'); process.exit(1); }
 if (mode === 'limit') { console.error('You have hit your usage limit. Try again at 9:14 PM.'); process.exit(1); }
 if (mode === 'crash') { console.error('boom'); process.exit(7); }
 const text = mode === 'fail' ? 'VERDICT: FAIL\\n- file.js:3 bug' : mode === 'noverdict' ? 'Looks fine to me.' : mode === 'blocked' ? 'VERDICT: BLOCKED\\nNeed more context' : 'VERDICT: PASS\\nNo defects.';
@@ -29,7 +30,7 @@ const a = process.argv.slice(2), prs = JSON.parse(process.env.FAKE_PRS || '{}');
 const target = a[2] && !a[2].startsWith('--') ? a[2] : '@current';
 const pr = prs[target];
 if (!pr) { console.error('no pull requests found for ' + target); process.exit(1); }
-if (a[1] === 'view') console.log(JSON.stringify({ headRefOid: pr.head, files: pr.files.map(path => ({ path })) }));
+if (a[1] === 'view') console.log(JSON.stringify({ baseRefName: pr.base || 'main', headRefOid: pr.head, files: pr.files.map(path => ({ path })) }));
 else if (a[1] === 'diff') console.log(pr.diff || '');
 `);
 const env = (extra = {}) => ({ ...process.env, MEADOW_CODEX_CMD: JSON.stringify([process.execPath, fake]), MEADOW_GH_CMD: JSON.stringify([process.execPath, fakeGh]), FAKE_CAPTURE: capture, OPENAI_API_KEY: 'must-not-reach-codex', ...extra });
@@ -93,6 +94,12 @@ t('answer without verdict is inconclusive', r.code === 4 && /inconclusive/i.test
 t('inconclusive is recorded, not passed', reviews().pop().verdict === 'INCONCLUSIVE');
 
 // --- limits and outages never pass silently ---
+// an earlier failing batch is kept when a later one cannot finish
+for (const n of [1, 2, 3]) fs.writeFileSync(path.join(work, 'two' + n + '.js'), 'z'.repeat(40000) + '\n');
+git('add', '.'); git('commit', '-qm', 'two batches');
+r = cli(['review'], { FAKE_MODE: 'failthenlimit', FAKE_STATE: path.join(tmp, 'batch-state') });
+t('FAIL then LIMITED keeps the FAIL on record', r.code === 3 && reviews().some(e => e.verdict === 'FAIL' && /earlier batch/.test(e.note || '')), r.out);
+git('reset', '-q', '--hard', 'HEAD~1');
 r = cli(['review'], { FAKE_MODE: 'limit' });
 t('usage limit exits 3 and says nothing was skipped', r.code === 3 && /allowance/i.test(r.out) && /no paid fallback/i.test(r.out), r.out);
 t('limit is recorded as LIMITED', reviews().pop().verdict === 'LIMITED');
@@ -175,6 +182,10 @@ r = cli(['hook-merge-guard'], prs(riskyHead), JSON.stringify({ tool_input: { com
 t('hook allows two merges that are both reviewed', r.code === 0, r.out);
 r = cli(['hook-merge-guard'], { FAKE_PRS: JSON.stringify({ 77: { head: riskyHead, files: ['sync.js'] }, 'named-branch': { head: otherHead, files: ['sync.js'] } }) }, JSON.stringify({ tool_input: { command: 'gh pr merge 77 --squash; gh pr merge named-branch --squash' } }));
 t('hook checks every merge in a chained command', r.code === 2, r.out);
+r = cli(['hook-merge-guard'], { FAKE_PRS: JSON.stringify({ 77: { head: riskyHead, files: ['sync.js'], base: 'release' } }) }, JSON.stringify({ tool_input: { command: 'gh pr merge 77 --squash' } }));
+t('hook blocks a risky PR aimed at a branch other than main', r.code === 2 && /targets/.test(r.out), r.out);
+r = cli(['hook-merge-guard'], prs(riskyHead), JSON.stringify({ tool_input: { command: 'gh pr merge 77 --repo owner/other --squash' } }));
+t('hook blocks merges in another repository', r.code === 2 && /another repository/.test(r.out), r.out);
 r = cli(['hook-merge-guard'], { FAKE_PRS: '{}' }, JSON.stringify({ tool_input: { command: 'gh pr merge 123 --squash' } }));
 t('hook fails closed when the PR cannot be checked', r.code === 2 && /MERGE BLOCKED/.test(r.out), r.out);
 r = cli(['hook-merge-guard'], prs(riskyHead, ['style.css']), JSON.stringify({ tool_input: { command: 'gh pr merge --squash' } }));
