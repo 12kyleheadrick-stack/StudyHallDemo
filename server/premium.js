@@ -106,8 +106,9 @@ const ALWAYS = Number.MAX_SAFE_INTEGER;
 export function claimOf(u) {
   const a = access(u, 0), on = a.state === 'member' || a.state === 'trial', page = u.page; // time 0: whatever has an end has not ended yet
   // Until when a payment may still arrive. A page that was shown counts until Stripe says what became of it; one without a sessionId was never shown.
-  // An unpaid renewal counts until the daily check has had two days to stop it.
-  const hold = Math.max(page ? (page.sessionId ? ALWAYS : page.expires) : 0, ...(u.closed ? [] : Object.values(u.subs || {}).map(f => !f.live || f.refunded ? 0 : !f.paid ? ALWAYS : f.renews ? factsEnd(f) + 2 * DAY : 0)));
+  // A subscription that can still be charged counts until Stripe says it ended; a cancelled one until two days after its month, in case renewal was turned on again at the end.
+  const until = f => f.refunded ? 0 : !f.live ? (f.gaveUp ? factsEnd({ ...f, lapsed: true }) : 0) : f.paid && !f.renews ? factsEnd(f) + 2 * DAY : ALWAYS;
+  const hold = Math.max(page ? (page.sessionId ? ALWAYS : page.expires) : 0, ...(u.closed ? [] : Object.values(u.subs || {}).map(until)));
   if (!on) return hold ? { hold } : null;
   const jobs = Object.values(u.jobs || {}).filter(j => j.at >= a.from), sum = x => x.spent + x.held;
   const wasted = u.cal && u.cal.wasted;
@@ -137,7 +138,7 @@ export function claimedNext(c, t, withPayment = true) {
 /* A page without a sessionId was never shown, so nobody can pay on it. After its time it is nothing. */
 const pageLives = (p, now) => !!p && (!!p.sessionId || now < p.expires);
 /* The problems of one kind: what it is about -> when it was last seen. A record from before the list has only the latest. */
-const OWED_DAYS = 90;
+const NEWS_DAYS = 7; // how long a failed check or a missing subscription is shown. Anything still true is noted again every day
 const itemsOf = x => x ? x.items || { [x.about || '']: x.at } : {};
 export class Ledger {
   constructor(store) { this.store = store; this.queue = Promise.resolve(); }
@@ -237,17 +238,18 @@ export class Ledger {
   async op_due(a) {
     const items = [], b = (await this.store.get('billing')) || {}, owed = itemsOf(b.paid_after_close); let next = null; // owed: a deleted account's money, until the refund is seen
     for (const [k, u] of await this.store.list({ prefix: 'user:', ...(a.after ? { startAfter: 'user:' + a.after } : {}) })) {
-      const uid = k.slice(5), mine = Object.values(u.subs || {}).filter(f => toCheck(f, a.now) || (f.subId in owed && a.now - owed[f.subId] < OWED_DAYS * DAY)).map(f => ({ uid, subId: f.subId })); if (u.page && u.page.sessionId && u.page.expires <= a.now) mine.push({ uid, sessionId: u.page.sessionId, ref: u.page.ref });
+      const uid = k.slice(5), mine = Object.values(u.subs || {}).filter(f => toCheck(f, a.now) || f.subId in owed).map(f => ({ uid, subId: f.subId })); if (u.page && u.page.sessionId && u.page.expires <= a.now) mine.push({ uid, sessionId: u.page.sessionId, ref: u.page.ref });
       if (!mine.length) continue; if (items.length && items.length + mine.length > a.max) return { items, next }; items.push(...mine); next = uid;
     }
-    // Last, in a round of their own: subscriptions that belong to nobody here, longest ago first. '~' comes after every account id.
-    const nobody = Object.entries(itemsOf(b.unknown_subscription)).sort((x, y) => x[1] - y[1]).slice(0, a.max).map(([subId]) => ({ subId })).filter(x => x.subId);
-    if (items.length && nobody.length) return { items, next: '~' }; return { items: items.length ? items : nobody, next: null };
+    // Last, in rounds of their own: subscriptions that belong to nobody here. '~' comes after every account id, and after it the last one looked at.
+    const from = a.after && a.after[0] === '~' ? a.after.slice(1) : '', nobody = Object.keys(itemsOf(b.unknown_subscription)).filter(id => id > from).sort(), round = nobody.slice(0, a.max);
+    if (items.length && nobody.length) return { items, next: '~' }; return items.length ? { items, next: null } : { items: round.map(subId => ({ subId })), next: nobody.length > round.length ? '~' + round.at(-1) : null };
   }
-/* Problems for Kyle, kept per subscription or payment page until they are solved. at and about are the latest one, which an older Worker reads. */
+/* Problems for Kyle, kept per subscription or payment page until they are solved. at and about are the latest one, which an older Worker reads.
+     Money that is owed and unknown subscriptions stay until they are solved, however many there are. */
   async op_note(a) {
     const b = (await this.store.get('billing')) || {}, old = b[a.kind]; if (!a.about) b[a.kind] = { at: a.now };
-    else { const all = Object.entries({ ...itemsOf(old), [a.about]: a.now }).sort((x, y) => y[1] - x[1]).slice(0, 500); b[a.kind] = { at: a.now, about: a.about, items: Object.fromEntries(all) }; }
+    else { const all = Object.entries({ ...itemsOf(old), [a.about]: a.now }).filter(([, at]) => !['failed_lookup', 'gone_subscription'].includes(a.kind) || a.now - at < NEWS_DAYS * DAY); b[a.kind] = { at: a.now, about: a.about, items: Object.fromEntries(all) }; }
     await this.store.put('billing', b); return {};
   }
   async op_solved(a) { await this.solve([[a.kind, a.about]]); return {}; }
@@ -317,18 +319,18 @@ export class Ledger {
     }
     const m = await this.month(a.now), b = (await this.store.get('billing')) || {}, { checked } = (await this.store.get('alarm')) || {}, problems = [];
     const seen = (kind, days, text) => {
-      const all = Object.entries(itemsOf(b[kind])).filter(([, at]) => a.now - at < days * DAY).sort((x, y) => y[1] - x[1]); if (!all.length) return;
+      const all = Object.entries(itemsOf(b[kind])).filter(([id, at]) => a.now - at < (id ? days : 30) * DAY).sort((x, y) => y[1] - x[1]); if (!all.length) return;
       problems.push(text + ' Last seen ' + new Date(all[0][1]).toISOString().slice(0, 10) + (all.some(([id]) => id) ? ' (' + all.map(([id]) => id).filter(Boolean).join(', ') + ').' : '.'));
     };
     if (twice) problems.push(twice + ' account(s) pay for two subscriptions. Cancel and refund one in Stripe.');
     if (premium && a.ai === false) problems.push('AI is off while ' + premium + ' member(s) are paying for it.');
     if (checked && a.now - checked > 2 * DAY) problems.push('The daily check with Stripe has stopped. It last finished on ' + new Date(checked).toISOString().slice(0, 10) + '.');
-    seen('failed_lookup', 7, 'A check with Stripe failed. It is tried again every day.'); seen('gone_subscription', 7, 'Stripe no longer has a subscription. This is normal if a student asked Stripe to erase their data. If it happens to many, check the Stripe key.');
-    seen('unknown_subscription', 30, 'Stripe has a subscription that belongs to no account here. End it in Stripe.'); seen('paid_after_close', OWED_DAYS, 'A deleted account was charged. Refund it in Stripe. This goes away when the full refund is seen.');
+    seen('failed_lookup', NEWS_DAYS, 'A check with Stripe failed. It is tried again every day.'); seen('gone_subscription', NEWS_DAYS, 'Stripe no longer has a subscription. This is normal if a student asked Stripe to erase their data. If it happens to many, check the Stripe key.');
+    seen('unknown_subscription', Infinity, 'Stripe has a subscription that belongs to no account here. End it in Stripe.'); seen('paid_after_close', Infinity, 'A deleted account was charged. Refund it in Stripe. This goes away when the full refund is seen.');
     return { months, activeTrials: trials, activePremium: premium, trialsEver: ever, inGrace, cancelled, committed, committedNext: next, lastNotice: b.notice ? b.notice.at : 0, problems, ...budgetLevel({ used: m.spent + m.held, budget: a.budget, members: premium, salesWanted: !!a.sales, committed, next }) };
   }
   /* A year after Premium ends, only the date of the trial is kept, so it cannot be claimed twice. */
-  async op_purge(a) { for (const [k, u] of await this.store.list({ prefix: 'user:' })) { const p = access(u, a.now); if (p.state === 'ended' && p.until && a.now - p.until > 365 * DAY && !pageLives(u.page, a.now) && !Object.values(u.subs || {}).some(f => f.live)) {
+  async op_purge(a) { const owed = itemsOf(((await this.store.get('billing')) || {}).paid_after_close); for (const [k, u] of await this.store.list({ prefix: 'user:' })) { const p = access(u, a.now); if (p.state === 'ended' && p.until && a.now - p.until > 365 * DAY && !pageLives(u.page, a.now) && !Object.values(u.subs || {}).some(f => f.live || f.subId in owed)) {
     if (u.page) await this.store.delete('ref:' + u.page.ref);
     for (const id of Object.keys(u.subs || {})) await this.store.delete('sub:' + id);
     await this.store.put(k, { trial: u.trial || p.from, jobs: {} });

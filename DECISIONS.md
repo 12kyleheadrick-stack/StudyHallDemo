@@ -7,7 +7,9 @@
 - A member's failed reads use up their own room first, never the plans of others. Rejected: stopping reads after fewer failures, because that would lock a paying student out for the rest of the month.
 - The daily check now looks at 3 accounts a round instead of 5, to stay under 50 requests with older disputes. It takes more rounds, one minute apart.
 - Second review, same day: a member whose renewal lapsed also holds room while their new payment page is open. Two members with failed reads no longer wait for each other: each one's own failed reads are taken off what the other must leave alone. The dashboard names every affected subscription. All older disputed payments are remembered; three are checked at a time, and renewal stays off until every one is settled. Two lookups side by side add to one list: each settles only the payments it checked itself.
-- New optional fields in the ledger only: `lapsed`, `watch`, `cal.wasted`, and `items` in the `billing` record. Old records are read as they are, and an older Worker ignores the new fields.
+- Third review: a member Stripe gave up on keeps the place while a payment is disputed (`gaveUp`), because the 7 extra days come back when the dispute is won. A subscription that Stripe can still charge keeps its place until Stripe says it ended, not for 9 days; a cancelled one until 2 days after its month. The cost: a place can stay taken a little longer when a check with Stripe keeps failing.
+- Refunds owed to deleted accounts and unknown subscriptions stay on Kyle's list until they are solved. The limit of 500 and the 90 and 30 day limits are gone for them, the yearly cleanup leaves them alone, and all of them are checked every day.
+- New optional fields in the ledger only: `gaveUp`, `lapsed`, `watch`, `cal.wasted`, and `items` in the `billing` record. Old records are read as they are, and an older Worker ignores the new fields.
 - Selling stays off, nothing deployed. Rollback: revert the PR, or `npx wrangler rollback` if it was deployed. A member in the extra days after Stripe gave up would then lose the rest of them.
 
 ## 2026-12-22 · Premium places: next month's AI money is promised only once

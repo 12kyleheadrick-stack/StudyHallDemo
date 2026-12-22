@@ -60,7 +60,8 @@ export function stripeFor(env, fetchFn = fetch) {
       return { ref: (s.metadata && s.metadata.ref) || '', facts: { subId, customer: typeof s.customer === 'string' ? s.customer : '', live, renews: renewing(s), paid: paid[0] ? paid[0].month : null,
         refunded: given, disputed: open, ...(disputed.length ? { watch: disputed } : {}), looked: [...seen, ...(pi && !seen.includes(pi) ? [pi] : []), ...older.slice(0, WATCHED)],
         // Stripe gave up on the renewal by itself. The student still gets the extra days (membership.js).
-        ...(s.status === 'canceled' && s.cancellation_details && s.cancellation_details.reason === 'payment_failed' && !open ? { lapsed: true } : {}), failed: live && invoices.some(i => i.status === 'open' && i.attempt_count > 0), processing: live && !paid.length && !UNPAID.includes(s.status) } };
+        // While a payment is disputed those days are off, and they come back if it is won (gaveUp keeps the place).
+        ...(s.status === 'canceled' && s.cancellation_details && s.cancellation_details.reason === 'payment_failed' ? (open ? { gaveUp: true } : { lapsed: true }) : {}), failed: live && invoices.some(i => i.status === 'open' && i.attempt_count > 0), processing: live && !paid.length && !UNPAID.includes(s.status) } };
     },
     async createPage({ ref, expires, site }) {
       const c = await call('POST', 'checkout/sessions', { mode: 'subscription', 'managed_payments[enabled]': 'true', 'line_items[0][price]': env.STRIPE_PRICE_ID, 'line_items[0][quantity]': '1', client_reference_id: ref, 'subscription_data[metadata][ref]': ref,

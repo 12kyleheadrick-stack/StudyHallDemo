@@ -58,7 +58,7 @@ Built December 18, 2026. The Worker with the ledger was deployed with AI off on 
 - Undo: set `SALES_ENABLED` to "false" and deploy. Members keep Premium and can still cancel. Existing subscriptions are charged until they are cancelled in Stripe.
 
 ### Fixed before selling (December 22, 2026, not deployed)
-- Every charged deleted account and unknown subscription is listed on the dashboard, not only the latest. An entry goes away when it is solved: a full refund, an ended subscription, or a student found. Charged deleted accounts are looked at daily for 90 days. A part refund does not clear one.
+- Every charged deleted account and unknown subscription is listed on the dashboard, not only the latest. An entry goes away when it is solved: a full refund, an ended subscription, or a student found. Both kinds are looked at every day until then, without a limit on number or age. A part refund does not clear one.
 - A payment page that Stripe never made no longer blocks the cleanup of a record.
 - An expired page that Stripe does not know gives an error (`processing`), never the old address. After a day the student can start again.
 - Renewal stays off while any payment is disputed or lost, also an older one. Up to 3 disputed payments per subscription are looked at each time.
