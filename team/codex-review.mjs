@@ -43,7 +43,7 @@ const HIGH_RISK_PATHS = [
 // Lines added or removed in these places can change saved student data, sign-in or money.
 const HIGH_RISK_CONTENT = /normalizeState|migrateTopics|studyHallDemo_v1|localStorage\.(setItem|removeItem|clear)|Content-Security-Policy|idToken|Authorization|stripe|firebase|signInWith|deleteAccount/i;
 const BLOCKED_FILES = /(^|\/)\.env|\.dev\.vars|\.npmrc|id_rsa|secret|credential|\.pem$|\.key$|\.pfx$|\.p12$|^legacy\//i;
-const SECRET_CONTENT = /BEGIN [A-Z ]*PRIVATE KEY|\bsk-[A-Za-z0-9_-]{20,}|\b(?:sk|rk)_live_[A-Za-z0-9]{10,}|\bwhsec_[A-Za-z0-9]{10,}|\bghp_[A-Za-z0-9]{20,}|\bgithub_pat_[A-Za-z0-9_]{20,}/;
+const SECRET_CONTENT = /BEGIN [A-Z ]*PRIVATE KEY|\bsk-[A-Za-z0-9_-]{20,}|\b(?:sk|rk|pk)_(?:live|test)_[A-Za-z0-9]{10,}|\bwhsec_[A-Za-z0-9]{10,}|\bghp_[A-Za-z0-9]{20,}|\bgithub_pat_[A-Za-z0-9_]{20,}/;
 const LIMIT_TEXT = /usage limit|rate.?limit|quota|limit (?:has been )?reached|too many requests|\b429\b|try again (?:in|at|after)|upgrade your plan|credits? (?:are|is) (?:exhausted|required)/i;
 const MAX_PATCH = 90000;
 
@@ -125,8 +125,9 @@ function addReview(r, entry) {
     const list = readReviews(r);
     list.push(entry);
     // Trim old entries, but never a FAIL, and never the newest ones: a FAIL must keep blocking however many reviews follow, and a new PASS must always stay.
-    const recent = list.length - 300; // keep the newest 300 and every older FAIL
-    writeJson(r.reviews, recent > 0 ? list.filter((e, i) => i >= recent || e.verdict === 'FAIL') : list);
+    const recent = list.length - 300; // keep the newest 300, and everything about any commit that ever had a FAIL (so a later PASS or waiver stays with it)
+    const failed = new Set(list.filter(e => e.verdict === 'FAIL').map(e => e.head));
+    writeJson(r.reviews, recent > 0 ? list.filter((e, i) => i >= recent || failed.has(e.head)) : list);
   } finally { rmSync(lock, { force: true }); }
 }
 const ago = iso => {
@@ -483,7 +484,8 @@ function cmdSave(args) {
 function cmdTouch() {
   const r = repo();
   const cp = readJson(r.handoff, {});
-  writeJson(r.handoff, { ...cp, time: now(), root: r.root, branch: r.git('branch', '--show-current').trim(), head: r.git('rev-parse', 'HEAD').trim() });
+  // Only note where we are now. The saved task keeps its own time, branch and commit, so another worktree cannot relabel it.
+  writeJson(r.handoff, { ...cp, seen: { time: now(), root: r.root, branch: r.git('branch', '--show-current').trim(), head: r.git('rev-parse', 'HEAD').trim() } });
 }
 
 function cmdStatus(args) {

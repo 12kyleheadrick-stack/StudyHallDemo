@@ -7,6 +7,7 @@ const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'codex-review-'));
 const work = path.join(tmp, 'repo'); fs.mkdirSync(work);
 const capture = path.join(tmp, 'capture.json');
 const now0 = () => new Date().toISOString();
+let mainSha0 = '';
 let pass = 0, fail = 0; const t = (name, cond, extra = '') => { if (cond) pass++; else { fail++; console.log('FAIL ' + name + ' ' + extra); } };
 
 // A stand-in for codex.exe. Behaviour comes from FAKE_MODE.
@@ -42,7 +43,7 @@ const git = (...a) => { const r = spawnSync('git', a, { cwd: work, encoding: 'ut
 
 git('init', '-q', '-b', 'main'); git('config', 'user.email', 't@example.com'); git('config', 'user.name', 't'); git('config', 'core.autocrlf', 'false');
 fs.writeFileSync(path.join(work, 'README.md'), 'hi\n'); git('add', '.'); git('commit', '-qm', 'base');
-const remote = path.join(tmp, 'origin.git'); spawnSync('git', ['init', '-q', '--bare', '-b', 'main', remote]); git('remote', 'add', 'origin', remote); git('push', '-q', 'origin', 'main'); git('fetch', '-q', 'origin'); // a real (local) remote main
+const remote = path.join(tmp, 'origin.git'); mainSha0 = git('rev-parse', 'HEAD'); spawnSync('git', ['init', '-q', '--bare', '-b', 'main', remote]); git('remote', 'add', 'origin', remote); git('push', '-q', 'origin', 'main'); git('fetch', '-q', 'origin'); // a real (local) remote main
 const commitFile = (rel, text, msg = 'change') => { fs.mkdirSync(path.dirname(path.join(work, rel)), { recursive: true }); fs.writeFileSync(path.join(work, rel), text); git('add', '.'); git('commit', '-qm', msg); return git('rev-parse', 'HEAD'); };
 const reviews = () => { const f = path.join(work, '.git', 'meadow-reviews.json'); return fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, 'utf8')) : []; };
 
@@ -139,6 +140,7 @@ commitFile('notes.txt', 'token sk' + '-abcdefghijklmnopqrstuvwxyz0123456789\n', 
 r = cli(['review']);
 t('patch with a key is not sent', r.code === 2 && /key or token/.test(r.out), r.out);
 git('reset', '-q', '--hard', 'HEAD~1');
+commitFile('pay.js', 'const k = "sk' + '_test_' + 'A'.repeat(24) + '";\n', 'stripe test key'); r = cli(['review']); t('a Stripe test key is not sent either', r.code === 2 && /key or token/.test(r.out), r.out); git('reset', '-q', '--hard', 'HEAD~1');
 commitFile('.env', 'A=1\n', 'env');
 r = cli(['review']);
 t('.env is never sent', r.code === 2 && /Not sending/.test(r.out), r.out);
@@ -279,7 +281,9 @@ fs.rmSync(lockFile, { force: true });
   cli(['waive', 'Kyle said this record is only here to trigger log trimming']);
   const after = reviews(); t('log is trimmed to a bounded size', after.length <= 330, String(after.length)); t('an old FAIL survives trimming', after.some(e => e.id === 'R-old-fail'));
   fs.writeFileSync(f, JSON.stringify(Array.from({ length: 320 }, (_, i) => ({ id: 'R-manyfail' + i, time: now0(), head: 'd'.repeat(40), files: [], verdict: 'FAIL', scope: 'full' }))));
-  cli(['waive', 'Kyle said this record must survive even after many failures']); t('a new record survives even with hundreds of old FAILs', reviews().some(e => /even after many failures/.test(e.note || ''))); }
+  cli(['waive', 'Kyle said this record must survive even after many failures']); t('a new record survives even with hundreds of old FAILs', reviews().some(e => /even after many failures/.test(e.note || '')));
+  t('a FAIL followed by a PASS on the same commit stays resolved after heavy trimming', (() => { const h = 'g'.repeat(40); fs.writeFileSync(f, JSON.stringify([{ id: 'R-a', time: now0(), head: h, files: ['accounts.js'], verdict: 'FAIL', scope: 'full' }, { id: 'R-b', time: now0(), head: h, files: ['accounts.js'], verdict: 'PASS', scope: 'full', base: mainSha0 }, ...Array.from({ length: 400 }, (_, i) => ({ id: 'R-p' + i, time: now0(), head: 'h'.repeat(40), files: [], verdict: 'PASS', scope: 'full' }))])); cli(['waive', 'Kyle said trigger trimming once more for this test']); return reviews().some(e => e.id === 'R-b'); })());
+}
 
 // --- a damaged review log stops everything and is never overwritten ---
 { const f = path.join(work, '.git', 'meadow-reviews.json'); const good = fs.readFileSync(f, 'utf8'); fs.writeFileSync(f, '{ not json');
@@ -303,7 +307,11 @@ r = cli(['status', '--brief']); t('status works with no checkpoint', r.code === 
 r = cli(['save', 'Task A', 'tests pass', 'open PR']); t('save works', r.code === 0, r.out);
 r = cli(['save', 'only one']); t('save needs three parts', r.code === 2);
 r = cli(['status', '--brief']); t('status shows checkpoint and reviews', /Task A/.test(r.out) && /Next: open PR/.test(r.out) && /Review [RW]-/.test(r.out), r.out);
-cli(['touch']); r = cli(['status', '--brief']); t('touch keeps the task text', /Task A/.test(r.out), r.out);
+{ const f = path.join(work, '.git', 'meadow-handoff.json'); const saved = JSON.parse(fs.readFileSync(f, 'utf8'));
+  git('checkout', '-q', 'main'); cli(['touch']); git('checkout', '-q', 'feature');
+  const after = JSON.parse(fs.readFileSync(f, 'utf8'));
+  t('touch from another branch keeps the task text and its own branch and commit', after.task === 'Task A' && after.branch === saved.branch && after.head === saved.head && after.time === saved.time && after.seen.branch === 'main', JSON.stringify(after)); }
+r = cli(['status', '--brief']); t('status still shows the task after a touch', /Task A/.test(r.out), r.out);
 r = cli(['nonsense']); t('unknown command is refused', r.code === 2);
 r = cli(['doctor']); t('doctor passes with a healthy fake', r.code === 0 && /Ready/.test(r.out), r.out);
 
