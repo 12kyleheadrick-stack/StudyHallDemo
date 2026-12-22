@@ -2,7 +2,7 @@
 // The move from GitHub Pages to Cloudflare, tried in a real browser: the same address is served the old way, then by wrangler, then the old way again.
 // Not part of run-all because it needs wrangler. Run it by hand before changing hosting/, sw.js or wrangler.site.toml (npm i wrangler@4.176.2 in an empty folder first):
 //   NODE_PATH=$(npm root -g) WRANGLER=<that folder>/node_modules/.bin/wrangler node tests/hosting.e2e.js
-const { chromium } = require('playwright'); const { spawn } = require('child_process'); const fs = require('fs'); const os = require('os'); const path = require('path'); const http = require('http');
+const { chromium } = require('playwright'); const { spawn, spawnSync } = require('child_process'); const fs = require('fs'); const os = require('os'); const path = require('path'); const http = require('http');
 const Q = require('./lib/qa'); const { stage } = require('../hosting/stage.js'); const t = Q.counter();
 const ROOT = path.join(__dirname, '..'); const PORT = +(process.env.PORT || 8793); const SITE = `http://127.0.0.1:${PORT}`; const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'hosting-'));
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'application/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.webmanifest': 'application/manifest+json', '.woff2': 'font/woff2' };
@@ -18,10 +18,11 @@ async function oldWay(dir) {
 }
 async function newWay(dir, html = 'none') {
   const cfg = path.join(tmp, `site-${html}.toml`); fs.writeFileSync(cfg, fs.readFileSync(path.join(ROOT, 'wrangler.site.toml'), 'utf8').replace(/^directory = .*$/m, `directory = ${JSON.stringify(dir)}`).replace(/^html_handling = .*$/m, `html_handling = "${html}"`));
-  const p = spawn(process.env.WRANGLER || 'wrangler', ['dev', '-c', cfg, '--port', String(PORT), '--ip', '127.0.0.1'], { cwd: tmp, detached: true, stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, WRANGLER_SEND_METRICS: 'false', CI: '1' } });
+  const p = spawn(process.env.WRANGLER || 'wrangler', ['dev', '-c', cfg, '--port', String(PORT), '--ip', '127.0.0.1'], { cwd: tmp, detached: process.platform !== 'win32', shell: process.platform === 'win32', stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, WRANGLER_SEND_METRICS: 'false', CI: '1' } });
   let log = '', dead = false; const add = d => { log += d; }; p.stdout.on('data', add); p.stderr.on('data', add); p.on('error', e => { log += e.message; dead = true; }); const gone = new Promise(r => p.once('exit', () => { dead = true; r(); }));
   for (let i = 0; ; i++) { if (await fetch(SITE + '/sw.js').then(r => r.ok, () => false)) break; if (dead || i > 120) throw new Error('wrangler did not start:\n' + log); await new Promise(r => setTimeout(r, 500)); }
-  return async () => { try { process.kill(-p.pid, 'SIGTERM'); } catch (e) {} await gone; };
+  return async () => { if (process.platform === 'win32') spawnSync('taskkill', ['/pid', String(p.pid), '/t', '/f']); else try { process.kill(-p.pid, 'SIGTERM'); } catch (e) {}
+    if (await Promise.race([gone, new Promise(r => setTimeout(r, 15000, 'late'))]) === 'late') throw new Error('wrangler did not stop'); };
 }
 (async () => {
   const browser = await chromium.launch({ args: ['--host-resolver-rules=MAP * ~NOTFOUND , EXCLUDE 127.0.0.1'] }); // outside hosts are cut off here and not with request blocking, because that turns the browser's file cache off
@@ -68,5 +69,5 @@ async function newWay(dir, html = 'none') {
     const [c4, q] = await open(); await opens(q, '/'); await q.evaluate(async () => { await navigator.serviceWorker.ready; }); await c4.setOffline(true);
     t.ok('and then the installed address does not open offline', !(await opens(q, '/index.html'))); await c4.close();
   } catch (e) { t.ok('the run finished', false, e.stack); }
-  await stop(); await browser.close(); fs.rmSync(tmp, { recursive: true, force: true }); process.exit(t.done());
+  await stop().catch(e => t.ok('the server stopped', false, e.message)); await browser.close(); fs.rmSync(tmp, { recursive: true, force: true }); process.exit(t.done());
 })();
