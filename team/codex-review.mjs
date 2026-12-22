@@ -184,7 +184,7 @@ function askCodex(r, { codex, env }, prompt, useContext) {
       // Codex reads a throwaway copy of the committed files only: no untracked files, .env, keys, legacy/ or vendor/.
       cwd = join(dir, 'repo'); mkdirSync(cwd);
       const tar = join(dir, 'head.tar');
-      run('git', ['archive', '--format=tar', '-o', tar, 'HEAD', '--', '.', ':(exclude)legacy', ':(exclude)vendor', ':(exclude,glob)**/.env*', ':(exclude,glob)**/*.pem', ':(exclude,glob)**/*.key', ':(exclude,glob)**/*secret*', ':(exclude,glob)**/*credential*', ':(exclude,glob)**/.dev.vars'], { cwd: r.root });
+      run('git', ['archive', '--format=tar', '-o', tar, 'HEAD', '--', '.', ':(exclude)legacy', ':(exclude)vendor', ':(exclude,glob)**/.env*', ':(exclude,glob)**/*.pem', ':(exclude,glob)**/*.key', ':(exclude,glob)**/*secret*', ':(exclude,glob)**/*credential*', ':(exclude,glob)**/.dev.vars', ':(exclude,glob)**/.npmrc', ':(exclude,glob)**/id_rsa*', ':(exclude,glob)**/*.pfx', ':(exclude,glob)**/*.p12'], { cwd: r.root });
       run('tar', ['-xf', 'head.tar', '-C', 'repo'], { cwd: dir }); // relative names: GNU tar reads "C:\\..." as a remote host
     }
     const result = spawnSync(codex.bin, args, {
@@ -248,6 +248,7 @@ function cmdReview(args) {
     else if (args[i].startsWith('-')) throw new Stop('Unknown option ' + args[i]);
     else files.push(args[i]);
   }
+  try { r.git('fetch', '-q', 'origin', 'main'); } catch { /* offline or no remote: use what we have */ }
   const base = resolveBase(r, baseRef);
   const { head, names } = committedChanges(r, base, files, ignoreUntracked);
   const batches = patchBatches(r, base, names);
@@ -400,7 +401,7 @@ function cmdHookMergeGuard() {
   try {
     const result = cmdGate(['--pr', parsed.pr]);
     // Pin the merge to the commit that was checked, so a push after the check cannot slip in.
-    if (result.risky && parsed.pin !== result.head.toLowerCase()) {
+    if (parsed.pin !== result.head.toLowerCase()) { // every merge is pinned, so a push after this check cannot slip in
       throw new Stop('MERGE BLOCKED: add --match-head-commit ' + result.head + ' (the full 40-character commit) to the merge command so only the reviewed commit can merge.', 2);
     }
   } catch (error) {

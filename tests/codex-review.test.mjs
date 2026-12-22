@@ -88,7 +88,7 @@ t('--context keeps the shell tool but stays read-only', !cap.args.includes('shel
 t('--context runs in a copy, not the working repo', path.resolve(cap.cwd) !== path.resolve(work) && cap.listing.includes('README.md') && cap.listing.includes('qa/demo.js'));
 t('tokens never reach Codex', !cap.envKeys.some(k => /TOKEN|OPENAI/i.test(k)) && cap.envKeys.some(k => /^PATH$/i.test(k)));
 
-git('checkout', '-q', '-b', 'ctx'); commitFile('worker/.dev.vars', 'X=1\n', 'dev vars'); r = cli(['review', 'worker/.dev.vars']); t('.dev.vars is never sent', r.code === 2 && /Not sending/.test(r.out), r.out); for (const f of ['legacy/old.js', 'vendor/lib.js', '.env.local', 'notes/secret-plan.txt', 'safe.js']) commitFile(f, 'x\n', 'add ' + f);
+git('checkout', '-q', '-b', 'ctx'); commitFile('worker/.dev.vars', 'X=1\n', 'dev vars'); r = cli(['review', 'worker/.dev.vars']); t('.dev.vars is never sent', r.code === 2 && /Not sending/.test(r.out), r.out); for (const f of ['legacy/old.js', 'vendor/lib.js', '.env.local', 'notes/secret-plan.txt', '.npmrc', 'deploy/id_rsa', 'safe.js']) commitFile(f, 'x\n', 'add ' + f);
 fs.writeFileSync(path.join(work, 'untracked-private.txt'), 'x');
 r = cli(['review', '--context', '--ignore-untracked', 'safe.js']); cap = JSON.parse(fs.readFileSync(capture, 'utf8'));
 t('context copy has the code but not legacy, vendor, env files, secrets or untracked files', r.code === 0 && cap.listing.includes('safe.js') && !cap.listing.some(f => /legacy|vendor|\.env|secret|untracked-private/.test(f)), JSON.stringify(cap.listing));
@@ -189,10 +189,11 @@ r = guard('gh pr merge 77 --squash --match-head-commit ' + 'b'.repeat(40), PRS({
 r = guard('gh pr merge 77 --squash --match-head-commit ' + riskyHead.slice(0, 7), PRS({ 77: risky })); t('a short commit prefix is not accepted as the pin', r.code === 2, r.out);
 r = guard(pinCmd(77), PRS({ 77: { head: otherHead, files: ['sync.js'] } })); t('hook uses the head GitHub reports, not the local checkout', r.code === 2 && /MERGE BLOCKED/.test(r.out), r.out);
 r = guard('gh pr merge --squash', PRS({ 77: risky })); t('a merge with no PR number is refused', r.code === 2 && /plain command/.test(r.out), r.out);
-r = guard('gh pr merge 77 --squash', PRS({ 77: { head: riskyHead, files: ['style.css'] } })); t('hook lets a low-risk PR through', r.code === 0, r.out);
+r = guard('gh pr merge 77 --squash', PRS({ 77: { head: riskyHead, files: ['style.css'] } })); t('even a low-risk merge must be pinned to the checked commit', r.code === 2 && /--match-head-commit/.test(r.out), r.out);
+r = guard('gh pr merge 77 --squash --match-head-commit ' + riskyHead, PRS({ 77: { head: riskyHead, files: ['style.css'] } })); t('hook lets a pinned low-risk PR through', r.code === 0, r.out);
 r = guard(pinCmd(77), PRS({ 77: { ...risky, base: 'release' } })); t('hook blocks a risky PR aimed at a branch other than main', r.code === 2 && /targets/.test(r.out), r.out);
 r = guard(pinCmd(123), PRS({})); t('hook fails closed when the PR cannot be checked', r.code === 2 && /MERGE BLOCKED/.test(r.out), r.out);
-r = guard('gh pr merge 77 --squash', PRS({ 77: { head: 'c'.repeat(40), files: ['style.css'], diff: 'diff --git a/accounts.js b/auth.js\nsimilarity index 90%\nrename from accounts.js\nrename to auth.js\n' } }));
+r = guard('gh pr merge 77 --squash --match-head-commit ' + 'c'.repeat(40), PRS({ 77: { head: 'c'.repeat(40), files: ['style.css'], diff: 'diff --git a/accounts.js b/auth.js\nsimilarity index 90%\nrename from accounts.js\nrename to auth.js\n' } }));
 t('a rename out of a risky file is still risky', r.code === 2 && /high-risk/.test(r.out), r.out);
 // every way of hiding or rewording a merge of the risky, unreviewed PR 88 (PR 77 is harmless) must be refused
 const two = PRS({ 77: { head: riskyHead, files: ['style.css'] }, 88: { head: otherHead, files: ['sync.js'] } });
@@ -205,10 +206,10 @@ for (const cmd of bypass) { r = guard(cmd, two); t('bypass refused: ' + JSON.str
 // a recorded FAIL blocks even a low-risk PR, and a waiver (Kyle's decision) overrides it
 git('checkout', '-q', 'main'); git('checkout', '-q', '-b', 'cssfail'); const cssHead = commitFile('style.css', 'a{}\n', 'css');
 cli(['review'], { FAKE_MODE: 'fail' });
-r = guard('gh pr merge 77 --squash', PRS({ 77: { head: cssHead, files: ['style.css'] } }));
+r = guard('gh pr merge 77 --squash --match-head-commit ' + cssHead, PRS({ 77: { head: cssHead, files: ['style.css'] } }));
 t('a recorded FAIL blocks even a low-risk PR', r.code === 2 && /not resolved/.test(r.out), r.out);
 cli(['waive', 'Kyle said to merge it anyway, the finding is a false alarm']);
-r = guard('gh pr merge 77 --squash', PRS({ 77: { head: cssHead, files: ['style.css'] } }));
+r = guard('gh pr merge 77 --squash --match-head-commit ' + cssHead, PRS({ 77: { head: cssHead, files: ['style.css'] } }));
 t('a waiver from Kyle overrides the FAIL', r.code === 0, r.out);
 git('checkout', '-q', 'feature');
 // hook files must be valid and cover both shells
