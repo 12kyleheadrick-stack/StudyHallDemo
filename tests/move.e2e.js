@@ -202,6 +202,31 @@ let pass = 0, fail = 0; const ok = (n, c, d) => { if (c) { pass++; console.log('
   ok('UI: toast names the date and the topics that moved forward', /Moved to .*3 other topics were moved forward/.test(await p.evaluate(() => document.getElementById('toast').textContent)), await p.evaluate(() => document.getElementById('toast').textContent));
   ok('UI: the move box closes after a successful move', await p.locator('#mvDate').count() === 0);
 
+  // ---- Overdue card on a phone, and long saved videos (reported on a 390px iPhone: word-per-line columns, one topic showing 3 h 42 min)
+  p = await mk({ topics: ['Trigonometric integrals', 'Trigonometric substitution', 'Partial fractions'] });
+  const sum = (pg, t) => pg.evaluate(t => { const s = state.subjects[0]; return Object.values(s.schedule).flat().filter(a => baseTopic(a) === t).reduce((n, a) => n + a.durationMin, 0); }, t);
+  const tot0 = await sum(p, 'Trigonometric integrals');
+  await p.evaluate(() => { const s = state.subjects[0]; s.name = 'MAC 2312 Calculus II syllabus'; const t = todayISO(), y = addDays(t, -1); s.schedule[y] = s.schedule[t]; delete s.schedule[t]; save(); });
+  await p.setViewportSize({ width: 390, height: 800 }); await p.evaluate(() => { go('dashboard'); }); await p.waitForTimeout(200);
+  const lay = await p.evaluate(() => { const r = document.querySelector('.catch-row'); if (!r) return null; const L = r.querySelector('.tlink').getBoundingClientRect(), G = r.querySelector('.grow').getBoundingClientRect(), B = r.querySelector('button:last-child').getBoundingClientRect(), E = r.querySelector('.est').getBoundingClientRect(), R = r.getBoundingClientRect(); return { nameW: G.width, rowW: R.width, btnBelow: B.top >= L.bottom - 1, estBelow: E.top >= L.bottom - 1, right: B.right <= R.right + 1, scroll: document.documentElement.scrollWidth <= innerWidth, nameH: L.height, dash: getComputedStyle(r.querySelector('.subj-dash')).display }; });
+  ok('overdue card on a 390px phone: the name takes the full row, not a narrow column', lay && lay.nameW > lay.rowW * 0.8 && lay.nameH < 120, JSON.stringify(lay));
+  ok('overdue card on a 390px phone: time and button sit on their own line, inside the card, no sideways scroll', lay && lay.btnBelow && lay.estBelow && lay.right && lay.scroll && lay.dash === 'none', JSON.stringify(lay));
+  await p.evaluate(() => moveToToday(state.subjects[0].id, 'Trigonometric integrals'));
+  ok('Move to today keeps the topic time exactly (nothing counted twice)', await sum(p, 'Trigonometric integrals') === tot0, tot0 + ' vs ' + await sum(p, 'Trigonometric integrals'));
+  ok('moved topic is counted once on Today, with the same time as before', await p.evaluate(t => { const l = dayTopics(todayISO()).filter(x => x.t === t); return l.length === 1 && dayMinutes(l[0].blocks) === topicEst(l[0].s, t); }, 'Trigonometric integrals'));
+  const vid = sec => ({ id: 'abcdefghijk', title: 'Long lecture', channel: 'X', durationSec: sec, thumb: '', embeddable: true });
+  r = await p.evaluate(v => { const s = state.subjects[0]; applyVideo(s, 'Trigonometric substitution', v, true); return { watch: topicBlocks(s, 'Trigonometric substitution').Watch[0].a.durationMin, est: topicEst(s, 'Trigonometric substitution'), real: v.durationSec }; }, vid(13320));
+  ok('a 3 h 42 min lecture adds at most 90 min of Watch time, not 222', r.watch === 90 && r.est < 222, JSON.stringify(r));
+  r = await p.evaluate(v => { const s = state.subjects[0]; applyVideo(s, 'Partial fractions', v, true); return topicBlocks(s, 'Partial fractions').Watch[0].a.durationMin; }, vid(15 * 60));
+  ok('a normal 15 minute video still sets exactly 15 min', r === 15);
+  r = await p.evaluate(v => { const s = state.subjects[0], a = topicBlocks(s, 'Trigonometric substitution').Watch[0].a; return a.video.durationSec; }, 0);
+  ok('the video keeps its real length (only the planned time is capped)', r === 13320);
+  // already saved plan: a long unwatched video comes down once on load; watched blocks and recorded time stay
+  r = await p.evaluate(() => { const s = state.subjects[0], w = topicBlocks(s, 'Trigonometric substitution').Watch[0].a, q = topicBlocks(s, 'Partial fractions').Watch[0].a; w.durationMin = 222; q.durationMin = 222; q.done = true; q.actualSec = 777; q.video = { id: 'abcdefghijk', title: 'x', channel: 'y', durationSec: 13320 }; normalizeState(); return { w: w.durationMin, again: (normalizeState(), w.durationMin), qd: q.durationMin, qa: q.actualSec }; });
+  ok('saved plan with a 222 min Watch block: planned time drops to 90 once, and again is a no-op', r.w === 90 && r.again === 90, JSON.stringify(r));
+  ok('finished blocks and recorded time are never touched by that fix', r.qd === 222 && r.qa === 777, JSON.stringify(r));
+  await p.context().close();
+
   ok('no page errors', errs.length === 0, errs.join(' | '));
   console.log(pass + ' passed, ' + fail + ' failed'); await b.close(); srv.close(); process.exit(fail ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(2); });
