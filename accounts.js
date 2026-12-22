@@ -27,7 +27,11 @@
   /* Set while an account is being deleted ('busy' and the time), and kept ('half') if only its cloud copy could be removed. Every tab of that account stops syncing, also after a reload.
      Signing in again clears it, unless a deletion is running right now. */
   function deletingKey(s) { return 'studyHallDemo_deleting_' + s.uid; }
-  function deleting(s) { try { return store(s.shared).getItem(deletingKey(s)) || ''; } catch (e) { return ''; } }
+  function deleting(s) {
+    var v = ''; try { v = store(s.shared).getItem(deletingKey(s)) || ''; } catch (e) {}
+    var since = v.indexOf('busy ') === 0 ? Number(v.slice(5)) : 0; /* a deletion that was cut off no longer counts once the student has signed in after it */
+    return since && s.signedInAt > since && Date.now() - since >= 60000 ? '' : v;
+  }
   function setDeleting(s, value) { try { if (value) store(s.shared).setItem(deletingKey(s), value); else store(s.shared).removeItem(deletingKey(s)); } catch (e) {} }
   function deletionRunning(s) { var since = Date.now() - Number(deleting(s).replace('busy ', '')); return since >= 0 && since < 60000; }
   var HALF_DELETED = 'Your cloud copy was removed but the account was not, so syncing is paused. Sign out, sign in again, then delete again.';
@@ -80,7 +84,13 @@
   /* One sync round. Adopts the merged state only if the student did not change anything while it was running. */
   function syncNow(opts) {
     opts = opts || {};
-    if (!current(session) || !session.emailVerified || deleting(session) || (ui.busy && !opts.force)) return Promise.resolve(null);
+    if (current(session) && session.emailVerified && deleting(session)) {
+      var running = deletionRunning(session);
+      if (running) { clearTimeout(timer); timer = setTimeout(function () { syncNow(); }, 61000); }
+      if (opts.force) { ui.msg = ''; ui.err = running ? 'Syncing is paused because this account was being deleted a moment ago. It starts again within a minute if the account still exists.' : deleting(session) === 'half' ? HALF_DELETED : NOT_FINISHED; host.render(); }
+      return Promise.resolve(null);
+    }
+    if (!current(session) || !session.emailVerified || (ui.busy && !opts.force)) return Promise.resolve(null);
     var sess = session, before = snap(), beforeSt = JSON.parse(before), local = S.syncable(host.getState());
     if (opts.force) { ui.msg = 'Syncing...'; ui.err = ''; host.render(); }
     return getEngine().sync(opts.local || local).then(function (merged) {
@@ -231,7 +241,7 @@
       };
       var saved = readSession();
       if (saved?.uid !== previous?.uid || saved?.loginId !== previous?.loginId || saved?.shared !== previous?.shared) return stop('Your sign-in changed in another tab. Reload before signing in again.');
-      session = fromAuth(j, em); session.loginId = Array.from(root.crypto.getRandomValues(new Uint32Array(4))).join('-'); session.shared = !!shared; session.emailVerified = false;
+      session = fromAuth(j, em); session.signedInAt = Date.now(); session.loginId = Array.from(root.crypto.getRandomValues(new Uint32Array(4))).join('-'); session.shared = !!shared; session.emailVerified = false;
       if (!saveSession()) { session = null; return stop('Could not save your sign-in. Check browser storage and sign in again.'); }
       if (!deletionRunning(session)) setDeleting(session, ''); engine = null; lastActive = Date.now();
       var owner = session;
@@ -317,6 +327,8 @@
     ['click', 'keydown'].forEach(function (t) { document.addEventListener(t, function () { lastActive = Date.now(); }, true); });
     setInterval(function () { if (session && session.shared && Date.now() - lastActive > IDLE_MS) signOut(false, 'Signed out after 30 minutes of no use.'); }, 60000);
     document.addEventListener('visibilitychange', function () { if (session && session.emailVerified && (document.hidden || Date.now() - lastSync > 300000)) syncNow(); });
+    /* Plans set aside by a deletion that was cut off: the account copy is still here, so the spare one only takes up room. */
+    if (session && !deletionRunning(session)) { try { if (root.localStorage.getItem(S.keys.account(session.uid))) root.localStorage.removeItem('studyHallDemo_v1_keep_' + session.uid); } catch (e) {} }
     if (session && deleting(session)) ui.err = deleting(session) === 'half' ? HALF_DELETED : NOT_FINISHED;
     if (session) setTimeout(function () { if (!session) return; lookup().then(function (ok) { if (ok) { return syncNow({ force: true, adoptAlways: !getEngine().baseExists() }); } host.render(); }, function () {}); }, 1200);
     return api;
