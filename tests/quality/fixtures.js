@@ -186,7 +186,7 @@ Gramática:
 - ser vs estar
 Also: por vs para
 Practice on Quizlet the night before!!`,
-  topics: [/comida|restaurante|food/i, /pret[eé]rito \(|pret[eé]rito|regular (?:preterite )?verbs/i, /irregular preterite/i, /direct object pronouns/i, /ser vs\.? estar/i, /por vs\.? para/i],
+  topics: [/comida|restaurante|food/i, /pret[eé]rito \(|^(?!.*irregular).*pret[eé]rito|\bregular (?:preterite )?verbs/i, /irregular preterite/i, /direct object pronouns/i, /ser vs\.? estar/i, /por vs\.? para/i],
   splits: true, never: [/quizlet|night before|viernes|^gram[aá]tica$/i, /^(?:ir|ser|hacer|tener)$/i], deadline: '2027-01-22' },
 
 { id: 'cs-data-structures', today: '2026-10-19', route: ['paste', 'file'], course: 'CS 201 Data Structures',

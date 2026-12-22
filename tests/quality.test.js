@@ -3,7 +3,7 @@
 // and whether the goal and the test date were read right. The expected answers are in tests/quality/fixtures.js.
 // Run: node tests/quality.test.js [--show]     Prints PASS/FAIL lines, "quality precision P% recall R%" and "N passed, M failed".
 // A fixture fails below its floors. The floors only go up: a change that reads one sheet better may not read another one worse.
-const { score } = require('./quality/score.js'); const { fixtures } = require('./quality/fixtures.js');
+const { score, I } = require('./quality/score.js'); const { fixtures } = require('./quality/fixtures.js');
 const FLOOR = { precision: 1, recall: 1 }; /* a fixture may set its own lower floor: { floor: { precision: 0.9, recall: 0.9 } } with the reason next to it */
 const show = process.argv.includes('--show'); let pass = 0, fail = 0, P = 0, R = 0, n = 0;
 const line = (ok, name, why) => { ok ? pass++ : fail++; console.log((ok ? 'PASS ' : 'FAIL ') + name + (ok || !why ? '' : '  [' + why + ']')); };
@@ -18,5 +18,14 @@ for (const f of fixtures) for (const route of f.route) {
   if (f.past) line(s.warnings.some(w => /already passed/.test(w)), s.id + ': a passed test date is pointed out', s.warnings.join(' | '));
   if (f.manyDates) line(s.warnings.some(w => /more than one test date/.test(w)), s.id + ': several test dates are listed instead of guessed', s.warnings.join(' | '));
 }
+/* The scorer itself: it must not hide a mistake. */
+const byId = id => fixtures.find(f => f.id === id);
+{ const f = fixtures.find(x => x.direction === 'foundations'), real = I.buildProposal, without = v => { I.buildProposal = x => { const p = real(x); p.goal = Object.assign({}, p.goal, { direction: v }); return p; }; try { return score(f, f.route[0]).goalWrong; } finally { I.buildProposal = real; } };
+  line(['', undefined, 'standard'].every(v => !!without(v)), 'scorer: a missing, empty or wrong goal is reported', JSON.stringify(['', undefined, 'standard'].map(without))); }
+{ const f = byId('spanish-class'), s = score(Object.assign({}, f, { text: 'Irregular preterite verbs\nDirect object pronouns\nSer vs. estar' }), 'paste');
+  line(s.selected.length === 3 && s.missing.length === 3, 'scorer: irregular verbs alone do not count as the regular ones', s.missing.join(' | ') + ' <- ' + s.selected.join(' | ')); }
+{ /* one topic name may count for two expected topics only when it names both */
+  const twice = fixtures.flatMap(f => f.route.flatMap(r => score(f, r).selected.map(name => [f.id, name, f.topics.filter(t => [].concat(t).some(x => x.test(name))).length]))).filter(x => x[2] > 1 && !/\b(?:and|vs\.?)\b|&/i.test(x[1]));
+  line(!twice.length, 'labels: no topic counts for a second one it does not name', JSON.stringify(twice)); }
 console.log('quality precision ' + (100 * P / n).toFixed(1) + '% recall ' + (100 * R / n).toFixed(1) + '% over ' + n + ' readings of ' + fixtures.length + ' materials');
 console.log(pass + ' passed, ' + fail + ' failed'); process.exit(fail ? 1 : 0);

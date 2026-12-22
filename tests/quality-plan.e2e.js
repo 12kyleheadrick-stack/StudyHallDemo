@@ -60,6 +60,13 @@ const O = n => '2026-10-' + String(n).padStart(2, '0');
     return { kept: s.schedule[d0].filter(a => a.done).length, was: JSON.parse(done).length, sec: s.schedule[d0].reduce((n, a) => n + (a.actualSec || 0), 0), topics: [...new Set(days.flatMap(d => s.schedule[d].map(baseTopic)))].length, last: days.pop(), first: (() => { const l = Object.keys(s.schedule).sort().flatMap(d => s.schedule[d]).filter(a => !a.done); return l[0].type; })() }; }, [T, [O(16), O(12)]]);
   check('goal and date changed halfway: finished work and its time stay, the rest is planned again before the new date', mid.kept === mid.was && mid.sec === mid.was * 600 && mid.topics === 7 && mid.last < O(12) && mid.first === 'Review', JSON.stringify(mid));
 
+  // ---- work that is already finished is not a heavy day
+  const heavy = await p.evaluate(D => { const run = done => { const s = { id: 'hv', name: 'Calculus', topics: ['Limits', 'Continuity', 'Derivatives', 'Chain rule', 'Integrals', 'Related rates', 'Optimization'], endDate: D, schedule: {}, cards: [], materials: [], topicsPerDay: 10, mode: 'deadline' }; state.subjects = [s]; generateSchedule(s);
+      Object.values(s.schedule).flat().forEach(a => { if (done && baseTopic(a) !== 'Optimization') { a.done = true; a.doneAt = Date.now(); } }); generateSchedule(s); const all = Object.values(s.schedule).flat();
+      return { note: s.scheduleNote || '', doneMin: dayMinutes(all.filter(a => a.done)), left: dayMinutes(all.filter(a => !a.done)) }; }; return { done: run(true), open: run(false) }; }, O(9));
+  check('workload: five finished hours today do not make the rest of a small plan a heavy day', !/Heads up/.test(heavy.done.note) && heavy.done.doneMin >= 300 && heavy.done.left > 0 && heavy.done.left < 300, JSON.stringify(heavy));
+  check('workload: five hours still to do are pointed out', /Heads up/.test(heavy.open.note), JSON.stringify(heavy));
+
   // ---- the day kept free is shown as a review day, not as a rest day
   const rev = await p.evaluate(([T, O]) => { const s = { id: 'rv', name: 'Calculus', topics: T.slice(0, 2), endDate: O[0], schedule: {}, cards: [], materials: [], topicsPerDay: 1, mode: 'deadline' }; state.subjects = [s]; generateSchedule(s); save(); openSubject('rv'); document.getElementById('tab-schedule')?.click(); render();
     const sec = d => { const e = document.querySelector('.day[data-day="' + d + '"]'); return e ? e.innerText : ''; }; return { review: sec(O[1]), test: sec(O[0]), plain: sec(O[2]) }; }, [T, [O(9), O(8), O(5)]]);

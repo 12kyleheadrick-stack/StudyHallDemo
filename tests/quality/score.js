@@ -39,7 +39,7 @@ function score(fx, route) {
   const date = p.deadline ? p.deadline.date : null;
   return { id: fx.id + ':' + route, recall: topics.length ? found / topics.length : 1, precision: selected.length ? good / selected.length : (topics.length ? 0 : 1),
     missing, invented, duplicate, order, asks: asks.map(i => i.name), selected: selected.map(i => i.name), offered: offered.map(i => i.name), warnings: p.warnings, empty: p.empty || '',
-    goalWrong: fx.direction && p.goal.direction !== fx.direction ? p.goal.direction : '', deadlineWrong: date === (fx.deadline || null) ? '' : (date || 'none') + ' instead of ' + (fx.deadline || 'none') };
+    goalWrong: fx.direction && p.goal.direction !== fx.direction ? (p.goal.direction || 'none') + ' instead of ' + fx.direction : '', deadlineWrong: date === (fx.deadline || null) ? '' : (date || 'none') + ' instead of ' + (fx.deadline || 'none') };
 }
 function any2(items, t) { return items.some(i => any(t, i.name)); }
 module.exports = { score, propose, textToLines, I };

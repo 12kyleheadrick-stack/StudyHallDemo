@@ -960,6 +960,9 @@ function rangeOf(text) { /* "chapters 4-7", "4, 5 and 7", "sections 3.1 to 3.6" 
   const out = []; text.replace(/(\d+)(?:\.(\d+))?(?:\s*(?:-|–|—|to|through|thru)\s*(\d+)(?:\.(\d+))?)?/gi, (m, a, b, c, d) => { out.push([+a, b ? +b : 0, c ? +c : +a, d ? +d : (b && !c ? +b : 999)]); return m; }); return out;
 }
 const inRange = (n, rs) => rs.some(r => (n[0] > r[0] || (n[0] === r[0] && (n[1] || 0) >= (n[1] ? r[1] : 0))) && (n[0] < r[2] || (n[0] === r[2] && (n[1] || 0) <= r[3])));
+const CHAPTERS_ONLY = /^(?:chapters?|chs?\.?|units?|sections?|weeks?|modules?|lessons?)\s*\d+(?:\.\d+)?(?:\s*(?:-|–|—|,|&|to|through|thru|and)\s*\d+(?:\.\d+)?)*$/i;
+/* left out: a section inside the range, or a chapter without section numbers that the range covers from start to end ("except 5.3" keeps chapter 5) */
+const leftOut = (n, rs) => n[1] ? inRange(n, rs) : rs.some(r => (n[0] > r[0] || (n[0] === r[0] && r[1] <= 1)) && (n[0] < r[2] || (n[0] === r[2] && r[3] === 999)));
 function numberOf(t) { const m = /^(?:ch(?:apter|\.)?|unit|section|module|lesson|week)\s*(\d+)(?:\.(\d+))?\b/i.exec(t) || /^(\d+)\.(\d+)\b/.exec(t); return m ? [+m[1], m[2] ? +m[2] : 0] : null; }
 /* one topic, or several when the text runs them together */
 function splitTopics(text) {
@@ -1008,7 +1011,7 @@ function readOutline(lines, today, total) {
         return pick.split(/\s*;\s*/).filter(Boolean).forEach(p => push(limited ? 'out' : 'topic', p, l, { maybe: limited, table: true }));
       }
     } else if (cols != null && !cells) cols = null;
-    const ch = /^(?:chapter|ch\.?|unit)\s*\d/i.test(t) && !/\b(?:packet|worksheet|review(?! of)|guide|handout|homework)\b/i.test(t) ? numberOf(t) : null; if (ch) chapter = ch;
+    const ch = /^(?:chapter|ch\.?|unit)\s*\d|^(?:week|module|lesson)\s*\d+\s*:?$/i.test(t) && !/\b(?:packet|worksheet|review(?! of)|guide|handout|homework)\b/i.test(t) ? numberOf(t) : null; if (ch) chapter = ch;
     const strict = courseInfoLine(l.raw, at);
     if (strict.info) { const p = pullDates(t, today, strict.row); if (p.dates.length && EXAM_ANY.test(p.rest) && !/\bdue\b/i.test(t)) dates.push({ date: p.dates[0], what: p.rest, quiz: /quiz/i.test(p.rest) }); label = ''; return push('info', t, l); }
     /* a line that only says when the test is: "Unit test 10/16" */
@@ -1066,7 +1069,8 @@ function readOutline(lines, today, total) {
   /* "What I need to work on:" is a label even when its list has no bullets */
   rows.forEach((r, i) => { if (r.role === 'topic' && r.open && rows.slice(i + 1).some(k => k.role === 'topic')) r.role = 'group'; });
   /* chapters on the test */
-  if (ranges) rows.forEach(r => { if (r.chapter && (r.role === 'topic' || r.role === 'group') && (!inRange(r.chapter, ranges) || (except.length && r.chapter[1] && inRange(r.chapter, except)) || (r.chapter[1] === 0 && except.some(e => e[0] === r.chapter[0] && e[1] === 0 && e[3] === 999)))) r.role = 'out'; });
+  off.forEach(x => { if (CHAPTERS_ONLY.test(x)) except = except.concat(rangeOf(x)); }); /* "chapters 3-5 are not on the exam" */
+  if (ranges || except.length) rows.forEach(r => { if (r.chapter && (r.role === 'topic' || r.role === 'group') && ((ranges && !inRange(r.chapter, ranges)) || leftOut(r.chapter, except))) r.role = 'out'; });
   const listed = rows.filter(r => r.role === 'topic');
   /* a test statement adds its topics, unless it only sums up a list that is already there ("limits through chain rule") */
   scoped.forEach(s => { if (/\b(?:through|thru|up to)\b/i.test(s.name) && listed.length >= 2) return; if (!rows.some(r => r.role === 'topic' && sameTopic(r.name, s.name))) push('topic', s.name, s.l, { scoped: true }); });
@@ -1283,15 +1287,16 @@ function buildProposal(input) {
     (input.ai ? input.ai.filter(t => t.status === 'included') : headTopics.filter(h => h.objective && !h.filtered && !h.repeated)).length >= 2;
   /* the day of the test, when the text gives exactly one. It is offered, never set by itself. */
   const all = outlines.concat(sheet, coverage && goal.text ? readOutline([{ t: goal.text, h: 0 }], input.today) : null).filter(Boolean);
-  const dls = input.today ? [...new Map(all.filter(o => o.deadline).map(o => [o.deadline.date, o.deadline])).values()] : [], past = all.map(o => o.past).filter(Boolean)[0];
-  if (input.today && !dls.length && past) warnings.push('The test date in your material (' + dayName(past) + ') has already passed. Set a new date if you still have a test coming up.');
-  if (input.today && (dls.length > 1 || (!dls.length && all.some(o => o.dates.length > 1)))) warnings.push('Your material gives more than one test date: ' + [...new Set(all.flatMap(o => o.dates))].sort().slice(0, 5).map(dayName).join(', ') + '. Set the date of the test you are studying for.');
+  const days = input.today ? [...new Set(all.flatMap(o => o.dates))].sort() : [], past = all.map(o => o.past).filter(Boolean)[0]; /* every source counts, so a source with one date cannot hide another one with several */
+  const only = days.length === 1 ? all.map(o => o.deadline).find(d => d && d.date === days[0]) : null;
+  if (input.today && !days.length && past) warnings.push('The test date in your material (' + dayName(past) + ') has already passed. Set a new date if you still have a test coming up.');
+  if (days.length > 1) warnings.push('Your material gives more than one test date: ' + days.slice(0, 5).map(dayName).join(', ') + '. Set the date of the test you are studying for.');
   outlines.forEach((o, i) => { if (o && o.unreadable) warnings.push('StudyMeadow could not read the text in ' + ok[i].name + '. Try a clearer copy, or type the topics.'); });
   if (all.some(o => o.noChapters)) warnings.push('Your text says which chapters are on the test, but not what is in them. Add the chapter titles or topics, or upload the table of contents.');
   const nothing = coverage && !items.some(i => i.status === 'broad' || i.status === 'unclear' || (i.include && i.status === 'ok'));
   const empty = !nothing || all.some(o => o.noChapters) ? '' : sheet && sheet.unreadable ? 'StudyMeadow could not read this text. Try a clearer copy, or type the topics yourself, like “Mitosis, Photosynthesis”.'
     : items.length ? 'StudyMeadow is not sure which of these are study topics, so nothing is ticked. Tick the ones you need, or add what your class or test covers.' : 'StudyMeadow did not find any study topics here. Add what your class or test covers, like “Mitosis, Photosynthesis”.';
-  return { items, goal, sourceOrder, empty, deadline: dls.length === 1 ? { date: dls[0].date, what: dls[0].what } : null, ctx: { kind: ctxKind, level, course: baseCtx.course }, notes, warnings, matIds: [...matEv.keys()] };
+  return { items, goal, sourceOrder, empty, deadline: only ? { date: only.date, what: only.what } : null, ctx: { kind: ctxKind, level, course: baseCtx.course }, notes, warnings, matIds: [...matEv.keys()] };
 }
 
 /* Recompute the parts that depend on the learning direction: skipped intro topics and suggested prerequisites. Student-made edits are never touched

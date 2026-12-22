@@ -996,5 +996,29 @@ for(const text of ['The exam will not cover chi-square tests but will cover t te
     }
   });
   t('Pasted syllabus: the older review (coverage off) is unchanged', () => assert.ok(I.buildProposal({ typed: I.parseList(NUR), typedText: NUR, planName: 'My class' }).items.some(i => /^Instructor/.test(i.name) && i.include)));
+  /* Codex review of PR 294 */
+  const T0 = '2026-10-05', chapters = Array.from({ length: 6 }, (_, i) => ['Mitosis', 'Photosynthesis', 'Osmosis', 'Natural selection', 'Food webs', 'Genetic drift'][i]).map((x, i) => 'Chapter ' + (i + 1) + '\n- ' + x).join('\n');
+  const inScope = line => { const p = I.buildProposal({ coverage: true, typed: I.parseList(line + '\n' + chapters, { coverage: true }), typedText: line + '\n' + chapters, planName: 'Bio', today: T0 }); return ticked(p).join('|'); };
+  t('Chapters on the test: every chapter inside a left-out range is left out, also the ones without section numbers', () => {
+    assert.strictEqual(inScope('Exam covers chapters 1\u20136 except 3\u20135'), 'Mitosis|Photosynthesis|Genetic drift');
+    assert.strictEqual(inScope('Exam covers chapters 1-6 except chapters 3 to 5'), 'Mitosis|Photosynthesis|Genetic drift');
+    assert.strictEqual(inScope('Exam covers chapters 1-6 except 3, 4 and 5'), 'Mitosis|Photosynthesis|Genetic drift');
+    assert.strictEqual(inScope('Exam covers chapters 1-6 except 3.2-5.1'), 'Mitosis|Photosynthesis|Osmosis|Food webs|Genetic drift');
+    assert.strictEqual(inScope('Exam covers chapters 1-6 except 5.3'), 'Mitosis|Photosynthesis|Osmosis|Natural selection|Food webs|Genetic drift');
+  });
+  t('Chapters on the test: a sentence that leaves chapters out counts too', () => {
+    for (const x of ['Exam covers chapters 1-6. Chapters 3-5 are not on the exam.', 'Exam covers chapters 1-6\nNot on the exam: chapters 3-5', 'Exam on October 14\nChapters 3-5 are not on the exam.']) assert.strictEqual(inScope(x), 'Mitosis|Photosynthesis|Genetic drift', x);
+    assert.strictEqual(inScope('Exam covers chapters 1-6. Section 5.3 is not on the exam.'), 'Mitosis|Photosynthesis|Osmosis|Natural selection|Food webs|Genetic drift');
+  });
+  t('Weeks on the test: a bare "Week 3" line heads its topics the way a chapter line does', () => {
+    const x = 'Midterm covers weeks 1-6 except weeks 3-5\n' + chapters.replace(/Chapter/g, 'Week'), p = I.buildProposal({ coverage: true, typed: I.parseList(x, { coverage: true }), typedText: x, planName: 'Bio', today: T0 }); assert.strictEqual(ticked(p).join('|'), 'Mitosis|Photosynthesis|Genetic drift');
+  });
+  const dated = (...texts) => I.buildProposal({ coverage: true, typed: [], typedText: '', sources: texts.map((x, i) => ({ name: 's' + i + '.txt', kind: 'file', lines: x.split('\n').map(l => ({ t: l, h: 0 })) })), planName: 'Bio', today: T0 });
+  const many = 'Exam 1: October 14\nExam 2: November 11\nMitosis\nMeiosis\nOsmosis', one = 'Exam on October 14\nFood webs\nGenetic drift\nPhotosynthesis', asks = p => p.warnings.filter(w => /more than one test date/.test(w));
+  t('Test date: one source with several dates is not hidden by another source with one', () => {
+    for (const p of [dated(many, one), dated(one, many)]) { assert.strictEqual(p.deadline, null); assert.strictEqual(asks(p).length, 1); assert.ok(/Oct 14.*Nov 11/.test(asks(p)[0]), asks(p)[0]); }
+    assert.strictEqual(dated(one, one).deadline.date, '2026-10-14'); assert.strictEqual(asks(dated(one, one)).length, 0);
+    assert.strictEqual(dated(one, 'Exam on September 14\nEnzymes\nDiffusion\nCell theory').deadline.date, '2026-10-14');
+  });
 }
 console.log(pass + ' passed, ' + fail + ' failed'); process.exit(fail ? 1 : 0);

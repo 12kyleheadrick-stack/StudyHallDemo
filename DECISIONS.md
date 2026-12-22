@@ -9,6 +9,7 @@
 - Too much work before a test: the note gives the total and says to use High priority and remove known topics. It no longer advises a later date, because a test cannot be moved.
 - The reserved review day is shown as "Review day" instead of "Nothing scheduled" (flag `reviewDay`).
 - Not done: plans do not move each other's topics when a day is too full together. The student is told which day.
+- After the Codex review: finished work no longer counts toward the "heaviest day" note; "except 3-5" and "chapters 3-5 are not on the exam" leave out every chapter in the range; dates from all sources count together, so two different test dates always give a warning and no suggestion.
 - Rollback: revert the PR. `reviewDay` can be turned off alone. No saved plan changes on load and no new field is saved in a plan.
 
 ## 2026-12-22 · Cloudflare hosting prepared, not switched
