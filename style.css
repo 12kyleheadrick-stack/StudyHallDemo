@@ -1302,3 +1302,4 @@ html .card.form.p4 .p4-entry>.p4-names{margin-top:7px}
 .p4 .p4-when{margin-top:12px}.p4 .p4-when input[type=date]{width:100%}.p4 .p4-when details.cal{margin-top:8px}
 /* New plan on a tablet held upright: centre the narrow form so the heading and the card line up. */
 @media(min-width:620px) and (max-width:899px) and (min-height:501px){#app:has(.p4){max-width:592px;margin-inline:auto}}
+.toast-sticky{flex-wrap:wrap}.toast-note{flex-basis:100%;margin-top:6px}
