@@ -1,0 +1,153 @@
+{
+ "persona": {
+  "key": "procrastinator",
+  "label": "Procrastinator who needs motivation",
+  "age": 16,
+  "tech": 2,
+  "patience": 1,
+  "focus": "plan",
+  "device": "phone",
+  "hours": 1,
+  "messy": 0.4,
+  "lateStart": true,
+  "subjects": [
+   "Chemistry",
+   "English Lit"
+  ],
+  "id": "SIM-0261221T22-05",
+  "name": "Nadia",
+  "planName": "Chemistry",
+  "topicsText": "acids and bases\nperiodic trends\nelectron configuration\nStoichiometry ",
+  "daysToDeadline": 72,
+  "seed": 327584318
+ },
+ "device": "phone",
+ "steps": [
+  {
+   "name": "first impression",
+   "ok": true,
+   "ms": 8912,
+   "clicks": 0,
+   "newFindings": 0
+  },
+  {
+   "name": "get a plan",
+   "ok": true,
+   "ms": 230,
+   "clicks": 1,
+   "newFindings": 0
+  },
+  {
+   "name": "look at today",
+   "ok": true,
+   "ms": 9,
+   "clicks": 0,
+   "newFindings": 1
+  },
+  {
+   "name": "practice questions",
+   "ok": true,
+   "ms": 2329,
+   "clicks": 6,
+   "newFindings": 0
+  },
+  {
+   "name": "stopwatch",
+   "ok": true,
+   "ms": 1764,
+   "clicks": 1,
+   "newFindings": 0
+  },
+  {
+   "name": "come back later",
+   "ok": true,
+   "ms": 443,
+   "clicks": 0,
+   "newFindings": 0
+  }
+ ],
+ "findings": [
+  {
+   "sev": "motivation",
+   "kind": "procrastination",
+   "area": "look at today",
+   "text": "Nadia put it off: nothing in the app nudged them to tick the first task right away."
+  }
+ ],
+ "pageErrors": [],
+ "clicks": 8,
+ "gaveUp": false,
+ "probes": {
+  "first-screen": {
+   "horizontalOverflow": false,
+   "controls": 7,
+   "smallTargets": [],
+   "unnamedControls": [],
+   "inputsWithoutLabel": 0,
+   "imagesNoAlt": 0,
+   "lowContrast": [],
+   "minFontPx": 12,
+   "visibleTextChars": 513
+  },
+  "today": {
+   "horizontalOverflow": false,
+   "controls": 57,
+   "smallTargets": [],
+   "unnamedControls": [],
+   "inputsWithoutLabel": 0,
+   "imagesNoAlt": 0,
+   "lowContrast": [],
+   "minFontPx": 12,
+   "visibleTextChars": 2143
+  },
+  "practice": {
+   "horizontalOverflow": false,
+   "controls": 31,
+   "smallTargets": [],
+   "unnamedControls": [],
+   "inputsWithoutLabel": 0,
+   "imagesNoAlt": 0,
+   "lowContrast": [],
+   "minFontPx": 12,
+   "visibleTextChars": 1006
+  }
+ },
+ "startedAt": 1797911647472,
+ "loadMs": 8838,
+ "firstScreenButtons": 5,
+ "tasksOnToday": 4,
+ "practiceAnswered": 3,
+ "totalMs": 13687,
+ "review": {
+  "label": "AI-GENERATED SIMULATED FEEDBACK — not a real student review",
+  "draft": false,
+  "rating": 5,
+  "short": "★★★★★ Nadia put it off: nothing in the app nudged them to tick the first task right away. That's the problem. Creating a plan was fine. I will keep it.",
+  "favoriteFeature": "creating a plan",
+  "biggestFrustration": "Nadia put it off: nothing in the app nudged them to tick the first task right away.",
+  "mostImportantSuggestion": "Reuse the existing 10-minute-start idea on the first task rather than adding a feature.",
+  "wouldContinue": "yes",
+  "answers": {
+   "1 liked most": "Creating a plan worked smoothly for me.",
+   "2 disliked": "Nothing bothered me enough to mention.",
+   "3 confused": "Nothing confused me in the parts I tried.",
+   "4 unnecessary": "Nothing felt unnecessary in what I used.",
+   "5 hard to find": "Everything I looked for was findable.",
+   "6 worked well": "creating a plan, practice questions, the stopwatch, my plan still being there when I came back.",
+   "7 slow/frustrating": "first impression took 9s",
+   "8 expected but missing": "Nothing I expected was missing in the parts I tried.",
+   "9 use again if": "If this got fixed: Reuse the existing 10-minute-start idea on the first task rather than adding a feature.",
+   "10 stop using if": "I would only stop if it started losing my plan.",
+   "11 would change": "Reuse the existing 10-minute-start idea on the first task rather than adding a feature.",
+   "12 recommend": "Yes, to friends who want something simple."
+  },
+  "completedSteps": "6/6",
+  "liked": [
+   "Creating a plan worked smoothly."
+  ],
+  "disliked": [],
+  "suggestions": [
+   "Reuse the existing 10-minute-start idea on the first task rather than adding a feature."
+  ]
+ }
+}
