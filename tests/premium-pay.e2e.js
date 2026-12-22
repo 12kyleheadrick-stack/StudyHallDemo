@@ -6,7 +6,8 @@ const { chromium } = require('playwright'); const http = require('http'); const 
 const root = path.dirname(path.resolve(process.argv[2] || path.join(__dirname, '..', 'index.html')));
 let pass = 0, fail = 0; const ok = (n, c, d) => { if (c) pass++; else fail++; console.log((c ? 'PASS ' : 'FAIL ') + n + (!c && d !== undefined ? '  [' + String(d).slice(0, 400) + ']' : '')); };
 const MIME = { '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css' };
-const server = http.createServer((q, s) => { const f = path.join(root, decodeURIComponent(q.url.split('?')[0]).replace(/^\/$/, '/index.html')); if (!f.startsWith(root) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { s.writeHead(404); return s.end(); } s.writeHead(200, { 'Content-Type': MIME[path.extname(f)] || 'application/octet-stream' }); s.end(fs.readFileSync(f)); });
+const inside = f => f.startsWith(root + path.sep);
+const server = http.createServer((q, s) => { const f = path.join(root, decodeURIComponent(q.url.split('?')[0]).replace(/^\/$/, '/index.html')); if (!inside(f) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { s.writeHead(404); return s.end(); } s.writeHead(200, { 'Content-Type': MIME[path.extname(f)] || 'application/octet-stream' }); s.end(fs.readFileSync(f)); });
 const CORS = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' };
 const MIN = 60000, H = 60 * MIN, DAY = 24 * H, T0 = Date.UTC(2027, 0, 13, 16); // a Wednesday; the browser runs in New York time
 const ON = '?flag=aiPlans:on&flag=premiumPay:on';
@@ -303,8 +304,20 @@ async function runAction({ sid, at, run, base, open }) {
     const c = await open(); c.name = 'offline member'; c.net = false; for (let i = 0; i < 2; i++) await c.p.clock.fastForward(13 * DAY); /* one step may not be over 24.8 days (32-bit) */ await wait(c, 3000); ok('offline: a renewing member stays open during the 7 extra days', await c.isOpen()); await c.p.clock.fastForward(DAY + H); await wait(c, 3000); ok('offline: and is asked to connect after them', !(await c.isOpen()) && await c.p.evaluate(id => { document.getElementById('toast').textContent = ''; toggleTopic(id, 'Quadratic Formula'); return /connect/i.test(document.getElementById('toast').textContent); }, c.sid)); await c.close();
   });
   task(async () => {
-    const a = await open(); a.name = 'two tabs'; const b = await open({ ctx: a.ctx, seed: false }); b.sid = a.sid; await b.p.evaluate(id => openTopic(id, 'Quadratic Formula', 'Review'), a.sid); a.reply = ended; b.reply = ended; await a.check(); await b.p.waitForTimeout(300); const calls = b.calls;
+    const a = await open(); a.name = 'two tabs'; const b = await open({ ctx: a.ctx, seed: false }); b.sid = a.sid; await b.p.evaluate(id => openTopic(id, 'Quadratic Formula', 'Review'), a.sid); a.reply = ended; b.reply = ended; const calls = b.calls; await a.check(); await b.p.waitForTimeout(300);
     ok('another open tab becomes view only without asking the server', !(await b.isOpen()) && b.calls === calls); const n = await open({ ctx: a.ctx, seed: false, reply: () => null }); ok('a new tab opens view only even if the server fails', !(await n.isOpen())); await a.close();
+  });
+  task(async () => {
+    const sibling = root + '-sibling-' + process.pid; fs.mkdirSync(sibling); fs.writeFileSync(path.join(sibling, 'x.html'), 'x'); const get = p => new Promise((r, j) => http.get({ host: '127.0.0.1', port: server.address().port, path: p }, x => { x.resume(); r(x.statusCode); }).on('error', j));
+    try { ok('the test server gives nothing from a folder next to the site', await get('/..%2f' + path.basename(sibling) + '%2fx.html') === 404 && await get('/index.html') === 200); } finally { fs.rmSync(sibling, { recursive: true }); }
+  });
+  for (const state of ['trial', 'member']) { task(async () => { // every answer takes a second on its way, which moves the end on this device a little each time
+    const end = T0 + 30 * MIN, c = await open({ seed: false, reply: now => ({ now: now - 1000, state, plansOpen: true, until: end, graceUntil: 0, renews: false }) }); c.name = 'one early question, ' + state; await c.p.clock.runFor(end - 65000 - await c.p.evaluate(() => Date.now())); const calls = c.calls;
+    for (let i = 0; i < 50; i++) { await c.p.clock.runFor(1000); await c.p.waitForTimeout(15); } ok('the last minute asks the server once, not every few seconds: ' + state, c.calls - calls === 1, c.calls - calls); await c.close();
+  }); }
+  task(async () => {
+    let free; const c = await open({ seed: false, reply: () => new Promise(r => { free = r; }) }); c.name = 'account deleted during the first check'; for (let i = 0; i < 100 && !free; i++) await c.p.waitForTimeout(50); const o = await c.ctx.newPage(); await o.goto(PAGE.replace('index.html', 'privacy.html')); await o.evaluate(() => { localStorage.removeItem('studyHallDemo_session'); localStorage.removeItem('studyHallDemo_premium_a'); });
+    free(null); await wait(c, 20000); ok('a first check that fails after another tab deleted the account leaves no Premium record', !!free && await c.p.evaluate(() => localStorage.getItem('studyHallDemo_premium_a') === null)); await c.close();
   });
   task(async () => {
     const c = await open(); c.name = 'account switch'; const p = c.p; let free; c.reply = async (now, who) => { if (who === 'a') await new Promise(r => { free = r; }); return who === 'a' ? member(now) : ended(now); };

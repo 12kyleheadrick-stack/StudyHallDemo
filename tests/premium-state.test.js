@@ -81,6 +81,16 @@ test('a real answer clears first failure and survives subsequent outages', async
   await s.check(async () => renewing);
   assert.equal(s.decision().open, true);
 });
+test('a first check that ends after the account is gone writes nothing, whatever came back', async () => {
+  for (const result of [null, renewing]) {
+    const f = fixture(), s = f.session(); let here = true, finish;
+    s.accountChanged('a', f.storage);
+    const pending = s.check(() => new Promise(resolve => { finish = resolve; }), () => here);
+    here = false; finish(result);
+    assert.equal(await pending, false);
+    assert.equal(f.data.size, 0); assert.equal(s.answer(), null);
+  }
+});
 test('shared sign-out clears the cache and drops an old reply even after signing back in', async () => {
   const f = fixture(), s = f.session();
   s.accountChanged('a', f.storage, true);

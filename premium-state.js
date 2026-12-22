@@ -88,7 +88,8 @@
       return decide({ signedIn: !!account, answer: account?.answer, firstFail: account?.firstFail, now: clock() });
     }
     // True when a usable answer arrived. An unreadable one counts as a failed check.
-    async function check(fetchStatus) {
+    // here: false once the account is gone or changed, so a late result cannot bring its record back.
+    async function check(fetchStatus, here = () => true) {
       if (!account) return false;
       const owner = account, request = ++owner.started, previous = owner.answer, startedAt = clock();
       let result, timer;
@@ -97,7 +98,7 @@
         result = await Promise.race([fetchStatus(), timeout]);
       } catch { /* retain the last known decision */ }
       finally { clearTimeout(timer); }
-      if (owner !== account || request < owner.accepted) return false;
+      if (owner !== account || request < owner.accepted || !here()) return false;
       // Another tab may have saved a more recent status while we were waiting.
       readSaved();
       const at = clock(), answer = { at };
@@ -127,7 +128,9 @@
       return valid(answer);
     }
     return { accountChanged, check, decision, reload: () => { if (account) readSaved(); },
-      endedAt: () => account ? endOf(account, clock()) : 0, answer: () => account?.answer || null };
+      endedAt: () => account ? endOf(account, clock()) : 0, answer: () => account?.answer || null,
+      // Names the end of access itself. The time on this device can move a little with every answer, this does not.
+      ending: () => { const a = account?.answer; return !a ? account?.firstFail || 0 : a.state === 'extra' ? a.at : a.renews ? a.graceUntil : a.until; } };
   }
 
   const api = { decide, createSession };

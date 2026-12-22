@@ -12,9 +12,9 @@
     const { until } = session.decision();
     if (!until) return;
     // Ask once shortly before a known end: the student may have paid on another device.
-    const left = until - Date.now(), ask = early !== until && left > 0;
+    const left = until - Date.now(), end = session.ending(), ask = early !== end && left > 0;
     timer = setTimeout(() => {
-      if (ask && until - Date.now() <= EARLY && session.decision().open) { early = until; schedule(); automatic('ending'); return; }
+      if (ask && until - Date.now() <= EARLY && session.decision().open) { early = end; schedule(); automatic('ending'); return; }
       changed();
       if (session.decision().open) schedule();
       else automatic('deadline');
@@ -35,6 +35,8 @@
     const current = generation;
     lastCheck = Date.now();
 
+    // active() is false once another tab signed out, switched or deleted this account.
+    const here = () => current === generation && uid === accounts.uid() && accounts.active();
     const answered = await session.check(async () => {
       const base = String(root.STUDYHALL_CONFIG?.videoApi || '').replace(/\/+$/, '');
       if (!base) return;
@@ -45,10 +47,8 @@
         headers: { Authorization: 'Bearer ' + token }, redirect: 'error', cache: 'no-store'
       });
       const answer = response.ok ? await response.json() : null;
-      // active() is false once another tab signed out, switched or deleted this account.
-      if (!answer || current !== generation || uid !== accounts.uid() || !accounts.active()) return;
       return answer;
-    });
+    }, here);
     if (current !== generation) return;
     schedule();
     changed();
