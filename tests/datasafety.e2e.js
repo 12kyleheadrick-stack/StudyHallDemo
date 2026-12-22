@@ -157,7 +157,7 @@ const PNG = 'data:text/plain;base64,' + Buffer.from('secret essay').toString('ba
     const c = await context(), p = await tab(c); await p.evaluate(() => go('settings'));
     const pick = text => p.setInputFiles('#restoreFile', { name: 'study-planner.json', mimeType: 'application/json', buffer: Buffer.from(text) });
     await pick(JSON.stringify(full())); await p.waitForSelector('#cbOk');
-    ok('restore from a file: asks first and says what is added, deleted homework too, and that nothing is deleted', /Nothing is deleted/.test(await p.innerText('#confirmBox')) && /homework.*including ones you deleted since.*larger total/s.test(await p.innerText('#confirmBox')) && await names(p) === '');
+    ok('restore from a file: asks first and says what is added, deleted homework too, and that nothing is deleted', !/json/i.test(await p.innerText('#confirmBox')) && /Nothing is deleted/.test(await p.innerText('#confirmBox')) && /homework.*including ones you deleted since.*larger total/s.test(await p.innerText('#confirmBox')) && await names(p) === '');
     await p.click('#cbOk'); await p.waitForFunction(() => state.subjects.length === 1);
     ok('restore from a file: the plans come back and are saved', await p.evaluate(() => JSON.parse(localStorage.getItem('studyHallDemo_v1')).subjects[0].name) === 'Biology' && /1 plan added/.test(await p.innerText('#toast')));
     await pick('not a backup'); await p.waitForTimeout(300);
@@ -251,6 +251,16 @@ const PNG = 'data:text/plain;base64,' + Buffer.from('secret essay').toString('ba
       return { hits, plans: state.subjects.length, tasks: state.quickTasks.length, linked: state.assignments.map(a => a.sid === s.id).join(), meta: s.topicMeta.schedule.level + s.topicMeta.id.level };
     });
     ok('a made-up backup cannot put markup into the page through its ids or dates', !r.hits.length, r.hits.join()); ok('its homework stays with its plan, and restoring it twice adds nothing', r.plans === 2 && r.tasks === 1 && r.linked === 'true' && r.meta === 'introintro', JSON.stringify(r)); await c.close();
+  });
+  await part('markup twins', async () => {
+    const c = await seeded(guest()), p = await tab(c); const one = subj("a'b", 'One'), two = subj('a"b', 'Two'), hw = (id, sid, title) => ({ id, sid, title, type: 'Homework', due: '2099-01-01', topics: [], done: false });
+    await imp(p, Object.assign(guest(one, two), { assignments: [hw('h1', "a'b", 'For one'), hw('h2', 'a"b', 'For two')] }));
+    const r = await p.evaluate(() => state.assignments.map(a => a.title + '=' + (state.subjects.find(s => s.id === a.sid) || {}).name).join()); ok('two odd ids in a backup never become one: each plan keeps its own homework', r === 'For one=One,For two=Two', r); await c.close();
+  });
+  await part('account switch text', async () => {
+    const srv = fakeFirebase(); await cloud(srv, subj('p1', 'Biology')); const c = await context(srv), p = await tab(c); await signIn(p, false); await p.waitForFunction(() => state.subjects.length === 1);
+    await p.evaluate(() => { go('settings'); prepareImport(); }); await p.waitForFunction(() => /Biology/.test(document.getElementById('importJson').value)); await p.click('#acctCard button:text-is("Sign out")'); await p.waitForSelector('#acctEmail');
+    const left = await p.evaluate(() => { go('settings'); return document.getElementById('importJson').value; }); ok('signing out clears a backup that was shown as text', left === '', left.slice(0, 80)); await c.close();
   });
   await part('evil backup', async () => {
     const c = await seeded(guest()), p = await tab(c); await imp(p, { subjects: [{ id: 'e', name: 'Odd', topics: [null, 'Mitosis', 4], materials: [null], cards: [null], schedule: { '2026-12-22': [null, 5], '2026-12-23': null } }] });
