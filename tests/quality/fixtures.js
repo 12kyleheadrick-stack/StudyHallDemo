@@ -286,4 +286,184 @@ Email: teacher@example.edu`,
 xq zzk ]|; vvv ~l1 l|
 .;; lI|1 ]] ~~`,
   topics: [], never: [/./], deadline: null },
+
+// ---- Second set, written after the reader was changed and also labelled before running it: it shows whether the rules carry over to sheets they were not written against.
+{ id: 'held-micro-weekly', held: true, today: '2027-01-12', route: ['paste', 'file'], course: 'Microeconomics',
+  text: `ECON 2010 - Spring 2027
+Prof. Dana Whitfield | dwhitfield@example.edu | Tate Hall 310
+
+Week 1 (Jan 12-14): Scarcity and opportunity cost
+Week 2 (Jan 19-21): Supply and demand
+Week 3 (Jan 26-28): Elasticity
+Week 4 (Feb 2-4): Consumer and producer surplus
+Week 5 (Feb 9-11): Exam 1 on Thursday
+Week 6 (Feb 16-18): Taxes and deadweight loss
+Week 7 (Feb 23-25): Costs of production
+Week 8 (Mar 2-4): Perfect competition
+Week 9 (Mar 9-11): Spring break, no class
+Week 10 (Mar 16-18): Monopoly
+
+Participation counts for 5%. Laptops are allowed for notes only.`,
+  topics: [/opportunity cost|scarcity/i, /supply and demand/i, /elasticity/i, /surplus/i, /deadweight|taxes/i, /costs of production/i, /perfect competition/i, /monopoly/i],
+  noiseOk: true, never: [/whitfield|tate hall|spring break|exam 1|laptops|participation|ECON 2010/i], deadline: null },
+
+{ id: 'held-geometry-text', held: true, today: '2026-11-30', route: ['paste'], course: 'Geometry',
+  text: `geometry quiz tomorrow!! it's on congruent triangles, similar triangles and the pythagorean theorem. idk anything help`,
+  topics: [/congruent triangles/i, /similar triangles/i, /pythagorean/i], never: [/idk|help|tomorrow|geometry quiz/i], deadline: '2026-12-01' },
+
+{ id: 'held-world-history-outline', held: true, today: '2027-03-01', route: ['paste', 'file'], course: 'World History',
+  text: `Ch 21 test on Wednesday, March 10
+
+I. The Enlightenment
+   A. John Locke and natural rights
+   B. Montesquieu and separation of powers
+II. The French Revolution
+   A. Causes
+   B. The Reign of Terror
+III. Napoleon
+   A. Rise to power
+   B. The Congress of Vienna
+
+Vocab quiz is the same day. Study your notecards.`,
+  topics: [/enlightenment|locke|natural rights/i, /french revolution|reign of terror/i, /napoleon/i, /congress of vienna/i],
+  splits: true, fine: [/montesquieu/i, /^(?:[A-Z]\. )?causes$/i, /rise to power/i], never: [/notecards|vocab quiz|ch 21/i], deadline: '2027-03-10' },
+
+{ id: 'held-french-email', held: true, today: '2026-10-20', route: ['paste', 'file'], course: 'French 1',
+  text: `Bonjour everyone,
+Your chapter test is next week on Thursday, October 29.
+What to study:
+- numbers 1 to 100
+- telling time
+- -er verbs in the present tense
+- avoir and être
+- family vocabulary
+You don't need to study the subjunctive.
+Merci,
+Mme Laurent`,
+  topics: [/numbers/i, /telling time/i, /-?er verbs/i, /avoir/i, /family/i], never: [/subjunctive/i, /merci|laurent|bonjour|chapter test/i], deadline: '2026-10-29' },
+
+{ id: 'held-org-chem-units', held: true, today: '2027-02-15', route: ['paste', 'file'], course: 'Organic Chemistry I',
+  text: `The midterm covers units 2 and 3. Midterm date: Mar 3.
+
+Unit 1: Review of general chemistry
+- hybridization
+- formal charge
+Unit 2: Alkanes and stereochemistry
+- naming alkanes
+- chair conformations
+- R and S configuration
+Unit 3: Substitution and elimination
+- SN1 and SN2
+- E1 and E2
+Unit 4: Alkenes
+- addition reactions
+- ozonolysis`,
+  topics: [/naming alkanes/i, /chair conformation/i, /R and S/, /SN1|SN2/i, /E1|E2/], fine: [/alkanes and stereochemistry/i, /substitution and elimination/i],
+  never: [/hybridization|formal charge|general chemistry/i, /ozonolysis|addition reactions|unit 4/i, /covers units|date/i], deadline: '2027-03-03' },
+
+{ id: 'held-lit-short', held: true, today: '2026-10-05', route: ['paste', 'file'], course: 'English Literature',
+  text: `Macbeth unit
+Themes: ambition, guilt, fate vs free will
+Characters: Macbeth, Lady Macbeth, Banquo, the witches
+Iambic pentameter
+Soliloquy and aside
+Essay due 10/23 (not on the test)
+Test: Oct 21`,
+  topics: [/themes|ambition/i, /characters|lady macbeth/i, /iambic/i, /soliloquy/i], splits: true, fine: [/macbeth unit/i], never: [/essay|^test/i], deadline: '2026-10-21' },
+
+{ id: 'held-plain-list', held: true, today: '2026-10-05', route: ['paste', 'file'], course: 'Environmental Science',
+  text: `Food webs
+Carbon cycle
+Nitrogen cycle
+Biomes
+Population growth
+Water pollution`,
+  topics: [/food webs/i, /carbon cycle/i, /nitrogen cycle/i, /biomes/i, /population growth/i, /water pollution/i], deadline: null },
+
+{ id: 'held-two-exams', held: true, today: '2027-01-20', route: ['paste', 'file'], course: 'Sociology',
+  text: `SOC 101 Key dates
+Exam 1: Feb 18
+Exam 2: April 1
+Final: May 6
+
+Topics
+Socialization
+Culture and norms
+Deviance
+Social stratification
+Race and ethnicity`,
+  topics: [/socialization/i, /culture/i, /deviance/i, /stratification/i, /race and ethnicity/i], never: [/key dates|exam|final/i], deadline: null, manyDates: true },
+
+{ id: 'held-past-date', held: true, today: '2026-11-10', route: ['paste'], course: 'Biology',
+  text: `Test 10/30: osmosis, diffusion, active transport`,
+  topics: [/osmosis/i, /diffusion/i, /active transport/i], never: [/^test/i], deadline: null, past: true },
+
+{ id: 'held-shopping-list', held: true, today: '2026-10-05', route: ['paste', 'file'], course: '', refuse: true,
+  text: `Syllabus acknowledgement
+Instructor: K. Moss
+Email: kmoss@example.edu
+Class meets MWF 9:00-9:50, Room 12
+Late work loses 10% per day
+Midterm 30%
+Final 40%`,
+  topics: [], never: [/./], deadline: null },
+
+// ---- Third set: labelled and run once at the end, after all tuning, as the honest check.
+{ id: 'blind-astronomy', held: true, blind: true, today: '2027-03-15', route: ['paste', 'file'], course: 'Astronomy',
+  text: `ASTRONOMY 110 - TEST #3 INFO
+When: Friday 3/26 in class
+What's covered:
+1) Life cycle of stars
+2) The H-R diagram
+3) Black holes
+4) Galaxies and the Hubble classification
+5) The Big Bang and cosmic background radiation
+Not covered: exoplanets
+Bring a scantron. 40 multiple choice questions.`,
+  topics: [/life cycle/i, /H-R diagram/i, /black holes/i, /galax/i, /big bang/i], never: [/exoplanets/i, /scantron|multiple choice|when:|test #3/i], deadline: '2027-03-26' },
+
+{ id: 'blind-anatomy-phone-note', held: true, blind: true, today: '2026-10-07', route: ['paste'], course: '',
+  text: `need to study for anatomy exam on oct 20
+bones of the hand
+rotator cuff muscles
+cranial nerves!!
+blood flow through the heart
+(skip the kidney stuff)`,
+  topics: [/bones of the hand/i, /rotator cuff/i, /cranial nerves/i, /blood flow/i], never: [/kidney/i, /need to study/i], deadline: '2026-10-20' },
+
+{ id: 'blind-philosophy-schedule', held: true, blind: true, today: '2027-01-25', route: ['paste', 'file'], course: 'Philosophy 101',
+  text: `Date\tReading\tTopic
+1/26\tPlato, Republic I\tJustice
+1/28\tAristotle, Ethics II\tVirtue ethics
+2/2\tMill, ch. 2\tUtilitarianism
+2/4\tKant, Groundwork\tDuty and the categorical imperative
+2/9\t\tNo class
+2/11\t\tMidterm exam
+2/16\tDescartes\tSkepticism and the cogito`,
+  topics: [/justice/i, /virtue ethics/i, /utilitarianism/i, /categorical imperative/i, /skepticism|cogito/i], never: [/republic|groundwork|ch\. 2|no class/i], deadline: '2027-02-11' },
+
+{ id: 'blind-pre-algebra', held: true, blind: true, today: '2026-11-02', route: ['paste', 'file'], course: 'Pre-Algebra',
+  text: `Dear Families,
+Students will have a unit test on Thursday, November 12. The test will cover adding and subtracting integers, order of operations, and solving one-step equations. Graphing will not be on this test.
+Calculators are not allowed.
+Sincerely,
+Ms. Patel`,
+  topics: [/integers/i, /order of operations/i, /one-step equations/i], never: [/graphing/i, /calculator|patel|sincerely|families/i], deadline: '2026-11-12' },
+
+{ id: 'blind-notes-biology', held: true, blind: true, today: '2026-10-07', route: ['paste', 'file'], course: 'Biology',
+  text: `Photosynthesis
+* light reactions happen in the thylakoid
+* calvin cycle makes sugar
+* chlorophyll absorbs red + blue light
+Cellular Respiration
+* glycolysis = cytoplasm
+* krebs cycle is in the matrix
+* ETC makes most of the ATP
+Enzymes
+* lower activation energy
+* can be denatured by heat / pH
+
+todo: finish lab, text Maya`,
+  topics: [/photosynthesis/i, /cellular respiration/i, /enzymes/i], fine: [/light reactions|calvin cycle|chlorophyll|glycolysis|krebs|activation energy|electron transport/i],
+  never: [/maya|todo|finish lab/i], deadline: null },
 ] };
