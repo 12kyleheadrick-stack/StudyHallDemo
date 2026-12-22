@@ -110,7 +110,7 @@ export class Ledger {
     const u = await this.user(a.uid), m = await this.month(a.now), p = access(u, a.now), v = this.view(u, a), open = saleOpen(m, a), paid = Object.values((u && u.subs) || {}).some(f => f.paid);
     // A trial that ended while nobody can buy stays open, so a student is never locked out with no way to pay.
     const state = a.dev ? 'developer' : p.state === 'ended' && !paid && !open ? 'extra' : p.state;
-    return { state, plansOpen: ['developer', 'member', 'trial', 'extra'].includes(state), until: p.until, graceUntil: p.renews ? p.end : 0, renews: p.renews, failed: p.failed, processing: p.processing,
+    return { now: a.now, state, plansOpen: ['developer', 'member', 'trial', 'extra'].includes(state), until: p.until, graceUntil: p.renews ? p.end : 0, renews: p.renews, failed: p.failed, processing: p.processing,
       limit: v.limit, used: v.used, remaining: v.remaining, resets: v.resets || 0, trialAvailable: !a.dev && p.state === 'none' && !p.processing && trialOpen(m, a), canBuy: !a.dev && open && p.state !== 'member' && !p.processing };
   }
   /* One open payment page per account, so two tabs cannot buy twice. */
