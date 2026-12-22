@@ -938,6 +938,9 @@ html.meadow-pilot .md-icon{vertical-align:middle;flex:none;margin-right:7px}
 html.meadow .nav .pill.active::after{background:#c6eda6}
 html.meadow-pilot .nav .pill[hidden]{display:none}
 html.meadow-pilot .brand{font:700 21px Poppins,system-ui,sans-serif}
+/* Wordmark: "Meadow" is green. Light green on dark (the header is dark in every theme), deeper green on light. See DECISIONS.md. */
+html.meadow-pilot .brand .mw,html.meadow-pilot[data-tone=dark] .w2-copy .mw{color:#7fd99a}
+html.meadow-pilot[data-tone=light] .w2-copy .mw{color:#1f7a55}
 html.meadow .w2{padding:0}
 html.meadow .w2-hero{
   position:relative;isolation:isolate;border-radius:26px;overflow:hidden;
