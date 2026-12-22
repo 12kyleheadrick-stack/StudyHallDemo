@@ -21,13 +21,15 @@ Built December 18, 2026. The Worker with the ledger was deployed with AI off on 
 
 ### Money set aside (built December 21, 2026, local only, not deployed)
 - A sale or a trial may only use AI money that is not promised yet. Set aside for this calendar month: every member's unused plans at the highest price ($0.0153 each), $0.31 for a renewal that falls before the next month (UTC), the unused plans of running trials, and $0.31 for each payment page or slow payment. Two students can no longer both take the last place.
-- A payment page keeps its place until Stripe says it is over. One that Stripe never made lets go after 31 minutes. Refunded and ended memberships let go at once, deleted accounts after a day.
+- A payment page keeps its place until Stripe says it is over. One that Stripe never made lets go after 31 minutes. Refunded and ended memberships let go at once. A deleted account stops being a member after a day, and its place goes with it.
 - Trials need everything set aside plus their $0.10 to fit below 80%. A trial or owner read never uses money that is set aside for members.
-- The free repeat of a lost answer waits (`repeat_reserved`) if it could take money from plans not used yet. The app then says that trying again uses a plan.
-- `remaining` shows only plans that would be accepted at the highest price. `short` says why there are fewer.
+- The free repeat of a lost answer waits (`repeat_reserved`) if it could take money or daily calls from plans not used yet, or from the next paid month when that can start this month (also while renewal is off). The app then says that trying again uses a plan.
+- A student whose own $0.75 for this calendar month has no room for 20 more plans, or who had 20 failed reads this month, cannot buy again until next month (`buy_later`).
+- `remaining` shows only plans that would be accepted today at the highest price. `short` says why there are fewer.
 - Places at the highest price, all bought in one month / all renewing later in the month: $5: 16 / 8. $15: 49 / 25. $20: 65 / 33.
 - **Not covered:** only the current month is checked. A member who joins this month can need two sets of 20 next month, so selling the first number can promise more than next month's budget. Failed reads are not set aside either: they cost real money and can use up a member's $0.75 or the shared budget.
-- One small ledger record, `claims`, holds these figures. It is made by itself from the saved accounts and made anew every day. `node qa/allowance-simulation.mjs` shows the numbers and times.
+- One small ledger record, `claims`, holds these figures. It is made by itself from the saved accounts and made anew every day.
+- **After a rollback and a new deploy:** open the developer dashboard once, before selling is on. That makes `claims` anew. The older Worker does not keep it up to date, so until then, or until the daily check, too many places could be sold. It is not remade at every start, because reading 500 accounts took about 20 ms on a PC and the ledger starts often. `node qa/allowance-simulation.mjs` shows the numbers and times.
 
 ### Test server
 - `wrangler.test.toml` is a separate copy of the Worker, `studymeadow-test`, with its own ledger and the Stripe sandbox price. Nothing on it reaches the live server.

@@ -63,14 +63,15 @@ export function addMonths(t, n) { // keeps the day of the month, or uses the las
    A subscription is kept as plain facts: {subId, customer, live, renews, paid:{from,to}|null, refunded, disputed, failed, processing}.
    Access follows the newest paid month, never Stripe's own status. */
 export function access(u, now) {
+  const last = u && u.closed ? u.closed + DAY : Infinity; // a deleted account: an old tab can read for a while, nothing renews
   const subs = Object.values((u && u.subs) || {}), paid = subs.filter(f => f.paid), processing = subs.some(f => f.processing);
   const none = { state: 'none', from: 0, until: 0, end: 0, renews: false, failed: false, processing, limit: 0, cap: 0 };
   if (paid.length) { // after a purchase the trial no longer counts
-    const f = paid.reduce((a, b) => (factsEnd(b) - factsEnd(a) || b.paid.to - a.paid.to) > 0 ? b : a), end = factsEnd(f), on = now < end;
-    return { ...none, state: on ? 'member' : 'ended', from: f.paid.from, until: f.refunded ? f.refundedAt || f.paid.to : f.paid.to, end, renews: on && f.renews, failed: on && f.failed, ...(on ? { limit: PLANS_PER_MONTH, cap: MEMBER_CAP } : {}) };
+    const f = paid.reduce((a, b) => (factsEnd(b) - factsEnd(a) || b.paid.to - a.paid.to) > 0 ? b : a), end = Math.min(factsEnd(f), last), on = now < end;
+    return { ...none, state: on ? 'member' : 'ended', from: f.paid.from, until: f.refunded ? f.refundedAt || f.paid.to : f.paid.to, end, renews: on && f.renews && !u.closed, failed: on && f.failed, ...(on ? { limit: PLANS_PER_MONTH, cap: MEMBER_CAP } : {}) };
   }
   if (!u || !u.trial) return none;
-  const on = now < u.until; return { ...none, state: on ? 'trial' : 'ended', from: u.start || 0, until: u.until || 0, end: u.until || 0, ...(on ? { limit: TRIAL_PLANS, cap: TRIAL_CAP } : {}) };
+  const end = Math.min(u.until || 0, last), on = now < end; return { ...none, state: on ? 'trial' : 'ended', from: u.start || 0, until: u.until || 0, end, ...(on ? { limit: TRIAL_PLANS, cap: TRIAL_CAP } : {}) };
 }
 /* Warns Kyle before the AI money runs out. There is no member limit (Kyle, 2026-12-20): the budget is the only stop, and only Kyle raises it. */
 export function budgetLevel({ used, budget, members, salesWanted, committed = 0 }) {
@@ -96,7 +97,7 @@ const nextMonth = now => { const d = new Date(now); return Date.UTC(d.getUTCFull
    A sale, a trial, a repeat and an owner's read may only use what is left after these.
    One small record ('claims') holds the figures of every account that has any, so no request reads all accounts. They hold dates, not
    conclusions: claimed() works out what they mean now, so nothing has to run when a membership, a month or a page ends.
-   save() keeps the record in step, it is made from the accounts if it is missing, and the daily cleanup makes it anew. */
+   save() keeps the record in step, it is made from the accounts if it is missing, and the daily cleanup and the owner's dashboard make it anew. */
 const ALWAYS = Number.MAX_SAFE_INTEGER;
 export function claimOf(u) {
   const a = access(u, 0), on = a.state === 'member' || a.state === 'trial', page = u.page; // time 0: whatever has an end has not ended yet
@@ -105,8 +106,8 @@ export function claimOf(u) {
   const hold = Math.max(page ? (page.sessionId ? ALWAYS : page.expires) : 0, ...(u.closed ? [] : Object.values(u.subs || {}).map(f => !f.live || f.refunded ? 0 : !f.paid ? ALWAYS : f.renews ? factsEnd(f) + 2 * DAY : 0)));
   if (!on) return hold ? { hold } : null;
   const jobs = Object.values(u.jobs || {}).filter(j => j.at >= a.from), sum = x => x.spent + x.held;
-  return { hold, trial: a.state === 'trial', end: u.closed ? Math.min(a.end, u.closed + DAY) : a.end, // an old tab of a deleted account can read for a while
-    renewal: a.renews && !u.closed ? a.until : 0, left: a.limit - jobs.filter(j => j.state === 'done').length, running: jobs.filter(j => j.state === 'held').map(j => j.at),
+  return { hold, trial: a.state === 'trial', end: a.end,
+    renewal: a.renews ? a.until : 0, left: a.limit - jobs.filter(j => j.state === 'done').length, running: jobs.filter(j => j.state === 'held').map(j => j.at),
     spent: u.money && u.money.from === a.from ? sum(u.money) : 0, cal: u.cal ? u.cal.key : '', calSpent: u.cal ? sum(u.cal) : 0 };
 }
 const moment = now => ({ now, key: monthKey(now), next: nextMonth(now) });
@@ -127,8 +128,8 @@ export class Ledger {
   async month(now) { return (await this.store.get(monthKey(now))) || newMonth(); }
   /* The record of money set aside: account id -> claimOf. */
   async claims() { return (await this.store.get('claims')) || this.recount(); }
-  async recount(now = 0) {
-    const users = await this.store.list({ prefix: 'user:' }), all = new Map();
+  async recount(now = 0, list = null) {
+    const users = list || await this.store.list({ prefix: 'user:' }), all = new Map();
     for (const [k, u] of users) { const c = claimOf(u); if (c && now < Math.max(c.hold, c.end || 0)) all.set(k.slice(5), c); }
     if (users.size) await this.store.put('claims', all); return all;
   }
@@ -139,19 +140,22 @@ export class Ledger {
   }
   /* What is left of this month's money, seen from one account.
      free: after everything set aside. sale, trial: whether this account may buy or start a trial; its own open page is its own room.
+     later: 0, or from when this account may buy, because its own limits would refuse some of the 20 new plans this month.
      extra: what a trial may use. It stays below 80% and leaves alone what is set aside for members and payments. */
   async money(a, u) {
     const t = moment(a.now), m = await this.month(a.now), mine = u ? claimOf(u) : null, used = m.spent + m.held; let others = 0, paying = 0;
     for (const [uid, c] of await this.claims()) if (uid !== a.uid) { const n = claimed(c, t); others += n; if (!c.trial || !(t.now < c.end)) paying += n; else if (t.now < c.hold) paying += SALE_ROOM; }
     const free = a.budget - used - others - claimed(mine, t), sale = !!a.sales && a.budget - used - others - claimed(mine, t, false) >= SALE_ROOM;
-    return { t, m, mine, used, free, sale, trial: sale && a.budget - free + TRIAL_CAP <= a.budget * MEMBERS_ONLY, extra: Math.min(Math.floor(a.budget * MEMBERS_ONLY), a.budget - paying) - used };
+    const later = u && ((u.failMonth === t.key && u.fails >= FAILS_PER_MONTH) || (u.cal && u.cal.key === t.key && u.cal.spent + u.cal.held + SALE_ROOM > MEMBER_CAP)) ? t.next : 0;
+    return { t, m, mine, used, free, sale, later, trial: sale && a.budget - free + TRIAL_CAP <= a.budget * MEMBERS_ONLY, extra: Math.min(Math.floor(a.budget * MEMBERS_ONLY), a.budget - paying) - used };
   }
   /* Shows only plans that would be accepted at the highest price. short: why there are fewer than the unused ones. */
   honest(v, u, a, g) {
     if (!v.remaining) return v; const { t, mine } = g, day = Math.floor(a.now / DAY), less = (remaining, why, resets) => ({ ...v, remaining, short: { why, resets } });
-    if (u.failMonth === t.key && u.fails >= FAILS_PER_MONTH) return less(0, 'too_many_failed', t.next); if (u.day === day && u.calls >= CALLS_PER_DAY) return less(0, 'too_many', (day + 1) * DAY);
+    if (u.failMonth === t.key && u.fails >= FAILS_PER_MONTH) return less(0, 'too_many_failed', t.next);
     const period = (mine.trial ? TRIAL_CAP : MEMBER_CAP) - mine.spent, cal = MEMBER_CAP - calSpent(mine, t), shared = a.budget === undefined ? Infinity : mine.trial ? g.extra : a.budget - g.used;
-    const fits = Math.max(0, Math.floor(Math.min(period, cal, shared) / READ_PRICE)); if (fits >= v.remaining) return v;
+    const fits = Math.max(0, Math.floor(Math.min(period, cal, shared) / READ_PRICE)), calls = CALLS_PER_DAY - (u.day === day ? u.calls : 0);
+    if (Math.min(fits, calls) >= v.remaining) return v; if (calls < fits) return less(calls, 'too_many', (day + 1) * DAY);
     return shared <= Math.min(period, cal) ? less(fits, 'budget', t.next) : less(fits, 'member_cap', cal < period ? t.next : v.resets);
   }
   view(u, { now, dev }) {
@@ -161,20 +165,20 @@ export class Ledger {
     if (!active) return { tier: 'free', trialAvailable: a.state === 'none', limit: 0, used: 0, remaining: 0 };
     return { tier: a.state === 'trial' ? 'trial' : 'premium', trialAvailable: false, limit: a.limit, used, remaining: Math.max(0, a.limit - used), resets: now < a.until ? a.until : a.end, until: a.end };
   }
-  async op_status(a) { const u = await this.user(a.uid), g = await this.money(a, u), v = this.honest(this.view(u, a), u, a, g); return { ...v, trialAvailable: v.trialAvailable && g.trial }; }
+  async op_status(a) { const u = await this.user(a.uid), g = await this.money(a, u), v = this.honest(this.view(u, a), u, a, g); return { ...v, trialAvailable: v.trialAvailable && g.trial && !(u && u.closed) }; }
   /* Everything the app needs to know about this account's Premium. */
   async op_premium(a) {
-    const u = await this.user(a.uid), g = await this.money(a, u), p = access(u, a.now), v = this.honest(this.view(u, a), u, a, g), open = g.sale, paid = Object.values((u && u.subs) || {}).some(f => f.paid);
+    const u = await this.user(a.uid), g = await this.money(a, u), p = access(u, a.now), v = this.honest(this.view(u, a), u, a, g), open = g.sale, paid = Object.values((u && u.subs) || {}).some(f => f.paid), gone = !!(u && u.closed);
     // A trial that ended while nobody can buy stays open, so a student is never locked out with no way to pay.
     const state = a.dev ? 'developer' : p.state === 'ended' && !paid && !open ? 'extra' : p.state;
     return { now: a.now, state, plansOpen: ['developer', 'member', 'trial', 'extra'].includes(state), until: p.until, graceUntil: p.renews ? p.end : 0, renews: p.renews, failed: p.failed, processing: p.processing,
-      limit: v.limit, used: v.used, remaining: v.remaining, ...(v.short ? { short: v.short } : {}), resets: v.resets || 0, trialAvailable: !a.dev && p.state === 'none' && !p.processing && g.trial, canBuy: !a.dev && open && p.state !== 'member' && !p.processing };
+      limit: v.limit, used: v.used, remaining: v.remaining, ...(v.short ? { short: v.short } : {}), resets: v.resets || 0, trialAvailable: !a.dev && p.state === 'none' && !p.processing && g.trial && !gone, canBuy: !a.dev && open && !g.later && !gone && p.state !== 'member' && !p.processing };
   }
   /* One open payment page per account, so two tabs cannot buy twice. Looking for room and taking it are one operation, so two students cannot take the same room. */
   async op_page(a) {
     const u = (await this.user(a.uid)) || { jobs: {} }, p = access(u, a.now), old = u.page; if (u.closed) return { error: 'ended' };
     if (p.state === 'member') return { error: p.renews ? 'already_member' : 'keep_premium' }; if (p.processing) return { error: 'processing' };
-    if (!(await this.money(a, u)).sale) return { error: 'sales_paused' };
+    const { sale, later } = await this.money(a, u); if (!sale) return { error: 'sales_paused' }; if (later) return { error: 'buy_later', from: later };
     if (Object.values(u.subs || {}).some(f => f.live)) return { error: 'processing' }; // it could still be charged: the route ends it or finds it paid first
     if (old && (old.sessionId || (a.now < old.expires && a.now - old.at < 30000))) return { ref: old.ref, expires: old.expires, url: old.url }; // a page that was shown stays until Stripe says what became of it
     if (!daily(u, 'pages', a.now, PAGES_PER_DAY)) return { error: 'too_many' };
@@ -211,7 +215,7 @@ export class Ledger {
   /* Anyone may ask for this, so the accounts are read at most once in 10 minutes. */
   async op_health(a) { const h = await this.store.get('health'); if (h && a.now - h.at < 10 * MIN) return h; const s = await this.op_stats(a), n = { at: a.now, level: s.level, problems: s.problems.length > 0 }; await this.store.put('health', n); return n; }
   async op_trial(a) {
-    const u = await this.user(a.uid), state = access(u, a.now).state; if (state === 'member') return { error: 'already_premium' };
+    const u = await this.user(a.uid), state = access(u, a.now).state; if (u && u.closed) return { error: 'ended' }; if (state === 'member') return { error: 'already_premium' };
     if (state !== 'none') return { error: 'trial_used' }; const { m, trial } = await this.money(a, u); if (!trial) return { error: 'sales_paused' };
     const n = { ...(u || {}), tier: 'trial', trial: a.now, start: a.now, until: a.now + TRIAL_DAYS * DAY, jobs: (u && u.jobs) || {} };
     m.trials++;
@@ -239,9 +243,9 @@ export class Ledger {
     }
     // Members come first: a trial or the owner may not use what is set aside for them.
     if (a.worst > (a.dev ? Math.min(g.extra, g.free) : who.state === 'trial' ? g.extra : a.budget - g.used)) return { error: 'budget' };
-    if (replay && !a.dev) { // plans not used yet come before repeats, also those of a renewal later this month
-      const plans = v.remaining * READ_PRICE, later = renewsBefore(mine, t) ? SALE_ROOM : 0;
-      if (mine.spent + a.worst + plans > who.cap || calSpent(mine, t) + a.worst + plans + later > MEMBER_CAP || a.worst > g.free || (mine.trial && a.worst + plans > g.extra)) return { error: 'repeat_reserved' };
+    if (replay && !a.dev) { // plans not used yet come before repeats, also those of the next paid month if it can start this month. Renewal may be off now and come back.
+      const plans = v.remaining * READ_PRICE, later = !mine.trial && who.until < t.next ? SALE_ROOM : 0;
+      if (calls + 1 + v.remaining > CALLS_PER_DAY || mine.spent + a.worst + plans > who.cap || calSpent(mine, t) + a.worst + plans + later > MEMBER_CAP || a.worst > g.free || (mine.trial && a.worst + plans > g.extra)) return { error: 'repeat_reserved' };
     }
     if (!a.dev) { u.money.held += a.worst; u.cal.held += a.worst; }
     if (replay) { old.replays++; old.from = who.from; } else u.jobs[a.id] = { hash: a.hash, state: 'held', at: a.now, replays: 0, from: who.from };
@@ -260,8 +264,8 @@ export class Ledger {
     await this.save(a.uid, u, [key, m]); return this.honest(this.view(u, a), u, a, await this.money(a, u));
   }
   async op_stats(a) {
-    const months = Object.fromEntries([...(await this.store.list({ prefix: 'month:' }))].slice(-12)); let trials = 0, premium = 0, ever = 0, inGrace = 0, cancelled = 0, twice = 0, committed = 0; const t = moment(a.now);
-    for (const u of (await this.store.list({ prefix: 'user:' })).values()) {
+    const months = Object.fromEntries([...(await this.store.list({ prefix: 'month:' }))].slice(-12)), users = await this.store.list({ prefix: 'user:' }); let trials = 0, premium = 0, ever = 0, inGrace = 0, cancelled = 0, twice = 0, committed = 0; const t = moment(a.now);
+    await this.recount(a.now, users); for (const u of users.values()) {
       const p = access(u, a.now); committed += claimed(claimOf(u), t); if (u.trial) ever++; if (p.state === 'trial') trials++;
       if (p.state === 'member') { premium++; if (a.now >= p.until) inGrace++; if (!p.renews) cancelled++; } if (Object.values(u.subs || {}).filter(f => f.live && f.renews).length > 1) twice++;
     }
@@ -372,7 +376,7 @@ export async function readSyllabus(env, course, sources, fetchFn, worst) {
 }
 
 /* ---------- Routes ---------- */
-const STATUS_CODE = { premium_required: 402, trial_used: 409, already_premium: 409, limit: 429, too_many: 429, too_many_failed: 429, member_cap: 429, repeat_reserved: 409, budget: 503, sales_paused: 503, conflict: 409, in_progress: 409 };
+const STATUS_CODE = { premium_required: 402, trial_used: 409, already_premium: 409, limit: 429, too_many: 429, too_many_failed: 429, member_cap: 429, repeat_reserved: 409, ended: 409, budget: 503, sales_paused: 503, conflict: 409, in_progress: 409 };
 export async function readBody(req, max) {
   if (+(req.headers.get('Content-Length') || 0) > max) return null;
   const rd = req.body && req.body.getReader(); if (!rd) return null; const parts = []; let n = 0;

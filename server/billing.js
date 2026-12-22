@@ -17,7 +17,7 @@ import { syncSub, syncPage, canResume } from './membership.js';
 
 const ROUTES = { status: 'GET', health: 'GET', checkout: 'POST', cancel: 'POST', resume: 'POST', card: 'POST', refresh: 'POST', leave: 'POST' };
 const VERIFIED = ['checkout', 'resume', 'card'], COUNTED = ['checkout', 'resume', 'card', 'refresh'], MAX_NOTICE = 262144; // COUNTED: 60 a day. Cancelling is never limited
-const CODES = { already_member: 409, keep_premium: 409, processing: 409, ended: 409, sales_paused: 503, too_many: 429 };
+const CODES = { already_member: 409, keep_premium: 409, processing: 409, ended: 409, buy_later: 409, sales_paused: 503, too_many: 429 };
 const stripeUrl = u => { try { const x = new URL(u); return x.protocol === 'https:' && (x.hostname === 'stripe.com' || x.hostname.endsWith('.stripe.com')); } catch { return false; } };
 
 export async function handleBilling(req, env, cors, { fetchFn = fetch, clock = Date.now, originOk = false, origin = '' } = {}) {
@@ -44,7 +44,7 @@ export async function handleBilling(req, env, cors, { fetchFn = fetch, clock = D
     // Never sell twice: first ask Stripe what became of the last page and of every subscription that could still be charged. If Stripe cannot say, there is no sale.
     if (page && page.sessionId) { if (page.expires <= now) await stripe.closePage(page.sessionId); rec = await pageNews(uid, stripe, page); }
     for (const { subId } of open(rec)) await syncSub(led, stripe, { uid, subId, now });
-    const p = await led('page', { uid, now, ref: crypto.randomUUID(), ...money }); if (p.error) return fail(p.error); if (p.url) return json({ url: p.url });
+    const p = await led('page', { uid, now, ref: crypto.randomUUID(), ...money }); if (p.error) return p.from ? json({ error: p.error, from: p.from }, CODES[p.error]) : fail(p.error); // from: when this student can buy if (p.url) return json({ url: p.url });
     const c = await stripe.createPage({ ref: p.ref, expires: p.expires, site: origin }); if (!stripeUrl(c.url)) return json({ error: 'upstream' }, 502);
     if (!(await led('pageSaved', { uid, ref: p.ref, ...c })).saved) { await stripe.closePage(c.sessionId); return json({ error: 'upstream' }, 502); } return json({ url: c.url });
   }
