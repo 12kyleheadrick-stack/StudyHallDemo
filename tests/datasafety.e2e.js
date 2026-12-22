@@ -233,7 +233,22 @@ const PNG = 'data:text/plain;base64,' + Buffer.from('secret essay').toString('ba
   await part('backup of a plan that is here', async () => {
     const c = await seeded(guest(subj('p1', 'Biology'))), p = await tab(c); const more = subj('p1', 'Biology'); more.done = {}; await imp(p, guest(more)); const one = await p.evaluate(() => document.getElementById('toast').textContent);
     ok('restoring a plan that is already here says it was kept, not that everything is here', /Nothing was added\. 1 plan was already here and stays as it is now, even if the backup has other progress/.test(one), one);
-    await imp(p, guest(more, subj('p2', 'Chemistry'))); const two = await p.evaluate(() => document.getElementById('toast').textContent); ok('and says so next to what was added', /1 plan added from your backup\. 1 plan was already here/.test(two), two); await c.close();
+    await imp(p, guest(more, subj('p2', 'Chemistry'))); const two = await p.evaluate(() => document.getElementById('toast').textContent); ok('and says so next to what was added', /1 plan added from your backup\. 1 plan was already here/.test(two), two);
+    await p.evaluate(() => { const s = state.subjects[0]; s.schedule = { [todayISO()]: [{ id: 'b1', topic: s.topics[0], type: 'Watch', durationMin: 20, done: true, actualSec: 600 }] }; s.cards = [{ id: 'k1', front: 'a', back: 'b' }]; save(); }); await imp(p, guest(more)); await reload(p);
+    const kept = await p.evaluate(() => { const s = state.subjects.find(x => x.id === 'p1'), b = Object.values(s.schedule).flat().find(x => x.id === 'b1'); return !!b && b.done && b.actualSec === 600 && s.cards.length === 1; }); ok('progress made since the backup survives restoring it, also after a reload', kept); await c.close();
+  });
+  await part('markup in ids', async () => {
+    const c = await seeded(guest()), p = await tab(c); await imp(p, guest(subj('p0', 'Real')));
+    const r = await p.evaluate(async () => {
+      const bad = '"><i class=pwn data-click=clearAll></i>\'', day = todayISO(), hits = [], see = v => { if (document.querySelector('.pwn')) hits.push(v); };
+      const x = { id: 'e' + bad, name: 'Odd', topics: ['Mitosis', 'schedule', 'id'], materials: [{ id: 'm' + bad, name: 'n.txt', url: 'https://example.com/' }], cards: [{ id: 'c' + bad, front: 'a', back: 'b', topic: 'Mitosis' }], endDate: '2099-01-30', difficulty: 'Moderate', mode: 'topics',
+        topicMeta: { schedule: { level: 'intro' }, id: { level: 'intro' } }, schedule: { [day]: [{ id: 'b' + bad, topic: 'Mitosis', type: 'Watch', durationMin: 20 }], ['2026-01-01' + bad]: [{ id: 'b2', topic: 'Mitosis', type: 'Practice', durationMin: 20 }] } };
+      const file = () => JSON.stringify({ subjects: [x], quickTasks: [{ id: 'q' + bad, text: 'T', done: false }], assignments: [{ id: 'a' + bad, sid: x.id, title: 'Essay', type: 'Homework', due: day, topics: [], done: false }] });
+      await restoreText(file(), 'file'); await restoreText(file(), 'file'); const s = state.subjects.find(y => y.name === 'Odd');
+      ['dashboard', 'settings', 'progress', 'flash'].forEach(v => { go(v); see(v); }); state.currentSubjectId = s.id; ['schedule', 'topics', 'cards', 'materials', 'assignments'].forEach(t => { subjectTab = t; state.view = 'subject'; render(); see(t); }); openTopic(s.id, 'Mitosis'); see('topic');
+      return { hits, plans: state.subjects.length, tasks: state.quickTasks.length, linked: state.assignments.map(a => a.sid === s.id).join(), meta: s.topicMeta.schedule.level + s.topicMeta.id.level };
+    });
+    ok('a made-up backup cannot put markup into the page through its ids', !r.hits.length, r.hits.join()); ok('its homework stays with its plan, and restoring it twice adds nothing', r.plans === 2 && r.tasks === 1 && r.linked === 'true' && r.meta === 'introintro', JSON.stringify(r)); await c.close();
   });
   await part('evil backup', async () => {
     const c = await seeded(guest()), p = await tab(c); await imp(p, { subjects: [{ id: 'e', name: 'Odd', topics: [null, 'Mitosis', 4], materials: [null], cards: [null], schedule: { '2026-12-22': [null, 5], '2026-12-23': null } }] });
