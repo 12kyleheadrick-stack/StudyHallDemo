@@ -37,7 +37,7 @@ const CORS = { 'access-control-allow-origin': '*', 'access-control-allow-headers
   const restore = (p, text) => p.evaluate(async j => { state.view = 'settings'; render(); document.getElementById('importChk').checked = true; document.getElementById('importJson').value = j; await importData(); }, text);
   const backup = p => p.evaluate(async () => JSON.stringify(await stateWithFiles()));
   const disk = p => p.evaluate(async () => { const all = async (n, s) => { try { return await new Promise((res, rej) => { const q = indexedDB.open(n); q.onsuccess = () => { try { const r = q.result.transaction(s).objectStore(s).getAll(); r.onsuccess = () => { q.result.close(); res(r.result); }; r.onerror = rej; } catch (e) { q.result.close(); res([]); } }; q.onerror = rej; }); } catch (e) { return []; } }; return JSON.stringify([Object.entries(localStorage), Object.entries(sessionStorage), await all('studyHallDemo_files', 'files'), await all('studyHallDemo_safety', 'copies')]); });
-  const hold = async (p, url, method) => { let go, st; const g = new Promise(r => { go = r; }), started = new Promise(r => { st = r; }); await p.route(url, async r => { if (r.request().method() === method) { st(); await g; } await r.fallback(); }); return { go: () => go(), started }; };
+  const hold = async (p, url, method) => { let go, st; const g = new Promise(r => { go = r; }), started = new Promise(r => { st = r; }); await p.route(url, async r => { if (r.request().method() === method) { st(); await g; } await r.fallback(); }); return { go: () => go(), started: Promise.race([started, new Promise((_, no) => setTimeout(() => no(new Error('no ' + method + ' request to ' + url + ' within 10 seconds')), 10000))]) }; };
   const only = process.env.ONLY; const part = async (name, fn) => { if (only && !name.includes(only)) return; const old = new Set(browser.contexts()); try { await fn(); } catch (e) { ok(name + ': ran to the end', false, e); } for (const c of browser.contexts()) if (!old.has(c)) await c.close().catch(() => {}); };
   /* a new device where this person signs in; with `mine`, the person's work is brought in first and synced */
   const device = async (srv, who, o = {}) => { const c = await context(srv, o.guest), p = await tab(c); await signIn(p, who, o.shared); if (o.guest) await p.click('text=Start with my account only'); await synced(p); if (o.mine) { await restore(p, JSON.stringify(work(who))); await sync(p); await synced(p); } return p; };
@@ -51,8 +51,10 @@ const CORS = { 'access-control-allow-origin': '*', 'access-control-allow-headers
     await e.evaluate(() => { state.subjects[0].topicMeta['guest-topicA'].notes = 'newer notes'; state.activity['2026-12-01'].sec = 9999; state.quickTasks[0].done = true; save(); }); const newer = await shot(e); await restore(e, file);
     ok('restore over newer work changes none of it', await shot(e) === newer, await shot(e));
     for (const [what, text] of [['cut off', file.slice(0, file.length - 40)], ['not a backup', '{"hello":1}'], ['empty', ''], ['broken inside', JSON.stringify({ subjects: [{ id: 'zz', name: 'Broken', schedule: { [D1]: [{ id: 'k', type: 'Watch', topic: { a: 1 } }] }, topics: 'x', cards: 7, materials: [{ dataUrl: 5 }] }, null, 3] })]]) {
-      await restore(e, text); const now = await shot(e), kept = JSON.parse(now); await e.evaluate(() => save()); await e.reload(); await e.waitForSelector('#navSet');
-      ok('a damaged backup (' + what + ') changes nothing that was here and the app still starts', JSON.parse(newer).plans.every(x => JSON.stringify(kept.plans.find(y => y.id === x.id)) === JSON.stringify(x)) && kept.time.join() === JSON.parse(newer).time.join() && await e.evaluate(() => state.subjects.length >= 2), now);
+      await restore(e, text); const now = await shot(e); await e.evaluate(() => save()); await e.reload(); await e.waitForSelector('#navSet'); const later = await shot(e);
+      /* the last file has one usable plan, which may be added; everything else has to be exactly as before */
+      const same = t => { const k = JSON.parse(t); k.plans = k.plans.filter(x => x.id !== 'zz'); return JSON.stringify(k) === newer; };
+      ok('a damaged backup (' + what + ') changes nothing that was here and the app still starts', same(now) && same(later) && (what === 'broken inside' || now === newer), now + ' / ' + later);
     }
     const old = { subjects: [{ id: 'o1', name: 'Old plan', topics: ['Old topic'], endDate: '2099-02-01', schedule: { [D1]: [{ id: 'ob', type: 'Watch', topic: 'Old topic', durationMin: 30, done: true }] }, materials: [{ id: 'of', name: 'old.txt', isFile: true, size: 3, dataUrl: 'data:text/plain,old' }] }], settings: { themeColor: '#121214' }, logged: {} };
     const o = await tab(await context(null, work('guest'))); await restore(o, JSON.stringify(old)); const os = JSON.parse(await shot(o));
@@ -101,13 +103,28 @@ const CORS = { 'access-control-allow-origin': '*', 'access-control-allow-headers
     ok('two tabs, same plan: the tick and its time are kept', x.schedule[D1].find(y => y.id === 'guest1y').done && x.schedule[D1].find(y => y.id === 'guest1y').actualSec === 300 && s.activity['2026-12-20'].sec === 300);
     ok('two tabs, other plan: a new end date and a card review are both kept', s.subjects[1].endDate === '2099-03-03' && s.subjects[1].cards[0].streak === 3);
   });
+  await part('video and move', async () => {
+    const c = await context(null, work('guest')), a = await tab(c), b = await tab(c); await a.waitForTimeout(300); await b.evaluate(() => window.removeEventListener('storage', onOtherTab));
+    const moved = await a.evaluate(() => { const s = state.subjects[1]; moveTopic('guest2', 'guest-topicB', '2099-01-20'); save(); return Object.keys(s.schedule).filter(d => s.schedule[d].some(x => x.id === 'guest2z')).join(); });
+    await b.evaluate(() => { applyVideo(state.subjects[1], 'guest-topicB', { id: 'abcdefghijk', title: 'Chosen', channel: 'c', durationSec: 1500, embeddable: true }); save(); });
+    const at = await b.evaluate(() => Object.entries(JSON.parse(localStorage.getItem('studyHallDemo_v1')).subjects[1].schedule).flatMap(([d, l]) => l.filter(x => x.id === 'guest2z').map(x => [d, x.video && x.video.id, x.durationMin].join())).join('|'));
+    ok('two tabs: a topic moved in one keeps the video chosen in the other', moved !== '2099-01-11' && at === moved + ',abcdefghijk,25', moved + ' / ' + at);
+  });
+  await part('two days', async () => {
+    const g = work('guest'), y = g.subjects[0].schedule[D1].pop(); g.subjects[0].schedule[D1].push({ ...y }); g.subjects[0].schedule[D2].push({ ...y }); const c = await context(null, g), a = await tab(c), b = await tab(c); await a.waitForTimeout(300);
+    await edit(a, () => { const f = findBlock('guest1y', 'guest1'); setDone(f.a, true); f.a.actualSec = 600; f.a.correct = { 0: true }; save(); }); await b.waitForFunction(() => JSON.stringify(state).includes('600')); await b.evaluate(() => window.removeEventListener('storage', onOtherTab));
+    await edit(a, () => { state.subjects[0].name = 'Renamed'; save(); }); await edit(b, () => { state.subjects[0].endDate = '2099-03-03'; save(); });
+    const got = await b.evaluate(() => { const s = JSON.parse(localStorage.getItem('studyHallDemo_v1')).subjects[0]; return Object.entries(s.schedule).flatMap(([d, l]) => l.filter(x => x.id === 'guest1y').map(x => [d, x.done, x.actualSec, !!(x.correct && x.correct[0])].join())).join('|') + '|' + s.name + s.endDate; });
+    ok('a block that an older version left on two days keeps the work done on it', got === D2 + ',true,600,true|Renamed2099-03-03', got);
+  });
   await part('devices', async () => {
     const srv = fakeFirebase(); account(srv, 'ann'); const a = await device(srv, 'ann', { mine: 1 }), b = await device(srv, 'ann'); const net = (p, on) => { p.context().__off = !on; };
     ok('a second device gets the plans, progress and time', JSON.parse(await shot(b)).plans[0].blocks.join() === JSON.parse(await shot(a)).plans[0].blocks.join() && (await shot(b)).includes('"sec\\":1203'), await shot(b));
     net(a, false); net(b, false);
     await edit(a, () => { const s = state.subjects[0]; s.name = 'Renamed on the laptop'; s.endDate = '2099-04-04'; s.topics.push('Laptop topic'); s.topicMeta['ann-topicA'].notes = 'laptop notes'; s.schedule['2099-01-10'][1].qa = { 0: 'answered' }; state.assignments[0].due = '2099-01-09'; save(); }); await sync(a);
     await b.waitForTimeout(20); await edit(b, () => { const s = state.subjects[0]; s.schedule['2099-01-10'][0].actualSec = 1500; s.topics.push('Phone topic'); s.topicMeta['ann-topicB'] = { notes: 'phone notes' }; state.assignments[0].title = 'Essay, final'; state.quickTasks.push({ id: 'ph', text: 'from phone', done: false }); save(); }); await sync(b);
-    await b.reload(); await b.waitForSelector('#navSet'); ok('offline edits on the device survive (message says saved here)', (await a.evaluate(k => localStorage.getItem(k), 'studyHallDemo_acct_ann')).includes('laptop notes'));
+    for (const [n, p, words] of [['laptop', a, ['laptop notes', 'Laptop topic', '2099-01-09']], ['phone', b, ['phone notes', 'Phone topic', 'Essay, final', 'from phone']]]) {
+      const was = await shot(p); await p.reload(); await p.waitForSelector('#navSet'); const text = await p.evaluate(() => localStorage.getItem('studyHallDemo_acct_ann') + JSON.stringify(state)); ok(n + ' offline: its own edits are all there after a reload, before reconnecting', await shot(p) === was && words.every(x => text.split(x).length > 2), await shot(p)); }
     net(a, true); net(b, true);
     for (const p of [a, b, a]) { await sync(p); await synced(p); } await a.waitForTimeout(200);
     for (const [n, p] of [['laptop', a], ['phone', b]]) { const s = await p.evaluate(() => state), x = s.subjects.find(y => y.id === 'ann1');

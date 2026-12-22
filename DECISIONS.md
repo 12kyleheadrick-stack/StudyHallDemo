@@ -14,6 +14,8 @@ Two independent reviews found more, all fixed:
 
 - Notes, marks or card details filled in on both sides where the common copy had nothing yet. An empty box counts as not filled in.
 - Schedules merge by topic, not by day or by field. A topic planned again on one side (split, moved) comes whole from that side, and ticks and time of the other side are put on it. Practice marks combine only when both sides had the same questions. Rejected: merging blocks field by field, which put marks on the wrong questions and lost half of a split practice.
+- Unticking something on one device came back when the other device edited the same plan, and a new question set or video on a topic moved elsewhere was dropped. Both also happened before this work. Each group of fields now comes from the side that changed it.
+- The older merge could leave one block on two days, and the first version of this work kept the earlier copy and dropped the work on the later one. Copies are now combined, not dropped, on the day the app itself uses.
 - Devices kept writing to the cloud forever when lists or keys only differed in order. They now settle on one order; an order the student chose still wins.
 - Undoing a too big backup erased what another tab had just saved. Signing out during a restore with many files left files on a shared computer.
 - Sign-out waited forever for a server that never answers. After 15 seconds it offers "Sign out anyway". The request itself is not cut off, because a big upload on a slow line can take longer than that.

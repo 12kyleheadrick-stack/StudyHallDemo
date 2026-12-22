@@ -53,7 +53,7 @@
   /* Not filled in yet: missing, '', 0, false, [] or {}. The screens save all their boxes together, so an empty box is no edit when base had nothing there either. */
   var blank = function (x) { return !x || (typeof x === 'object' && !Object.keys(x).length); };
   /* Fields that are lists by name or number, where each entry stands on its own. Other objects (a video, a goal) are one value and never mixed. */
-  var MAPS = ['correct', 'mFirst', 'mMiss', 'missed', 'moduleDesc', 'recall'], MARKS = ['correct', 'mFirst', 'mMiss'], FACTS = ['done', 'doneAt', 'actualSec'];
+  var MAPS = ['correct', 'mFirst', 'mMiss', 'missed', 'moduleDesc', 'recall'], MARKS = ['correct', 'mFirst', 'mMiss'], noMarks = function (b) { return MARKS.every(function (k) { return blank(b[k]); }); };
   /* Both sides changed the same thing. A field only one side changed since base keeps that change; the winner (w) decides fields both changed. Where base has nothing, or there is no base,
      a field only one side filled in is kept. */
   function mergeFields(w, l, b) {
@@ -65,33 +65,37 @@
     });
     return out;
   }
-  /* The questions of a practice block follow from these fields; marks are only worth something with the same questions. qv is set with the first answer. */
-  function questionSet(b) { return b && [b.practiceSet || 0, b.drillCount, b.wordCount, b.level || '', b.topic]; }
-  var noMarks = function (b) { return !b || MARKS.every(function (k) { return blank(b[k]); }); };
-  var content = function (b) { var c = b && Object.assign({}, b); if (c) FACTS.concat(MARKS, 'qv', 'started').forEach(function (k) { delete c[k]; }); return c; };
-  /* One schedule block on both sides (w wins a tie). What the block is (length, part, question set, video) comes from one side as a whole: the one that changed it. Done and time hold whichever side recorded them.
-     Marks are combined only when both sides answered the same questions; otherwise they come with the block. */
+  /* A schedule block holds groups of fields that only mean something together. Each group comes from one side as a whole. The questions of a practice block follow from SET (and its id and topic). */
+  var PART = ['part', 'parts', 'sd'], LAYOUT = PART.concat('type', 'topic', 'durationMin'), VIDEO = ['video', 'savedVideo'], SET = ['practiceSet', 'drillCount', 'wordCount', 'level'];
+  function group(b, keys) { return keys.map(function (k) { return b && !blank(b[k]) ? b[k] : null; }); }
+  /* One schedule block on both sides. Every group and every other field (done too) comes from the side that changed it since the common copy b; if both did, from the side whose plan is used
+     (planner, or else the winner w). Marks are combined when both sides answered the same questions. Time is the larger one. */
   function mergeBlock(w, l, b, planner) {
-    var only = function (f) { return b && eq(f(w), f(b)) !== eq(f(l), f(b)) ? (eq(f(w), f(b)) ? l : w) : null; };
-    var from = planner || only(questionSet) || only(content) || w, other = from === w ? l : w, out = Object.assign({}, from);
-    if (eq(questionSet(w), questionSet(l)) && ((w.qv || 0) === (l.qv || 0) || noMarks(w) || noMarks(l))) {
-      var m = mergeFields(w, l, b); MARKS.concat('started').forEach(function (k) { if (m[k] === undefined) delete out[k]; else out[k] = m[k]; });
-      if (w.qv || l.qv) out.qv = w.qv || l.qv;
-    }
-    var d = from.done ? from : other.done ? other : null, sec = Math.max(w.actualSec || 0, l.actualSec || 0);
-    if (d) { out.done = true; if (d.doneAt) out.doneAt = d.doneAt; else if (other.done && other.doneAt) out.doneAt = other.doneAt; }
-    if (sec) out.actualSec = sec;
+    var from = planner || w, other = from === w ? l : w, out = mergeFields(from, other, b);
+    var same = function (keys) { return eq(group(w, keys), group(l, keys)); };
+    var pick = function (keys) { var o = group(b, keys), mine = eq(group(from, keys), o), theirs = eq(group(other, keys), o); return mine && !theirs ? other : !mine && theirs ? from : null; };
+    var take = function (keys, side) { keys.forEach(function (k) { if (side[k] === undefined) delete out[k]; else out[k] = side[k]; }); };
+    take(VIDEO, pick(VIDEO) || from);
+    take(LAYOUT, planner && !same(PART) ? planner : pick(LAYOUT) || from); /* parts are numbered across the whole topic: only the side that planned it knows them */
+    var marked = noMarks(from) ? other : from; /* qv says which questions the marks belong to, so it always comes with them */
+    if (!same(SET.concat('topic'))) take(SET.concat(MARKS, 'qv', 'started'), !same(['topic']) ? (eq(out.topic, from.topic) ? from : other) : b && pick(SET) || marked);
+    else if (!same(['qv'])) { if (noMarks(w) && noMarks(l)) out.qv = w.qv || l.qv; else take(MARKS.concat('qv'), marked); }
+    var sec = Math.max(w.actualSec || 0, l.actualSec || 0); if (sec) out.actualSec = sec;
     return out;
   }
   /* The schedule of a plan that changed on both sides. The unit is a topic: when one side planned it again (moved, split, added or removed blocks), all its blocks come from that side, on that side's days.
      Then ticks, time and marks of the other side are put on the same blocks. topics = the topics the merged plan has: one that stays never loses its blocks. */
   function mergeSchedule(w, l, b, topics) {
     var index = function (s) {
-      var r = { by: Object.create(null), shape: Object.create(null), ids: [] };
-      Object.keys(s || {}).sort().forEach(function (d) { (Array.isArray(s[d]) ? s[d] : []).forEach(function (x) {
-        if (!x) return; var t = topicOf(x), id = x.id || JSON.stringify(x); if (r.by[id]) return;
-        r.by[id] = { b: x, d: d, t: t, id: id }; r.ids.push(id); (r.shape[t] = r.shape[t] || []).push([id, d, x.type, x.part || 0, x.parts || 0, x.sd || 0]);
+      var r = { by: Object.create(null), shape: Object.create(null), ids: [], n: 0 };
+      /* An older version could leave one block on two days. Such copies become one: the last one, which findBlock in app.js uses, with the work done on the others added. */
+      Object.keys(s || {}).forEach(function (d) { (Array.isArray(s[d]) ? s[d] : []).forEach(function (x) {
+        if (!x) return; var id = x.id, n = 0, had;
+        if (!id) { do id = d + '|' + n++ + '|' + JSON.stringify(x); while (r.by[id]); } /* equal blocks without an id are separate blocks */
+        had = r.by[id]; r.by[id] = { b: had ? mergeBlock(x, had.b, null) : x, d: d, id: id, at: d + '|' + (1e6 + r.n++) };
       }); });
+      r.ids = Object.keys(r.by).sort(function (p, q) { return r.by[p].at < r.by[q].at ? -1 : 1; });
+      r.ids.forEach(function (id) { var e = r.by[id], x = e.b, t = e.t = topicOf(x); (r.shape[t] = r.shape[t] || []).push([id, e.d, x.type, x.part || 0, x.parts || 0, x.sd || 0]); });
       return r;
     };
     var W = index(w), L = index(l), B = b ? index(b) : null, use = Object.create(null), frame, out = {}, placed = Object.create(null);
@@ -107,12 +111,9 @@
       put(e, a && c ? mergeBlock(a.b, c.b, B && B.by[id] && B.by[id].b, u === undefined ? null : u ? a.b : c.b) : e.b);
     }); });
     /* finished or timed blocks the chosen side does not have, unless it dropped them knowing they were finished */
-    [W, L].forEach(function (S) { S.ids.forEach(function (id) { var e = S.by[id], o = B && B.by[id]; if (!placed[id] && (e.b.done || e.b.actualSec) && !(o && eq(o.b, e.b))) put(e, e.b); }); });
+    [W, L].forEach(function (S) { S.ids.forEach(function (id) { var e = S.by[id], o = B && B.by[id]; if (!placed[id] && (e.b.done || e.b.actualSec || !noMarks(e.b)) && !(o && o.d === e.d && eq(o.b, e.b))) put(e, e.b); }); });
     return out;
   }
-
-  /* Quick tasks and assignments: done on either side stays done. */
-  function mergeItem(a, b, c, localWins) { var m = mergeFields(localWins ? a : b, localWins ? b : a, c), d = a.done ? a : b.done ? b : null; if (d && !m.done) { m.done = true; if (d.doneAt) m.doneAt = d.doneAt; } return m; }
 
   function topicOf(b) { return String(b.topic == null ? '' : b.topic).replace(/^Vocab: /, ''); }
   function mergeSubject(L, R, B, localWins) {
@@ -126,7 +127,6 @@
     out.topicMeta = Object.assign({}, l.topicMeta, w.topicMeta);
     Object.keys(out.topicMeta).forEach(function (t) {
       var a = (L.topicMeta || {})[t], b = (R.topicMeta || {})[t]; if (a && b && !eq(a, b)) out.topicMeta[t] = mergeFields(localWins ? a : b, localWins ? b : a, ((B && B.topicMeta) || {})[t]);
-      if (a && b && (a.complete || b.complete)) out.topicMeta[t] = Object.assign({}, out.topicMeta[t], { complete: true });
     });
     return out;
   }
@@ -153,7 +153,7 @@
       return mergeSubject(a, b, c, ((lm.s || {})[a.id] || 0) >= ((rm.s || {})[a.id] || 0));
     });
     out.subjects = keepMarks(out.subjects, L.subjects, R.subjects);
-    var item = function (a, b, c) { return mergeItem(a, b, c, lm.t >= rm.t); };
+    var item = function (a, b, c) { return lm.t >= rm.t ? mergeFields(a, b, c) : mergeFields(b, a, c); };
     out.quickTasks = mergeList(B && B.quickTasks, L.quickTasks || [], R.quickTasks || [], idOrKey, item);
     out.assignments = mergeList(B && B.assignments, L.assignments || [], R.assignments || [], idOrKey, item);
     // activity: real time already studied, take the larger value per date and per field, never add.
