@@ -27,6 +27,7 @@ function seedPlans(mark) {
   s.cards.push({ id: 'card1', q: 'Front', a: 'Back', t: 'Factoring', key: 'factoring|front', streak: 1, miss: 0, due: past });
   s.materials.push({ id: 'mat1', name: 'Course site', url: 'https://example.com/', isFile: false });
   state.assignments.push({ id: 'as1', sid: s.id, title: 'Homework 1', due: addDays(todayISO(), 2), type: 'Homework', topics: [], done: false });
+  normalizeState(); // the upkeep that runs on every load and sync (it adds empty fields), so that later only real changes differ
   state.view = 'dashboard'; save(); render(); return s.id;
 }
 /* Every way the app changes a plan. `at` puts the app on the right screen first. */
