@@ -25,6 +25,12 @@
     return out;
   }
 
+  /* Puts what only list has into order, each right before the item that follows it in list; what list has at its end goes to the end. */
+  function placeNew(order, list) {
+    for (var i = list.length - 1; i >= 0; i--) if (order.indexOf(list[i]) < 0) { if (i === list.length - 1) order.push(list[i]); else order.splice(order.indexOf(list[i + 1]), 0, list[i]); }
+    return order;
+  }
+
   /* Three-way merge of arrays of items that have an identity. base may be undefined (first sign-in): then it is a plain union.
      Item only on one side: if it was in base, the other side deleted it (kept if this side changed it since); if not in base it is new, keep it. */
   function mergeList(base, local, remote, idOf, both) {
@@ -32,9 +38,9 @@
     (base || []).forEach(function (x) { bm[idOf(x)] = x; });
     (local || []).forEach(function (x) { var i = idOf(x); lm[i] = x; order.push(i); });
     (remote || []).forEach(function (x) { rm[idOf(x)] = x; });
-    /* Order: the other side's, then what is only here, so that two devices settle on one order. Unless the order was changed here since base: then this side's. */
+    /* Order: the other side's, with what is only here put in its place, so that two devices settle on one order. Unless the order was changed here since base: then this side's. */
     var common = function (l) { return (l || []).map(idOf).filter(function (i) { return i in bm && i in lm && i in rm; }); }, moved = Array.isArray(base) && !eq(common(base), common(local));
-    var rest = (remote || []).map(idOf); order = moved ? order.concat(rest.filter(function (i) { return !(i in lm); })) : rest.concat(order.filter(function (i) { return !(i in rm); }));
+    var rest = (remote || []).map(idOf); order = moved ? placeNew(order, rest) : placeNew(rest, order);
     var out = [], hasBase = Array.isArray(base);
     order.forEach(function (i) {
       var L = lm[i], R = rm[i], B = bm[i];
@@ -84,25 +90,33 @@
     return out;
   }
   /* The schedule of a plan that changed on both sides. The unit is a topic: when one side planned it again (moved, split, added or removed blocks), all its blocks come from that side, on that side's days.
-     Then ticks, time and marks of the other side are put on the same blocks. topics = the topics the merged plan has: one that stays never loses its blocks. */
-  function mergeSchedule(w, l, b, topics) {
+     Then ticks, time and marks of the other side are put on the same blocks. topics = the topics the merged plan has, wt and lt those each side has: a topic that one side had removed
+     and that is still in the plan is taken whole from the side that kept it. */
+  function mergeSchedule(w, l, b, topics, wt, lt) {
+    var each = function (s, f) { Object.keys(s || {}).forEach(function (d) { (Array.isArray(s[d]) ? s[d] : []).forEach(function (x) { if (x) f(x, d); }); }); };
+    /* ids that one side uses for two different blocks: there the type and topic tell them apart */
+    var kind = function (x) { return x.id + '|' + x.type + '|' + topicOf(x); }, shared = Object.create(null);
+    [w, l, b].forEach(function (s) { var seen = Object.create(null); each(s, function (x) { if (x.id && seen[x.id] && seen[x.id] !== kind(x)) shared[x.id] = 1; seen[x.id] = kind(x); }); });
     var index = function (s) {
       var r = { by: Object.create(null), shape: Object.create(null), ids: [], n: 0 };
       /* An older version could leave one block on two days. Such copies become one: the last one, which findBlock in app.js uses, with the work done on the others added. */
-      Object.keys(s || {}).forEach(function (d) { (Array.isArray(s[d]) ? s[d] : []).forEach(function (x) {
-        if (!x) return; var id = x.id, n = 0, had;
+      each(s, function (x, d) {
+        var id = shared[x.id] ? kind(x) : x.id, n = 0, had;
         if (!id) { do id = d + '|' + n++ + '|' + JSON.stringify(x); while (r.by[id]); } /* equal blocks without an id are separate blocks */
-        had = r.by[id]; r.by[id] = { b: had ? mergeBlock(x, had.b, null) : x, d: d, id: id, at: d + '|' + (1e6 + r.n++) };
-      }); });
+        had = r.by[id]; r.by[id] = { b: had ? mergeBlock(x, had.b, null) : x, d: d, id: id, at: d + '|' + (1e6 + r.n++), used: had && x };
+      });
       r.ids = Object.keys(r.by).sort(function (p, q) { return r.by[p].at < r.by[q].at ? -1 : 1; });
       r.ids.forEach(function (id) { var e = r.by[id], x = e.b, t = e.t = topicOf(x); (r.shape[t] = r.shape[t] || []).push([id, e.d, x.type, x.part || 0, x.parts || 0, x.sd || 0]); });
       return r;
     };
-    var W = index(w), L = index(l), B = b ? index(b) : null, use = Object.create(null), frame, out = {}, placed = Object.create(null);
+    var W = index(w), L = index(l), B = b ? index(b) : null, use = Object.create(null), has = function (list, t) { return !Array.isArray(list) || list.indexOf(t) >= 0; }, frame, out = {}, placed = Object.create(null);
+    /* the copy the app uses was unticked since: that counts, although another copy is still ticked */
+    if (B) [W, L].forEach(function (S) { S.ids.forEach(function (id) { var e = S.by[id], o = B.by[id]; if (e.used && !e.used.done && o && (o.used || o.b).done) { e.b.done = false; delete e.b.doneAt; } }); });
     /* undefined: neither side planned it again; true: take the winner's; false: the other side's */
     Object.keys(Object.assign({}, W.shape, L.shape)).forEach(function (t) {
       var a = W.shape[t], c = L.shape[t], o = B && B.shape[t];
-      if (eq(a, c)) return; use[t] = !(B && eq(a, o)); if (topics.indexOf(t) >= 0) { if (!a) use[t] = false; else if (!c) use[t] = true; }
+      if (eq(a, c)) return; use[t] = !(B && eq(a, o)); var listed = topics.indexOf(t) >= 0, mine = has(wt, t);
+      if (listed && mine !== has(lt, t)) use[t] = mine; else if (listed || !B) { if (!a) use[t] = false; else if (!c) use[t] = true; }
     });
     frame = B && eq(W.ids, B.ids) && !eq(L.ids, B.ids) ? [L, W] : [W, L];
     var put = function (e, x) { if (placed[e.id]) return; placed[e.id] = 1; (out[e.d] = out[e.d] || []).push(x); };
@@ -118,12 +132,14 @@
   function topicOf(b) { return String(b.topic == null ? '' : b.topic).replace(/^Vocab: /, ''); }
   function mergeSubject(L, R, B, localWins) {
     var w = localWins ? L : R, l = localWins ? R : L, out = clone(mergeFields(w, l, B));
-    // topics: the winner's list plus those only the other side has and did not just keep from base. A topic removed on one side can come back; one that was added is never lost.
-    out.topics = (w.topics || []).slice(); (l.topics || []).forEach(function (t) { if (out.topics.indexOf(t) < 0 && !(B && (B.topics || []).indexOf(t) >= 0)) out.topics.push(t); });
+    // topics: the winner's list plus, in their place, those only the other side has and did not just keep from base. A topic removed on one side can come back; one that was added is never lost.
+    var wt = w.topics || [], lt = l.topics || [], bt = B && B.topics || [], kept = function (list) { return list.filter(function (t) { return bt.indexOf(t) >= 0 && wt.indexOf(t) >= 0 && lt.indexOf(t) >= 0; }); };
+    var reordered = eq(kept(wt), kept(bt)) && !eq(kept(lt), kept(bt)); // only the other side changed the order: then its order
+    out.topics = (reordered ? placeNew(lt.slice(), wt) : placeNew(wt.slice(), lt)).filter(function (t) { return wt.indexOf(t) >= 0 || bt.indexOf(t) < 0; });
     out.cards = mergeList(B && B.cards, L.cards, R.cards, idOrKey, function (a, b, c) { return mergeFields(localWins ? a : b, localWins ? b : a, c); });
     out.materials = mergeList(B && B.materials, L.materials, R.materials, idOrKey, function (a, b) { return localWins ? a : b; });
     out.vocabGone = Array.from(new Set([].concat(R.vocabGone || [], L.vocabGone || [])));
-    out.schedule = mergeSchedule(w.schedule, l.schedule, B && B.schedule, out.topics);
+    out.schedule = mergeSchedule(w.schedule, l.schedule, B && B.schedule, out.topics, w.topics, l.topics);
     out.topicMeta = Object.assign({}, l.topicMeta, w.topicMeta);
     Object.keys(out.topicMeta).forEach(function (t) {
       var a = (L.topicMeta || {})[t], b = (R.topicMeta || {})[t]; if (a && b && !eq(a, b)) out.topicMeta[t] = mergeFields(localWins ? a : b, localWins ? b : a, ((B && B.topicMeta) || {})[t]);

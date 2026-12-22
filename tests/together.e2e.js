@@ -27,7 +27,8 @@ const CORS = { 'access-control-allow-origin': '*', 'access-control-allow-headers
   };
   const tab = async c => { const p = await c.newPage(); p.on('pageerror', e => errs.push(String(e))); await p.goto(PAGE); await p.waitForSelector('#navSet'); await p.waitForTimeout(150); return p; };
   /* what a person would miss if it were gone, with the contents of the files, as text to compare */
-  const shot = p => p.evaluate(async () => { const o = await stateWithFiles(); return JSON.stringify({ plans: o.subjects.map(s => ({ id: s.id, name: s.name, topics: s.topics, end: s.endDate, blocks: Object.values(s.schedule).flat().map(b => [b.id, !!b.done, b.actualSec || 0].join(':')).sort(), cards: s.cards.map(c => [c.id, c.q, c.streak].join(':')).sort(), notes: Object.keys(s.topicMeta).sort().map(t => t + '=' + (s.topicMeta[t].notes || '')), files: s.materials.map(m => m.id + m.name + m.dataUrl) })).sort((a, b) => a.id < b.id ? -1 : 1), tasks: o.quickTasks.map(q => q.id + q.text + q.done).sort(), work: o.assignments.map(a => a.id + a.title + a.done).sort(), time: Object.keys(o.activity).sort().map(d => d + JSON.stringify(o.activity[d])) }); });
+  const shot = p => p.evaluate(async () => { const o = await stateWithFiles(), canon = x => Array.isArray(x) ? x.map(canon) : x && typeof x === 'object' ? Object.keys(x).sort().reduce((r, k) => { if (x[k] !== undefined) r[k] = canon(x[k]); return r; }, {}) : x, byId = l => l.map(canon).sort((a, b) => a.id < b.id ? -1 : 1);
+    return JSON.stringify({ plans: byId(o.subjects).map(s => ({ ...s, blocks: Object.values(s.schedule).flat().map(b => [b.id, !!b.done, b.actualSec || 0].join(':')).sort(), files: s.materials.map(m => m.id + m.name + m.dataUrl) })), tasks: byId(o.quickTasks), work: byId(o.assignments), time: Object.keys(o.activity).sort().map(d => d + JSON.stringify(canon(o.activity[d]))) }); });
   const account = (srv, who) => { srv.users[who] = { uid: who, email: who + '@example.com', pw: 'pw-123456', verified: true }; };
   const settings = p => p.evaluate(() => { state.view = 'settings'; render(); });
   const signIn = async (p, who, shared) => { await settings(p); await p.fill('#acctEmail', who + '@example.com'); await p.fill('#acctPw', 'pw-123456'); if (shared) await p.check('#acctShared'); await p.click('button:text-is("Sign in")'); };
@@ -36,13 +37,26 @@ const CORS = { 'access-control-allow-origin': '*', 'access-control-allow-headers
   const cloud = async (srv, who) => srv.docs[who] ? (await S.decode(srv.docs[who].blob)).state : null;
   const restore = (p, text) => p.evaluate(async j => { state.view = 'settings'; render(); document.getElementById('importChk').checked = true; document.getElementById('importJson').value = j; await importData(); }, text);
   const backup = p => p.evaluate(async () => JSON.stringify(await stateWithFiles()));
-  const disk = p => p.evaluate(async () => { const all = async (n, s) => { try { return await new Promise((res, rej) => { const q = indexedDB.open(n); q.onsuccess = () => { try { const r = q.result.transaction(s).objectStore(s).getAll(); r.onsuccess = () => { q.result.close(); res(r.result); }; r.onerror = rej; } catch (e) { q.result.close(); res([]); } }; q.onerror = rej; }); } catch (e) { return []; } }; return JSON.stringify([Object.entries(localStorage), Object.entries(sessionStorage), await all('studyHallDemo_files', 'files'), await all('studyHallDemo_safety', 'copies')]); });
+  /* everything stored in this browser. A database that was never made counts as empty (and is not made here); one that cannot be read is an error, never "empty". */
+  const disk = p => p.evaluate(async () => { const all = (n, s) => new Promise((res, rej) => { let fresh = false; const no = w => rej(new Error('cannot read ' + n + ': ' + w)), q = indexedDB.open(n); q.onupgradeneeded = () => { fresh = true; q.transaction.abort(); }; q.onblocked = () => no('blocked'); q.onerror = e => { if (fresh) { e.preventDefault(); res([]); } else no(q.error); };
+    q.onsuccess = () => { const db = q.result; try { const r = db.transaction(s).objectStore(s).getAll(); r.onsuccess = () => { db.close(); res(r.result); }; r.onerror = () => { db.close(); no(r.error); }; } catch (e) { db.close(); no(e); } }; });
+    return JSON.stringify([Object.entries(localStorage), Object.entries(sessionStorage), await all('studyHallDemo_files', 'files'), await all('studyHallDemo_safety', 'copies')]); });
   const hold = async (p, url, method) => { let go, st; const g = new Promise(r => { go = r; }), started = new Promise(r => { st = r; }); await p.route(url, async r => { if (r.request().method() === method) { st(); await g; } await r.fallback(); }); return { go: () => go(), started: Promise.race([started, new Promise((_, no) => setTimeout(() => no(new Error('no ' + method + ' request to ' + url + ' within 10 seconds')), 10000))]) }; };
-  const only = process.env.ONLY; const part = async (name, fn) => { if (only && !name.includes(only)) return; const old = new Set(browser.contexts()); try { await fn(); } catch (e) { ok(name + ': ran to the end', false, e); } for (const c of browser.contexts()) if (!old.has(c)) await c.close().catch(() => {}); };
+  const only = process.env.ONLY; let ran = 0; const part = async (name, fn) => { if (only && !name.includes(only)) return; ran++; const old = new Set(browser.contexts()); try { await fn(); } catch (e) { ok(name + ': ran to the end', false, e); } for (const c of browser.contexts()) if (!old.has(c)) await c.close().catch(() => {}); };
   /* a new device where this person signs in; with `mine`, the person's work is brought in first and synced */
   const device = async (srv, who, o = {}) => { const c = await context(srv, o.guest), p = await tab(c); await signIn(p, who, o.shared); if (o.guest) await p.click('text=Start with my account only'); await synced(p); if (o.mine) { await restore(p, JSON.stringify(work(who))); await sync(p); await synced(p); } return p; };
   const edit = (p, fn, a) => p.evaluate(([f, a]) => { (new Function('a', 'return (' + f + ')(a)'))(a); }, [fn.toString(), a]);
 
+  await part('the checks themselves', async () => {
+    const p = await tab(await context(null, work('guest'))), was = await shot(p), missed = [];
+    const changes = { 'day of a block': s => { const c = s.subjects[0].schedule; c['2099-01-12'] = c['2099-01-11']; delete c['2099-01-11']; }, 'answer of a card': s => { s.subjects[0].cards[0].a = 'other'; }, 'due date': s => { s.assignments[0].due = '2099-01-03'; }, 'block length': s => { s.subjects[0].schedule['2099-01-11'][0].durationMin = 21; }, 'topic details': s => { s.subjects[0].topicMeta['guest-topicA'].desc = 'other'; } };
+    for (const [n, fn] of Object.entries(changes)) { const keep = await p.evaluate(() => JSON.stringify(state)); await p.evaluate(f => { (new Function('s', '(' + f + ')(s)'))(state); }, fn.toString()); if (await shot(p) === was) missed.push(n); await p.evaluate(k => { state = JSON.parse(k); }, keep); }
+    ok('comparing two snapshots notices a changed day, card answer, due date, length or description', !missed.length && await shot(p) === was, missed.join());
+    const fine = await disk(p).then(() => true, () => false); await p.evaluate(() => { IDBObjectStore.prototype.getAll = () => { throw new Error('unreadable'); }; });
+    ok('a file database that cannot be read is an error, not an empty one', fine && await disk(p).then(() => false, e => /cannot read/.test(e)));
+    const kid = await new Promise(r => require('child_process').execFile(process.execPath, [__filename, indexPath], { env: { ...process.env, ONLY: 'nonexistent' } }, (e, text) => r({ code: e ? e.code : 0, text })));
+    ok('a filter that matches no part fails', kid.code === 1 && /ONLY=nonexistent/.test(kid.text), JSON.stringify(kid));
+  });
   await part('backup', async () => {
     const p = await tab(await context(null, work('guest'))); const before = await shot(p), file = await backup(p);
     ok('the starting work is complete, with its file', before.includes(body('guest')) && before.includes('guest-notes'));
@@ -64,9 +78,15 @@ const CORS = { 'access-control-allow-origin': '*', 'access-control-allow-headers
     const p = await tab(await context(null, work('guest'))), before = await shot(p);
     await p.evaluate(async () => { const big = { subjects: Array.from({ length: 12 }, (_, i) => ({ id: 'big' + i, name: 'Big ' + i, topics: ['T'], endDate: '2099-01-30', schedule: {}, cards: [], topicMeta: { T: { notes: 'n'.repeat(1e6) } }, materials: [] })) }; state.view = 'settings'; render(); document.getElementById('importChk').checked = true; document.getElementById('importJson').value = JSON.stringify(big); await importData(); });
     const msg = await p.evaluate(() => document.getElementById('toast').textContent); await p.evaluate(() => { state.quickTasks.push({ id: 'after', text: 'after the huge file', done: false }); save(); });
-    p.on('dialog', d => d.accept()); await p.reload(); await p.waitForSelector('#navSet'); const now = JSON.parse(await shot(p)), was = JSON.parse(before);
+    p.on('dialog', d => d.accept()); await p.reload({ timeout: 40000 }); await p.waitForSelector('#navSet'); const now = JSON.parse(await shot(p)), was = JSON.parse(before);
     ok('a backup too big for this browser: the work that was here is untouched', JSON.stringify(now.plans) === JSON.stringify(was.plans), JSON.stringify(now));
-    ok('a backup too big for this browser: the student is told', /too big|full/i.test(msg), msg); ok('and what the student does next is still saved', now.tasks.join().includes('after the huge file'), now.tasks);
+    ok('a backup too big for this browser: the student is told', /too big|full/i.test(msg), msg); ok('and what the student does next is still saved', now.tasks.some(q => q.text === 'after the huge file'), JSON.stringify(now.tasks));
+  });
+  await part('huge, with files', async () => {
+    const p = await tab(await context(null, work('guest'))); await p.waitForFunction(() => idbKeys().then(k => k.length === 1)); await p.evaluate(() => idbPut('oldfile', 'data:text/plain,mine')); const was = await disk(p);
+    const big = files => JSON.stringify({ subjects: Array.from({ length: 12 }, (_, i) => ({ id: 'big' + i, name: 'B', topics: ['T'], schedule: {}, cards: [], topicMeta: { T: { notes: 'n'.repeat(1e6) } }, materials: i ? [] : files })) });
+    await restore(p, big(['newfile', 'oldfile', 'guestfile'].map(id => ({ id, name: id, isFile: true, size: 3, dataUrl: 'data:text/plain,from-backup' })))); const now = await disk(p), only = t => JSON.stringify(JSON.parse(t)[2]);
+    ok('a backup too big for this browser leaves none of its files behind and every older file as it was', only(now) === only(was) && only(was).includes('text/plain,mine'), only(now));
   });
   await part('huge, two tabs', async () => {
     const c = await context(null, work('guest')), a = await tab(c), b = await tab(c); await a.evaluate(() => window.removeEventListener('storage', onOtherTab)); await edit(b, () => { state.quickTasks.push({ id: 'ot', text: 'other-tab', done: false }); save(); });
@@ -219,6 +239,7 @@ const CORS = { 'access-control-allow-origin': '*', 'access-control-allow-headers
     const e2 = await S.decode(srv.docs.ann.blob); e2.state.subjects[0].name = 'Older edit'; srv.docs.ann = { blob: await S.encode(e2), t: '2026-12-15T00:00:00Z' }; await edit(a, () => { state.subjects[0].name = 'Newest edit'; save(); }); await sync(a); await synced(a);
     ok('a device whose clock was far ahead does not win over a later edit for ever', (await cloud(srv, 'ann')).subjects[0].name === 'Newest edit', (await cloud(srv, 'ann')).subjects[0].name);
   });
+  if (!ran) ok('ONLY=' + only + ' matches a part of this test', false);
   await browser.close(); server.close(); ok('no page errors', errs.length === 0, errs.join(' | '));
   console.log(`${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);
 })();
