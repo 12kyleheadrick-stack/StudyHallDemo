@@ -10,7 +10,7 @@ const Q = require('./lib/qa'); const fs = require('fs'); const path = require('p
   const pngSize = f => { const b = fs.readFileSync(path.join(root, f)); return b.slice(0, 8).toString('hex') === '89504e470d0a1a0a' ? [b.readUInt32BE(16), b.readUInt32BE(20)] : null; };
   t.ok('every manifest icon exists as a PNG of the stated size', mf.icons.length >= 3 && mf.icons.every(i => { const s = pngSize(i.src); return s && i.sizes === s[0] + 'x' + s[1]; }));
   t.ok('a maskable icon and an apple touch icon exist', mf.icons.some(i => i.purpose === 'maskable') && !!pngSize('icons/apple-touch-icon.png'));
-  const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8'); const dep = fs.readFileSync(path.join(root, '.github/workflows/deploy.yml'), 'utf8');
+  const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8'); const dep = fs.readFileSync(path.join(root, 'hosting/stage.js'), 'utf8');
   t.ok('index.html links the manifest and the deploy step copies sw.js, the manifest and icons', /rel="manifest" href="manifest\.webmanifest"/.test(html) && ['sw.js', 'manifest.webmanifest', 'icons'].every(f => dep.includes(f)));
   // Use the actual install URL without a preview flag or a pre-existing plan.
   {

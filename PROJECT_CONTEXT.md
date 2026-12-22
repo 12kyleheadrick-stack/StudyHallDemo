@@ -13,7 +13,8 @@ A static study planner for GitHub Pages. No build step, no framework, no runtime
 | `mastery.js` | Optional Mastery lock (flag `masterylock`), see 9g |
 | `server/youtube-proxy.js` | Optional video-search proxy (not deployed to Pages) |
 | `tests/e2e.js`, `tests/proxy.test.mjs` | Test suites (not deployed) |
-| `.github/workflows/deploy.yml` | Publishes only the runtime files: `index.html`, the JS modules, `sw.js`, `manifest.webmanifest`, `icons/`, `privacy.html`, `style.css`, `vendor/`, `catalog/` (a new runtime file must be added to that copy step) |
+| `.github/workflows/deploy.yml` | Publishes only the runtime files: `index.html`, the JS modules, `sw.js`, `manifest.webmanifest`, `icons/`, `privacy.html`, `style.css`, `vendor/`, `catalog/` (a new runtime file must be added to the list in `hosting/stage.js`) |
+| `hosting/`, `wrangler.site.toml` | Staging script and settings for the Cloudflare copy of the site, not switched yet. See `team/HOSTING_MOVE.md` |
 | `legacy/` | Old multi-file version, no longer loaded |
 
 ## 2. How the page works

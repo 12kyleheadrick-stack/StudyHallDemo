@@ -5,7 +5,22 @@
 - A plan made with Premium becomes view only when Premium ends: it can be read, exported and deleted, and nothing else is written to it. Time earned before the end is saved once. Free plans are never affected.
 - A renewing member stays open offline until 7 days after the paid date. A trial or a cancelled membership closes on its known end date. Editing returns when the server confirms Premium.
 - No saved plan is changed or removed by this. The last membership answer is kept beside the plans, per account, and is removed at a shared-computer sign-out.
-- Rollback: leave `premiumPay` false, which opens every plan, or revert the PR.
+- Two timer fixes are not behind the flag, because they protect recorded time on every plan. If the device clock is set back by more than 5 seconds, the time earned so far is saved and the timer goes on. Signing out saves the running timer's time before the last sync.
+- Found while attacking it: after a clock change a second open tab could count the same time twice (10 minutes became 25). The tab now sees that the other one already handled it (`swStart`).
+- Not decided here: a former paying member who wants Premium back while buying is paused stays view only until buying opens. Only ended trials stay open then (design, row 8).
+- Before turning it on: deploy the Worker first, so `/premium/status` sends `now`. Without it a member is asked to connect after 7 days.
+- Rollback: leave `premiumPay` false, which opens every plan, or revert the PR. A revert also removes the two timer fixes. Saved plans need no change either way.
+
+## 2026-12-22 · Cloudflare hosting prepared, not switched
+
+- What: the site can be published to a files-only Cloudflare Worker, `studymeadow-site`, next to GitHub Pages. One file list (`hosting/stage.js`) feeds both. studymeadow.app still points at GitHub. Steps and undo: `team/HOSTING_MOVE.md`.
+- Why: GitHub Pages does not allow selling, so the move must happen before the first sale. $0 on the Free plan.
+- `html_handling` is "none" plus five rewrites in `_redirects`. Cloudflare's default redirects `/index.html` to `/`, and in a browser test the installed app then did not open offline.
+- Pages and top-level scripts are rechecked on every load; `catalog/`, `icons/` and `vendor/` keep GitHub's ten minutes.
+- `Referrer-Policy` must keep sending the site address, because the Firebase key only accepts requests from it. No CSP header: the scan-reader worker would inherit it.
+- The domain sits in a second config. A normal deploy leaves a connected domain alone, so the GitHub token needs no domain rights.
+- The Codex review rule now also covers `hosting/` and every `wrangler*.toml`, because the publish list moved out of `.github/`.
+- Rollback: revert the PR. GitHub Pages publishes the same files either way. `npx wrangler@4.176.2 delete -c wrangler.site.toml` removes the test copy, only while the domain is not connected.
 
 ## 2026-12-21 · Premium student screens: plan approved, and the mark on Premium plans
 

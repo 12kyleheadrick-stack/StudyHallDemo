@@ -1,0 +1,19 @@
+# THE SWITCH. Deploying this file moves studymeadow.app from GitHub Pages to Cloudflare. Do it only when the lead says so, following team/HOSTING_MOVE.md.
+# Outside an interactive terminal wrangler replaces the domain's current DNS records WITHOUT asking.
+# Used once, from Kyle's PC. The workflow keeps using wrangler.site.toml, which leaves a connected domain alone.
+# Everything except "routes" must equal wrangler.site.toml (tests/hosting.test.mjs checks it).
+name = "studymeadow-site"
+compatibility_date = "2026-12-01"
+workers_dev = true
+preview_urls = false
+routes = [{ pattern = "studymeadow.app", custom_domain = true }]
+
+[assets]
+directory = "_site_cloudflare"
+# "none" is needed: every other choice redirects /index.html to /, and then an installed app does not open offline.
+# hosting/_redirects shows index.html at / instead.
+html_handling = "none"
+not_found_handling = "404-page"
+
+[observability]
+enabled = false
