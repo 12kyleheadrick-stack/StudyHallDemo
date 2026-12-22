@@ -50,8 +50,8 @@ const O = n => '2026-10-' + String(n).padStart(2, '0');
     const list = a => Array.from({ length: 9 }, (_, i) => a + ' topic ' + (i + 1)); state.subjects = [];
     const a = mk('pa', 'Biology', list('Bio'), 3, O6[0]), b = mk('pb', 'History', list('Hist'), 3, O6[1]); generateSchedule(a); const alone = a.scheduleNote; state.subjects.push(a); generateSchedule(b); state.subjects.push(b);
     const day = Object.keys(b.schedule).sort()[0]; const sum = dayMinutes(a.schedule[day]) + dayMinutes(b.schedule[day]); const small = mk('pc', 'Art', ['Mannerism'], 1, ''); state.subjects = []; generateSchedule(small);
-    return { alone, note: b.scheduleNote, a: dayMinutes(a.schedule[day]), sum, small: small.scheduleNote }; }, [O(12), O(13)]);
-  check('several plans: a day that is only too full together is named, with what to do', many.a < 300 && many.sum >= 300 && !/other plan/.test(many.alone) && /With your other plans?, Oct 5 adds up to about/.test(many.note) && /fewer topics|other days/i.test(many.note) && !many.small, JSON.stringify(many));
+    return { alone, saved: b.scheduleNote, shown: (state.subjects = [a, b], togetherNote(b)), gone: (state.subjects = [b], togetherNote(b)), finished: (state.subjects = [JSON.parse(JSON.stringify(a)), b], Object.values(state.subjects[0].schedule).flat().forEach(x => { x.done = true; }), togetherNote(b)), page: (state.subjects = [a, b], openSubject('pb'), document.querySelector('#app .notice[role=note]')?.innerText || ''), a: dayMinutes(a.schedule[day]), sum, small: small.scheduleNote }; }, [O(12), O(13)]);
+  check('several plans: a day that is only too full together is named, with what to do', many.a < 300 && many.sum >= 300 && !/other plan/.test(many.alone) && /With your other plans?, Oct 5 adds up to about/.test(many.page) && /fewer topics|other days/i.test(many.page) && !many.small, JSON.stringify(many));
 
   // ---- the goal, the date or the list changes halfway
   const mid = await p.evaluate(([T, O]) => { const s = { id: 'mid', name: 'Calculus', topics: T.slice(0, 6), endDate: O[0], schedule: {}, cards: [], materials: [], topicsPerDay: 1, mode: 'deadline', scheduleGoal: 'Learn new topics in order' }; state.subjects = [s]; generateSchedule(s);
@@ -59,6 +59,8 @@ const O = n => '2026-10-' + String(n).padStart(2, '0');
     s.scheduleGoal = 'Review weak topics first'; s.endDate = O[1]; s.topics.push(T[6]); generateSchedule(s); const days = Object.keys(s.schedule).sort();
     return { kept: s.schedule[d0].filter(a => a.done).length, was: JSON.parse(done).length, sec: s.schedule[d0].reduce((n, a) => n + (a.actualSec || 0), 0), topics: [...new Set(days.flatMap(d => s.schedule[d].map(baseTopic)))].length, last: days.pop(), first: (() => { const l = Object.keys(s.schedule).sort().flatMap(d => s.schedule[d]).filter(a => !a.done); return l[0].type; })() }; }, [T, [O(16), O(12)]]);
   check('goal and date changed halfway: finished work and its time stay, the rest is planned again before the new date', mid.kept === mid.was && mid.sec === mid.was * 600 && mid.topics === 7 && mid.last < O(12) && mid.first === 'Review', JSON.stringify(mid));
+
+  check('several plans: the warning is worked out when shown, so it goes away when the other plan is deleted or finished', !!many.shown && !many.gone && !many.finished && !/other plan/.test(many.saved), JSON.stringify(many));
 
   // ---- work that is already finished is not a heavy day
   const heavy = await p.evaluate(D => { const run = done => { const s = { id: 'hv', name: 'Calculus', topics: ['Limits', 'Continuity', 'Derivatives', 'Chain rule', 'Integrals', 'Related rates', 'Optimization'], endDate: D, schedule: {}, cards: [], materials: [], topicsPerDay: 10, mode: 'deadline' }; state.subjects = [s]; generateSchedule(s);

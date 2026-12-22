@@ -913,33 +913,55 @@ const EXAM_W = '(?:exams?|tests?|quiz(?:zes)?|midterms?|finals?|practicals?|exam
 const EXAM_ANY = new RegExp('\\b' + EXAM_W + '\\b', 'i');
 /* tests that are a subject, not an event: "hypothesis test", "test for convergence", "final velocity" */
 const NOT_EVENT = /\b(?:hypothesis|t|z|f|chi[- ]squared?|derivative|ratio|root|comparison|integral|line|significance|diagnostic|blood|stress|intelligence|personality|software|integration|flame|acid|turing|litmus)[- ]tests?\b(?! (?:on|is|\d))|\bfinal (?:velocity|value|state|step|draft|temperature|pressure)\b|\btests? (?:for|of|statistics?)\b|\bunit tests\b/i;
-const MON = { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12, enero: 1, febrero: 2, marzo: 3, abril: 4, mayo: 5, junio: 6, julio: 7, agosto: 8, septiembre: 9, octubre: 10, noviembre: 11, diciembre: 12 };
-const DOW = { sun: 0, mon: 1, tue: 2, wed: 3, thu: 4, fri: 5, sat: 6, domingo: 0, lunes: 1, martes: 2, 'miércoles': 3, miercoles: 3, jueves: 4, viernes: 5, 'sábado': 6 };
-const WD = '(?:(?:sun|mon|tues?|wed(?:nes)?|thu(?:rs?)?|fri|sat(?:ur)?)(?:day)?|lunes|martes|mi[eé]rcoles|jueves|viernes|s[aá]bado|domingo)';
+/* Day and month names in English, Spanish and French, written without accents. plainKey makes a word from the text match them: "SÁBADO" and "sabado" are one word. */
+const MON = { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12, enero: 1, febrero: 2, marzo: 3, abril: 4, mayo: 5, junio: 6, julio: 7, agosto: 8, septiembre: 9, setiembre: 9, octubre: 10, noviembre: 11, diciembre: 12,
+  janvier: 1, fevrier: 2, mars: 3, avril: 4, mai: 5, juin: 6, juillet: 7, aout: 8, septembre: 9, octobre: 10, novembre: 11, decembre: 12 };
+const DOW = { sun: 0, mon: 1, tue: 2, wed: 3, thu: 4, fri: 5, sat: 6, domingo: 0, lunes: 1, martes: 2, miercoles: 3, jueves: 4, viernes: 5, sabado: 6, dimanche: 0, lundi: 1, mardi: 2, mercredi: 3, jeudi: 4, vendredi: 5, samedi: 6 };
+const plainKey = w => w.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(), nameNo = (table, w) => { const k = plainKey(w); return table[k] != null ? table[k] : table[k.slice(0, 3)]; };
+const WD = '(?:(?:sun|mon|tues?|wed(?:nes)?|thu(?:rs?)?|fri|sat(?:ur)?)(?:day)?|lunes|martes|mi[eé]rcoles|jueves|viernes|s[aá]bado|domingo|lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche)';
 const MONTH = '(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)';
-const DATE_RE = new RegExp('(?:(?:\\bon |\\bel |\\bthis |, *)?\\b' + WD + '\\b\\.?,? *)?(?:\\bon )?(?:\\b(' + MONTH + ')\\.? (\\d{1,2})(?:st|nd|rd|th)?\\b(?:,? *(20\\d\\d)\\b)?|(?<![\\d./-])\\b(\\d{1,2}) (?:de )?(' + MONTH + '|enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|octubre|noviembre|diciembre)\\b(?: (?:de )?(20\\d\\d)\\b)?|(?<![\\d./-])(\\d{1,2})\\/(\\d{1,2})(?:\\/(\\d{4}|\\d{2}))?(?![\\d/]))|(?:\\bon |\\bthis |\\bel )?\\b(' + WD + '|tomorrow|today)\\b', 'ig');
+const MONTHS = '(?:' + MONTH + '|enero|febrero|marzo|abril|mayo|junio|julio|agosto|sep?tiembre|octubre|noviembre|diciembre|janvier|f[eé]vrier|mars|avril|mai|juin|juillet|ao[uû]t|septembre|octobre|novembre|d[eé]cembre)';
+const DATE_RE = new RegExp('(?:(?:\\bon |\\bel |\\ble |\\bthis |, *)?\\b' + WD + '\\b\\.?,? *)?(?:\\bon )?(?:\\b(' + MONTH + ')\\.? (\\d{1,2})(?:st|nd|rd|th)?\\b(?:,? *(20\\d\\d)\\b)?|(?<![\\d./-])\\b(\\d{1,2}) (?:de )?(' + MONTHS + ')\\b(?: (?:de )?(20\\d\\d)\\b)?|(?<![\\d./-])(\\d{1,2})\\/(\\d{1,2})(?:\\/(\\d{4}|\\d{2}))?(?![\\d/]))|(?:\\bon |\\bthis |\\bel |\\ble )?\\b(' + WD + '|tomorrow|today)\\b', 'ig');
+/* "October 14 or 21", "Oct 14, 15 and 16", "14-16 octubre", "10/14-16": written out as whole dates, so none is lost. "October 14 - 10 questions" is one date. */
+const JOIN = '(?:\\s*[-–—/&]\\s*|,?\\s+\\(?(?:or|and|to|through|thru|until|o|y|al|ou|et|au)\\s+)', NTH = '(?:st|nd|rd|th)?', AFTER = '(?=\\s*(?:$|[).,;!?(]|:(?!\\d)|(?:in|at|on|covers?|covering|will|is|are|during|from|for)\\b))';
+const LIST_MD = new RegExp('\\b(' + MONTH + ')\\.? (\\d{1,2}' + NTH + '(?:,\\s*\\d{1,2}' + NTH + ')*' + JOIN + '\\d{1,2})' + NTH + '\\b(?:,? *(20\\d\\d)\\b)?' + AFTER, 'ig');
+const LIST_DM = new RegExp('(?<![\\d./-])\\b(\\d{1,2}(?:,\\s*\\d{1,2})*' + JOIN + '\\d{1,2}) (?:de )?(' + MONTHS + ')\\b(?: (?:de )?(20\\d\\d)\\b)?', 'ig');
+const LIST_NUM = new RegExp('(?<![\\d./-])(\\d{1,2})\\/(\\d{1,2})' + JOIN + '(\\d{1,2})\\b(?![/\\d])' + AFTER, 'ig');
+function wholeDates(t) {
+  const each = (l, f) => l.match(/\d{1,2}/g).map(f).join(' or ');
+  return t.replace(LIST_MD, (a, m, l, y) => each(l, d => m + ' ' + d + (y ? ' ' + y : '')))
+    .replace(LIST_DM, (a, l, m, y, at) => (new RegExp('(?:\\b' + EXAM_W + '|#)\\s*$', 'i').test(t.slice(0, at)) && !/^\d+[-–—]\d/.test(l)) || /\b(?:ch(?:apters?|\.)?|units?|sections?|lessons?|pages?|pp?\.)\s*$/i.test(t.slice(0, at)) ? a : each(l, d => d + ' ' + m + (y ? ' ' + y : '')))
+    .replace(LIST_NUM, (a, m, d, e) => m + '/' + d + ' or ' + m + '/' + e).replace(/(\d{1,2}\/\d{1,2}(?:\/\d{2,4})?)\s*[-–—]\s*(?=\d{1,2}\/\d{1,2}\b)/g, '$1 or ');
+}
 const isoOf = (y, m, d) => { const x = new Date(Date.UTC(y, m - 1, d)); return x.getUTCMonth() === m - 1 && x.getUTCDate() === d ? x.toISOString().slice(0, 10) : null; };
 const addDaysISO = (iso, n) => new Date(Date.parse(iso + 'T00:00:00Z') + n * 864e5).toISOString().slice(0, 10);
 /* A date in words -> ISO. Without a year it is the coming one, unless that day passed in the last two months. */
 function dateOf(m, today) {
   let y, mo, d;
-  if (m[1]) { mo = MON[m[1].slice(0, 3).toLowerCase()]; d = +m[2]; y = m[3]; } else if (m[5]) { mo = MON[m[5].toLowerCase()] || MON[m[5].slice(0, 3).toLowerCase()]; d = +m[4]; y = m[6]; } else if (m[7]) { mo = +m[7]; d = +m[8]; y = m[9]; }
+  if (m[1]) { mo = nameNo(MON, m[1]); d = +m[2]; y = m[3]; } else if (m[5]) { mo = nameNo(MON, m[5]); d = +m[4]; y = m[6]; } else if (m[7]) { mo = +m[7]; d = +m[8]; y = m[9]; }
   else {
     const w = m[10].toLowerCase(); if (w === 'today') return today; if (w === 'tomorrow') return addDaysISO(today, 1);
-    const want = DOW[w] != null ? DOW[w] : DOW[w.slice(0, 3)], now = new Date(today + 'T00:00:00Z').getUTCDay(); return addDaysISO(today, (want - now + 7) % 7 || 7);
+    const want = nameNo(DOW, w); if (want == null) return null; const now = new Date(today + 'T00:00:00Z').getUTCDay(); return addDaysISO(today, (want - now + 7) % 7 || 7);
   }
   if (y) return isoOf(+y < 100 ? 2000 + +y : +y, mo, d);
   const Y = +today.slice(0, 4), near = [Y - 1, Y, Y + 1].map(v => isoOf(v, mo, d)).filter(Boolean); return near.find(v => v >= addDaysISO(today, -60)) || null;
 }
-/* Takes the dates out of a line. "every Friday", "Chapter 4/5" and "next Friday" are not dates that can be trusted. */
-function pullDates(text, today, noWeekday) {
+const BETWEEN = new RegExp('\u0001(?:(?:' + JOIN + '|\\s*,?\\s*)\u0001)+', 'ig');
+/* Takes the dates out of a line. "every Friday", "Chapter 4/5" and "next Friday" are not dates that can be trusted.
+   `all` also reads spans and short lists of days. Whatever goes wrong here means "no date": a date may never stop the review. */
+function pullDates(text, today, noWeekday, all) {
+  text = String(text || '').normalize('NFC');
+  try { return readDates(text, today, noWeekday, all); } catch (e) { return { dates: [], rest: clean1(text) }; }
+}
+function readDates(text, today, noWeekday, all) {
+  if (all && text.length <= 2000) text = wholeDates(text); /* one very long line is not a sentence about a test */
   /* "Friday the 13th": the coming Friday that is a 13th */
-  if (today) text = text.replace(new RegExp('\\b(' + WD + '),? the (\\d{1,2})(?:st|nd|rd|th)\\b', 'ig'), (a, w, d) => { const k = w.toLowerCase(), want = DOW[k] != null ? DOW[k] : DOW[k.slice(0, 3)]; for (let i = 0; i < 62; i++) { const x = addDaysISO(today, i); if (+x.slice(8) === +d && new Date(x + 'T00:00:00Z').getUTCDay() === want) return +x.slice(5, 7) + '/' + +d + '/' + x.slice(0, 4); } return 'the ' + d + 'th'; });
+  if (today) text = text.replace(new RegExp('\\b(' + WD + '),? the (\\d{1,2})(?:st|nd|rd|th)\\b', 'ig'), (a, w, d) => { const want = nameNo(DOW, w); for (let i = 0; i < 62; i++) { const x = addDaysISO(today, i); if (+x.slice(8) === +d && new Date(x + 'T00:00:00Z').getUTCDay() === want) return +x.slice(5, 7) + '/' + +d + '/' + x.slice(0, 4); } return 'the ' + d + 'th'; });
   const dates = []; const rest = text.replace(DATE_RE, (...a) => {
     const at = a[a.length - 2], before = text.slice(0, at); if (/(?:\bevery|\beach|\bnext|\blast|\bch(?:apters?|\.)?|\bunits?|\bsections?|\blessons?|\bpages?|\bpp?\.|#)\s*$/i.test(before)) return a[0];
-    if (/^\s*[-–]\s*\d/.test(text.slice(at + a[0].length)) || (noWeekday && a[10])) return a[0]; /* a span of days, or a weekday inside a row of the course calendar */
-    const iso = today ? dateOf(a, today) : null; if (today && !iso) return a[0]; if (iso) dates.push(iso); return ' ';
-  }); return { dates, rest: clean1(rest) };
+    if ((!all && /^\s*[-–]\s*\d/.test(text.slice(at + a[0].length))) || (noWeekday && a[10])) return a[0]; /* a span of days, or a weekday inside a row of the course calendar */
+    const iso = today ? dateOf(a, today) : null; if (today && !iso) return a[0]; if (iso) dates.push(iso); return '\u0001';
+  }); return { dates, rest: clean1(rest.replace(BETWEEN, ' ').replace(/\u0001/g, ' ')) };
 }
 const HEAD_CELL = /^(?:weeks?|dates?|days?|topics?|(?:lecture|lesson|class|weekly) topics?|subjects?|content|lessons?|lectures?|units?|themes?|readings?|due|assignments?|homework|notes?|chapters?|activit(?:y|ies)|labs?|to do|#|no\.?|pages?|quiz(?:zes)?|assessments?|what'?s due)$/i;
 const TOPIC_CELL = /^(?:topics?|(?:lecture|lesson|class|weekly) topics?|subjects?|content|themes?|material)$|^(?:lessons?|lectures?|units?)$/i;
@@ -995,6 +1017,7 @@ function readOutline(lines, today, total) {
   let label = '', chapter = null, closed = false;
   /* a message: "Hi all," at the top, "Thanks," and a name at the end. In a list with a comma after every line these are topics. */
   const comma = src.filter(l => /,$/.test(l.t)).length, letter = (l, at) => comma <= 2 && src.length > 3 && /^[^,]{2,40},$/.test(l.t) && l.t.split(' ').length <= 4 && (at === 0 || at >= src.length - 3);
+  const tested = (p, quiz) => p.dates.forEach(date => dates.push({ date, what: p.rest, quiz })); /* every date of a line counts: two different ones are left to the student */
   src.forEach((l, at) => {
     if (closed) return push('info', l.t, l); if (letter(l, at)) { closed = at > 0; rough++; return push('info', l.t, l); }
     const bullet = /^(?:[-*>–—→]+)\s+/.test(l.t); let t = l.t.replace(/^(?:[-*>–—→]+)\s+/, '').replace(/^\(([^()]+)\)$/, '$1');
@@ -1013,9 +1036,9 @@ function readOutline(lines, today, total) {
     } else if (cols != null && !cells) cols = null;
     const ch = /^(?:chapter|ch\.?|unit)\s*\d|^(?:week|module|lesson)\s*\d+\s*:?$/i.test(t) && !/\b(?:packet|worksheet|review(?! of)|guide|handout|homework)\b/i.test(t) ? numberOf(t) : null; if (ch) chapter = ch;
     const strict = courseInfoLine(l.raw, at);
-    if (strict.info) { const p = pullDates(t, today, strict.row); if (p.dates.length && EXAM_ANY.test(p.rest) && !/\bdue\b/i.test(t)) dates.push({ date: p.dates[0], what: p.rest, quiz: /quiz/i.test(p.rest) }); label = ''; return push('info', t, l); }
+    if (strict.info) { const p = pullDates(t, today, strict.row, true); if (EXAM_ANY.test(p.rest) && !/\bdue\b/i.test(t)) tested(p, /quiz/i.test(p.rest)); label = ''; return push('info', t, l); }
     /* a line that only says when the test is: "Unit test 10/16" */
-    if (!strict.row && !bullet) { const p = pullDates(t, today); if (p.dates.length && ((EXAM_ANY.test(p.rest) && !NOT_EVENT.test(p.rest)) || (/^(?:when|date)\b/i.test(p.rest) && src.some(x => EXAM_ANY.test(x.t)))) && p.rest.replace(/ in class$/i, '').split(' ').length <= 5 && !/[:,]\s*\S|\bon\b|\bcover/i.test(p.rest.replace(/^(?:when|date) ?:/i, ''))) { dates.push({ date: p.dates[0], what: p.rest, quiz: /quiz/i.test(p.rest) }); label = ''; return push('info', t, l); } }
+    if (!strict.row && !bullet) { const p = pullDates(t, today, false, true); if (p.dates.length && ((EXAM_ANY.test(p.rest) && !NOT_EVENT.test(p.rest)) || (/^(?:when|date)\b/i.test(p.rest) && src.some(x => EXAM_ANY.test(x.t)))) && p.rest.replace(/ in class$/i, '').split(' ').length <= 5 && !/[:,]\s*\S|\bon\b|\bcover/i.test(p.rest.replace(/^(?:when|date) ?:/i, ''))) { tested(p, /quiz/i.test(p.rest)); label = ''; return push('info', t, l); } }
     /* a heading that rules things out: "NOT on the test: a, b" */
     const colon = /^([^:]{2,60}):\s*(.*)$/.exec(t), head = colon ? colon[1] : t.replace(/:$/, '');
     if (exclusionHeading(t) && at + 1 < src.length) { rough++; label = 'out'; return push('info', t, l); }
@@ -1025,14 +1048,14 @@ function readOutline(lines, today, total) {
     const sentences = t.split(/(?<=[.!?])\s+(?=[A-ZÀ-Ý])|(?<=[!?]|\b(?!prof|chap|sect|mrs|etc|sec|vol|fig|approx|incl|jan|feb|mar\.|apr|jun|jul|aug|sep|oct|nov|dec)[a-z]{3,}\.)\s+/); let said = false; const spare = [];
     sentences.forEach(s => {
       const clauses = s.split(/,\s+(?=it['’]?s?\b|we\b|and it\b)/i); clauses.forEach(c => {
-        const p = pullDates(c, today, strict.row), event = EXAM_ANY.test(p.rest) && !NOT_EVENT.test(p.rest) && !/\b(?:practice|review session)\b/i.test(p.rest);
-        if (event && p.dates.length && !/\bdue\b/i.test(c)) { dates.push({ date: p.dates[0], what: p.rest, quiz: /quiz/i.test(p.rest) && !/\b(?:exam|test|midterm|final)\b/i.test(p.rest) }); }
+        const p = pullDates(c, today, strict.row, true), event = EXAM_ANY.test(p.rest) && !NOT_EVENT.test(p.rest) && !/\b(?:practice|review session)\b/i.test(p.rest);
+        if (event && p.dates.length && !/\bdue\b/i.test(c)) tested(p, /quiz/i.test(p.rest) && !/\b(?:exam|test|midterm|final)\b/i.test(p.rest));
         const sc = scopeOf(p.rest, p.dates.length > 0 || event), tail = NEG_TAIL.exec(c), no = !sc && NEG.exec(c);
         if (sc) { said = true; if (sc.ranges) { ranges = (ranges || []).concat(sc.ranges); except = except.concat(sc.except); } sc.on.forEach(x => scoped.push({ name: x, l })); sc.off.concat(sc.offText || []).flatMap(splitTopics).forEach(x => { off.push(x); push('out', x, l); }); return; }
         if (tail && !bullet) { said = true; splitTopics(tail[1]).forEach(x => { off.push(x); push('out', x, l); }); return; }
         if (no && no[1] && !bullet && /\b(?:cover\w*|study|need|worry|responsible|includ\w*|test\w*|exam|quiz|skip|know)\b/i.test(c.slice(0, c.length - no[1].length))) { said = true; splitTopics(no[1].replace(/\s+(?:this time|on (?:the|this) \w+|yet|today)[.!]?$/i, '')).forEach(x => { off.push(x); push('out', x, l); }); return; }
         /* "eigenvalues, diagonalization -- test is monday": a list with the date in it keeps its topics */
-        const mixed = event ? splitTopics(c.replace(/\s+(?:--|[–—])\s+/g, ', ')).filter(x => !EXAM_ANY.test(x) && !TASK.test(x) && !SELF.test(x) && !SELF_NAME.test(x) && !TEST_FACT.test(x) && pullDates(x, today).rest === x) : [];
+        const mixed = event ? splitTopics(c.replace(/\s+(?:--|[–—])\s+/g, ', ')).filter(x => !EXAM_ANY.test(x) && !TASK.test(x) && !SELF.test(x) && !SELF_NAME.test(x) && !TEST_FACT.test(x) && pullDates(x, today).rest === x.normalize('NFC')) : [];
         if (mixed.length >= 2 && !/^[^,]*:/.test(c)) { said = true; mixed.forEach(x => scoped.push({ name: x, l })); return; }
         if (event && p.dates.length) { said = true; return; }
         spare.push(c);

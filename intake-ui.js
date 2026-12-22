@@ -642,7 +642,7 @@ function coverageHTML(s, rv) {
     c.planned.length + (s.endDate ? ' within deadline' : ' planned') + ' &middot; ' +
     c.late.length + ' late &middot; ' + c.missed.length + ' missed &middot; ' + c.unplaced.length + ' unplaced</div>' +
     (rv ? '<div class="small">' + unresolved + ' pending review &middot; ' + excluded + ' excluded &middot; ' + suggested + ' optional prerequisites</div>' : '') +
-    (rv && s.scheduleNote && (root.futurePicks(s).length || topics.some(t => root.splitDays(s, t) > 1)) ? '<p class="ik-picknote">' + E(s.scheduleNote) + '</p>' : '') +
+    (rv && root.planNote(s) && (root.futurePicks(s).length || topics.some(t => root.splitDays(s, t) > 1)) ? '<p class="ik-picknote">' + E(root.planNote(s)) + '</p>' : '') +
     (rv && rv.srcs.length ? '<p>Check the topics against your materials. Headings and text can be missed.</p>' : '') +
     (c.late.length || c.missed.length || c.unplaced.length ? '<p>Prioritize topics, allow more study days or split the plan. Check the estimated workload before deciding.</p>' : '') +
     list('After the deadline', c.late) + list('Missed work to reschedule', c.missed) + list('No scheduled activities', c.unplaced) +

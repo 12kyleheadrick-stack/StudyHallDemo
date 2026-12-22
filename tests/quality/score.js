@@ -26,11 +26,10 @@ function score(fx, route) {
   const missing = [], invented = [], duplicate = [], order = []; const first = {}, seen = {};
   let good = 0;
   selected.forEach((it, at) => {
-    const hit = covers(it.name), bad = any(never, it.name) || any(NOISE, it.name);
+    const hit = covers(it.name), bad = any(never, it.name) || (!fx.noiseOk && any(NOISE, it.name)); /* noiseOk: the sheet's own `never` list decides alone */
     if (bad || (!hit.length && !any(fine, it.name) && !(fx.prereqsFine && it.origin === 'prereq'))) { invented.push(it.name); return; }
-    good++;
     const fresh = hit.filter(i => first[i] == null); hit.forEach(i => { if (first[i] == null) { first[i] = at; seen[i] = it.name; } });
-    if (hit.length && !fresh.length && !fx.splits && !any(fine, it.name)) duplicate.push(it.name + ' = ' + seen[hit[0]]);
+    if (hit.length && !fresh.length && !fx.splits && !any(fine, it.name)) duplicate.push(it.name + ' = ' + seen[hit[0]]); else good++;
   });
   topics.forEach((t, i) => { if (first[i] == null) missing.push(String(t[0]) + (any2(offered, t) ? ' (offered, not selected)' : any2(asks, t) ? ' (asked about)' : '')); });
   if (!fx.orderFree) { let last = -1; topics.forEach((t, i) => { if (first[i] == null) return; if (first[i] < last) order.push(seen[i]); else last = first[i]; }); }

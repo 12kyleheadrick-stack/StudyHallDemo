@@ -1020,5 +1020,26 @@ for(const text of ['The exam will not cover chi-square tests but will cover t te
     assert.strictEqual(dated(one, one).deadline.date, '2026-10-14'); assert.strictEqual(asks(dated(one, one)).length, 0);
     assert.strictEqual(dated(one, 'Exam on September 14\nEnzymes\nDiffusion\nCell theory').deadline.date, '2026-10-14');
   });
+  const typedPlan = (x, today) => I.buildProposal({ coverage: true, typed: I.parseList(x, { coverage: true }), typedText: x, planName: 'Class', today: today === undefined ? T0 : today });
+  const strip = x => x.normalize('NFD').replace(/[\u0300-\u036f]/g, ''), dayOf = x => { const p = typedPlan(x + '\nMitosis\nMeiosis'); return p.deadline && p.deadline.date; };
+  t('Test date: Spanish and French days and months are read with and without accents, in capitals and from split accents', () => {
+    const days = { domingo: 11, lunes: 12, martes: 6, 'miércoles': 7, jueves: 8, viernes: 9, 'sábado': 10, dimanche: 11, lundi: 12, mardi: 6, mercredi: 7, jeudi: 8, vendredi: 9, samedi: 10 };
+    const months = ['enero janvier', 'febrero février', 'marzo mars', 'abril avril', 'mayo mai', 'junio juin', 'julio juillet', 'agosto août', 'septiembre septembre setiembre', 'octubre octobre', 'noviembre novembre', 'diciembre décembre'];
+    const forms = w => [w, strip(w), w.toUpperCase(), strip(w).toUpperCase(), w.normalize('NFD')];
+    Object.keys(days).forEach(w => forms(w).forEach(f => assert.strictEqual(dayOf('Examen el ' + f), '2026-10-' + String(days[w]).padStart(2, '0'), f)));
+    months.forEach((l, i) => l.split(' ').forEach(w => forms(w).forEach(f => assert.strictEqual(dayOf('Examen 14 ' + f + ' 2027'), '2027-' + String(i + 1).padStart(2, '0') + '-14', f))));
+  });
+  t('Test date: every date in a sentence counts, so two dates or a span of days are never cut down to one', () => {
+    for (const [x, a, b] of [['Exam on October 14 or October 21', 'Oct 14', 'Oct 21'], ['Exam on October 14 or 21', 'Oct 14', 'Oct 21'], ['The exam is on October 14 or October 21 and covers mitosis and meiosis.', 'Oct 14', 'Oct 21'], ['Exam October 14\u201316', 'Oct 14', 'Oct 16'], ['Exam: 10/14-10/16', 'Oct 14', 'Oct 16'], ['Examen 14-16 octubre', 'Oct 14', 'Oct 16'], ['Exam Oct 14 to 16', 'Oct 14', 'Oct 16'], ['Exam on Friday or Monday', 'Oct 9', 'Oct 12'], ['Final exam 10/14 or 10/21', 'Oct 14', 'Oct 21']]) {
+      const p = typedPlan(x + '\nMitosis\nMeiosis'); assert.strictEqual(p.deadline, null, x); assert.ok(asks(p).length === 1 && asks(p)[0].includes(a) && asks(p)[0].includes(b), x + ' -> ' + p.warnings); assert.ok(ticked(p).includes('Mitosis') && !ticked(p).some(n => /oct|exam|\d/i.test(n)), x + ' -> ' + ticked(p));
+    }
+    for (const x of ['Exam on Wednesday, October 14', 'Exam on October 14, 10 am', 'Exam on October 14, 2 essays', 'Exam October 14 - 10 questions', 'Exam 10/14 and 10/14']) assert.strictEqual(dayOf(x), '2026-10-14', x);
+  });
+  t('Test date: no text about dates can stop the review', () => {
+    let seed = 7; const pick = l => l[(seed = (seed * 1103515245 + 12345) % 2147483648) % l.length];
+    const bits = ['Exam', 'examen', 'quiz', 'test', 'on', 'el', 'le', 'or', '-', '\u2013', '/', ',', 'the', 'de', 'sabado', 's\u00e1bado', 'S\u00c1BADO', 'mi\u00e9rcoles', 'miercoles', 'samedi', 'f\u00e9vrier', 'fevrier', 'ao\u00fbt', 'aout', 'mar', 'Sept.', 'thurs', 'wednes', 'Friday the 13th', 'Friday the 32nd', 'sabado the 13th', '0', '00', '31', '30', '29', '99', '2/30', '0/0', '13/13', '2/29/2027', '99/99/99', '10/14', '2026', '2099', 'tomorrow', 'today', '\n', '\t', '|', ':', '.', 'Mitosis', 'o\u0301'];
+    for (let i = 0; i < 1500; i++) { const x = Array.from({ length: 1 + i % 9 }, () => pick(bits)).join(pick([' ', ' ', ''])); for (const today of [T0, '2028-02-29', '']) { let p; assert.doesNotThrow(() => { p = typedPlan(x, today); }, JSON.stringify(x) + ' on ' + today); if (p.deadline) assert.ok(/^20\d\d-\d\d-\d\d$/.test(p.deadline.date), JSON.stringify(x)); } }
+    for (const today of ['nonsense', '2026-99-99', '0000-00-00', null]) { const p = typedPlan('Exam on Friday the 13th\nExam tomorrow\nMitosis\nMeiosis', today); assert.strictEqual(p.deadline, null); assert.ok(ticked(p).includes('Mitosis')); }
+  });
 }
 console.log(pass + ' passed, ' + fail + ' failed'); process.exit(fail ? 1 : 0);

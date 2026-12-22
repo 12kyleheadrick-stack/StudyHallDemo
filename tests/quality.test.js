@@ -24,6 +24,12 @@ const byId = id => fixtures.find(f => f.id === id);
   line(['', undefined, 'standard'].every(v => !!without(v)), 'scorer: a missing, empty or wrong goal is reported', JSON.stringify(['', undefined, 'standard'].map(without))); }
 { const f = byId('spanish-class'), s = score(Object.assign({}, f, { text: 'Irregular preterite verbs\nDirect object pronouns\nSer vs. estar' }), 'paste');
   line(s.selected.length === 3 && s.missing.length === 3, 'scorer: irregular verbs alone do not count as the regular ones', s.missing.join(' | ') + ' <- ' + s.selected.join(' | ')); }
+{ const real = I.buildProposal, withItems = (f, change) => { I.buildProposal = x => { const p = real(x); change(p.items); return p; }; try { return score(f, 'paste'); } finally { I.buildProposal = real; } };
+  const base = { id: 'x', today: '2026-10-05', text: 'Mitosis\nMeiosis', topics: [/mitosis/i, /meiosis/i], deadline: null };
+  const twice = withItems(base, l => l.push(Object.assign({}, l[0], { id: 'again' })));
+  line(score(base, 'paste').precision === 1 && twice.duplicate.length === 1 && Math.abs(twice.precision - 2 / 3) < 1e-9, 'scorer: a topic that is there twice lowers precision', twice.precision + ' ' + twice.duplicate);
+  const f = byId('held-micro-weekly'), named = (fx) => withItems(fx, l => { l.find(i => /scarcity/i.test(i.name)).name = 'Week 1: Scarcity and opportunity cost'; });
+  line(!named(f).invented.length && named(Object.assign({}, f, { noiseOk: false })).invented.length === 1, 'scorer: a sheet may allow a name that is noise elsewhere', named(f).invented.join(' | ')); }
 { /* one topic name may count for two expected topics only when it names both */
   const twice = fixtures.flatMap(f => f.route.flatMap(r => score(f, r).selected.map(name => [f.id, name, f.topics.filter(t => [].concat(t).some(x => x.test(name))).length]))).filter(x => x[2] > 1 && !/\b(?:and|vs\.?)\b|&/i.test(x[1]));
   line(!twice.length, 'labels: no topic counts for a second one it does not name', JSON.stringify(twice)); }

@@ -10,6 +10,7 @@
 - The reserved review day is shown as "Review day" instead of "Nothing scheduled" (flag `reviewDay`).
 - Not done: plans do not move each other's topics when a day is too full together. The student is told which day.
 - After the Codex review: finished work no longer counts toward the "heaviest day" note; "except 3-5" and "chapters 3-5 are not on the exam" leave out every chapter in the range; dates from all sources count together, so two different test dates always give a warning and no suggestion.
+- After the second Codex review: every date in a sentence counts, and so do spans ("October 14-16"). Days and months are read in English, Spanish and French, with or without accents. A date that cannot be read means "no date" and never stops the review. The note about a day that is too full together with other plans is worked out when shown (`togetherNote`) and no longer saved, so it cannot go stale.
 - Rollback: revert the PR. `reviewDay` can be turned off alone. No saved plan changes on load and no new field is saved in a plan.
 ## 2026-12-22 · studymeadow.app switched to Cloudflare
 
