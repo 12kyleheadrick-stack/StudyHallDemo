@@ -238,12 +238,25 @@ test('no request when signed out, damaged cache and storage errors are recoverab
   await s.check(async () => trial);
   assert.equal(s.decision().until, start + day);
 });
+// A promise that never settles does not keep Node running: without its own timer such a test would end the run early, as a success.
+const LIMIT = 10000;
+const limited = check => {
+  let timer;
+  return Promise.race([check(), new Promise((_, reject) => { timer = setTimeout(() => reject(new Error('no result after ' + LIMIT + ' ms')), LIMIT); })])
+    .finally(() => clearTimeout(timer));
+};
+let ran = 0, failed = 0;
+process.on('exit', () => {
+  if (ran === tests.length) return;
+  console.error('FAIL only ' + ran + ' of ' + tests.length + ' tests ran');
+  process.exitCode = 1;
+});
 (async () => {
-  let failed = 0;
   for (const { name, check } of tests) {
-    try { await check(); console.log('PASS ' + name); }
+    try { await limited(check); console.log('PASS ' + name); }
     catch (error) { failed++; console.error('FAIL ' + name, error); }
+    ran++;
   }
-  console.log(tests.length - failed + ' passed, ' + failed + ' failed');
+  console.log(ran - failed + ' passed, ' + failed + ' failed');
   if (failed) process.exitCode = 1;
 })();

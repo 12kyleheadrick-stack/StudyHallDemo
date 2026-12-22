@@ -51,13 +51,14 @@ export function stripeFor(env, fetchFn = fetch) {
       const paid = invoices.filter(i => i.status === 'paid').map(inv => ({ inv, month: monthOf(inv) })).filter(x => x.month).sort((a, b) => b.month.to - a.month.to);
       const now = paid[0] ? await paymentsOf(paid[0].inv) : {}, before = paid[1] ? await paymentsOf(paid[1].inv) : {}; // a student may dispute last month's charge after the next one
       const seen = [...(now.ids || []), ...(before.ids || [])], disputed = [...(now.disputed || []), ...(before.disputed || [])];
+      // looked: every payment checked now, so the ledger can settle just these (op_facts).
       // At most WATCHED older ones a time. The others stay on the list as disputed, in front, so the next check looks at them.
       const older = watch.filter(id => id !== pi && !seen.includes(id)), waiting = older.slice(WATCHED);
       for (const id of [...(pi && !seen.includes(pi) ? [pi] : []), ...older.slice(0, WATCHED)]) { const x = await payment(id); if (x.open || x.lost) disputed.push(id); }
       disputed.unshift(...waiting);
       const given = !!(now.refunded || now.lost), open = !!now.open || disputed.some(id => !(now.ids || []).includes(id));
       return { ref: (s.metadata && s.metadata.ref) || '', facts: { subId, customer: typeof s.customer === 'string' ? s.customer : '', live, renews: renewing(s), paid: paid[0] ? paid[0].month : null,
-        refunded: given, disputed: open, ...(disputed.length ? { watch: disputed } : {}),
+        refunded: given, disputed: open, ...(disputed.length ? { watch: disputed } : {}), looked: [...seen, ...(pi && !seen.includes(pi) ? [pi] : []), ...older.slice(0, WATCHED)],
         // Stripe gave up on the renewal by itself. The student still gets the extra days (membership.js).
         ...(s.status === 'canceled' && s.cancellation_details && s.cancellation_details.reason === 'payment_failed' && !open ? { lapsed: true } : {}), failed: live && invoices.some(i => i.status === 'open' && i.attempt_count > 0), processing: live && !paid.length && !UNPAID.includes(s.status) } };
     },

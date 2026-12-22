@@ -214,12 +214,18 @@ export class Ledger {
   async op_owner(a) { const uid = (a.subId && await this.store.get('sub:' + a.subId)) || (a.ref && await this.store.get('ref:' + a.ref)); if (!uid) return {}; const u = await this.user(uid); return { uid, page: (u && u.page) || null }; }
   /* Numbers the lookups of one account, so a slow old answer never replaces a newer one. The account can also be found by its subscription or payment page. */
   async op_ticket(a) { const uid = a.uid || (await this.op_owner(a)).uid; if (!uid) return {}; const u = (await this.user(uid)) || { jobs: {} }; u.ticket = (u.ticket || 0) + 1; await this.store.put('user:' + uid, u); const old = (u.subs || {})[a.subId]; return { uid, ticket: u.ticket, ...(old && old.watch ? { watch: old.watch } : {}) }; }
-  /* newer: another lookup of this account has begun since this one. */
+  /* newer: another lookup of this account has begun since this one. missed: the record has a dispute that one of two lookups did not know about. */
   async op_facts(a) {
-    const u = (await this.user(a.uid)) || { jobs: {} }, id = a.facts.subId, old = (u.subs || {})[id], newer = u.ticket > a.ticket; if (old && old.ticket >= a.ticket) return { saved: false, newer };
-    u.subs = { ...u.subs, [id]: { ...a.facts, ticket: a.ticket, ...(a.facts.refunded ? { refundedAt: (old && old.refundedAt) || a.now } : {}) } };
+    const { looked = [], ...facts } = a.facts, u = (await this.user(a.uid)) || { jobs: {} }, id = facts.subId, old = (u.subs || {})[id], newer = u.ticket > a.ticket, before = (old && old.watch) || [];
+    // Two lookups can run side by side. Each one only settles the payments it checked itself, so neither loses a dispute the other found.
+    if (old && old.ticket >= a.ticket) {
+      const found = facts.disputed && !old.gone ? (facts.watch || []).filter(x => !before.includes(x)) : []; if (!found.length) return { saved: false, newer };
+      u.subs[id] = { ...old, disputed: true, watch: [...before, ...found] }; await this.save(a.uid, u); return { saved: false, newer, missed: true };
+    }
+    const now = facts.watch || [], kept = facts.gone ? [] : before.filter(x => !looked.includes(x) && !now.includes(x)), missed = kept.length > 0 && !facts.disputed; if (kept.length) { facts.watch = [...kept, ...now]; facts.disputed = true; }
+    u.subs = { ...u.subs, [id]: { ...facts, ticket: a.ticket, ...(facts.refunded ? { refundedAt: (old && old.refundedAt) || a.now } : {}) } };
     await this.save(a.uid, u); await this.store.put('sub:' + id, a.uid);
-    await this.solve([['failed_lookup', id], ['unknown_subscription', id], ...(a.facts.gone ? [] : [['gone_subscription', id]]), ...(u.closed && a.facts.refunded ? [['paid_after_close', id]] : [])]); return { saved: true, newer };
+    await this.solve([['failed_lookup', id], ['unknown_subscription', id], ...(a.facts.gone ? [] : [['gone_subscription', id]]), ...(u.closed && a.facts.refunded ? [['paid_after_close', id]] : [])]); return { saved: true, newer, missed };
   }
   /* The account was deleted. An old tab stays signed in for up to an hour, so even an account without Premium is remembered for a day. */
   async op_closed(a) { const u = (await this.user(a.uid)) || { jobs: {} }; u.closed = a.now; await this.save(a.uid, u); return this.billing(u); }

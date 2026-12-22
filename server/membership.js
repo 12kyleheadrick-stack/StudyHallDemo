@@ -34,7 +34,7 @@ export async function syncSub(led, stripe, { uid, subId, pi, now, renew, again =
   if (action === 'end') { await stripe.endNow(subId); f = { ...f, ...ended }; changed = true; }
   if (action === 'stop_renewing') { f = { ...f, renews: await stripe.setRenew(subId, false) }; changed = true; }
   if (closed && f.paid && !f.refunded && !(old && old.paid && old.paid.to >= f.paid.to)) await led('note', { kind: 'paid_after_close', about: subId, now }); // money we did not know about when the account was deleted
-  const { newer } = await led('facts', { uid: who, ticket, facts: f, now }); if (changed && newer && again) return syncSub(led, stripe, { uid: who, subId, pi, now, again: again - 1 });
+  const { newer, missed } = await led('facts', { uid: who, ticket, facts: f, now }); if (((changed && newer) || missed) && again) return syncSub(led, stripe, { uid: who, subId, pi, now, again: again - 1 });
   return { uid: who, facts: f };
 }
 
