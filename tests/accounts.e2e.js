@@ -109,6 +109,53 @@ const guestState = (name, id = 'g1') => ({ subjects: [subj(id, name)], quickTask
   // 6. wrong password and duplicate
   const D = await open(browser, srv); await settings(D); await D.fill('#acctEmail', 'ann@example.com'); await D.fill('#acctPw', 'nope'); await D.click('button:text-is("Sign in")'); await D.waitForSelector('text=Wrong email or password');
   ok('wrong password: plain message, nothing stored', !(await D.evaluate(() => localStorage.getItem('studyHallDemo_session'))));
+  {
+    const p = await open(browser, srv);
+    await settings(p);
+    await signIn(p, 'ann@example.com', { shared: true });
+    await p.waitForSelector('text=Sync now');
+    await p.evaluate(() => {
+      const key = 'studyHallDemo_session';
+      sessionStorage.setItem(key, JSON.stringify({ ...JSON.parse(sessionStorage.getItem(key)), expiresAt: 1 }));
+    });
+    await p.route('**/premium/status', r => r.fulfill({ headers: {
+      'access-control-allow-origin': '*', 'access-control-allow-headers': '*'
+    }, json: { state: 'ended', plansOpen: false, now: Date.now() } }));
+    await p.goto(PAGE + '?flag=aiPlans:on&flag=premiumPay:on');
+    await p.waitForFunction(() => window.StudyHallPay?.answer()?.state === 'ended', null, { timeout: 8000 });
+    ok('expired startup token retries membership after account refresh', !p.errs.length);
+    await p.context().close();
+  }
+  // Exercise the real sign-in and sign-out hooks with a local status stub.
+  for (const width of [390, 820, 1280]) {
+    const p = await open(browser, srv, { query: '?flag=aiPlans:on&flag=premiumPay:on' });
+    await p.setViewportSize({ width, height: 900 });
+    await p.evaluate(() => {
+      const original = window.fetch;
+      window.fetch = (url, opts) => {
+        if (!String(url).endsWith('/premium/status')) return original(url, opts);
+        window.statusCalls = (window.statusCalls || 0) + 1;
+        if (window.statusCalls > 1) return new Promise(resolve => { window.reply = resolve; });
+        return Promise.resolve(Response.json({ state: 'ended', plansOpen: false, now: Date.now() }));
+      };
+    });
+    await settings(p);
+    await signIn(p, 'ann@example.com', { shared: true });
+    await p.waitForSelector('text=Sync now');
+    ok('shared membership stays in session storage at ' + width, await p.evaluate(() =>
+      window.statusCalls === 1 && !StudyHallPay.open() && Object.keys(sessionStorage).some(k => k.startsWith('studyHallDemo_premium_')) &&
+      !Object.keys(localStorage).some(k => k.startsWith('studyHallDemo_premium_'))));
+    await p.evaluate(() => { window.pending = StudyHallPay.check('settings'); });
+    await p.click('#acctCard button:text-is("Sign out")');
+    await p.waitForSelector('#acctEmail');
+    ok('late membership cannot restore a signed-out session at ' + width, await p.evaluate(async () => {
+      window.reply(Response.json({ state: 'developer', plansOpen: true, now: Date.now() }));
+      await window.pending;
+      return !StudyHallPay.answer() && !StudyHallPay.open() &&
+        !Object.keys(sessionStorage).some(k => k.startsWith('studyHallDemo_premium_'));
+    }) && !p.errs.length);
+    await p.context().close();
+  }
   // 7. shared computer
   // A signed-in student on a shared machine must never inherit the guest editor.
   {

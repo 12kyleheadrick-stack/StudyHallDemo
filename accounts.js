@@ -24,7 +24,7 @@
   function refresh(force) {
     if (!session) return Promise.reject(new Error('signed out'));
     if (!force && Date.now() < session.expiresAt) return Promise.resolve(session.idToken);
-    return post(ST + '?key=' + encodeURIComponent(cfg.apiKey), 'grant_type=refresh_token&refresh_token=' + encodeURIComponent(session.refreshToken), true).then(function (j) { var n = fromAuth(j, session.email); session.idToken = n.idToken; session.refreshToken = n.refreshToken || session.refreshToken; session.expiresAt = n.expiresAt; saveSession(); return session.idToken; });
+    return post(ST + '?key=' + encodeURIComponent(cfg.apiKey), 'grant_type=refresh_token&refresh_token=' + encodeURIComponent(session.refreshToken), true).then(function (j) { var n = fromAuth(j, session.email); session.idToken = n.idToken; session.refreshToken = n.refreshToken || session.refreshToken; session.expiresAt = n.expiresAt; saveSession(); root.StudyHallPay?.tokenReady(); return session.idToken; });
   }
   function lookup() { return refresh(true).then(function (t) { return post(IT + 'accounts:lookup?key=' + encodeURIComponent(cfg.apiKey), { idToken: t }); }).then(function (j) { var u = (j.users || [])[0] || {}; session.emailVerified = !!u.emailVerified; saveSession(); return session.emailVerified; }); }
 
@@ -232,6 +232,13 @@
     if (session) setTimeout(function () { if (!session) return; lookup().then(function (ok) { if (ok) { return syncNow({ force: true, adoptAlways: !getEngine().baseExists() }); } host.render(); }, function () {}); }, 1200);
     return api;
   }
-  var api = { init: init, storage: storage, card: card, act: function (a, b) { var f = acts[a]; if (f) return f(b); }, changed: function () { if (session && session.emailVerified) schedule(); }, active: function () { return !!session; }, verified: function () { return !!(session && session.emailVerified); }, token: function () { return refresh(false); }, wantsSettings: function () { return !!(ui.verifyCode || ui.resetCode); } };
+  var api = {
+    uid: function () { return session && session.uid; },
+    store: function () { return session && store(session.shared); },
+    currentToken: function () {
+      var saved = readSession();
+      return session && saved && session.uid === saved.uid && session.shared === saved.shared &&
+        Date.now() < session.expiresAt ? session.idToken : null;
+    }, init: init, storage: storage, card: card, act: function (a, b) { var f = acts[a]; if (f) return f(b); }, changed: function () { if (session && session.emailVerified) schedule(); }, active: function () { return !!session; }, verified: function () { return !!(session && session.emailVerified); }, token: function () { return refresh(false); }, wantsSettings: function () { return !!(ui.verifyCode || ui.resetCode); } };
   root.StudyHallAccounts = api;
 })(window);
