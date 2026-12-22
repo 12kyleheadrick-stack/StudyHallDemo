@@ -612,6 +612,8 @@ ok('app has no available-time code left', !/availab/i.test(fs.readFileSync(path.
     await sp.evaluate(() => go('dashboard')); await sp.waitForTimeout(200);
     await sp.locator('.trow2 button[aria-label^="Start timer"]').first().click(); await sp.waitForTimeout(200);
     ok('S1: Start while a timer runs does not pause it', await sp.evaluate(() => state.stopwatch.running));
+    const none = await sp.evaluate(() => { const keep = state.subjects; state.subjects = []; go('dashboard'); const seen = !document.getElementById('timer').hidden; toggleStopwatch('start'); const paused = !state.stopwatch.running; state.subjects = keep; toggleStopwatch('start'); go('dashboard'); return { seen, paused }; });
+    ok('S1: a running timer shows on Today and can be paused even with no plans', none.seen && none.paused, JSON.stringify(none));
     await addPlan(sp, 'Second plan', ['Logarithms', 'Vectors']);
     await sp.evaluate(() => go('dashboard')); await sp.waitForTimeout(200);
     const old = await sp.evaluate(() => { state.stopwatch.lastStart -= 120000; const k = state.stopwatch.task; const f = findBlock(k.aid, k.sid); return { aid: k.aid, sid: k.sid, sec: f.a.actualSec || 0 }; });
