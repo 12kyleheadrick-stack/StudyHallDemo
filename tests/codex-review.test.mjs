@@ -43,7 +43,7 @@ const commitFile = (rel, text, msg = 'change') => { fs.mkdirSync(path.dirname(pa
 const reviews = () => { const f = path.join(work, '.git', 'meadow-reviews.json'); return fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, 'utf8')) : []; };
 
 // --- risk rules (pure functions) ---
-const { riskReasons, parseVerdict, limitMessage, mergeTarget } = await import(new URL('file:///' + script.replace(/\\/g, '/')).href);
+const { riskReasons, parseVerdict, limitMessage, mergeTarget, shellCommands } = await import(new URL('file:///' + script.replace(/\\/g, '/')).href);
 t('accounts.js is risky', riskReasons(['accounts.js']).length > 0);
 t('sync.js is risky', riskReasons(['sync.js']).length > 0);
 t('server file is risky', riskReasons(['server/youtube-proxy.js']).length > 0);
@@ -195,7 +195,29 @@ t('hook blocks merges in another repository', r.code === 2 && /another repositor
 r = cli(['hook-merge-guard'], { FAKE_PRS: '{}' }, JSON.stringify({ tool_input: { command: 'gh pr merge 123 --squash' } }));
 t('hook fails closed when the PR cannot be checked', r.code === 2 && /MERGE BLOCKED/.test(r.out), r.out);
 r = cli(['hook-merge-guard'], prs(riskyHead, ['style.css']), JSON.stringify({ tool_input: { command: 'gh pr merge --squash' } }));
+const guardRun = (command, headOf = riskyHead, pr77 = null) => cli(['hook-merge-guard'], { FAKE_PRS: JSON.stringify({ 77: pr77 || { head: headOf, files: ['style.css'] }, 88: { head: otherHead, files: ['sync.js'] } }) }, JSON.stringify({ tool_input: { command } }));
+r = guardRun('gh pr merge --subject "Fix 77 now" 88 --squash');
+t('quoted words cannot change which PR is checked', r.code === 2 && /MERGE BLOCKED/.test(r.out), r.out);
+r = cli(['hook-merge-guard'], prs(riskyHead), JSON.stringify({ tool_input: { command: 'gh pr merge 77 --body "--match-head-commit ' + riskyHead + '" --squash' } }));
+t('a pin written inside the body text does not count', r.code === 2 && /--match-head-commit/.test(r.out), r.out);
+r = cli(['hook-merge-guard'], prs(riskyHead), JSON.stringify({ tool_input: { command: 'gh pr merge 77 --squash --match-head-commit=' + riskyHead } }));
+t('--match-head-commit=SHA counts', r.code === 0, r.out);
+r = cli(['hook-merge-guard'], prs(riskyHead), JSON.stringify({ tool_input: { command: 'echo "ok && done"; gh pr merge 77 --squash' } }));
+t('quotes with && inside do not hide a later merge', r.code === 2, r.out);
+r = cli(['hook-merge-guard'], prs(riskyHead), JSON.stringify({ tool_input: { command: 'git status && (gh pr merge 77 --squash)' } }));
+t('a merge inside parentheses is still checked', r.code === 2, r.out);
+t('shellCommands splits chained commands', JSON.stringify(shellCommands('a b && c "d && e"; f')) === JSON.stringify([['a', 'b'], ['c', 'd && e'], ['f']]));
+r = cli(['hook-merge-guard'], prs(riskyHead, ['style.css']), JSON.stringify({ tool_input: { command: 'gh pr merge --squash' } }));
 t('hook lets a low-risk PR through', r.code === 0, r.out);
+// a recorded FAIL blocks even a low-risk PR, and a waiver (Kyle's decision) overrides it
+git('checkout', '-q', 'main'); git('checkout', '-q', '-b', 'cssfail'); const cssHead = commitFile('style.css', 'a{}\n', 'css');
+cli(['review'], { FAKE_MODE: 'fail' });
+r = cli(['hook-merge-guard'], { FAKE_PRS: JSON.stringify({ '@current': { head: cssHead, files: ['style.css'] } }) }, JSON.stringify({ tool_input: { command: 'gh pr merge --squash' } }));
+t('a recorded FAIL blocks even a low-risk PR', r.code === 2 && /not resolved/.test(r.out), r.out);
+cli(['waive', 'Kyle said to merge it anyway, the finding is a false alarm']);
+r = cli(['hook-merge-guard'], { FAKE_PRS: JSON.stringify({ '@current': { head: cssHead, files: ['style.css'] } }) }, JSON.stringify({ tool_input: { command: 'gh pr merge --squash' } }));
+t('a waiver from Kyle overrides the FAIL', r.code === 0, r.out);
+git('checkout', '-q', 'feature');
 // a narrower review can not clear a bigger change
 git('checkout', '-q', 'main'); git('checkout', '-q', '-b', 'narrow');
 commitFile('accounts.js', 'export const one = 1;\n', 'first risky'); commitFile('accounts.js', 'export const two = 2;\n', 'second risky');

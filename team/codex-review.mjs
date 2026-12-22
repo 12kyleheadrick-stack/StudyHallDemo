@@ -290,18 +290,21 @@ function gh(args) {
 function gateCheck({ pr, head, files, patch, baseName }) {
   const r = repo();
   const reasons = riskReasons(files, patch);
-  if (!reasons.length) return { ok: true, risky: false, head, message: 'Not a high-risk change, no Codex review required.' };
-  if (baseName && baseName !== 'main') return { ok: false, risky: true, head, message: 'MERGE BLOCKED: this high-risk PR targets "' + baseName + '", but reviews are made against main, so they cannot clear it. Ask Kyle.' };
-  // The latest definite answer for this exact commit decides. A later FAIL cancels an earlier PASS.
   const mine = readJson(r.reviews, []).filter(e => e.head === head);
-  // A PASS counts only if it was a full review. A FAIL or a waiver counts whatever its scope.
+  // A PASS counts only if it was a full review. A FAIL or a waiver (Kyle's explicit decision) counts whatever its scope;
+  // the latest of these for this exact commit decides, so a later FAIL cancels an earlier PASS.
   const counts = e => e.verdict === 'FAIL' || e.verdict === 'WAIVED' || (e.verdict === 'PASS' && e.scope === 'full');
   const hit = mine.filter(counts).pop();
-  if (hit && hit.verdict !== 'FAIL') return { ok: true, risky: true, head, message: 'Codex review ' + hit.id + ' ' + hit.verdict + ' recorded for ' + head.slice(0, 8) + '.' };
+  if (hit && hit.verdict === 'FAIL') {
+    return { ok: false, risky: reasons.length > 0, head, message: 'MERGE BLOCKED: Codex review ' + hit.id + ' found problems in commit ' + head.slice(0, 8) + ' that are not resolved. Fix them and review again.' };
+  }
+  if (!reasons.length) return { ok: true, risky: false, head, message: 'Not a high-risk change, no Codex review required.' };
+  if (baseName && baseName !== 'main') return { ok: false, risky: true, head, message: 'MERGE BLOCKED: this high-risk PR targets "' + baseName + '", but reviews are made against main, so they cannot clear it. Ask Kyle.' };
+  if (hit) return { ok: true, risky: true, head, message: 'Codex review ' + hit.id + ' ' + hit.verdict + ' recorded for ' + head.slice(0, 8) + '.' };
   const last = mine.pop();
   return {
     ok: false, risky: true, head,
-    message: 'MERGE BLOCKED: this change is high-risk (' + reasons.slice(0, 3).join('; ') + ') and commit ' + head.slice(0, 8) + ' has no passing Codex review' +
+    message: 'MERGE BLOCKED: this change is high-risk (' + reasons.slice(0, 3).join('; ') + ') and commit ' + head.slice(0, 8) + ' has no passing full Codex review' +
       (last ? ' (last attempt: ' + last.verdict + (last.note ? ', ' + last.note : '') + ')' : '') +
       '. Run: node team/codex-review.mjs review   (no file names and no --base, so it covers everything; or ask Kyle to waive it, then: node team/codex-review.mjs waive "...")'
   };
@@ -331,16 +334,48 @@ function cmdGate(args) {
   return result;
 }
 
-// The PR named on a "gh pr merge" line: a number, URL or branch. None means the current branch.
-export function mergeTarget(argText) {
+// Splits a shell command line into commands (at unquoted ; & | and newlines) and each command into words,
+// honouring quotes, so text inside --body "..." cannot pose as a flag or end the command early.
+export function shellCommands(line) {
+  const commands = [];
+  let words = [], word = '', has = false, quote = null;
+  const endWord = () => { if (has) words.push(word); word = ''; has = false; };
+  const endCommand = () => { endWord(); if (words.length) commands.push(words); words = []; };
+  for (let i = 0; i < line.length; i++) {
+    const c = line[i];
+    if (quote) {
+      if (c === quote) quote = null;
+      else if (c === '\\' && quote === '"' && i + 1 < line.length) word += line[++i];
+      else word += c;
+    } else if (c === '"' || c === "'") { quote = c; has = true; }
+    else if (c === '\\' && i + 1 < line.length) { word += line[++i]; has = true; }
+    else if (/\s/.test(c) && c !== '\n') endWord();
+    else if (c === ';' || c === '&' || c === '|' || c === '\n' || c === '(' || c === ')' || c === '`') endCommand();
+    else { word += c; has = true; }
+  }
+  endCommand();
+  return commands;
+}
+
+// The PR named on a "gh pr merge" line (words after "merge"): a number, URL or branch. None means the current branch.
+export function mergeTarget(args) {
+  const words = typeof args === 'string' ? shellCommands(args)[0] || [] : args;
   const withValue = new Set(['-b', '--body', '-F', '--body-file', '-t', '--subject', '-A', '--author-email', '--match-head-commit', '-R', '--repo']);
-  const tokens = argText.trim().split(/\s+/).filter(Boolean);
-  for (let i = 0; i < tokens.length; i++) {
-    const tok = tokens[i];
-    if (tok.startsWith('-')) { if (withValue.has(tok)) i++; continue; }
-    return tok.replace(/^["']|["']$/g, '');
+  for (let i = 0; i < words.length; i++) {
+    if (words[i].startsWith('-')) { if (withValue.has(words[i])) i++; continue; }
+    return words[i];
   }
   return null;
+}
+// The commit given with --match-head-commit, as a real flag (not text inside another argument's value).
+function pinnedHead(words) {
+  const withValue = new Set(['-b', '--body', '-F', '--body-file', '-t', '--subject', '-A', '--author-email', '-R', '--repo']);
+  for (let i = 0; i < words.length; i++) {
+    if (withValue.has(words[i])) { i++; continue; }
+    const m = /^--match-head-commit(?:=(.*))?$/.exec(words[i]);
+    if (m) return (m[1] ?? words[i + 1] ?? '').toLowerCase();
+  }
+  return '';
 }
 
 function cmdHookMergeGuard() {
@@ -351,16 +386,20 @@ function cmdHookMergeGuard() {
   }
   const command = (input.tool_input && input.tool_input.command) || '';
   // Every "gh pr merge" in the line (it may be chained with && or ;) must pass.
-  for (const m of command.matchAll(/\bgh\s+pr\s+merge\b([^|;&\n]*)/g)) {
-    if (/(^|\s)(-R|--repo)([\s=]|$)/.test(m[1])) {
+  for (const words of shellCommands(command)) {
+    const at = words.findIndex((w, i) => /(^|[\\/])gh(\.exe)?$/.test(w) && words[i + 1] === 'pr' && words[i + 2] === 'merge');
+    if (at < 0 && !(words.includes('merge') && words.includes('pr') && words.some(w => /(^|[\\/])gh(\.exe)?$/.test(w)))) continue;
+    if (words.some(w => /^(-R|--repo)(=|$)/.test(w))) {
       console.error('MERGE BLOCKED: the merge guard cannot check a pull request in another repository (--repo). Merge it from that repository.');
       process.exit(2);
     }
+    if (at < 0) { console.error('MERGE BLOCKED: could not read this gh pr merge command safely. Write it as: gh pr merge NUMBER --squash --match-head-commit SHA'); process.exit(2); }
+    const rest = words.slice(at + 3);
     try {
-      const result = cmdGate(['--pr', mergeTarget(m[1]) || '@current']);
+      const result = cmdGate(['--pr', mergeTarget(rest) || '@current']);
       // Pin the merge to the commit that was checked, so a push after the check cannot slip in.
-      const pinned = (m[1].match(/--match-head-commit[=\s]+["']?([0-9a-f]{7,40})/i) || [])[1];
-      if (result.risky && !(pinned && result.head.startsWith(pinned.toLowerCase()))) {
+      const pinned = pinnedHead(rest);
+      if (result.risky && !(pinned.length >= 7 && result.head.toLowerCase().startsWith(pinned))) {
         throw new Stop('MERGE BLOCKED: add --match-head-commit ' + result.head + ' to the merge command so only the reviewed commit can merge.', 2);
       }
     } catch (error) {
