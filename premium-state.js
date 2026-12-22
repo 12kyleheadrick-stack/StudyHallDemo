@@ -3,6 +3,7 @@
 (function (root) {
   'use strict';
   const WEEK = 7 * 86400000;
+  const MINUTE = 60000;
   const CLOCK_TOLERANCE = 120000; // small device clock corrections never move the deadline
   const timestamp = n => Number.isSafeInteger(n) && n > 0 && n <= 8640000000000000;
   const closed = reason => ({ open: false, reason, until: 0 });
@@ -21,16 +22,18 @@
 
   // Deadlines returned to the UI use device time. Only elapsed time since
   // receipt matters, even if this device is several days ahead of the server.
-  function decide({ signedIn, answer, firstFail, now }) {
+  // seen: the latest device time noted since that answer. An earlier time now means the clock was set back.
+  function decide({ signedIn, answer, firstFail, now, seen }) {
     if (!signedIn) return closed('signin');
+    const setBack = timestamp(seen) && now < seen - CLOCK_TOLERANCE;
     if (!valid(answer)) {
       if (!timestamp(firstFail)) return open(0); // first status check pending
-      if (now < firstFail - CLOCK_TOLERANCE) return closed('connect');
+      if (setBack || now < firstFail - CLOCK_TOLERANCE) return closed('connect');
       return now < firstFail + WEEK ? open(firstFail + WEEK) : closed('connect');
     }
     if (!answer.plansOpen) return closed('ended');
     if (answer.state === 'developer') return open(0);
-    if (now < answer.at - CLOCK_TOLERANCE) return closed('connect');
+    if (setBack || now < answer.at - CLOCK_TOLERANCE) return closed('connect');
     const extra = answer.state === 'extra';
     const renewing = answer.state === 'member' && answer.renews;
     const end = renewing ? answer.graceUntil : answer.until;
@@ -66,9 +69,11 @@
         account.answer = saved.answer;
         account.endedAt = saved.endedAt;
         account.firstFail = 0;
+        account.seen = 0;
       } else if (!account.answer && timestamp(saved?.firstFail)) {
         account.firstFail = Math.min(account.firstFail || Infinity, saved.firstFail);
       }
+      if (saved && saved.answer?.now === account.answer?.now && timestamp(saved.seen)) account.seen = Math.max(account.seen, saved.seen);
     }
     function accountChanged(uid, storage, shared = false) {
       const key = 'studyHallDemo_premium_' + uid;
@@ -81,11 +86,24 @@
       }
       account = null;
       if (!uid) return;
-      account = { storage, key, shared, answer: null, firstFail: 0, endedAt: 0, started: 0, accepted: 0 };
+      account = { storage, key, shared, answer: null, firstFail: 0, endedAt: 0, seen: 0, started: 0, accepted: 0 };
       readSaved();
     }
+    function save() {
+      try {
+        const raw = JSON.stringify({ answer: account.answer, firstFail: account.firstFail, endedAt: account.endedAt || 0, seen: account.seen });
+        account.storage.setItem(account.key, raw);
+        account.lastRead = raw;
+      } catch { /* memory still works when browser storage is full */ }
+    }
     function decision() {
-      return decide({ signedIn: !!account, answer: account?.answer, firstFail: account?.firstFail, now: clock() });
+      const now = clock();
+      if (account && timestamp(now) && now > account.seen + MINUTE) {
+        readSaved();
+        account.seen = Math.max(account.seen, now);
+        if (account.lastRead) save(); // never brings back a record that was removed
+      }
+      return decide({ signedIn: !!account, answer: account?.answer, firstFail: account?.firstFail, now, seen: account?.seen });
     }
     // True when a usable answer arrived. An unreadable one counts as a failed check.
     // here: false once the account is gone or changed, so a late result cannot bring its record back.
@@ -117,14 +135,11 @@
         account.endedAt = answer.plansOpen ? 0 : endOf(account, at) || at;
         account.answer = answer;
         account.firstFail = 0;
+        account.seen = at; // a live answer forgets a clock that was wrong before
       } else if (!account.answer && !account.firstFail) {
         account.firstFail = Math.min(at, startedAt + timeoutMs);
       } else return false;
-      try {
-        const raw = JSON.stringify({ answer: account.answer, firstFail: account.firstFail, endedAt: account.endedAt || 0 });
-        account.storage.setItem(account.key, raw);
-        account.lastRead = raw;
-      } catch { /* memory still works when browser storage is full */ }
+      save();
       return valid(answer);
     }
     return { accountChanged, check, decision, reload: () => { if (account) readSaved(); },

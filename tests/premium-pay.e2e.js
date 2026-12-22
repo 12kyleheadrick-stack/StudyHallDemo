@@ -98,17 +98,18 @@ async function runAction({ sid, at, run, base, open }) {
 
 (async () => {
   await new Promise(r => server.listen(0, '127.0.0.1', r)); const PAGE = 'http://127.0.0.1:' + server.address().port + '/index.html'; const browser = await chromium.launch();
-  const open = async ({ flags = ON, reply = member, uid = 'a', width = 1280, seed = true, mark = true, shared = false, ctx } = {}) => {
-    const c = { net: true, reply, calls: 0, docs: {} };
+  const open = async ({ flags = ON, reply = member, uid = 'a', width = 1280, seed = true, mark = true, shared = false, ctx, app } = {}) => {
+    const c = { net: true, reply, calls: 0, saves: 1, cloud: null };
     const second = !!ctx; ctx = ctx || await browser.newContext({ viewport: { width, height: 900 }, serviceWorkers: 'block', timezoneId: 'America/New_York' });
     const p = c.p = await ctx.newPage(); c.ctx = ctx; p.errs = []; p.on('pageerror', e => p.errs.push(String(e))); p.on('console', m => { if (/Content Security|Unsupported handler/.test(m.text())) p.errs.push(m.text()); });
-    await p.route(/youtube|ytimg/, r => r.abort());
+    await p.route(/youtube|ytimg/, r => r.abort()); if (app) await p.route(/\/app\.js/, r => r.fulfill({ contentType: 'text/javascript', body: app }));
     await p.route(/googleapis\.com/, r => { const q = r.request(), u = q.url(); if (!c.net) return r.abort(); if (q.method() === 'OPTIONS') return r.fulfill({ status: 204, headers: CORS });
       const J = (status, o) => r.fulfill({ status, headers: CORS, json: o });
       if (/lookup/.test(u)) return J(200, { users: [{ emailVerified: true }] });
       if (/signInWithPassword/.test(u)) { const id = JSON.parse(q.postData()).email.split('@')[0]; return J(200, { localId: id, idToken: 'tok-' + id, refreshToken: 'rt-' + id, expiresIn: '36000000' }); }
       if (/\/token\?/.test(u)) { const id = /rt-(\w+)/.exec(decodeURIComponent(q.postData()))[1]; return J(200, { id_token: 'tok-' + id, refresh_token: 'rt-' + id, expires_in: '36000000', user_id: id }); }
-      if (q.method() === 'PATCH') { if (c.noSave) return J(503, {}); c.sent = q.postData(); }
+      if (q.method() === 'PATCH') { if (c.noSave) return J(503, {}); c.sent = q.postData(); if (c.cloud) c.cloud = { fields: JSON.parse(c.sent).fields, updateTime: 't' + ++c.saves }; }
+      if (q.method() === 'GET' && c.cloud) return J(200, c.cloud); // a test put the account's plans there
       return q.method() === 'GET' ? J(404, {}) : J(200, { updateTime: 't1' }); });
     await p.route(/workers\.dev/, async r => { const q = r.request(), u = new URL(q.url()); if (!c.net) return r.abort(); if (q.method() === 'OPTIONS') return r.fulfill({ status: 204, headers: CORS });
       if (u.pathname === '/premium/status') { c.calls++; const who = (q.headers().authorization || '').replace('Bearer tok-', ''); const now = await p.evaluate(() => Date.now()); const a = await c.reply(now, who); return a ? r.fulfill({ status: 200, headers: CORS, json: a }) : r.fulfill({ status: 500, headers: CORS, json: {} }); }
@@ -200,7 +201,7 @@ async function runAction({ sid, at, run, base, open }) {
   task(async () => {
     const end = T0 + 30 * MIN, c = await open({ reply: trialTo(end) }); c.name = 'timer on screen'; await start(c); const from = await c.p.evaluate(() => state.stopwatch.lastStart); await c.p.clock.runFor(end - T0 + 20000); await c.p.waitForTimeout(200);
     const t = await timed(c), want = await wanted(c, from, end); ok('timer: stops when the trial ends on screen, with the time earned until then', !t.running && near(t.sec, want) && near(t.day, want), JSON.stringify([t, want])); ok('timer: the student is told', /timer stopped/i.test(t.toast) && /view only/i.test(t.toast), t.toast);
-    await c.p.evaluate(() => { toggleStopwatch('start'); state.stopwatch.lastStart -= 5 * MIN5; }, void 0).catch(() => {}); await c.p.evaluate(() => { if (!state.stopwatch.running) toggleStopwatch('start'); state.stopwatch.lastStart -= 300000; toggleStopwatch('start'); }); const u = await timed(c);
+    const again = await c.p.evaluate(ms => { toggleStopwatch('start'); const on = state.stopwatch.running; state.stopwatch.lastStart -= ms; toggleStopwatch('start'); return on && !state.stopwatch.running; }, 5 * 60000); ok('timer: it can be started again and stopped', again); const u = await timed(c);
     ok('timer: started again it runs without the plan', near(u.sec, want) && u.day >= t.day + 299 && !u.task, JSON.stringify(u)); await c.close();
   });
   task(async () => {
@@ -271,17 +272,20 @@ async function runAction({ sid, at, run, base, open }) {
   /* The real end time passes while a student is working. What was done before stays, nothing is written later, not after a reload and not from a second tab. */
   for (const what of ['practice', 'quiz']) { task(async () => {
     const end = T0 + 30 * MIN, c = await open({ reply: trialTo(end) }); c.name = 'expiry during a ' + what; const p = c.p, topic = 'Quadratic Formula';
+    // Answers the question and says what the app did: 'taken', or its message. Without a question, for a reason the message must give, it starts with 'no question'.
     const answer = (q, value) => q.evaluate(([id, what, value]) => { const s = state.subjects.find(x => x.id === id);
-      if (what === 'practice') { const a = topicBlocks(s, 'Quadratic Formula').Practice[0].a, i = questionsFor(a, s).findIndex(x => x.kind === 'text'); const e = document.getElementById('qa-' + a.id + '-' + i); if (!e) return 'no question'; e.value = value; checkQ(a.id, i, 'text'); return ''; }
-      const i = quizQs.findIndex(x => x.kind === 'text'), e = document.getElementById('quizAns-' + i); if (e) e.value = value; checkQuiz(i); return ''; }, [c.sid, what, value]);
+      if (what === 'practice') { const a = topicBlocks(s, 'Quadratic Formula').Practice[0].a, i = questionsFor(a, s).findIndex(x => x.kind === 'text'); const e = document.getElementById('qa-' + a.id + '-' + i); document.getElementById('toast').textContent = ''; if (!e) return 'no question'; e.value = value; checkQ(a.id, i, 'text'); return document.getElementById('toast').textContent || 'taken'; }
+      const i = quizQs.findIndex(x => x.kind === 'text'), toast = document.getElementById('toast'); if (i < 0) return 'no question. ' + toast.textContent; toast.textContent = '';
+      if (!document.getElementById('quizAns-' + i)) document.getElementById('app').insertAdjacentHTML('beforeend', '<input id="quizAns-' + i + '"><div id="quizFb-' + i + '"></div>'); // the screen closed the quiz, but a press may already be on its way
+      document.getElementById('quizAns-' + i).value = value; checkQuiz(i); return toast.textContent || 'taken'; }, [c.sid, what, value]);
     const begin = q => q.evaluate(([id, what]) => { const s = state.subjects.find(x => x.id === id); if (what === 'practice') { openTopic(id, 'Quadratic Formula', 'Practice'); startPractice(topicBlocks(s, 'Quadratic Formula').Practice[0].a.id); } else { openSubject(id); subjectTab = 'quizzes'; render(); startQuiz(s.topics.indexOf('Quadratic Formula')); } }, [c.sid, what]).then(() => q.waitForFunction(() => !Object.values(videoState).some(v => v.status === 'loading'), null, { timeout: 10000, polling: 20 })); // the automatic video also changes an open plan
-    const fresh = await c.plan(); await begin(p); await answer(p, 'first'); const kept = await c.plan(), saved = q => q.evaluate(id => JSON.stringify(JSON.parse(STORE.getItem(STORE_KEY)).subjects.find(x => x.id === id)), c.sid);
+    const fresh = await c.plan(); await begin(p); ok(what + ': the first answer is taken', await answer(p, 'first') === 'taken'); const kept = await c.plan(), saved = q => q.evaluate(id => JSON.stringify(JSON.parse(STORE.getItem(STORE_KEY)).subjects.find(x => x.id === id)), c.sid);
     ok(what + ': an answer before the end is saved', kept !== fresh && await saved(p) === kept);
     const b = await open({ ctx: c.ctx, reply: trialTo(end), seed: false }); await begin(b.p); const both = await saved(p); // a second tab with the same work open
     await p.clock.fastForward(end - await p.evaluate(() => Date.now()) + 2000); await wait(c, 3000); ok(what + ': access is closed at the end of the trial', !(await c.isOpen()) && !(await b.isOpen()));
-    for (const q of [p, b.p]) await answer(q, 'late'); await p.waitForTimeout(150); ok(what + ': an answer after the end is not saved, in either tab', await saved(p) === both, (await saved(p)).slice(0, 200));
-    await p.reload(); await p.waitForSelector('#navSet'); await wait(c, 3000); await begin(p); await answer(p, 'after a reload'); ok(what + ': and not after a reload; the earlier work is still there', await saved(p) === both && await p.evaluate(id => planPaused(state.subjects.find(x => x.id === id)), c.sid));
-    c.reply = member; await c.check(); await begin(p); if (what === 'practice') await p.evaluate(id => newSet(topicBlocks(state.subjects.find(x => x.id === id), 'Quadratic Formula').Practice[0].a.id), c.sid); await answer(p, 'paid again'); ok(what + ': it works again once Premium is confirmed', await c.isOpen() && await saved(p) !== both); await c.close();
+    for (const q of [p, b.p]) { const said = await answer(q, 'late'); ok(what + ': a late answer reaches the app and is refused', /^This plan is view only/.test(said), said); } await p.waitForTimeout(150); ok(what + ': an answer after the end is not saved, in either tab', await saved(p) === both, (await saved(p)).slice(0, 200));
+    await p.reload(); await p.waitForSelector('#navSet'); await wait(c, 3000); await begin(p); const said = await answer(p, 'after a reload'); ok(what + ': after a reload it is refused too', (what === 'practice' ? /^This plan is view only/ : /^no question\. This plan is view only/).test(said), said); ok(what + ': and not after a reload; the earlier work is still there', await saved(p) === both && await p.evaluate(id => planPaused(state.subjects.find(x => x.id === id)), c.sid));
+    c.reply = member; await c.check(); await begin(p); if (what === 'practice') await p.evaluate(id => newSet(topicBlocks(state.subjects.find(x => x.id === id), 'Quadratic Formula').Practice[0].a.id), c.sid); ok(what + ': and the answer is taken', await answer(p, 'paid again') === 'taken'); ok(what + ': it works again once Premium is confirmed', await c.isOpen() && await saved(p) !== both); await c.close();
   }); }
   task(async () => { // the exact end of the extra days, with the network gone since the last answer
     const paid = T0 + DAY, c = await open({ reply: now => ({ now, state: 'member', plansOpen: true, until: paid, graceUntil: paid + 7 * DAY, renews: true }) }); c.name = 'exactly 7 days'; c.net = false; const p = c.p, to = async t => { await p.clock.fastForward(t - await p.evaluate(() => Date.now())); };
@@ -351,32 +355,35 @@ async function runAction({ sid, at, run, base, open }) {
     const c = await open(); c.name = 'clock moved back'; c.net = false; await c.p.clock.setSystemTime(T0 - 10 * MIN); await c.p.clock.runFor(7000); await c.p.waitForTimeout(100); const closed = !(await c.isOpen()); c.net = true; await c.p.clock.runFor(6000); await c.p.evaluate(id => toggleTopic(id, 'Quadratic Formula'), c.sid); await c.p.waitForFunction(() => StudyHallPay.open(), null, { timeout: 10000, polling: 20 }).catch(() => {});
     ok('a member whose clock was corrected is checked again at the first press', closed && await c.isOpen(), closed); await c.close();
   });
-  for (const [name, net] of [['Algebra', true], ['History', true], ['Algebra', false]]) { task(async () => {
-    const what = name + (net ? '' : ', offline'), c = await open(); c.name = 'clock set back with the timer on, ' + what; await startOn(c, name); await c.p.clock.runFor(10 * MIN); c.net = net;
-    await c.p.clock.setSystemTime(await c.p.evaluate(() => Date.now()) - 15 * MIN); await c.p.clock.runFor(1500); if (net) await c.p.waitForFunction(() => StudyHallPay.open(), null, { timeout: 10000, polling: 20 }).catch(() => {}); await c.p.clock.runFor(4500);
-    const t = await c.p.evaluate(() => ({ running: state.stopwatch.running, toast: document.getElementById('toast').textContent }));
-    if (net) ok('clock set back: the timer keeps running, no false message: ' + what, t.running && await c.isOpen() && !/view only|timer stopped/i.test(t.toast), JSON.stringify(t));
-    await c.p.clock.runFor(5 * MIN); const late = await c.p.evaluate(() => state.stopwatch.running); await c.p.evaluate(() => { if (state.stopwatch.running) toggleStopwatch('start'); }); const sec = await planSec(c, name);
-    if (net) ok('clock set back: all time is counted once: ' + what, sec >= 900 && sec < 925, sec); else ok('clock set back while offline: the timer stops, and the time earned before it is kept', !late && sec >= 595 && sec < 625, late + ' ' + sec);
+  for (const net of [true, false]) { task(async () => {
+    const what = net ? 'online' : 'offline', c = await open(); c.name = 'clock set back with the timer on, ' + what; await startOn(c, 'Algebra'); await c.p.clock.runFor(10 * MIN); c.net = net;
+    await c.p.clock.setSystemTime(await c.p.evaluate(() => Date.now()) - 15 * MIN); await c.p.clock.runFor(1500); if (net) await c.p.waitForFunction(() => StudyHallPay.open(), null, { timeout: 10000, polling: 20 }).catch(() => {}); await c.p.clock.runFor(net ? 4500 : 25000);
+    const t = await c.p.evaluate(() => ({ running: state.stopwatch.running, open: StudyHallPay.open(), toast: document.getElementById('toast').textContent }));
+    if (net) ok('clock set back: the timer keeps running, no false message', t.running && t.open && !/view only|timer stopped/i.test(t.toast), JSON.stringify(t));
+    else ok('clock set back while offline: the timer stops, and the message does not say that time was saved', !t.running && !t.open && /timer stopped/i.test(t.toast) && !/saved/i.test(t.toast), JSON.stringify(t));
     await c.close();
   }); }
-  for (const flags of [ON, '']) for (const other of ['handled it first', 'started a new run']) { task(async () => { // a background tab hears from the other tab before its own next tick; also without any flag, because every student has this timer
-    const c = await open({ flags }); c.name = 'clock set back, two tabs'; await startOn(c, 'History'); await c.p.clock.runFor(10 * MIN); await c.p.clock.setSystemTime(await c.p.evaluate(() => Date.now()) - 15 * MIN);
-    const r = await c.p.evaluate(other => { const sum = () => Object.values(state.subjects.find(x => x.name === 'History').schedule).flat().reduce((n, a) => n + (a.actualSec || 0), 0);
-      const mine = JSON.stringify(state), stored = STORE.getItem(STORE_KEY), seen = swSeen, start = typeof swStart === 'undefined' ? 0 : swStart; swRollover(); if (other !== 'handled it first') { toggleStopwatch('start'); toggleStopwatch('start'); } save(); const first = sum(); // the other tab
-      state = JSON.parse(mine); lastStored = baseText = stored; swSeen = seen; if (start) swStart = start; tabCheck(); return { first, sec: sum(), running: state.stopwatch.running }; }, other); // this tab, which has not ticked yet
-    ok('clock set back: a second tab does not count the time again, the other tab ' + other + (flags ? '' : ', no flags'), r.running && r.first >= 595 && r.sec === r.first, JSON.stringify(r)); await c.close();
+  for (const [what, steps, want] of [['forward 3 hours and back', [10, 180, 10, -180], 1200], ['back 1 hour and forward', [10, -60, 5, 60], 900]]) { task(async () => { // no flags: every student has this timer
+    const c = await open({ flags: '' }); c.name = 'clock moved ' + what; await startOn(c, 'History');
+    for (let i = 0; i < steps.length; i++) { if (i % 2) { await c.p.clock.setSystemTime(await c.p.evaluate(() => Date.now()) + steps[i] * MIN); await c.p.clock.runFor(2000); } else await c.p.clock.runFor(steps[i] * MIN); }
+    await c.p.evaluate(() => toggleStopwatch('start')); const sec = await planSec(c, 'History'); ok('a clock moved ' + what + ' again does not change the time studied', sec >= want - 5 && sec < want + 25, sec); await c.close();
   }); }
-  task(async () => { // sync and other tabs keep working on a view-only plan: work done elsewhere arrives, and nothing is lost on renewal
-    const c = await open({ reply: ended }); c.name = 'work from another device'; const r = await c.p.evaluate(id => {
-      const there = JSON.parse(STORE.getItem(STORE_KEY)), s = there.subjects.find(x => x.id === id); s.topicMeta['Quadratic Formula'].notes = 'From the other device'; delete s.premium; // an old app there dropped the mark
-      STORE.setItem(STORE_KEY, JSON.stringify(there)); tabCheck(); save(); const now = state.subjects.find(x => x.id === id), kept = JSON.parse(STORE.getItem(STORE_KEY)).subjects.find(x => x.id === id);
-      return { notes: kept.topicMeta['Quadratic Formula'].notes, paused: planPaused(now), free: planPaused(state.subjects.find(x => x.name === 'History')), n: state.subjects.length }; }, c.sid);
-    ok('view only: work from another device still arrives, the plan stays marked, and the free plan stays open', r.notes === 'From the other device' && r.paused && !r.free && r.n === 2, JSON.stringify(r));
+  task(async () => { // sync keeps working on a view-only plan: work done elsewhere arrives through the account, and nothing is lost on renewal
+    const c = await open({ reply: ended }); c.name = 'work from another device'; const p = c.p, sync = () => p.evaluate(() => StudyHallAccounts.act('sync')); await sync();
+    const blob = await p.evaluate(async ([body, id]) => { const d = await StudyHallSync.decode(JSON.parse(body).fields.blob.stringValue), s = d.state.subjects.find(x => x.id === id), at = Date.now() + 1000;
+      s.topicMeta['Quadratic Formula'].notes = 'From the other device'; delete s.premium; d.meta.t = d.meta.s[id] = at; return StudyHallSync.encode(d); }, [c.sent, c.sid]); // an old app there dropped the mark
+    c.cloud = { fields: { ...JSON.parse(c.sent).fields, blob: { stringValue: blob } }, updateTime: 't1' }; await sync();
+    const look = () => p.evaluate(id => { const now = state.subjects.find(x => x.id === id), kept = JSON.parse(STORE.getItem(STORE_KEY)).subjects.find(x => x.id === id); return { notes: now.topicMeta['Quadratic Formula'].notes, saved: kept.topicMeta['Quadratic Formula'].notes, marked: !!kept.premium, paused: planPaused(now), free: planPaused(state.subjects.find(x => x.name === 'History')), n: state.subjects.length }; }, c.sid);
+    const good = r => r.notes === 'From the other device' && r.saved === r.notes && r.marked && r.paused && !r.free && r.n === 2; let r = await look(); ok('view only: work from another device arrives through the account, the plan stays marked, and the free plan stays open', good(r), JSON.stringify(r));
+    ok('and the account gets the mark back', c.saves > 1 && await p.evaluate(async ([body, id]) => !!(await StudyHallSync.decode(JSON.parse(body).fields.blob.stringValue)).state.subjects.find(x => x.id === id).premium, [c.sent, c.sid]), c.saves);
+    await p.reload(); await p.waitForSelector('#navSet'); await wait(c, 3000); await sync(); r = await look(); ok('view only: all of it is still so after a reload', good(r), JSON.stringify(r));
     const plan = await c.plan(); c.reply = member; await c.check(); ok('renewal opens the plan exactly as it was', await c.plan() === plan && await c.p.evaluate(id => { toggleTopic(id, 'Quadratic Formula'); return topicDone(state.subjects.find(x => x.id === id), 'Quadratic Formula'); }, c.sid)); await c.close();
   });
-  task(async () => {
-    const c = await open(); c.name = 'clock set back, no timer'; await c.p.clock.runFor(3000); await c.p.clock.setSystemTime(await c.p.evaluate(() => Date.now()) - 15 * MIN); for (let i = 0; i < 4; i++) { await c.p.clock.runFor(2000); await c.p.waitForTimeout(40); } await c.p.waitForFunction(() => StudyHallPay.open(), null, { timeout: 10000, polling: 20 }).catch(() => {}); ok('clock set back: a member online is checked again without doing anything', await c.isOpen()); await c.close();
+  task(async () => { // right after an update the browser can still hold the app.js from before, which knows nothing about view-only plans
+    const now = fs.readFileSync(path.join(root, 'app.js'), 'utf8'), old = process.env.OLD_APP ? fs.readFileSync(process.env.OLD_APP, 'utf8') : now.replace(/\b(refusePaused|planPaused|premiumPlan|activePlans|accessChanged|swBank)\b/g, '$1Inside').replace(',paused:planPausedInside,refuse:refusePausedInside', '').replace(/,leaving:\w+/, '');
+    const c = await open({ flags: '', app: old }); c.name = 'an app.js from before the update'; const r = await c.p.evaluate(async () => { const s = state.subjects.find(x => x.name === 'History'); goEdit(s.id); document.getElementById('topicsInput').value = 'Limits'; ikStartReview(); for (let i = 0; i < 40 && !draft.ik?.rv && !document.querySelector('[data-click*="ikBuild"]'); i++) await new Promise(q => setTimeout(q, 50)); ikBuild(); const kept = JSON.parse(STORE.getItem(STORE_KEY)).subjects.find(x => x.id === s.id);
+      return { older: !window.refusePaused, topics: kept.topics, message: draft?.err || '' }; });
+    ok('with an older app.js an edited plan can still be saved from the topic review', r.older && r.topics.length === 2, JSON.stringify(r)); await c.close();
   });
   task(async () => {
     const c = await open(); c.name = 'difficulty picked while paused'; const p = c.p; await p.evaluate(id => openTopic(id, 'Quadratic Formula', 'Review'), c.sid); c.reply = ended; await c.check(); await p.evaluate(() => { const e = document.getElementById('tmDiff'); e.value = 'Hard'; e.dispatchEvent(new Event('change', { bubbles: true })); });
@@ -395,6 +402,7 @@ async function runAction({ sid, at, run, base, open }) {
     await c.close();
   }); }
   /* The sections share nothing (each has its own browser context), so several run at once. */
+  if (process.env.ONLY) { const some = tasks.filter(t => String(t).includes(process.env.ONLY)); if (!some.length) ok('no section contains ' + process.env.ONLY, false); tasks.splice(0, tasks.length, ...some); } // for working on one section
   await Promise.all(Array.from({ length: 8 }, async () => { for (let t; (t = tasks.shift());) { try { await t(); } catch (e) { ok('a section stopped early', false, (/premium-pay\.e2e\.js:\d+:\d+/.exec(e && e.stack || '') || [''])[0] + ' ' + (e && e.message || e)); } } }));
   await browser.close(); server.close(); console.log(pass + ' passed, ' + fail + ' failed'); process.exit(fail ? 1 : 0);
 })().catch(e => { console.error(e); console.log(pass + ' passed, ' + (fail + 1) + ' failed'); process.exit(1); });

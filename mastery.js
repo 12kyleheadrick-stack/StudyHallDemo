@@ -106,7 +106,7 @@
 
   /* ---- video progress from the iframe's postMessage events ---- */
   function credit(s, t, cur, dv, dur) {
-    if (D.paused(s)) return; /* a view-only plan records nothing */
+    if (D.paused?.(s)) return; /* a view-only plan records nothing; an older app.js from the browser cache has no such check */
     var m = mOf(s, t); m.vids = m.vids || {};
     var r = m.vids[cur.id] = m.vids[cur.id] || { sec: 0, dur: 0 };
     var was = r.dur > 0 && r.sec >= r.dur * WATCH_FRAC;
@@ -290,9 +290,9 @@
     },
     mlApprove: function (sid, t) {
       var plan = function () { return D.state().subjects.filter(function (x) { return x.id === sid; })[0]; };
-      if (D.refuse(plan())) return;
+      if (D.refuse?.(plan())) return;
       askPin('Parent approval for “' + t + '”. Enter the PIN.', function () {
-        var s = plan(); if (!s || D.refuse(s)) return;
+        var s = plan(); if (!s || D.refuse?.(s)) return;
         mOf(s, t).parent = true; D.save(); D.render(); D.toast('Approved. The topic can be checked off.');
       });
     }

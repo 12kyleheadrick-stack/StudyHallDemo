@@ -174,6 +174,42 @@ test('rolling the clock behind receipt requires a new check instead of extending
   assert.deepEqual(at(trial, start - day), closed('connect'));
   assert.deepEqual(at(null, start - day, start), closed('connect'));
 });
+test('a clock set back after the end does not reopen a trial offline, also after a reload', async () => {
+  const f = fixture(); let s = f.session();
+  s.accountChanged('a', f.storage);
+  await s.check(async () => ({ ...trial, until: start + 7 * day }));
+  f.advance(5 * day); assert.equal(s.decision().open, true);
+  f.advance(3 * day); assert.deepEqual(s.decision(), closed('ended'));
+  f.advance(-3 * day); assert.deepEqual(s.decision(), closed('connect'));
+  s = f.session(); s.accountChanged('a', f.storage);
+  await s.check(fail);
+  assert.deepEqual(s.decision(), closed('connect'));
+});
+test('a clock set back during the first outage does not extend it', async () => {
+  const f = fixture(); let s = f.session();
+  s.accountChanged('a', f.storage); await s.check(fail);
+  f.advance(8 * day); s.decision(); f.advance(-4 * day);
+  s = f.session(); s.accountChanged('a', f.storage);
+  assert.deepEqual(s.decision(), closed('connect'));
+});
+test('a clock that was wrong in the future never keeps a member out once online, in any tab', async () => {
+  const f = fixture(); let s = f.session(); const other = f.session();
+  s.accountChanged('a', f.storage); await s.check(async () => renewing); other.accountChanged('a', f.storage);
+  f.advance(400 * day); s.decision(); other.decision(); f.advance(-400 * day + 1000);
+  assert.deepEqual(s.decision(), closed('connect'));
+  await s.check(async () => ({ ...renewing, now: start + 1000 }));
+  assert.equal(s.decision().open, true);
+  f.advance(120000); assert.equal(s.decision().open, true);
+  other.reload(); assert.equal(other.decision().open, true);
+  s = f.session(); s.accountChanged('a', f.storage); assert.equal(s.decision().open, true);
+});
+test('noting the time never brings back a record that was removed or replaces a newer answer', async () => {
+  const f = fixture(), s = f.session(), other = f.session(), key = 'studyHallDemo_premium_a';
+  s.accountChanged('a', f.storage); await s.check(async () => trial); other.accountChanged('a', f.storage);
+  f.advance(120000); await s.check(async () => ({ ...renewing, now: start + 120000 })); f.advance(120000); other.decision();
+  assert.equal(JSON.parse(f.data.get(key)).answer.state, 'member');
+  f.data.delete(key); f.advance(120000); s.decision(); assert.equal(f.data.has(key), false);
+});
 test('small clock corrections preserve the original deadline', () => {
   for (const delta of [1, 119999, 120000, 120001]) {
     for (const answer of [trial, null]) {
