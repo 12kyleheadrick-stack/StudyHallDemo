@@ -42,7 +42,7 @@ const HIGH_RISK_PATHS = [
 ];
 // Lines added or removed in these places can change saved student data, sign-in or money.
 const HIGH_RISK_CONTENT = /normalizeState|migrateTopics|studyHallDemo_v1|localStorage\.(setItem|removeItem|clear)|Content-Security-Policy|idToken|Authorization|stripe|firebase|signInWith|deleteAccount/i;
-const BLOCKED_FILES = /(^|\/)\.env|\.dev\.vars|\.npmrc|id_rsa|secret|credential|\.pem$|\.key$|^legacy\//i;
+const BLOCKED_FILES = /(^|\/)\.env|\.dev\.vars|\.npmrc|id_rsa|secret|credential|\.pem$|\.key$|\.pfx$|\.p12$|^legacy\//i;
 const SECRET_CONTENT = /BEGIN [A-Z ]*PRIVATE KEY|\bsk-[A-Za-z0-9_-]{20,}|\b(?:sk|rk)_live_[A-Za-z0-9]{10,}|\bwhsec_[A-Za-z0-9]{10,}|\bghp_[A-Za-z0-9]{20,}|\bgithub_pat_[A-Za-z0-9_]{20,}/;
 const LIMIT_TEXT = /usage limit|rate.?limit|quota|limit (?:has been )?reached|too many requests|\b429\b|try again (?:in|at|after)|upgrade your plan|credits? (?:are|is) (?:exhausted|required)/i;
 const MAX_PATCH = 90000;
@@ -65,7 +65,7 @@ export function parseVerdict(text) {
   if (!first) return null; // the answer must lead with exactly its verdict
   const verdict = first[1].toUpperCase();
   // Any other mention of a different verdict anywhere (even "Final verdict: FAIL" or a quoted example) makes it untrustworthy.
-  for (const m of String(text).matchAll(/\bverdict\b\W{0,8}(PASS|FAIL|BLOCKED)\b/gi)) if (m[1].toUpperCase() !== verdict) return null;
+  for (const m of String(text).matchAll(/\bverdict\b[^\n]{0,24}?\b(PASS|FAIL|BLOCKED)\b/gi)) if (m[1].toUpperCase() !== verdict) return null;
   return verdict;
 }
 
@@ -184,8 +184,11 @@ function askCodex(r, { codex, env }, prompt, useContext) {
       // Codex reads a throwaway copy of the committed files only: no untracked files, .env, keys, legacy/ or vendor/.
       cwd = join(dir, 'repo'); mkdirSync(cwd);
       const tar = join(dir, 'head.tar');
-      run('git', ['archive', '--format=tar', '-o', tar, 'HEAD', '--', '.', ':(exclude)legacy', ':(exclude)vendor', ':(exclude,glob)**/.env*', ':(exclude,glob)**/*.pem', ':(exclude,glob)**/*.key', ':(exclude,glob)**/*secret*', ':(exclude,glob)**/*credential*', ':(exclude,glob)**/.dev.vars', ':(exclude,glob)**/.npmrc', ':(exclude,glob)**/id_rsa*', ':(exclude,glob)**/*.pfx', ':(exclude,glob)**/*.p12'], { cwd: r.root });
+      run('git', ['archive', '--format=tar', '-o', tar, 'HEAD', '--', '.', ':(exclude)legacy', ':(exclude)vendor'], { cwd: r.root });
       run('tar', ['-xf', 'head.tar', '-C', 'repo'], { cwd: dir }); // relative names: GNU tar reads "C:\\..." as a remote host
+      // Same rule as for the diff (BLOCKED_FILES, any case, any folder): delete anything that looks like a secret.
+      const sweep = (folder, rel = '') => { for (const e of readdirSync(folder, { withFileTypes: true })) { const p = rel + e.name; if (BLOCKED_FILES.test(p + (e.isDirectory() ? '/' : ''))) rmSync(join(folder, e.name), { recursive: true, force: true }); else if (e.isDirectory()) sweep(join(folder, e.name), p + '/'); } };
+      sweep(cwd);
     }
     const result = spawnSync(codex.bin, args, {
       cwd, env, input: prompt, encoding: 'utf8', timeout: 600000, windowsHide: true, maxBuffer: 2 ** 25
@@ -375,12 +378,17 @@ function cmdGate(args) {
 // (any case, gh.exe, inside quotes, bash -c, eval, xargs, the API) it must be exactly one plain command:
 //   gh pr merge NUMBER [--squash|--merge|--rebase] [--delete-branch] [--match-head-commit FULL_SHA]
 // Anything else is refused with instructions to write it that way. Simple beats clever here.
-const MERGE_WORDS = /\bgh(?:\.\w+)?\b[^]*\bpr\s+merge\b|\bgh(?:\.\w+)?\b[^]*\bapi\b[^]*\/merge\b/i;
+// gh ... pr ... merge in that order at any distance (flags may sit between), the API routes that merge, and direct HTTP merges.
+const MERGE_WORDS = /\bgh(?:\.\w+)?\b[^]*\bpr\b[^]*\bmerge\b|\bgh(?:\.\w+)?\b[^]*\bapi\b[^]*\bmerge/i;
+const MERGE_API = /mergePullRequest|enablePullRequestAutoMerge|\/merges\b|\/pulls\/\d+\/merge|\/merge\b[^]*\b(curl|invoke-webrequest|invoke-restmethod|iwr|irm)\b|\b(curl|invoke-webrequest|invoke-restmethod|iwr|irm)\b[^]*\/merge\b/i;
 const PLAIN_MERGE = /^gh pr merge (\d{1,7})((?: (?:--squash|--merge|--rebase|--delete-branch|-s|-m|-r|-d))*)(?: --match-head-commit[ =]([0-9a-fA-F]{40}))?((?: (?:--squash|--merge|--rebase|--delete-branch|-s|-m|-r|-d))*)$/;
 export function parseMerge(command) {
   const text = String(command || '').trim();
   // Quotes, backslashes and backticks are dropped first, so gh pr "merge" or gh pr me\rge cannot hide the words.
-  if (!MERGE_WORDS.test(text.replace(/["'`\\]/g, ''))) return { merge: false };
+  // Quotes and backticks are dropped and backslashes become slashes, so gh pr "merge", gh pr me\rge and C:\\Program Files\\...\\gh.exe are all seen.
+  const flat = text.replace(/["'`]/g, '').replace(/\\/g, '/');
+  const bare = text.replace(/["'`\\]/g, ''); // backslashes deleted: gh pr me\rge
+  if (![flat, bare, text].some(v => MERGE_WORDS.test(v)) && ![flat, bare].some(v => MERGE_API.test(v))) return { merge: false };
   const m = PLAIN_MERGE.exec(text);
   if (!m) return { merge: true, plain: false };
   return { merge: true, plain: true, pr: m[1], pin: (m[3] || '').toLowerCase() };
@@ -395,7 +403,7 @@ function cmdHookMergeGuard() {
   const parsed = parseMerge(input.tool_input && (input.tool_input.command ?? input.tool_input.script));
   if (!parsed.merge) return;
   if (!parsed.plain) {
-    console.error('MERGE BLOCKED: write the merge as one plain command with a PR number, nothing else on the line: gh pr merge NUMBER --squash --delete-branch --match-head-commit FULL_SHA   (the guard only checks that form; text that mentions a PR merge in any other form is refused, even inside quotes or another command)');
+    console.error('MERGE BLOCKED: write the merge as one plain command with a PR number, nothing else on the line and no cd before it: gh pr merge NUMBER --squash --delete-branch --match-head-commit FULL_SHA   (the guard only checks that form; any text that mentions merging a PR in another form is refused, even inside quotes or a commit message. If this is only a PR body or commit message, put the text in a file and use --body-file or -F)');
     process.exit(2);
   }
   try {
