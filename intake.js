@@ -1054,7 +1054,7 @@ const SIDE_NOTE = /^(?:\*{1,2}\p{Lu}.*\b(?:syllabus|subject to change|provided|p
 /* "Reading 12: Write a short reflection." is homework, not a topic with advice */
 const JOB = /^(?:readings?|assignments?|labs?|projects?|discussions?|journals?|essays?|papers?|problem sets?|activit(?:y|ies)|tasks?|steps?|parts?|questions?|weeks?|days?|units?|chapters?|lessons?|modules?)(?: #?\d+)?$/i;
 const PART_MARK = new RegExp('^(?:(?:final|midterm) )?' + EXAM_W + '(?: #?\\d+)?$', 'i');
-const LEFT_OUT = /n['’]t\b|\b(?:not|no|never|exclud\w*|skip\w*|omit\w*|ignore|except|without|leave out)\b/i, OUT_WORDS = /\b(?:exclud\w*|skip\w*|omit\w*|ignore|leave out|cover\w*|tested|study|need|know|responsible)\b/i, CALLED_OFF = /\b(?:cancel\w*|postponed|no longer|called off)\b/i;
+const LEFT_OUT = /n['’]t\b|\b(?:not|no|never|exclud\w*|skip\w*|omit\w*|ignore|except|without|leave out)\b/i, OUT_WORDS = /\b(?:exclud\w*|skip\w*|omit\w*|ignore|leave out|cover\w*|tested|study|need|know|responsible)\b/i, OFF_ALONE = /^\W*(?:(?:it |this |the \p{L}+ )?(?:is |was |has been )?(?:now )?)?(?:cancel+ed|postponed|called off)\W*$/iu, CALLED_OFF = /\b(?:cancel\w*|postponed|no longer|called off)\b/i;
 /* A long syllabus is mostly rules. When it has a class schedule (a table with a date or a week in front of each row), the schedule is what the class covers:
    only it is read, with the short lines that say when a test is. Returns null when there is no such table. */
 function scheduleIn(lines, today) {
@@ -1063,10 +1063,10 @@ function scheduleIn(lines, today) {
   const timed = c => c.length >= 2 && c[0].length <= 30 && (/^(?:weeks?|wk\.?|class|lecture|session|day)\s*(?:of\b|\d)/i.test(c[0]) || /^(?:tb[ad]|finals?(?: week)?|exam week|last (?:week|day))$/i.test(c[0]) || pullDates(c[0].replace(/\s+\d{1,2}(?::\d\d)?\s*(?:[ap]\.?m\.?)?(?:\s*[-–—]\s*\d{1,2}(?::\d\d)?\s*(?:[ap]\.?m\.?)?)?$/i, m => /[:apm]/i.test(m) ? '' : m), today, false, true).dates.length > 0) && c.slice(1).some(x => /\p{L}{2}/u.test(x) && !CLOCK.test(x));
   /* every table whose header names a topic column; other tables (key dates, labs) are not a schedule */
   /* a row right under another one belongs to the table too, also with a bare "6" for the week or an empty date; a grading table or office hours do not */
-  const follows = (q, head) => q.length >= 2 && q.length <= head.length && !q.every(x => HEAD_CELL.test(x)) && !/%/.test(q.join(' ')) && !q.some(x => CLOCK.test(x)) && q.some(x => /\p{L}{2}/u.test(x));
+  const follows = (q, head) => q.length >= 2 && (q.length < head.length || (q.length === head.length && /^(?:\p{L}{1,8}\.? ?)?\d{1,2}$/u.test(q[0]))) && !q.every(x => HEAD_CELL.test(x)) && !/%|\b\d+ ?(?:points?|pts)\b|\bby appointment\b/i.test(q.join(' ')) && !q.some(x => CLOCK.test(x)) && q.some(x => /\p{L}{2}/u.test(x));
   /* a row with an empty date may have lost its other cells: "Microscopy" between two dated rows */
   const only = i => cells(lines[i])[0] || clean1(String(lines[i].t));
-  const alone = i => { const t = only(i); let j = i + 1; while (j < lines.length && j < i + 5 && cells(lines[j]).length < 2) j++; return cells(lines[i]).length < 2 && /^[\p{Lu}\d]/u.test(t) && t.length < 70 && /\p{L}{2}/u.test(t) && !/[.?!:]$/.test(t) && !courseInfoLine(t, 9).info && !SURE_HEAD.test(t) && !/^page\b|\bpage \d/i.test(t) && (i === lines.length - 1 || (j < lines.length && timed(cells(lines[j])))); };
+  const alone = i => { const t = only(i); let j = i + 1; while (j < lines.length && j < i + 5 && cells(lines[j]).length < 2) j++; return cells(lines[i]).length < 2 && /^[\p{Lu}\d]/u.test(t) && t.length < 70 && /\p{L}{2}/u.test(t) && !/[.?!:]$/.test(t) && !courseInfoLine(t, 9).info && !SURE_HEAD.test(t) && !/^(?:page|attendance|grading|policies|late work)\b|\bpage \d/i.test(t) && !CALLED_OFF.test(t) && (i === lines.length - 1 || (j < lines.length && timed(cells(lines[j])))); };
   const isHead = c => c.length >= 2 && c.some(x => TOPIC_CELL.test(x)) && c.every(x => HEAD_CELL.test(x));
   const keep = new Set(), named = []; let rows = 0;
   lines.forEach((l, h) => { const c = cells(l); if (!isHead(c)) return; const run = []; for (let i = h + 1, last = h; i < lines.length && i - last <= 12; i++) { const q = cells(lines[i]); if (isHead(q)) break; if (timed(q) || (run.length && (follows(q, c) || alone(i)) && lines.slice(last + 1, i).every(x => !clean1(String(x.t))))) { /* an empty date means the date above */ if (!timed(q) && q.length < c.length && !TOPIC_CELL.test(c[0]) && !/^\d{1,2}$/.test(q[0] || '')) { const full = [cells(lines[last])[0], ...(q.length ? q : [only(i)])]; lines[i] = Object.assign({}, lines[i], { t: full.join('\t'), row: undefined }); } run.push(i); last = i; } } if (run.length) { keep.add(h); run.forEach(i => { if (!keep.has(i)) rows++; keep.add(i); const x = cells(lines[i])[c.findIndex(q => TOPIC_CELL.test(q))]; if (x && !NO_CLASS.test(x) && !/\bno (?:class|new)\b|\bbreak\b/i.test(x)) named.push(x); }); } });
@@ -1079,7 +1079,8 @@ function scheduleIn(lines, today) {
   const words = t => (t.toLowerCase().match(/\p{L}{2,}/gu) || []).filter(w => !EXAM_ANY.test(w) && !/^(?:week|weeks|topic|topics|chapter|unit|review|class|with|from|this|that|your|will|not|the|and|for|but|are|is|be|been|on|in|of|to|by|as|at|an|or|no|if|it|its|we|you|he|she|do|does|did|don|won|isn|aren|so|up|my|our|all|any|can|may|has|have|had|was|were|ch|pp|out|new|use|how|why|who|what|when|then|than|they|them|also|only)$/.test(w)), taught = new Set(named.flatMap(words));
   const about = t => words(t).some(w => taught.has(w));
   lines.forEach((l, i) => { const t = clean1(String(l.t)); if (keep.has(i) || t.length > 300 || !LEFT_OUT.test(t) || !(EXAM_ANY.test(t) || OUT_WORDS.test(t))) return; if (about(t)) keep.add(i);
-    if (/:$/.test(t)) for (let j = i + 1; j < lines.length && !keep.has(j) && about(String(lines[j].t)) && String(lines[j].t).trim().length < 80; j++) { keep.add(i); keep.add(j); } });
+    if (/:$/.test(t)) { const list = []; for (let j = i + 1; j < lines.length && !keep.has(j) && !cells(lines[j]).length && String(lines[j].t).trim().length < 80 && !/[.?!:]$/.test(clean1(String(lines[j].t))); j++) list.push(j); if (list.some(j => about(String(lines[j].t)))) [i, ...list].forEach(j => keep.add(j)); } });
+  lines.forEach((l, i) => { if (OFF_ALONE.test(clean1(String(l.t))) && lines.slice(Math.max(0, i - 2), i).some((q, k) => keep.has(Math.max(0, i - 2) + k))) keep.add(i); });
   /* a list that says what a test covers, or what to know, is read with the schedule */
   const text = l => clean1(String(l.t)), item = i => { const l = lines[i]; if (!l || keep.has(i) || cells(l).length) return false; const t = text(l).replace(/^(?:[-*•●–—>]+|\(?\d{1,2}[.)])\s*/, ''); return t.length > 1 && t.length < 80 && /\p{L}{2}/u.test(t) && !/[.?!:]$/.test(t); };
   const topic = i => { const t = text(lines[i]).replace(/^(?:[-*•●–—>]+|\(?\d{1,2}[.)])\s*/, ''); return !EXAM_ANY.test(t) && !INSTRUCTION.test(t) && !VERBAL.test(t) && !/%|@|^no\b/i.test(t) && !courseInfoLine(t, 9).info; };
@@ -1090,6 +1091,8 @@ function scheduleIn(lines, today) {
   return Object.assign(lines.filter((l, i) => keep.has(i)), { left });
 }
 function tidySheet(lines, today) {
+  /* "Final exam January 29" with "Cancelled" on the next line */
+  lines = lines.map((l, i) => { const n = lines.slice(i + 1, i + 3).find(q => clean1(String(q.t))); return n && OFF_ALONE.test(clean1(String(n.t))) && EXAM_ANY.test(String(l.t)) && pullDates(clean1(String(l.t)), today).dates.length ? Object.assign({}, l, { off: true }) : l; });
   const clean = l => clean1(String(l.t)), marks = lines.filter(l => PART_MARK.test(clean(l))).length;
   const bare = t => t.replace(/^\s*(?:[-*>–—→•●◦▪‣⁃∙·]\s*)?(?:\(?(?:\d{1,3}|[a-z])[.)]\s+)?/i, '');
   const CAN = /^\s*(?:\[[\s1lI|\]]{1,4}can|(?:(?:\[ ?[xX✓]? ?\]|[☐☑□✓✔_]+)\s*)?(?:(?:\d{1,3}|[a-z])[.)]\s+)?(?:i can|i am able to|(?:students?|you) (?:can|will be able to|should be able to)|swbat))\s+(?=\p{L})/iu, cans = lines.filter(l => CAN.test(clean(l).replace(/^[-*>•]\s*/, ''))).length >= 3; /* "[ ] I can solve ..." */
@@ -1122,7 +1125,7 @@ function tidySheet(lines, today) {
     const now = clean1(t);
     if ((at < 8 && lines.length > 3 && !explicitNode(now) && (PAGE_HEAD.test(now) || (at < 3 && (COURSE_CODE.test(now) || SCHOOL_UNIT.test(now)) && lines.slice(at + 1, at + 4).some(q => SURE_HEAD.test(clean(q)) && clean(q).split(' ').length <= 12)))) || /^(?:table of )?contents:?$/i.test(now) || /^(?:name|date|period|class)\b.*_{3,}|^name:?(?: (?:date|period|class|score):?)+$/i.test(now) || /^(?:learning |lesson )?(?:objectives?|outcomes?|targets?|goals?) #?\d+[.:]?$/i.test(now) || (styled && /^(?:agenda|outline|overview|(?:any )?questions\?*|thank you!*|thanks!*|recap|warm[- ]?up|exit ticket|references)$/i.test(now)) || (/^(?:week|wk\.?) ?\d+\s*[(:,–—-]?\s*\S/i.test(now) && dayOnly(now.replace(/^(?:week|wk\.?) ?\d+/i, ''))) || ((marks >= 2 || at > 2) && PART_MARK.test(now) && !(NOT_EVENT.test(now))) || (!/[\t|]/.test(t) && SIDE_NOTE.test(now))) x.info = true;
     if (at && at < 8 && lines.slice(Math.max(0, at - 3), at).some(q => { const b = clean(q); return EXAM_ANY.test(b) && b.split(' ').length <= 8 && !pullDates(b, today).dates.length; })) { const d = dayOnly(now.replace(/^(?:fecha|date|when|datum)\s*:?\s*/i, '')); if (d && /\p{L}{3}|\d\/\d+\/\d|\d{4}/u.test(now) && lines.slice(0, 10).filter(q => dayOnly(clean(q).replace(/^(?:fecha|date|when|datum)\s*:?\s*/i, ''))).length === 1) { if (lines.slice(Math.max(0, at - 3), at + 3).some(q => CALLED_OFF.test(clean(q)) && clean(q).split(' ').length <= 12)) x.info = true; else { x.examDay = d; const title = lines.slice(Math.max(0, at - 3), at).map(clean).filter(q => EXAM_ANY.test(q)).pop(); x.quizDay = /\bquiz/i.test(title) && !/\b(?:exam|test|midterm|final)\b/i.test(title); } } }
-    if (/^(?:cancel+ed|postponed|called off)[.!]*$/i.test(now)) x.info = true;
+    if (OFF_ALONE.test(now)) x.info = true;
     if (quizzed && /\?$/.test(now) && now.length < 160) { x.ask = true; const q = /^(?:what|who) (?:is|are|was|were) (?:the )?(?:(?:significance|importance|purpose|role) of )?(?:the )?(.{3,60})\?$/i.exec(bare(now)); t = q && !/\b(?:and|did|do|does|when|that|which|it|they)\b/i.test(q[1]) ? cap(q[1]) : now.replace(/^(?:[-*>–—→]\s*)/, ''); }
     const n = clean1(t), same = n === plain && /[\t|]/.test(t) === /[\t|]/.test(String(l.t)) && !Object.keys(x).some(k => k !== 'h'); if (!same) touched = true;
     /* "1.8. Continuity. Know the definition and ...": the name first, then what is said about it */
@@ -1207,10 +1210,12 @@ function readOutline(lines, today, total, cut, typed) {
   /* "moved from 10/12 to 10/19" and "moved to 10/19 from 10/12" give the new day */
   const newDay = p => { const m = p.dates.length === 2 && /\b(?:moved|changed|rescheduled|pushed(?: back)?|switched|postponed)\b(.*)\bfrom\b/i.exec(p.rest); return m ? [p.dates[/\bto\b/i.test(m[1]) ? 0 : 1]] : p.dates; };
   const take = (asked, l) => { asked.on.forEach(x => scoped.push({ name: x, l })); asked.off.forEach(x => { off.push(x); push('out', x, l); }); };
-  const tested = (p, quiz) => CALLED_OFF.test(p.rest) ? 0 : newDay(p).forEach(date => dates.push({ date, what: p.rest, quiz })); /* every date of a line counts: two different ones are left to the student */
+  let offNow = false; const addDate = d => dates.push(offNow ? Object.assign(d, { off: true }) : d); /* a called-off test still shows that this is a test sheet, but its date is not offered */
+  const tested = (p, quiz) => newDay(p).forEach(date => addDate({ date, what: p.rest, quiz, off: CALLED_OFF.test(p.rest) })); /* every date of a line counts: two different ones are left to the student */
   if (src.some(l => l.line.tidy)) rough++;
   src.forEach((l, at) => {
-    if (l.line.info) { label = ''; return push('info', l.t, l); } if (l.line.examDay) { dates.push({ date: l.line.examDay, what: l.t, quiz: !!l.line.quizDay }); return push('info', l.t, l); }
+    offNow = !!l.line.off;
+    if (l.line.info) { label = ''; return push('info', l.t, l); } if (l.line.examDay) { addDate({ date: l.line.examDay, what: l.t, quiz: !!l.line.quizDay }); return push('info', l.t, l); }
     if (l.line.aside) return push('note', l.t, l, { bullet: true, sentence: true }); if (l.line.ask) return push('topic', l.t, l, { asked: true });
     if (closed && !explicitNode(l.t.replace(/^[-*>–—→]+\s+/, ''))) return push('info', l.t, l); if (letter(l.t, at)) { closed = at > 0; rough++; return push('info', l.t, l); }
     const bullet = /^(?:[-*>–—→]+)\s+/.test(l.t); let t = l.t.replace(/^(?:[-*>–—→]+)\s+/, '').replace(/^\(([^()]+)\)$/, '$1');
@@ -1222,7 +1227,7 @@ function readOutline(lines, today, total, cut, typed) {
       const when = c => pullDates(c, today, false, true), dayCol = when(filled[0]).dates.length ? 0 : PLAIN_CELL.test(filled[0]) || cols != null ? filled.findIndex(c => { const d = when(c); return d.dates.length && !d.rest; }) : -1; /* "Week | Date | Topic": the date may be in a later column */
       const rowDays = dayCol < 0 ? [] : when(filled[dayCol]).dates, rowDate = rowDays[0]; const event = filled.filter((c, i) => i !== dayCol).find(c => EXAM_ANY.test(c) && !NOT_EVENT.test(c) && c.split(' ').length <= 5);
       if (filled.length >= 2 && (cols != null || rowDate || PLAIN_CELL.test(filled[0]))) {
-        tableRows++; const ownDay = event ? when(event).dates : []; if (event && !filled.some(c => CALLED_OFF.test(c))) (ownDay.length === 1 && (!rowDays.length || (rowDays.length > 1 && ownDay[0] >= rowDays[0] && ownDay[0] <= rowDays[rowDays.length - 1])) ? ownDay : rowDays).forEach(date => dates.push({ date, what: event, quiz: /quiz/i.test(event) }));
+        tableRows++; const ownDay = event ? when(event).dates : []; if (event && !filled.some(c => CALLED_OFF.test(c))) (ownDay.length === 1 && (!rowDays.length || (rowDays.length > 1 && ownDay[0] >= rowDays[0] && ownDay[0] <= rowDays[rowDays.length - 1])) ? ownDay : rowDays).forEach(date => addDate({ date, what: event, quiz: /quiz/i.test(event) }));
         const limited = filled.filter(c => c !== pick).some(restrictsWeeklyTopic);
         if (!pick) return; if (TASK.test(pick) || NO_CLASS.test(pick) || /\bno class\b/i.test(pick) || (EXAM_ANY.test(pick) && !NOT_EVENT.test(pick)) || courseInfoLine(pick, 9).info) return push('info', pick, l);
         return pick.split(/\s*;\s*/).filter(Boolean).forEach(p => push(limited ? 'out' : 'topic', p, l, { maybe: limited, table: true }));
@@ -1318,7 +1323,7 @@ function readOutline(lines, today, total, cut, typed) {
   if (off.length) rows.forEach(r => { if (r.role === 'topic' && off.some(o => sameTopic(o, r.name) || sameTopic(o, r.name.replace(/^(?:ch(?:apter|\.)?\s*)?\d+(?:\.\d+)?[.):]*\s+/i, '')))) r.role = 'out'; });
   const topics = rows.filter(r => r.role === 'topic'), notes = rows.filter(r => r.role === 'note' && !r.bullet).length;
   /* the date of the test. Quizzes count only when there is nothing bigger; two different dates are left to the student. */
-  const big = dates.some(d => !d.quiz) ? dates.filter(d => !d.quiz) : dates, days = [...new Set(big.map(d => d.date))], ahead = days.filter(d => !today || d >= today);
+  const held = dates.filter(d => !d.off), big = held.some(d => !d.quiz) ? held.filter(d => !d.quiz) : held, days = [...new Set(big.map(d => d.date))], ahead = days.filter(d => !today || d >= today);
   const deadline = ahead.length === 1 ? big.find(d => d.date === ahead[0]) : null;
   /* headings with plain lines between them: a document, which the usual reading handles better than a list reading */
   const own = topics.filter(r => !r.table && !r.scoped && !r.bullet), document = own.filter(r => r.h).length >= 2 && own.some(r => !r.h) && (notes > 0 || src.length > 60);
