@@ -16,8 +16,18 @@ Built December 18, 2026. The Worker with the ledger was deployed with AI off on 
 - `server/stripe.js` reads Stripe, `server/membership.js` keeps the ledger in step with it, `server/billing.js` has the routes. The ledger in `server/premium.js` decides who has Premium, from paid invoices only.
 - Nothing can be bought or tried until `SALES_ENABLED` is "true" and the Stripe key, webhook secret and price are set. Trials need this too, so nobody gets a trial without a way to continue.
 - The app has no buying screens, no 7-day wording and no view-only plans yet. That is the next plan, and `aiPlans` must stay off until it is done.
-- **Warnings to Kyle:** the dashboard, and a daily check (`.github/workflows/premium-check.yml`) that opens a GitHub issue. "Soon" at half of the month's AI money or 11 members at $5. "Now" at 80%. Buying pauses by itself when less than $0.31 is left.
+- **Warnings to Kyle:** the dashboard, and a daily check (`.github/workflows/premium-check.yml`) that opens a GitHub issue. "Soon" at half of the month's AI money or 11 members at $5. "Now" at 80%. Buying pauses by itself when less than $0.31 is left after the money that is set aside (next section), and the dashboard then says "now".
 - **To raise the AI budget (needs Kyle's yes to the amount):** change `AI_MONTHLY_BUDGET_USD` in `wrangler.toml` and the test that checks it, add credit in the Anthropic account, then deploy.
+
+### Money set aside (built December 21, 2026, local only, not deployed)
+- A sale or a trial may only use AI money that is not promised yet. Set aside for this calendar month: every member's unused plans at the highest price ($0.0153 each), $0.31 for a renewal that falls before the next month (UTC), the unused plans of running trials, and $0.31 for each payment page or slow payment. Two students can no longer both take the last place.
+- A payment page keeps its place until Stripe says it is over. One that Stripe never made lets go after 31 minutes. Refunded and ended memberships let go at once, deleted accounts after a day.
+- Trials need everything set aside plus their $0.10 to fit below 80%. A trial or owner read never uses money that is set aside for members.
+- The free repeat of a lost answer waits (`repeat_reserved`) if it could take money from plans not used yet. The app then says that trying again uses a plan.
+- `remaining` shows only plans that would be accepted at the highest price. `short` says why there are fewer.
+- Places at the highest price, all bought in one month / all renewing later in the month: $5: 16 / 8. $15: 49 / 25. $20: 65 / 33.
+- **Not covered:** only the current month is checked. A member who joins this month can need two sets of 20 next month, so selling the first number can promise more than next month's budget. Failed reads are not set aside either: they cost real money and can use up a member's $0.75 or the shared budget.
+- One small ledger record, `claims`, holds these figures. It is made by itself from the saved accounts and made anew every day. `node qa/allowance-simulation.mjs` shows the numbers and times.
 
 ### Test server
 - `wrangler.test.toml` is a separate copy of the Worker, `studymeadow-test`, with its own ledger and the Stripe sandbox price. Nothing on it reaches the live server.
