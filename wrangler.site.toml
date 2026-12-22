@@ -3,7 +3,7 @@
 # Requests for static files are free and unlimited. Never add "main", "run_worker_first" or a binding here: those would make requests count.
 # Deploy:    node hosting/stage.js _site_cloudflare --cloudflare     then: npx wrangler@4.176.2 deploy -c wrangler.site.toml
 # Roll back: npx wrangler@4.176.2 rollback -c wrangler.site.toml
-# This file has no domain on purpose. Connecting studymeadow.app is one separate step: wrangler.site.domain.toml, see team/HOSTING_MOVE.md.
+# This file has no domain on purpose. The route for studymeadow.app is kept apart in wrangler.site.domain.toml, see team/HOSTING_MOVE.md.
 name = "studymeadow-site"
 compatibility_date = "2026-12-01"
 workers_dev = true
