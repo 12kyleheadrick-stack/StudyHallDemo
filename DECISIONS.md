@@ -71,6 +71,10 @@ Kyle approved the Meadow background for the website and installed app, explicitl
 
 Kyle approved the final screenshots at a0ab8f7 for the website and installable mobile app. Enable Meadow by default, preserve existing theme choices and keep the flag for rollback. This approves the visuals only.
 
+## Logo and wordmark standard | 21 December 2026
+
+Kyle reviewed three simplified icon options (bigger daisy on green, three thicker books, flat books) and chose to keep the original drawing. icons/meadow-books.svg stays the only logo and app icon: header, browser tab and install icons. Do not redraw or simplify it. The name is Poppins Bold with "Meadow" in green: #7fd99a with white "Study" on dark backgrounds, #1f7a55 with dark "Study" on light backgrounds. The header is dark in every theme, so it always uses the light green. Applied to the header and the welcome title only; the name in sentences stays plain text. With the themes, meadow or design2 flag off, the whole name is one color.
+
 ## Welcome illustration | 15 December 2026
 
 Kyle requested that the scene use a separate, outline-free drawing of the books among foreground grass, cropped at the lower right. The official app logo stays unchanged.
@@ -468,3 +472,59 @@ Kyle asked for the four bugs found by the hand-played student test to be fixed a
 - Measured on the test server with Kyle's own clicks: medians of 1 to 3 ms and a highest of 7 ms, with 0 of 43 finished requests over 10 ms. Before: medians of 4 to 11 ms, and 3 of 36 over. The two runs were on different days, so part of the difference may be chance.
 - So there is no measured reason to buy Workers Paid or to move the payment work into the ledger. Look again if a new student's checkout, which is not measured yet, goes over 10 ms.
 - Kyle saw these numbers and said yes. The live server was updated on December 21, 2026 (version `437a0e09-2de5-4756-a7bf-8bdf178f2f1c`). Rollback: `npx wrangler rollback b7da3385-d7b2-4944-8ea5-1710bd99d44e`.
+
+## 2026-12-22 - One chat for Kyle: Claude leads, Codex reviews in the background (approved by Kyle 2026-12-22)
+
+- Kyle found the multi-AI workflow overwhelming and asked to work only in Claude Desktop. Claude Code is lead developer and coordinator; Codex is an independent read-only reviewer that Claude runs itself. Kyle relays nothing.
+- Built on supported pieces only: a helper script (`team/codex-review.mjs`), a project skill (`codex-review`), CLAUDE.md wording, and three project hooks (SessionStart prints the shared checkpoint, Stop refreshes it, PreToolUse blocks `gh pr merge` of a high-risk change that has no passing Codex review of its head commit). Workflow: `team/SINGLE_CHAT.md`.
+- Costs $0: Codex uses the signed-in ChatGPT subscription only (`OPENAI_*`/`CODEX_*` variables are removed, API-key sign-in is refused). On a usage limit or outage the review is recorded as LIMITED or UNAVAILABLE, never as a pass; only Kyle can waive it.
+- Rejected: a desktop shortcut or launcher (`StudyMeadow.cmd`, needs the user to start it, bypassed when opening the normal Desktop app); having Kyle paste prompts between chats; letting Codex edit files; sending the whole repo to Codex by default (`--context` is opt-in); falling back to paid API billing.
+- Rejected: auto-approving the helper through a `permissions.allow` rule in project settings. Permission settings stay Kyle's to change.
+- Tests: `tests/codex-review.test.mjs` (fake Codex, temp repo). A live round trip with a deliberately buggy synthetic file was run on 2026-12-22: Codex returned FAIL with two correct findings, and the fixed commit returned PASS in diff-only mode (a later run in repo-read mode found one more issue in the same file).
+- Model routing (Kyle, same day): the right model for each part, not one model for everything. Opus 5.6 for architecture and important decisions, Opus 5.5 for features, Sonnet 5.5 for everyday work, Haiku for small fixes with a bigger model checking them, Fable 5.2 for second opinions on the hardest questions, Codex as reviewer. Default effort. Table in `team/SINGLE_CHAT.md`. This supersedes the earlier "Sonnet by default, Opus 5.6 only if truly needed" setting for work done in this repo.
+- Codex reviewed this change many times (18+ rounds by the last count) in full-size rounds, never reaching a PASS, and found real problems in each early round and increasingly contrived ones later (merge guard bypasses through quoting, partial reviews, stale heads, cross-repo merges, and others). A separate independent Opus QA pass then said FAIL on the merge guard (apostrophe and `bash -c` bypasses, PowerShell not covered, the Stop hook able to return a blocking exit code, Codex context mode able to read secrets, contradictory verdicts, renames). The guard was rewritten to accept only one plain `gh pr merge NUMBER` form, the Stop and SessionStart hooks now always exit 0, Codex runs with a minimal environment and a clean copy of tracked files, and each case has a test. Findings we deliberately did not act on: (1) a waiver from Kyle overrides a recorded FAIL, because waiving is his explicit decision; (2) the "origin is a fork of another repo" case (origin is assumed to be this repo's real remote); (3) the "saved-data code is risky" check is a heuristic on changed lines and hunk headers, so a change deep inside a long function can be missed. The path rules and Claude's own judgment cover that; the skill says so. Known false alarms: any command text that mentions merging a PR (a PR body, a commit message) is refused by the guard; use `--body-file` or `-F`.
+- Rollback: delete the three hooks from `.claude/settings.json`. Nothing else depends on them.
+- Accepted limit (2026-12-22): a Codex PASS stays valid for the same commit if main moves on later, as long as the base it was reviewed against is still part of main. Requiring the exact current merge base would force a new review after every unrelated merge. Revisit if two risky PRs ever interact.
+
+## 2026-12-22: Waiver for the single-chat PR (decided while Kyle was away)
+- The PR that adds the review tool and its merge guard (#288) could not get a Codex PASS. Codex reviewed it live in 11 rounds; every real defect it found was fixed and tested (177 checks). Each round then returned new, narrower items instead of a PASS.
+- Independent read-only QA passed commit 4fd6820. Later commits only add fixes for Codex findings and tests.
+- Kyle's words, 2026-12-22 08:25: "I trust whats being setup and you guys can merge and do what you need to do without my approval. Just dont dont do anything i definitely wouldnt approve of." On that basis the PR is merged with a recorded waiver instead of a Codex PASS.
+- Open Codex findings left for a follow-up, and why they count as far-fetched:
+  - Secret filter is case-sensitive (a lowercase `authorization: bearer` header slips through). Needs someone to commit a real token in that spelling.
+  - A saved-data change hidden by marking `app.js` binary in `.gitattributes` escapes risk detection. Needs deliberate tampering with git attributes.
+  - Most guard bypass tests omit the commit pin, and the context-exclusion test does not assert that `.dev.vars`, `.netrc` and `auth.json` are absent. These are test-strength gaps, not live defects.
+  - A fake Codex set through `MEADOW_CODEX_CMD` can write a PASS; a PASS stays valid after main moves on. Both need local control of the environment, or are the accepted limit noted above.
+  - QA notes: `touch` can wait about 6 seconds on a held lock; `.github/copilot-instructions.md` is not removed from the review copy.
+- Nothing here touches app code, saved student data, Cloudflare or Firebase. Rollback: remove the `hooks` block in `.claude/settings.json`, or revert the PR.
+
+## 2026-12-22 - Account sync could delete every plan (fixed)
+
+Kyle allowed work on saved data as long as it makes the data safer and never leaks it.
+
+- Bug: sync compares this device with the last agreed copy (the "base"). A plan that is in the base but not on the device counts as deleted by the student. The base was stored before the plans themselves were, and it was trusted even when the device's plans were missing or damaged. Reproduced on main: a full browser, or a damaged or missing account copy, followed by a reload, deleted every plan from the account and so from all devices. Two tabs syncing at the same moment could delete a plan that had just arrived from another device. "Use my account copy only" after a background sync did the same (found by the reviewer).
+- Fix: the base moves only after the plans are stored on the device, one sync round keeps one base through its retries, a tab reads what other tabs stored before it syncs, and the base is dropped when the device's own copy is missing or unreadable, or when the student chooses the account copy. Without a base sync only adds. Nothing syncs in the background while that choice is open.
+- Bases stored by the old code have no `v`. Anything it names that the device lacks is treated as lost, not deleted, because old damage looks the same as a deletion. This covers whole plans, tasks and assignments, not cards inside a plan. So a deletion made just before this update, and not yet synced, can come back once. Rejected: dropping old bases whole, because then an older copy on a laptop could replace a newer edit from a phone.
+- Cost of the choice: on a browser that is full, a deletion made on another device can come back after a reload. A plan that returns is better than a plan that is gone.
+- Not chosen: refusing to sync when many plans disappear at once. Students do delete everything on purpose, and the cause is now fixed.
+- Plans over the cloud size limit (900,000 characters) now give a clear message instead of "Offline or busy" forever.
+- No stored shape changed and there is no migration, so rollback is reverting the PR.
+- Tests: `tests/datasafety.e2e.js` and three engine tests in `tests/sync.test.js`; they fail on the code before the fix.
+
+## 2026-12-22 - Shared computers, full browsers and "Clear all data"
+
+- Leak fixed: on a shared computer attached files went to IndexedDB, and remembered topic names, video results and the copy of damaged plans went to localStorage. All of them stayed after sign-out, against the privacy page. They now stay in the tab's sessionStorage, and sign-out removes everything of ours there. Files left by earlier shared sessions are removed at the next start once they are a week old and nothing names them.
+- A full browser used to erase attached files from memory to make room. Now the saved video results go first, the files stay in memory until the page closes, and the student is told and offered a backup. Leaving the page with something unsaved asks first.
+- Unused files get a week before removal, because another tab may still be building the plan they belong to. When signed in, unused files are removed only after the first sync, because the plans that name them may still be on their way.
+- "Clear all data" left copies of the plans behind and removed files of other accounts on the device. Both fixed. When signed in, the question now says the plans also go from the account. Study time stays in the account until the account is deleted.
+- No stored shape changed. Rollback: revert the PR.
+
+## 2026-12-22 - Complete restores and automatic safety copies
+
+- Importing a backup brought back plans and quick tasks only. Assignments and study time were silently left out, which matters for guests moving to studymeadow.app. Import now adds them too. It only adds: nothing already here is changed, and each day keeps the larger study time.
+- Flag `safetyCopies` (on): once a day the saved plans are copied to a separate IndexedDB database (`studyHallDemo_safety`) on the same device. If the saved plans are missing or unreadable at the next start, the newest copy is brought back with a message. Last 5 days of use, at most 30 days (a school break), never on a shared computer, never sent. A signed-in verified account uses its cloud copy instead.
+- Trade-off: a deleted plan stays in those copies for up to 30 days. The privacy page says so, and Clear all data and account deletion remove the copies.
+- A backup with empty slots inside a plan could make every later start a blank page. Such slots are now dropped when plans load, and a failed import is undone.
+- Flag `copyList` (off until Kyle approves the screenshots): a list in Settings to bring back a plan deleted by mistake.
+- The privacy page also said the video search receives only the topic. It also receives the module, level and plan name, so the text now says that.
+- Rollback: set `safetyCopies` to false (existing copies stay unused), or revert the PR. The stored plans have the same shape as before.

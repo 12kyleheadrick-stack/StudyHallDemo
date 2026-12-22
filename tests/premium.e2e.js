@@ -10,7 +10,7 @@ const server = http.createServer((q, s) => { const f = path.join(root, decodeURI
 const CORS = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' };
 const TEXT = "Biology 101 syllabus\n\nExam 1 covers cell structure, mitosis and photosynthesis.\nThe lab on enzymes is not on the exam.\n";
 const TOPICS = [{ name: 'Cell structure', status: 'included', quote: 'Exam 1 covers cell structure', src: 0 }, { name: 'Mitosis', status: 'included', quote: 'mitosis', src: 0 }, { name: 'Photosynthesis', status: 'included', quote: 'photosynthesis', src: 0 }, { name: 'Enzymes', status: 'excluded', quote: 'enzymes is not on the exam', src: 0 }, { name: '<b id="xss">Osmosis</b>', status: 'uncertain', quote: '', src: 0 }];
-const usage = n => ({ tier: 'trial', limit: 20, used: 20 - n, remaining: n, resets: Date.UTC(2027, 0, 18), until: Date.UTC(2027, 0, 18) });
+const usage = (n, limit = 20) => ({ tier: limit === 3 ? 'trial' : 'premium', limit, used: limit - n, remaining: n, resets: Date.UTC(2027, 0, 18), until: Date.UTC(2027, 0, 18) });
 (async () => {
   await new Promise(r => server.listen(0, '127.0.0.1', r)); const base = 'http://127.0.0.1:' + server.address().port; const b = await chromium.launch();
   const open = async ({ flags = '', session = null, worker = {}, width = 390, height = 844, file = '/index.html' } = {}) => {
@@ -41,6 +41,81 @@ const usage = n => ({ tier: 'trial', limit: 20, used: 20 - n, remaining: n, rese
   };
   const readPremium = p => p.getByRole('button', { name: 'Read with Premium' }).press('Enter');
   const jobs = [
+    async () => { // answers for student A that arrive after another tab signs A out or signs B in
+      const plan = { topics: TOPICS, usage: usage(4) }, trial = usage(3, 3), can = { state: 'none', canManage: false, canBuy: true, trialAvailable: true }, B = { uid: 'u2', email: 'b@example.com', idToken: 'tokB', refreshToken: 'rtB', expiresAt: Date.now() + 36e5, emailVerified: true };
+      const switched = (p, to) => p.evaluate(s => s ? localStorage.setItem('studyHallDemo_session', JSON.stringify(s)) : localStorage.removeItem('studyHallDemo_session'), to);
+      const late = async (name, slow, worker, act) => { for (const [who, to] of [['B signs in', B], ['A signs out', null]]) {
+        let free, began; const gate = new Promise(r => { free = r; }), started = new Promise(r => { began = r; });
+        const p = await open({ flags: A + '&flag=billing:on', session: me, worker: { ...worker, [slow]: async () => { began(); await gate; return worker[slow]; } } }); await p.route('https://checkout.stripe.com/**', r => r.fulfill({ body: 'x', contentType: 'text/html' }));
+        await act(p); await started; await switched(p, to); const n = p.calls.length; free(); await p.waitForFunction(() => /Your account changed/.test(document.body.innerText), null, { timeout: 4000 }).catch(() => {}); const text = await p.innerText('body');
+        ok('late ' + name + ', ' + who + ': nothing of A is shown', /Your account changed/.test(text) && !/of 20|of 3 |plans left|Review your topics/.test(text), text.slice(-300)); ok('late ' + name + ', ' + who + ': nothing more is sent', p.calls.length === n && !p.errs.length, JSON.stringify([p.calls.slice(n), p.errs])); await p.context().close(); } };
+      const bill = async p => { await p.click('#navSet'); await p.click('#pmBilling'); };
+      await Promise.all([
+      late('allowance', '/ai/status', { '/ai/status': usage(5) }, start),
+      late('topics', '/ai/plan', { '/ai/status': usage(5), '/ai/plan': plan }, async p => { await start(p); await p.click('button:has-text("Read with Premium")'); }),
+      late('trial', '/ai/trial', { '/ai/status': { tier: 'free', trialAvailable: true }, '/ai/trial': trial, '/ai/plan': plan }, async p => { await start(p); await p.click('text=Start my free trial'); }),
+      late('billing status', '/premium/status', { '/premium/status': can }, bill),
+      late('payment page', '/premium/checkout', { '/premium/status': can, '/premium/checkout': { url: 'https://checkout.stripe.com/x' } }, async p => { await bill(p); await p.click('text=Continue to Stripe'); })]);
+      const p = await open({ flags: A, session: me, worker: { '/ai/status': usage(5), '/ai/plan': plan } }); await start(p); await p.waitForSelector('button:has-text("Read with Premium")'); await switched(p, B); const n = p.calls.length; await p.click('button:has-text("Read with Premium")'); await p.waitForTimeout(400);
+      ok('old Read button after a switch sends nothing and says why', p.calls.length === n && /Your account changed/.test(await title(p)), await title(p)); ok('account changed: the dialog is accessible', !(await a11y(p)), await a11y(p)); await shot(p, 'account-changed-phone'); await p.context().close(); },
+    async () => {
+      const p = await open({ session: me });
+      await p.click('#navSet');
+      ok('billing hidden by default', !await p.locator('#pmBilling').count());
+      await p.context().close();
+    },
+    async () => {
+      const p = await open({ flags: '?flag=billing:on&premium=card', session: me, worker: {
+        '/premium/refresh': { error: 'too_many' },
+        '/premium/status': n => n === 1 ? { state: 'none', canManage: false, canBuy: true, trialAvailable: true } :
+          { state: 'member', renews: true, until: Date.UTC(2027,1,1), remaining: 4, limit: 20 },
+        '/premium/card': { url: 'https://billing.stripe.com/p/session/synthetic' }
+      } });
+      await p.route('https://billing.stripe.com/**', r => r.fulfill({ body: 'Synthetic portal', contentType: 'text/html' }));
+      await p.click('#pmBilling'); await p.waitForSelector('text=Refresh status');
+      ok('reader off prevents buying and trial', !/Continue to Stripe|Start free trial/.test(await dlg(p).innerText()));
+      await p.click('#cbNo'); await p.click('#pmBilling'); await p.waitForSelector('text=Manage subscription');
+      ok('return consumed once and flags kept', p.calls.filter(c => c.path === '/premium/refresh').length === 1 && !p.url().includes('premium=') && p.url().includes('flag='));
+      await p.click('text=Manage subscription'); await p.waitForURL('https://billing.stripe.com/p/session/synthetic');
+      ok('older Worker still opens Stripe portal', p.calls.some(c => c.path === '/premium/card'));
+      await p.context().close();
+    },
+    async () => {
+      const p = await open({ flags: A + '&flag=billing:on', session: me, worker: {
+        '/premium/status': { state: 'ended', canBuy: true, canManage: false },
+        '/premium/checkout': { url: 'https://checkout.stripe.com/c/pay/synthetic' }
+      } });
+      await p.route('https://checkout.stripe.com/**', r => r.fulfill({ body: 'Synthetic checkout', contentType: 'text/html' }));
+      await p.click('#navSet'); await p.click('#pmBilling'); await p.waitForSelector('text=Continue to Stripe');
+      ok('subscription price before purchase', (await dlg(p).innerText()).includes('$4.99 USD') && !p.calls.some(c => c.path === '/premium/checkout'));
+      await p.click('text=Continue to Stripe'); await p.waitForURL('https://checkout.stripe.com/c/pay/synthetic');
+      ok('checkout sends no course data', p.calls.some(c => c.path === '/premium/checkout' && c.auth === 'Bearer tok' && JSON.stringify(c.body) === '{}'));
+      await p.context().close();
+    },
+    ...[390, 820].map(width => async () => {
+      const p = await open({ width, flags: '?flag=billing:on&premium=return', session: me, worker: {
+        '/premium/refresh': { state: 'member', canManage: true, renews: false, remaining: 18, limit: 20, until: Date.UTC(2027,1,1) },
+        '/premium/card': { url: 'https://billing.stripe.com.example.org/' }
+      } });
+      await p.click('#pmBilling');
+      await p.waitForSelector('text=Manage subscription');
+      ok('paid through cancellation at ' + width, /18 of 20/.test(await dlg(p).innerText()) && /Renewal is off/.test(await dlg(p).innerText()));
+      ok('billing fits ' + width, await dlg(p).evaluate(d => d.scrollWidth <= d.clientWidth && d.getBoundingClientRect().right <= innerWidth));
+      await p.click('text=Manage subscription');
+      await p.waitForSelector('text=Billing unavailable');
+      ok('unsafe portal blocked ' + width, p.url().startsWith(base) && p.calls.some(c => c.path === '/premium/card' && c.auth === 'Bearer tok'));
+      await p.context().close();
+    }),
+    async () => {
+      const p = await open({ flags: A + '&flag=billing:on', session: me, worker: {
+        '/premium/status': { state: 'none', trialAvailable: true, canBuy: true },
+        '/ai/trial': { tier: 'trial', remaining: 3, limit: 3, until: Date.UTC(2027,1,1) }
+      } });
+      await p.click('#navSet'); await p.click('#pmBilling'); await p.click('text=Start free trial');
+      await p.waitForSelector('text=3 of 3');
+      ok('trial requires no checkout or file', p.calls.some(c => c.path === '/ai/trial') && !p.calls.some(c => /checkout|ai\/plan/.test(c.path)));
+      await p.context().close();
+    },
     ...['on', 'off'].map(mode => async () => {
       const p = await editFree('&flag=calmReview:' + mode);
       await readPremium(p); await review(p);
@@ -111,11 +186,11 @@ const usage = n => ({ tier: 'trial', limit: 20, used: 20 - n, remaining: n, rese
       await p.keyboard.press('Escape'); ok('notice: Escape returns to the form with the typed name and file', await dlg(p).count() === 0 && await p.inputValue('#planName') === 'Biology' && /bio\.txt/.test(await p.innerText('#ik-sources'))); await p.click('button:has-text("Review topics")'); await p.click('text=Continue'); await review(p); ok('notice: Continue opens the review', true);
       ok('notice: no call leaves the device', !p.calls.some(c => /\/ai\//.test(c.path))); },
     async () => { const p = await open({ flags: N }); await p.click('text=/\\+ New plan|Create my plan/'); await p.fill('#planName', 'Math'); await p.fill('#topicsInput', 'Limits, Derivatives'); await p.click('button:has-text("Review topics")'); await review(p); ok('typed topics alone never show the popup', true); },
-    async () => { const p = await open({ flags: A }); await start(p); const t = await dlg(p).innerText(); ok('guest: offers one free month and says what is included', /first month is free/i.test(t) && /20 study plans/.test(t) && /No card/.test(t)); await shot(p, 'offer-guest-phone'); await p.click('text=Get 1 month free'); ok('guest: explains the account and age rule', /18 and up/.test(await dlg(p).innerText())); await shot(p, 'account-phone'); ok('guest: nothing sent', !p.calls.some(c => /\/ai\//.test(c.path)));
+    async () => { const p = await open({ flags: A + '&flag=billing:on' }); await start(p); const t = await dlg(p).innerText(); ok('guest: offers a seven-day trial and says what is included', /3 plans free for 7 days/i.test(t) && /20 plans/.test(t) && t.includes("$4.99") && /No card/.test(t)); await shot(p, 'offer-guest-phone'); await p.click('text=Get 7 days free'); ok('guest: explains the account and age rule', /18 and up/.test(await dlg(p).innerText())); await shot(p, 'account-phone'); ok('guest: nothing sent', !p.calls.some(c => /\/ai\//.test(c.path)));
       await p.click('text=Use the free reader'); await review(p); ok('guest: the free reader still works', true); },
-    async () => { const p = await open({ flags: A, session: me, worker: { '/ai/status': { tier: 'free', trialAvailable: true }, '/ai/trial': usage(20), '/ai/plan': { topics: TOPICS, usage: usage(19) } } }); await start(p); await p.waitForSelector('text=Start my free month'); const t = await dlg(p).innerText(); ok('trial: says who receives the text, before anything is sent', /Anthropic/.test(t) && !p.calls.some(c => c.path === '/ai/plan')); await shot(p, 'offer-signed-in-phone'); ok('trial: accessible', !(await a11y(p)), await a11y(p));
-      await p.click('text=Start my free month'); await review(p); const sent = p.calls.find(c => c.path === '/ai/plan'); ok('trial: starts the month, then reads with consent and the sign-in token', p.calls.some(c => c.path === '/ai/trial') && sent.body.consent === true && sent.auth === 'Bearer tok'); ok('trial: sends the file text but not its name', /mitosis/.test(sent.body.sources[0].text) && !/bio\.txt/.test(JSON.stringify(sent.body)));
-      const rows = await p.evaluate(() => [...document.querySelectorAll('.ik-mod .ik-item')].map(e => ({ name: e.querySelector('.ik-name').value, on: e.querySelector('.ik-cb').checked, text: e.innerText }))); const on = rows.filter(r => r.on).map(r => r.name).join(); ok('result: included topics are selected, in file order', on === 'Cell structure,Mitosis,Photosynthesis', on); ok('result: excluded and uncertain topics are offered, unselected', rows.some(r => r.name === 'Enzymes' && !r.on && /leave this out/.test(r.text)) && rows.some(r => /Osmosis/.test(r.name) && !r.on)); ok('result: markup in a topic name stays text', await p.locator('#xss').count() === 0); ok('result: says AI can be wrong', /AI can make mistakes/.test(await p.innerText('#app'))); ok('result: shows plans left', /19 of 20/.test(await p.innerText('#toast'))); await shot(p, 'review-phone');
+    async () => { const p = await open({ flags: A, session: me, worker: { '/ai/status': { tier: 'free', trialAvailable: true }, '/ai/trial': usage(3, 3), '/ai/plan': { topics: TOPICS, usage: usage(2, 3) } } }); await start(p); await p.waitForSelector('text=Start my free trial'); const t = await dlg(p).innerText(); ok('trial: says who receives the text, before anything is sent', /Anthropic/.test(t) && !p.calls.some(c => c.path === '/ai/plan')); await shot(p, 'offer-signed-in-phone'); ok('trial: accessible', !(await a11y(p)), await a11y(p));
+      await p.click('text=Start my free trial'); await review(p); const sent = p.calls.find(c => c.path === '/ai/plan'); ok('trial: starts the trial, then reads with consent and the sign-in token', p.calls.some(c => c.path === '/ai/trial') && sent.body.consent === true && sent.auth === 'Bearer tok'); ok('trial: sends the file text but not its name', /mitosis/.test(sent.body.sources[0].text) && !/bio\.txt/.test(JSON.stringify(sent.body)));
+      const rows = await p.evaluate(() => [...document.querySelectorAll('.ik-mod .ik-item')].map(e => ({ name: e.querySelector('.ik-name').value, on: e.querySelector('.ik-cb').checked, text: e.innerText }))); const on = rows.filter(r => r.on).map(r => r.name).join(); ok('result: included topics are selected, in file order', on === 'Cell structure,Mitosis,Photosynthesis', on); ok('result: excluded and uncertain topics are offered, unselected', rows.some(r => r.name === 'Enzymes' && !r.on && /leave this out/.test(r.text)) && rows.some(r => /Osmosis/.test(r.name) && !r.on)); ok('result: markup in a topic name stays text', await p.locator('#xss').count() === 0); ok('result: says AI can be wrong', /AI can make mistakes/.test(await p.innerText('#app'))); ok('result: shows plans left', /2 of 3/.test(await p.innerText('#toast'))); await shot(p, 'review-phone');
       await p.click('#ik-build'); await p.waitForFunction(() => JSON.parse(localStorage.getItem('studyHallDemo_acct_u1') || '{}').subjects?.length === 1); const s = await p.evaluate(() => JSON.parse(localStorage.getItem('studyHallDemo_acct_u1')).subjects[0].topics.join()); ok('result: the plan is built from the selected topics', /Cell structure/.test(s) && !/Enzymes/.test(s), s); ok('trial: no page errors', !p.errs.length, p.errs); },
     async () => { const p = await open({ flags: A, session: me, worker: { '/ai/status': usage(7), '/ai/plan': n => n === 1 ? { error: 'unreadable' } : { topics: TOPICS, usage: usage(6) } } }); await start(p); await p.waitForSelector('text=Read with Premium'); ok('member: shows plans left before using one', /7 of 20/.test(await dlg(p).innerText())); await shot(p, 'member-phone'); await p.click('button:has-text("Read with Premium")'); await p.waitForSelector('text=Premium could not finish'); ok('failure: free reader offered', await p.locator('#confirmBox >> text=Use the free reader').count() === 1);
       await p.click('text=Go back'); await p.click('button:has-text("Review topics")'); await p.click('button:has-text("Read with Premium")'); await review(p); const c = p.calls.filter(x => x.path === '/ai/plan'); ok('retry: same request id, so a lost answer is not charged twice', c.length === 2 && c[0].body.requestId === c[1].body.requestId);
@@ -129,7 +204,7 @@ const usage = n => ({ tier: 'trial', limit: 20, used: 20 - n, remaining: n, rese
     async () => { const p = await open({ flags: A, session: me, worker: { '/ai/status': usage(5), '/ai/plan': { topics: [{ name: 'Osmosis', status: 'included', quote: 'osmosis at the very end', src: 0 }, { name: 'Meiosis', status: 'included', quote: 'meiosis file', src: 19 }], usage: usage(4) } } }); await p.click('text=/\\+ New plan|Create my plan/'); await p.fill('#planName', 'Many'); const long = 'This paragraph keeps going. '.repeat(60) + 'Know osmosis at the very end.';
       await p.setInputFiles('#ikfile', [{ name: 'long.txt', mimeType: 'text/plain', buffer: Buffer.from(long) }, ...Array.from({ length: 22 }, (_, i) => ({ name: 'f' + i + '.txt', mimeType: 'text/plain', buffer: Buffer.from(i === 21 ? 'The meiosis file' : 'Notes number ' + i) }))]); await p.waitForFunction(() => (document.getElementById('ik-sources').innerText.match(/lines? read/g) || []).length === 23); await p.click('button:has-text("Review topics")'); await p.click('button:has-text("Read with Premium")'); await review(p);
       const s = p.calls.find(c => c.path === '/ai/plan').body.sources; ok('long paragraphs reach Premium whole', s.some(x => /osmosis at the very end/.test(x.text))); ok('more than 20 files are sent as 20 parts, with nothing lost', s.length === 20 && /meiosis file/.test(s[19].text) && /Notes number 20/.test(s[19].text)); const t = await p.innerText('#app'); ok('each topic names the file it came from', /f21\.txt/.test(await p.evaluate(() => JSON.stringify(StudyHallIntakeUI._IK.rv.all.find(i => i.name === 'Meiosis').from))) && !/too long for Premium/.test(t)); },
-    async () => { for (const [w, h, n] of [[390, 844, 'phone'], [320, 480, 'small'], [820, 1180, 'tablet'], [1280, 800, 'desktop']]) { const p = await open({ flags: A, session: me, width: w, height: h, worker: { '/ai/status': { tier: 'free', trialAvailable: true } } }); await start(p); await p.waitForSelector('text=Start my free month'); const r = await p.evaluate(() => { const c = document.querySelector('.pm'), q = c.getBoundingClientRect(); return { in: q.left >= 0 && q.right <= innerWidth && q.top >= 0 && q.bottom <= innerHeight, tap: [...c.querySelectorAll('button')].every(x => x.offsetHeight >= 44), wide: document.documentElement.scrollWidth <= innerWidth }; }); ok('popup fits at ' + w + 'px with full-size buttons', r.in && r.tap && r.wide, JSON.stringify(r)); await shot(p, 'offer-' + n); await p.keyboard.press('Shift+Tab'); ok('keyboard focus stays in the popup at ' + w + 'px', await p.evaluate(() => !!document.activeElement.closest('.pm'))); await p.context().close(); } },
+    async () => { for (const [w, h, n] of [[390, 844, 'phone'], [320, 480, 'small'], [820, 1180, 'tablet'], [1280, 800, 'desktop']]) { const p = await open({ flags: A, session: me, width: w, height: h, worker: { '/ai/status': { tier: 'free', trialAvailable: true } } }); await start(p); await p.waitForSelector('text=Start my free trial'); const r = await p.evaluate(() => { const c = document.querySelector('.pm'), q = c.getBoundingClientRect(); return { in: q.left >= 0 && q.right <= innerWidth && q.top >= 0 && q.bottom <= innerHeight, tap: [...c.querySelectorAll('button')].every(x => x.offsetHeight >= 44), wide: document.documentElement.scrollWidth <= innerWidth }; }); ok('popup fits at ' + w + 'px with full-size buttons', r.in && r.tap && r.wide, JSON.stringify(r)); await shot(p, 'offer-' + n); await p.keyboard.press('Shift+Tab'); ok('keyboard focus stays in the popup at ' + w + 'px', await p.evaluate(() => !!document.activeElement.closest('.pm'))); await p.context().close(); } },
     async () => { const p = await open({ flags: A, session: me, worker: { '/ai/status': usage(5), '/ai/plan': { topics: TOPICS, usage: usage(4) } } }); await p.click('text=/\\+ New plan|Create my plan/'); await p.fill('#planName', 'Word'); await p.setInputFiles('#ikfile', { name: 's.docx', mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', buffer: Buffer.from(F.docx([{ t: 'The exam covers many things. '.repeat(20) + 'Also tested: osmosis and meiosis.' }])) });
       await p.waitForFunction(() => /read/.test(document.getElementById('ik-sources').innerText) && !/Reading/.test(document.getElementById('ik-sources').innerText)); await p.click('button:has-text("Review topics")'); await p.click('button:has-text("Read with Premium")'); await review(p); ok('a long Word paragraph reaches Premium whole, without a warning', /osmosis and meiosis\.$/.test(p.calls.find(c => c.path === '/ai/plan').body.sources[0].text) && !/too long for Premium/.test(await p.innerText('#app')));
       const r = await p.evaluate(() => { const k = t => { const x = StudyHallPremium.pack([{ name: 'a', lines: [{ t: t.slice(0, 400), h: 0, full: t }] }]); return [new TextEncoder().encode(x.send[0]).length, x.cut]; }; return [k('\u5b57'.repeat(40000) + 'a'.repeat(50000)), k('a'.repeat(90000))]; }); ok('one huge paragraph is cut just below the limit, in any language', r.every(([n, cut]) => n > 87000 && n <= 88000 && cut), JSON.stringify(r)); },
