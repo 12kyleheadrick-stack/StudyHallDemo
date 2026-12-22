@@ -59,7 +59,7 @@ export function riskReasons(files, patch = '') {
 }
 
 export function parseVerdict(text) {
-  const pattern = /^\s*[*_>`\s]*VERDICT[*_\s]*[:\-]\s*[*_\s]*(PASS|FAIL|BLOCKED)\b/i;
+  const pattern = /^\s*[*_>`\s]*VERDICT[*_\s]*[:\-]\s*[*_\s]*(PASS|FAIL|BLOCKED)[*_.\s]*$/i;
   const lines = String(text).split('\n').filter(l => l.trim());
   const first = lines.length ? pattern.exec(lines[0]) : null;
   if (!first) return null; // the answer must lead with its verdict
@@ -290,17 +290,17 @@ function gh(args) {
 function gateCheck({ pr, head, files, patch, baseName }) {
   const r = repo();
   const reasons = riskReasons(files, patch);
-  if (!reasons.length) return { ok: true, message: 'Not a high-risk change, no Codex review required.' };
-  if (baseName && baseName !== 'main') return { ok: false, message: 'MERGE BLOCKED: this high-risk PR targets "' + baseName + '", but reviews are made against main, so they cannot clear it. Ask Kyle.' };
+  if (!reasons.length) return { ok: true, risky: false, head, message: 'Not a high-risk change, no Codex review required.' };
+  if (baseName && baseName !== 'main') return { ok: false, risky: true, head, message: 'MERGE BLOCKED: this high-risk PR targets "' + baseName + '", but reviews are made against main, so they cannot clear it. Ask Kyle.' };
   // The latest definite answer for this exact commit decides. A later FAIL cancels an earlier PASS.
   const mine = readJson(r.reviews, []).filter(e => e.head === head);
   // A PASS counts only if it was a full review. A FAIL or a waiver counts whatever its scope.
   const counts = e => e.verdict === 'FAIL' || e.verdict === 'WAIVED' || (e.verdict === 'PASS' && e.scope === 'full');
   const hit = mine.filter(counts).pop();
-  if (hit && hit.verdict !== 'FAIL') return { ok: true, message: 'Codex review ' + hit.id + ' ' + hit.verdict + ' recorded for ' + head.slice(0, 8) + '.' };
+  if (hit && hit.verdict !== 'FAIL') return { ok: true, risky: true, head, message: 'Codex review ' + hit.id + ' ' + hit.verdict + ' recorded for ' + head.slice(0, 8) + '.' };
   const last = mine.pop();
   return {
-    ok: false,
+    ok: false, risky: true, head,
     message: 'MERGE BLOCKED: this change is high-risk (' + reasons.slice(0, 3).join('; ') + ') and commit ' + head.slice(0, 8) + ' has no passing Codex review' +
       (last ? ' (last attempt: ' + last.verdict + (last.note ? ', ' + last.note : '') + ')' : '') +
       '. Run: node team/codex-review.mjs review   (no file names and no --base, so it covers everything; or ask Kyle to waive it, then: node team/codex-review.mjs waive "...")'
@@ -328,6 +328,7 @@ function cmdGate(args) {
   const result = gateCheck({ pr, head, files, patch, baseName });
   console.log(result.message);
   if (!result.ok) throw new Stop(result.message, 2);
+  return result;
 }
 
 // The PR named on a "gh pr merge" line: a number, URL or branch. None means the current branch.
@@ -337,14 +338,17 @@ export function mergeTarget(argText) {
   for (let i = 0; i < tokens.length; i++) {
     const tok = tokens[i];
     if (tok.startsWith('-')) { if (withValue.has(tok)) i++; continue; }
-    return tok.replace(/^["']|["']$/g, '').replace(/^.*\/pull\/(\d+).*$/, '$1');
+    return tok.replace(/^["']|["']$/g, '');
   }
   return null;
 }
 
 function cmdHookMergeGuard() {
   let input = {};
-  try { input = JSON.parse(readFileSync(0, 'utf8')); } catch { return; }
+  try { input = JSON.parse(readFileSync(0, 'utf8')); } catch {
+    console.error('MERGE GUARD BLOCKED: could not read the tool call, so merges cannot be checked.');
+    process.exit(2);
+  }
   const command = (input.tool_input && input.tool_input.command) || '';
   // Every "gh pr merge" in the line (it may be chained with && or ;) must pass.
   for (const m of command.matchAll(/\bgh\s+pr\s+merge\b([^|;&\n]*)/g)) {
@@ -352,7 +356,14 @@ function cmdHookMergeGuard() {
       console.error('MERGE BLOCKED: the merge guard cannot check a pull request in another repository (--repo). Merge it from that repository.');
       process.exit(2);
     }
-    try { cmdGate(['--pr', mergeTarget(m[1]) || '@current']); } catch (error) {
+    try {
+      const result = cmdGate(['--pr', mergeTarget(m[1]) || '@current']);
+      // Pin the merge to the commit that was checked, so a push after the check cannot slip in.
+      const pinned = (m[1].match(/--match-head-commit[=\s]+["']?([0-9a-f]{7,40})/i) || [])[1];
+      if (result.risky && !(pinned && result.head.startsWith(pinned.toLowerCase()))) {
+        throw new Stop('MERGE BLOCKED: add --match-head-commit ' + result.head + ' to the merge command so only the reviewed commit can merge.', 2);
+      }
+    } catch (error) {
       // Fail closed: cannot prove the review exists, so do not merge.
       console.error(error instanceof Stop ? error.message : 'MERGE BLOCKED: could not check for a Codex review (' + error.message.split('\n')[0] + ').');
       process.exit(2);

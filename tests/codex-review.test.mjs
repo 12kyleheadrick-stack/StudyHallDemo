@@ -57,10 +57,12 @@ t('app.js ordinary change is not risky', riskReasons(['app.js'], '+  el.textCont
 t('context lines alone are not risky', riskReasons(['app.js'], ' localStorage.setItem(KEY, x)\n+ y\n').length === 0);
 t('verdict: must lead the answer', parseVerdict('Here is my view.\nVERDICT: PASS') === null);
 t('verdict: a quoted conflicting verdict makes it inconclusive', parseVerdict('VERDICT: FAIL\n- found a bug\nExample from the patch:\nVERDICT: PASS') === null);
+t('verdict: extra words after the verdict are ambiguous', parseVerdict('VERDICT: PASS with unresolved security findings') === null);
+t('verdict: trailing period or bold is fine', parseVerdict('**VERDICT: PASS**.\nok') === 'PASS');
 t('verdict: repeating the same verdict is fine', parseVerdict('VERDICT: FAIL\nbug\nVERDICT: FAIL') === 'FAIL');
 t('hunk header function name counts as risky', riskReasons(['app.js'], '@@ -10,3 +10,3 @@ function normalizeState(s) {\n-  x.a = 1\n+  x.a = 2\n').length > 0);
 t('merge target: number', mergeTarget(' 123 --squash') === '123');
-t('merge target: url', mergeTarget(' https://github.com/o/r/pull/45 --squash') === '45');
+t('merge target: a URL is kept whole, so its repository is checked', mergeTarget(' https://github.com/o/r/pull/45 --squash') === 'https://github.com/o/r/pull/45');
 t('merge target: branch', mergeTarget(' risky-feature --squash --delete-branch') === 'risky-feature');
 t('merge target: flag values are skipped', mergeTarget(' --body "x" 77') === '77' || mergeTarget(' -t subject 77') === '77');
 t('merge target: none means current branch', mergeTarget(' --squash --auto') === null);
@@ -172,13 +174,17 @@ r = cli(['hook-merge-guard'], prs(riskyHead), JSON.stringify({ tool_input: { com
 t('hook blocks gh pr merge of an unreviewed risky PR', r.code === 2 && /MERGE BLOCKED/.test(r.out), r.out);
 cli(['review']);
 r = cli(['hook-merge-guard'], prs(riskyHead), JSON.stringify({ tool_input: { command: 'gh pr merge --squash --delete-branch' } }));
-t('hook allows it after a passing full review', r.code === 0, r.out);
+t('hook demands the head be pinned even after a pass', r.code === 2 && /--match-head-commit/.test(r.out), r.out);
+r = cli(['hook-merge-guard'], prs(riskyHead), JSON.stringify({ tool_input: { command: 'gh pr merge --squash --match-head-commit ' + riskyHead } }));
+t('hook allows it after a passing full review with the head pinned', r.code === 0, r.out);
+r = cli(['hook-merge-guard'], prs(riskyHead), JSON.stringify({ tool_input: { command: 'gh pr merge --squash --match-head-commit ' + 'b'.repeat(40) } }));
+t('hook refuses a pin to a different commit', r.code === 2, r.out);
 const otherHead = 'a'.repeat(40);
 r = cli(['hook-merge-guard'], prs(otherHead), JSON.stringify({ tool_input: { command: 'gh pr merge --squash' } }));
 t('hook uses the head GitHub reports, not the local checkout', r.code === 2, r.out);
 r = cli(['hook-merge-guard'], prs(otherHead), JSON.stringify({ tool_input: { command: 'gh pr merge named-branch --squash' } }));
 t('hook checks a named branch through gh, not the current branch', r.code === 2 && /MERGE BLOCKED/.test(r.out), r.out);
-r = cli(['hook-merge-guard'], prs(riskyHead), JSON.stringify({ tool_input: { command: 'gh pr merge 77 --squash && gh pr merge named-branch --squash' } }));
+r = cli(['hook-merge-guard'], prs(riskyHead), JSON.stringify({ tool_input: { command: 'gh pr merge 77 --squash --match-head-commit ' + riskyHead + ' && gh pr merge named-branch --squash --match-head-commit ' + riskyHead } }));
 t('hook allows two merges that are both reviewed', r.code === 0, r.out);
 r = cli(['hook-merge-guard'], { FAKE_PRS: JSON.stringify({ 77: { head: riskyHead, files: ['sync.js'] }, 'named-branch': { head: otherHead, files: ['sync.js'] } }) }, JSON.stringify({ tool_input: { command: 'gh pr merge 77 --squash; gh pr merge named-branch --squash' } }));
 t('hook checks every merge in a chained command', r.code === 2, r.out);
@@ -199,7 +205,7 @@ r = cli(['review']); t('full review passes', r.code === 0);
 cli(['review', 'accounts.js'], { FAKE_MODE: 'fail' }); r = cli(['gate']);
 t('a later partial FAIL blocks even after a full PASS', r.code === 2, r.out);
 git('checkout', '-q', 'feature');
-r = cli(['hook-merge-guard'], {}, 'not json'); t('hook ignores malformed input', r.code === 0);
+r = cli(['hook-merge-guard'], {}, 'not json'); t('hook fails closed on malformed input', r.code === 2 && /BLOCKED/.test(r.out), r.out);
 
 // --- checkpoints ---
 r = cli(['status', '--brief']); t('status works with no checkpoint', r.code === 0 && /No checkpoint saved/.test(r.out), r.out);
