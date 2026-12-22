@@ -10,6 +10,13 @@
 - What: the Settings "Data" card is now "Back up your plans": "Save a backup file", "Restore from a backup file" (a file chooser with a confirm), pasting text tucked away. No "JSON/export/import" wording for students. File name and format unchanged; restoring still only adds. The flag `copyList` list now shows only deleted plans, by name (flag still off).
 - Why: a 14-year-old could not tell what Export, Prepare import or Import JSON did.
 - Rollback: revert this commit (wording and one new restore button; no saved-data change).
+## 2026-12-22 · studymeadow.app switched to Cloudflare
+
+- Kyle asked for the whole move and signed in to Cloudflare for it. The live site is now the files-only Worker `studymeadow-site`; GitHub Pages stays on as the undo copy.
+- We used a Worker route plus one proxied DNS record, not a "custom domain". The dashboard refuses a custom domain until the GitHub records are deleted. This way nothing is deleted, there was no gap, and undo is one switch.
+- Cloudflare's automatic visitor analytics is turned off, because the privacy policy says we use none. It had only reached the "not found" page and was blocked there.
+- The privacy page now names Cloudflare as the host.
+- Rollback: `team/HOSTING_MOVE.md`, "Undo".
 
 ## 2026-12-22 · Cloudflare hosting prepared, not switched
 

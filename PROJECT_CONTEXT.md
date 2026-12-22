@@ -2,7 +2,7 @@
 
 Official logo and typography are recorded in DECISIONS.md. The approved meadow flag defaults on for the website and installed PWA. The approved meadowBackdrop flag defaults on and adds static sky and hill artwork across all preset palettes, including Edit plan. The illustrated Meadow welcome keeps its own scene. Use ?flag=meadowBackdrop:off to remove only the working background. The PWA caches both local SVGs. Set ?flag=meadow:off for local rollback or change FLAG_DEFAULTS.meadow to false for a release rollback. The new header requires design2. The default dashboard labels the plan list Your subjects. Other palettes retain Your plans. The studyhall theme ID stays stable, with no settings migration. Local WOFF2 files and licenses live under vendor, and sw.js caches both fonts, the SVG master and installed icons. The Subject label maps to the existing plan name. Topics stay in subject.topics. Practice feedback now uses the session attempt counts when rendering again.
 
-A static study planner for GitHub Pages. No build step, no framework, no runtime dependencies. All data stays in the visitor's browser.
+A static study planner, hosted on Cloudflare with a standby copy on GitHub Pages. No build step, no framework, no runtime dependencies. All data stays in the visitor's browser.
 
 ## 1. Files
 | File | Role |
