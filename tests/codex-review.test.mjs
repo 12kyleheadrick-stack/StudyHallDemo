@@ -180,9 +180,13 @@ t('hook demands the head be pinned even after a pass', r.code === 2 && /--match-
 r = cli(['hook-merge-guard'], prs(riskyHead), JSON.stringify({ tool_input: { command: 'gh pr merge --squash --match-head-commit ' + riskyHead } }));
 t('hook allows it after a passing full review with the head pinned', r.code === 0, r.out);
 r = cli(['hook-merge-guard'], prs(riskyHead), JSON.stringify({ tool_input: { command: 'gh pr merge --squash --match-head-commit ' + 'b'.repeat(40) } }));
+t('hook refuses a pin to a different commit', r.code === 2, r.out);
 r = cli(['hook-merge-guard'], prs(riskyHead), JSON.stringify({ tool_input: { command: 'gh pr merge --squash --match-head-commit ' + riskyHead.slice(0, 7) } }));
 t('a short commit prefix is not accepted as the pin', r.code === 2 && /40-character/.test(r.out), r.out);
-t('hook refuses a pin to a different commit', r.code === 2, r.out);
+r = cli(['hook-merge-guard'], prs(riskyHead), JSON.stringify({ tool_input: { command: 'git checkout risky-feature && gh pr merge --squash --match-head-commit ' + riskyHead } }));
+t('a branch change before an unnamed merge is refused', r.code === 2 && /Name the PR number/.test(r.out), r.out);
+r = cli(['hook-merge-guard'], prs(riskyHead), JSON.stringify({ tool_input: { command: 'cd repo && gh pr merge 77 --squash --match-head-commit ' + riskyHead } }));
+t('a named PR is fine after cd', r.code === 0, r.out);
 const otherHead = 'a'.repeat(40);
 r = cli(['hook-merge-guard'], prs(otherHead), JSON.stringify({ tool_input: { command: 'gh pr merge --squash' } }));
 t('hook uses the head GitHub reports, not the local checkout', r.code === 2, r.out);

@@ -15,6 +15,14 @@ Approved by Kyle on 2026-12-22. Replaces the Cursor "Codex leads, Claude reviews
 4. Claude verifies each finding, fixes the real ones, commits, and reviews again.
 5. A PreToolUse hook runs `team/codex-review.mjs hook-merge-guard` before any `gh pr merge`. For high-risk changes (accounts, sync, `server/`, workflows, payments, saved-data code, CSP) it refuses until the head commit has a full PASS (or an explicit waiver from Kyle), and requires `--match-head-commit <that sha>` on the merge so a later push cannot slip in. Reviews of selected files or with `--base` are feedback only and cannot clear the gate; a FAIL always blocks. Not high-risk: no extra step. The hook fails closed if it cannot check.
 
+## Which model does what (Kyle, 2026-12-22: "the appropriate model for each part")
+Claude picks the model per piece of work when it starts a subagent (the Agent tool's `model` setting; the aliases `opus`, `sonnet`, `fable` follow Anthropic's latest, 5.6, 5.5 and 5.2 at setup).
+- **Opus 5.6 (`opus`)**: architecture and data-model decisions, scheduling and sync design, accounts, payments and security review, `qa-reviewer` on tier M/L work, hard debugging, and the final call when specialists disagree. Keep each run focused. Effort stays at the default level that the effortless plugin picks; no high, xhigh or max unless Kyle asks.
+- **Sonnet 5.5 / Opus 5.5 (`sonnet`)**: everyday coding, tests, docs, catalog content, UX and mobile checks, research, simulations, knowledge-keeper, prompt-engineer.
+- **Fable 5.2 (`fable`)**: a second opinion on the hardest design questions and large audits, where a different model family of thinking adds value. Not for routine work.
+- **Codex**: the independent reviewer of changes (above). It is a different vendor, so it catches different mistakes.
+- The model of Kyle's own Desktop chat is set in the app (it cannot be switched from inside a tool call): the main chat is the coordinator; heavy thinking is delegated to the right subagent. If a model is out of allowance, drop to the next one down and say so; never switch to API billing.
+
 ## Limits and outages (no silent skipping, no paid fallback)
 - Codex usage limit: exit code 3, recorded as LIMITED, message says nothing was skipped. Claude keeps working on other things, saves a checkpoint and retries after the reset. If it blocks a merge, Kyle gets one line with the choice to wait or to say "merge without Codex" (Claude then records `waive` with his words). Independent qa-reviewer is required in any case.
 - Codex signed out or missing, API-key sign-in, no VERDICT line, crash or timeout: exit 4, counts as not reviewed.

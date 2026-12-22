@@ -399,6 +399,12 @@ function cmdHookMergeGuard() {
     }
     if (at < 0) { console.error('MERGE BLOCKED: could not read this gh pr merge command safely. Write it as: gh pr merge NUMBER --squash --match-head-commit SHA'); process.exit(2); }
     const rest = words.slice(at + 3);
+    // "git checkout x && gh pr merge": with no PR named, the checked-out branch is not known yet.
+    const movesAround = c => c !== words && ((c[0] === 'git' && /^(checkout|switch)$/.test(c[1] || '')) || /^(cd|pushd)$/.test(c[0]));
+    if (!mergeTarget(rest) && shellCommands(command).some(movesAround)) {
+      console.error('MERGE BLOCKED: this line changes branch or folder before merging. Name the PR number: gh pr merge NUMBER --squash --match-head-commit SHA');
+      process.exit(2);
+    }
     try {
       const result = cmdGate(['--pr', mergeTarget(rest) || '@current']);
       // Pin the merge to the commit that was checked, so a push after the check cannot slip in.
