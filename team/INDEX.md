@@ -19,6 +19,7 @@ One page. Start here when you do not know which doc holds the answer. Every Mark
 - `UX_IMPROVEMENT_ROADMAP.md`: usability ideas and status.
 - `SYSTEM_AUDIT.md`: the 2026-12-12 audit findings.
 - `AI_EVALUATION_STRATEGY.md`: how content quality is checked; before changing the vocabulary or practice library.
+- `LAUNCH_CHECKLIST.md`: the master launch-readiness list for Free and Premium (target January 10, 2027), with owners, evidence, QA results and blockers. Before any launch work; update its evidence table when a check moves.
 - `PREMIUM_LAUNCH.md`: what Premium is, what is built, Kyle's limits and the steps to turn it on. Before touching Premium or payments.
 - `STRIPE_SETUP.md`: Kyle's steps for setting up Stripe, sandbox first. When working on Stripe settings.
 - `COST_OPTIMIZATION.md`: quotas, limits and recurring-cost risks. Before adding any service or workflow.
