@@ -472,3 +472,13 @@ Kyle asked for the four bugs found by the hand-played student test to be fixed a
 - Measured on the test server with Kyle's own clicks: medians of 1 to 3 ms and a highest of 7 ms, with 0 of 43 finished requests over 10 ms. Before: medians of 4 to 11 ms, and 3 of 36 over. The two runs were on different days, so part of the difference may be chance.
 - So there is no measured reason to buy Workers Paid or to move the payment work into the ledger. Look again if a new student's checkout, which is not measured yet, goes over 10 ms.
 - Kyle saw these numbers and said yes. The live server was updated on December 21, 2026 (version `437a0e09-2de5-4756-a7bf-8bdf178f2f1c`). Rollback: `npx wrangler rollback b7da3385-d7b2-4944-8ea5-1710bd99d44e`.
+
+## 2026-12-22 - One chat for Kyle: Claude leads, Codex reviews in the background (approved by Kyle 2026-12-22)
+
+- Kyle found the multi-AI workflow overwhelming and asked to work only in Claude Desktop. Claude Code is lead developer and coordinator; Codex is an independent read-only reviewer that Claude runs itself. Kyle relays nothing.
+- Built on supported pieces only: a helper script (`team/codex-review.mjs`), a project skill (`codex-review`), CLAUDE.md wording, and three project hooks (SessionStart prints the shared checkpoint, Stop refreshes it, PreToolUse blocks `gh pr merge` of a high-risk change that has no passing Codex review of its head commit). Workflow: `team/SINGLE_CHAT.md`.
+- Costs $0: Codex uses the signed-in ChatGPT subscription only (`OPENAI_*`/`CODEX_*` variables are removed, API-key sign-in is refused). On a usage limit or outage the review is recorded as LIMITED or UNAVAILABLE, never as a pass; only Kyle can waive it.
+- Rejected: a desktop shortcut or launcher (`StudyMeadow.cmd`, needs the user to start it, bypassed when opening the normal Desktop app); having Kyle paste prompts between chats; letting Codex edit files; sending the whole repo to Codex by default (`--context` is opt-in); falling back to paid API billing.
+- Rejected: auto-approving the helper through a `permissions.allow` rule in project settings. Permission settings stay Kyle's to change.
+- Tests: `tests/codex-review.test.mjs` (fake Codex, temp repo). A live round trip with a deliberately buggy synthetic file was run on 2026-12-22: Codex returned FAIL with two correct findings, the fix returned PASS.
+- Rollback: delete the three hooks from `.claude/settings.json`. Nothing else depends on them.

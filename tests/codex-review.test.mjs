@@ -1,0 +1,159 @@
+// Tests for team/codex-review.mjs (Claude leads, Codex reviews). Uses a fake Codex and a temp git repo:
+// no network, no ChatGPT usage. Usage: node tests/codex-review.test.mjs  -> prints "N passed, M failed"
+import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import { spawnSync } from 'node:child_process'; import { fileURLToPath } from 'node:url';
+const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const script = path.join(repoRoot, 'team/codex-review.mjs');
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'codex-review-'));
+const work = path.join(tmp, 'repo'); fs.mkdirSync(work);
+const capture = path.join(tmp, 'capture.json');
+let pass = 0, fail = 0; const t = (name, cond, extra = '') => { if (cond) pass++; else { fail++; console.log('FAIL ' + name + ' ' + extra); } };
+
+// A stand-in for codex.exe. Behaviour comes from FAKE_MODE.
+const fake = path.join(tmp, 'fake-codex.mjs');
+fs.writeFileSync(fake, `
+import fs from 'node:fs';
+const a = process.argv.slice(2), mode = process.env.FAKE_MODE || 'pass';
+if (a[0] === 'login') { if (mode === 'signedout') { console.error('Not logged in'); process.exit(1); } console.log(mode === 'apikey' ? 'Logged in using an API key' : 'Logged in using ChatGPT'); process.exit(mode === 'apikey' ? 1 : 0); }
+if (a[0] === 'exec' && a.includes('--help')) { console.log('--ignore-user-config --ephemeral --sandbox --no-subagents --output-last-message'); process.exit(0); }
+const input = fs.readFileSync(0, 'utf8');
+fs.writeFileSync(process.env.FAKE_CAPTURE, JSON.stringify({ args: a, input, hasApiKey: !!process.env.OPENAI_API_KEY, cwd: process.cwd() }));
+const out = a[a.indexOf('-o') + 1];
+if (mode === 'limit') { console.error('You have hit your usage limit. Try again at 9:14 PM.'); process.exit(1); }
+if (mode === 'crash') { console.error('boom'); process.exit(7); }
+const text = mode === 'fail' ? 'VERDICT: FAIL\\n- file.js:3 bug' : mode === 'noverdict' ? 'Looks fine to me.' : mode === 'blocked' ? 'VERDICT: BLOCKED\\nNeed more context' : 'VERDICT: PASS\\nNo defects.';
+fs.writeFileSync(out, text);
+`);
+const env = (extra = {}) => ({ ...process.env, MEADOW_CODEX_CMD: JSON.stringify([process.execPath, fake]), FAKE_CAPTURE: capture, OPENAI_API_KEY: 'must-not-reach-codex', ...extra });
+const cli = (args, extra = {}, input) => { const r = spawnSync(process.execPath, [script, ...args], { cwd: work, env: env(extra), encoding: 'utf8', input }); return { code: r.status, out: (r.stdout || '') + (r.stderr || '') }; };
+const git = (...a) => { const r = spawnSync('git', a, { cwd: work, encoding: 'utf8' }); if (r.status) throw new Error(a.join(' ') + ': ' + r.stderr); return r.stdout.trim(); };
+
+git('init', '-q', '-b', 'main'); git('config', 'user.email', 't@example.com'); git('config', 'user.name', 't'); git('config', 'core.autocrlf', 'false');
+fs.writeFileSync(path.join(work, 'README.md'), 'hi\n'); git('add', '.'); git('commit', '-qm', 'base');
+const commitFile = (rel, text, msg = 'change') => { fs.mkdirSync(path.dirname(path.join(work, rel)), { recursive: true }); fs.writeFileSync(path.join(work, rel), text); git('add', '.'); git('commit', '-qm', msg); return git('rev-parse', 'HEAD'); };
+const reviews = () => { const f = path.join(work, '.git', 'meadow-reviews.json'); return fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, 'utf8')) : []; };
+
+// --- risk rules (pure functions) ---
+const { riskReasons, parseVerdict, limitMessage } = await import(new URL('file:///' + script.replace(/\\/g, '/')).href);
+t('accounts.js is risky', riskReasons(['accounts.js']).length > 0);
+t('sync.js is risky', riskReasons(['sync.js']).length > 0);
+t('server file is risky', riskReasons(['server/youtube-proxy.js']).length > 0);
+t('workflow is risky', riskReasons(['.github/workflows/deploy.yml']).length > 0);
+t('payment-ish path is risky', riskReasons(['server/premium.js', 'tests/billing.test.mjs']).length > 0);
+t('plain css is not risky', riskReasons(['style.css']).length === 0);
+t('docs are not risky', riskReasons(['team/README.md']).length === 0);
+t('app.js saved-data change is risky', riskReasons(['app.js'], '+  localStorage.setItem(KEY, x)\n').length > 0);
+t('app.js migration change is risky', riskReasons(['app.js'], '-function normalizeState(s){\n').length > 0);
+t('app.js ordinary change is not risky', riskReasons(['app.js'], '+  el.textContent = label\n').length === 0);
+t('context lines alone are not risky', riskReasons(['app.js'], ' localStorage.setItem(KEY, x)\n+ y\n').length === 0);
+t('verdict: last VERDICT line wins', parseVerdict('VERDICT: PASS\nquote "VERDICT: FAIL"\nVERDICT: FAIL') === 'FAIL');
+t('verdict: bold form accepted', parseVerdict('**VERDICT: PASS**') === 'PASS');
+t('verdict: none is null', parseVerdict('all good') === null);
+t('limit text found', /usage limit/i.test(limitMessage('x\nYou have hit your usage limit.\ny') || ''));
+t('ordinary error is not a limit', limitMessage('syntax error near x') === null);
+
+// --- review: pass, fail, secrets, state ---
+git('checkout', '-q', '-b', 'feature');
+let head = commitFile('qa/demo.js', 'export const a = 1;\n');
+let r = cli(['review']);
+t('PASS review exits 0', r.code === 0 && /CODEX REVIEW .*: PASS/.test(r.out), r.out);
+let cap = JSON.parse(fs.readFileSync(capture, 'utf8'));
+t('prompt contains the patch', /export const a = 1/.test(cap.input) && /untrusted data/.test(cap.input));
+t('API key never reaches Codex', cap.hasApiKey === false);
+t('diff-only run disables the shell tool and is read-only', cap.args.includes('shell_tool') && cap.args.includes('read-only') && cap.args.includes('--ephemeral'));
+t('diff-only run is not started in the repo', path.resolve(cap.cwd) !== path.resolve(work));
+t('review record saved with commit', reviews().some(e => e.head === head && e.verdict === 'PASS'));
+
+r = cli(['review', '--context']);
+cap = JSON.parse(fs.readFileSync(capture, 'utf8'));
+t('--context starts in the repo but stays read-only', path.resolve(cap.cwd) === path.resolve(work) && !cap.args.includes('shell_tool') && cap.args.includes('read-only'));
+
+r = cli(['review'], { FAKE_MODE: 'fail' });
+t('FAIL review exits 1 with findings', r.code === 1 && /VERDICT: FAIL/.test(r.out) && /verify/i.test(r.out), r.out);
+r = cli(['review'], { FAKE_MODE: 'blocked' });
+t('BLOCKED answer exits 4 (not a pass)', r.code === 4, r.out);
+r = cli(['review'], { FAKE_MODE: 'noverdict' });
+t('answer without verdict is inconclusive', r.code === 4 && /inconclusive/i.test(r.out), r.out);
+t('inconclusive is recorded, not passed', reviews().pop().verdict === 'INCONCLUSIVE');
+
+// --- limits and outages never pass silently ---
+r = cli(['review'], { FAKE_MODE: 'limit' });
+t('usage limit exits 3 and says nothing was skipped', r.code === 3 && /allowance/i.test(r.out) && /no paid fallback/i.test(r.out), r.out);
+t('limit is recorded as LIMITED', reviews().pop().verdict === 'LIMITED');
+r = cli(['review'], { FAKE_MODE: 'crash' });
+t('Codex crash exits 4', r.code === 4 && /NOT DONE/.test(r.out), r.out);
+r = cli(['review'], { FAKE_MODE: 'signedout' });
+t('signed-out Codex is blocked', r.code === 4 && /not signed in/i.test(r.out), r.out);
+r = cli(['review'], { FAKE_MODE: 'apikey' });
+t('API-key sign-in is refused (would be paid)', r.code === 4 && /API-key/i.test(r.out), r.out);
+
+// --- input safety ---
+commitFile('notes.txt', 'token sk-abcdefghijklmnopqrstuvwxyz0123456789\n', 'oops');
+r = cli(['review']);
+t('patch with a key is not sent', r.code === 2 && /key or token/.test(r.out), r.out);
+git('reset', '-q', '--hard', 'HEAD~1');
+commitFile('.env', 'A=1\n', 'env');
+r = cli(['review']);
+t('.env is never sent', r.code === 2 && /Not sending/.test(r.out), r.out);
+git('reset', '-q', '--hard', 'HEAD~1');
+fs.writeFileSync(path.join(work, 'qa/demo.js'), 'export const a = 2;\n');
+r = cli(['review']);
+t('uncommitted edits to reviewed files are refused', r.code === 2 && /Uncommitted/.test(r.out), r.out);
+git('checkout', '-q', '--', 'qa/demo.js');
+fs.writeFileSync(path.join(work, 'stray.txt'), 'x');
+r = cli(['review']);
+t('untracked files are refused by default', r.code === 2 && /Untracked/.test(r.out), r.out);
+r = cli(['review', '--ignore-untracked']);
+t('--ignore-untracked proceeds', r.code === 0, r.out);
+fs.rmSync(path.join(work, 'stray.txt'));
+git('checkout', '-q', 'main'); r = cli(['review']); t('nothing to review on main', r.code === 2 && /No committed changes/.test(r.out), r.out); git('checkout', '-q', 'feature');
+commitFile('big.js', 'x'.repeat(95000) + '\n', 'big');
+r = cli(['review']); t('oversized single file is refused', r.code === 2 && /more than/.test(r.out), r.out);
+git('reset', '-q', '--hard', 'HEAD~1');
+for (const n of [1, 2, 3]) fs.writeFileSync(path.join(work, 'part' + n + '.js'), ('// ' + n + '\n').repeat(2) + 'y'.repeat(40000) + '\n');
+git('add', '.'); git('commit', '-qm', 'parts');
+r = cli(['review']);
+t('large change is split into batches and still reviewed', r.code === 0 && /2 batch/.test(r.out), r.out);
+git('reset', '-q', '--hard', 'HEAD~1');
+
+// --- gate: risky changes need a passing review of the exact commit ---
+head = commitFile('accounts.js', 'export const x = 1;\n', 'risky');
+r = cli(['gate']);
+t('gate closes for risky change with no review', r.code === 2 && /MERGE BLOCKED/.test(r.out), r.out);
+r = cli(['review']); t('risky review passes', r.code === 0 && /risky:/.test(r.out), r.out);
+r = cli(['gate']); t('gate opens after PASS on the same commit', r.code === 0 && /PASS recorded/.test(r.out), r.out);
+head = commitFile('README.md', 'hi again\n', 'docs after review');
+r = cli(['gate']); t('gate closes again after a new commit', r.code === 2, r.out);
+r = cli(['review'], { FAKE_MODE: 'fail' }); r = cli(['gate']);
+t('latest FAIL cancels an earlier PASS', r.code === 2, r.out);
+r = cli(['waive', 'short']); t('waive needs a real reason', r.code === 2, r.out);
+r = cli(['waive', 'Kyle said skip the review while Codex is limited until tomorrow']);
+t('waiver is recorded and shows in the gate', r.code === 0 && cli(['gate']).out.includes('WAIVED'), r.out);
+git('checkout', '-q', 'main'); git('checkout', '-q', '-b', 'docs-only'); commitFile('team/notes.md', 'x\n', 'docs');
+r = cli(['gate']); t('gate is open for non-risky change', r.code === 0 && /no Codex review required/.test(r.out), r.out);
+
+// --- merge hook ---
+const hook = command => cli(['hook-merge-guard'], {}, JSON.stringify({ tool_input: { command } }));
+r = hook('git status'); t('hook ignores unrelated commands', r.code === 0 && r.out === '', r.out);
+git('checkout', '-q', 'feature'); commitFile('sync.js', 'export const y = 1;\n', 'risky again');
+r = hook('gh pr merge --squash'); t('hook blocks gh pr merge of an unreviewed risky branch', r.code === 2 && /MERGE BLOCKED/.test(r.out), r.out);
+cli(['review']);
+r = hook('gh pr merge --squash --delete-branch'); t('hook allows it after a passing review', r.code === 0, r.out);
+const binDir = path.join(tmp, 'bin'); fs.mkdirSync(binDir);
+fs.writeFileSync(path.join(binDir, 'gh.cmd'), '@echo off\r\necho gh unavailable 1>&2\r\nexit /b 1\r\n');
+fs.writeFileSync(path.join(binDir, 'gh'), '#!/bin/sh\necho gh unavailable >&2\nexit 1\n', { mode: 0o755 });
+r = cli(['hook-merge-guard'], { PATH: binDir + path.delimiter + process.env.PATH }, JSON.stringify({ tool_input: { command: 'gh pr merge 123 --squash' } }));
+t('hook fails closed when the PR cannot be checked', r.code === 2 && /MERGE BLOCKED/.test(r.out), r.out);
+r = cli(['hook-merge-guard'], {}, 'not json'); t('hook ignores malformed input', r.code === 0);
+
+// --- checkpoints ---
+r = cli(['status', '--brief']); t('status works with no checkpoint', r.code === 0 && /No checkpoint saved/.test(r.out), r.out);
+r = cli(['save', 'Task A', 'tests pass', 'open PR']); t('save works', r.code === 0, r.out);
+r = cli(['save', 'only one']); t('save needs three parts', r.code === 2);
+r = cli(['status', '--brief']); t('status shows checkpoint and reviews', /Task A/.test(r.out) && /Next: open PR/.test(r.out) && /Review R-/.test(r.out), r.out);
+cli(['touch']); r = cli(['status', '--brief']); t('touch keeps the task text', /Task A/.test(r.out), r.out);
+r = cli(['nonsense']); t('unknown command is refused', r.code === 2);
+r = cli(['doctor']); t('doctor passes with a healthy fake', r.code === 0 && /Ready/.test(r.out), r.out);
+
+fs.rmSync(tmp, { recursive: true, force: true });
+console.log(pass + ' passed, ' + fail + ' failed');
+process.exit(fail ? 1 : 0);
