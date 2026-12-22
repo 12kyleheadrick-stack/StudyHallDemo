@@ -497,3 +497,16 @@ Kyle asked for the four bugs found by the hand-played student test to be fixed a
   - A fake Codex set through `MEADOW_CODEX_CMD` can write a PASS; a PASS stays valid after main moves on. Both need local control of the environment, or are the accepted limit noted above.
   - QA notes: `touch` can wait about 6 seconds on a held lock; `.github/copilot-instructions.md` is not removed from the review copy.
 - Nothing here touches app code, saved student data, Cloudflare or Firebase. Rollback: remove the `hooks` block in `.claude/settings.json`, or revert the PR.
+
+## 2026-12-22 - Account sync could delete every plan (fixed)
+
+Kyle allowed work on saved data as long as it makes the data safer and never leaks it.
+
+- Bug: sync compares this device with the last agreed copy (the "base"). A plan that is in the base but not on the device counts as deleted by the student. The base was stored before the plans themselves were, and it was trusted even when the device's plans were missing or damaged. Reproduced on main: a full browser, or a damaged or missing account copy, followed by a reload, deleted every plan from the account and so from all devices. Two tabs syncing at the same moment could delete a plan that had just arrived from another device. "Use my account copy only" after a background sync did the same (found by the reviewer).
+- Fix: the base moves only after the plans are stored on the device, one sync round keeps one base through its retries, a tab reads what other tabs stored before it syncs, and the base is dropped when the device's own copy is missing or unreadable, or when the student chooses the account copy. Without a base sync only adds. Nothing syncs in the background while that choice is open.
+- Bases stored by the old code have no `v`. Anything it names that the device lacks is treated as lost, not deleted, because old damage looks the same as a deletion. So a deletion made just before this update, and not yet synced, can come back once. Rejected: dropping old bases whole, because then an older copy on a laptop could replace a newer edit from a phone.
+- Cost of the choice: on a browser that is full, a deletion made on another device can come back after a reload. A plan that returns is better than a plan that is gone.
+- Not chosen: refusing to sync when many plans disappear at once. Students do delete everything on purpose, and the cause is now fixed.
+- Plans over the cloud size limit (900,000 characters) now give a clear message instead of "Offline or busy" forever.
+- No stored shape changed and there is no migration, so rollback is reverting the PR.
+- Tests: `tests/datasafety.e2e.js` and three engine tests in `tests/sync.test.js`; they fail on the code before the fix.

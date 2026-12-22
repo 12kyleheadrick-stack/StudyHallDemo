@@ -77,7 +77,7 @@
   function fsErr(r) { var st = (r.json.error || {}).status, e = new Error('firestore ' + r.status); e.code = (r.status === 409 || st === 'ABORTED' || st === 'FAILED_PRECONDITION') ? 'conflict' : (r.status === 429 || st === 'RESOURCE_EXHAUSTED') ? 'quota' : 'error'; return e; }
 
   function deviceId() { try { var d = root.localStorage.getItem('studyHallDemo_device'); if (!d) { d = Math.random().toString(36).slice(2, 10); root.localStorage.setItem('studyHallDemo_device', d); } return d; } catch (e) { return ''; } }
-  function getEngine() { var owner = session; if (!engine) engine = S.createEngine({ valid: function () { return current(owner) && !deleting(owner); }, backend: backend, uid: session.uid, store: store(session.shared), deviceId: deviceId() }); return engine; }
+  function getEngine() { var owner = session; if (!engine) engine = S.createEngine({ manualCommit: true, valid: function () { return current(owner) && !deleting(owner); }, backend: backend, uid: session.uid, store: store(session.shared), deviceId: deviceId() }); return engine; }
   var hasData = function (st) { return !!(st && st.subjects && st.subjects.length); };
   var snap = function () { return JSON.stringify(S.syncable(host.getState())); };
 
@@ -90,10 +90,12 @@
       if (opts.force) { ui.msg = ''; ui.err = running ? 'Syncing is paused because this account was being deleted a moment ago. It starts again within a minute if the account still exists.' : deleting(session) === 'half' ? HALF_DELETED : NOT_FINISHED; host.render(); }
       return Promise.resolve(null);
     }
-    if (!current(session) || !session.emailVerified || (ui.busy && !opts.force)) return Promise.resolve(null);
-    var sess = session, before = snap(), beforeSt = JSON.parse(before), local = S.syncable(host.getState());
+    if (!current(session) || !session.emailVerified || ((ui.busy || ui.choice) && !opts.force)) return Promise.resolve(null);
+    /* base first, then this device's plans including what another tab just stored: tabs store plans first and the base second, so the base read here is never the newer one */
+    var sess = session, eng = getEngine(), base = eng.base && eng.base(); /* the checks are for a browser that still holds an older sync.js or app.js */ if (host.refresh) host.refresh();
+    var before = snap(), beforeSt = JSON.parse(before), local = S.syncable(host.getState());
     if (opts.force) { ui.msg = 'Syncing...'; ui.err = ''; host.render(); }
-    return getEngine().sync(opts.local || local).then(function (merged) {
+    return eng.sync(opts.local || local, base).then(function (merged) {
       if (!current(sess)) return null; /* signed out or switched account while syncing: drop the result, never write it into someone else's storage */
       lastSync = Date.now();
       if (merged) {
@@ -102,8 +104,10 @@
           var zero = { t: 0, s: {} }, b = { state: beforeSt, meta: zero }, l = S.stamp(host.getState(), b, zero, Date.now());
           host.adopt(S.merge(b, l, { state: S.syncable(merged), meta: zero }).state);
         }
+        /* If this browser could not store the plans (full), the base on disk must stay the old one. Otherwise the next start would find them missing and delete them from the account. */
+        if (eng.commit) eng.commit(merged, !host.isSaved || host.isSaved());
       }
-      var s = getEngine().status().status; ui.msg = s === 'ok' ? 'Synced just now.' : ''; ui.err = s === 'paused' ? 'Syncing is paused for today (free limit reached). Your plans are safe on this device.' : s === 'offline' ? 'Offline or busy. Saved on this device; will retry.' : '';
+      var s = getEngine().status().status; ui.msg = s === 'ok' ? 'Synced just now.' : ''; ui.err = s === 'paused' ? 'Syncing is paused for today (free limit reached). Your plans are safe on this device.' : s === 'toobig' ? 'Your plans are too big to sync. They are safe on this device. Use Export under Data to keep a copy.' : s === 'offline' ? 'Offline or busy. Saved on this device; will retry.' : '';
       host.render(); return merged;
     });
   }
@@ -123,12 +127,15 @@
     });
     return JSON.stringify(out);
   }
+  /* The plans stored on this device are missing or damaged. Without the base, sync only adds what the account has; with it, every missing plan would count as deleted. */
+  function dropBase() { try { store(session.shared).removeItem(S.keys.base(session.uid)); } catch (e) {} engine = null; }
   function acctKey() { return S.keys.account(session.uid); }
 
   /* After a successful sign-in or sign-up. Moves the app onto this account's local storage, then syncs. */
   function begin(guestChoice) {
     var st = store(session.shared), key = acctKey(), local = null;
     try { var r = st.getItem(key); local = r ? JSON.parse(r) : null; } catch (e) {}
+    if (!local || !Array.isArray(local.subjects)) { local = null; dropBase(); }
     if (!local && !session.shared) {
       var g = guestState();
       if (hasData(g)) {
@@ -187,7 +194,11 @@
     skipGuest: function () { ui.addGuest = false; ui.busy = true; host.render(); return begin('skip').then(function () { ui.busy = false; host.render(); }, fail); },
     signOutAnyway: function () { return signOut(true, 'Signed out. Changes that were not saved to your account were discarded.'); },
     combine: function () { ui.choice = null; return syncNow({ force: true }); },
-    cloud: function () { ui.choice = null; host.switchStore(store(session.shared), acctKey(), false); return syncNow({ force: true, local: { subjects: [], quickTasks: [], assignments: [], activity: {}, settings: {}, logged: {} } }); },
+    cloud: function () {
+      /* Nothing on this device counts, so nothing may look deleted: no base. This device's plans are replaced only once the account's have arrived: an empty list stored in between would look like deletions to another tab. */
+      ui.choice = null; dropBase(); var sess = session;
+      return syncNow({ force: true, local: { subjects: [], quickTasks: [], assignments: [], activity: {}, settings: {}, logged: {} } }).then(function (m) { if (!m && current(sess)) { ui.choice = true; host.render(); } });
+    },
     signOut: function () { return signOut(); },
     del: function () {
       if (!ui.confirmDelete) { ui.confirmDelete = true; host.render(); return; }
@@ -329,6 +340,7 @@
     document.addEventListener('visibilitychange', function () { if (session && session.emailVerified && (document.hidden || Date.now() - lastSync > 300000)) syncNow(); });
     /* Plans set aside by a deletion that was cut off: the account copy is still here, so the spare one only takes up room. */
     if (session && !deletionRunning(session)) { try { if (root.localStorage.getItem(S.keys.account(session.uid))) root.localStorage.removeItem('studyHallDemo_v1_keep_' + session.uid); } catch (e) {} }
+    if (session && host.loadedOk && !host.loadedOk()) dropBase();
     if (session && deleting(session)) ui.err = deleting(session) === 'half' ? HALF_DELETED : NOT_FINISHED;
     if (session) setTimeout(function () { if (!session) return; lookup().then(function (ok) { if (ok) { return syncNow({ force: true, adoptAlways: !getEngine().baseExists() }); } host.render(); }, function () {}); }, 1200);
     return api;
