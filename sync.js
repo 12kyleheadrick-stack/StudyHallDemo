@@ -171,12 +171,17 @@
     }
     /* The base is the last copy this device and the account agreed on. Anything in the base but not in localState counts as deleted by the student, so the base may
        never be newer than the plans this device really holds. Therefore: the caller reads base() before it reads its own plans, one round uses one base even when it
-       retries, and with opts.manualCommit the base only moves when the caller calls commit(merged), after the merged plans are stored on the device. */
-    var pending = null;
-    function commit(state) { var p = pending; if (!p || (state && p.state !== state)) return; pending = null; try { store.setItem(bk, p.text); } catch (e) { /* an older base is safe; sync still worked */ } }
+       retries, and with opts.manualCommit the base only moves when the caller calls commit(merged, stored). If the plans or the base could not be stored (full browser), the
+       new base is right for the plans in this tab's memory but not for the ones on disk, so it is kept in memory too and is gone after a reload. */
+    var pending = null, inMemory = null;
+    function readAny() { return inMemory ? JSON.parse(inMemory) : readBase(); }
+    function commit(state, stored) {
+      var p = pending; if (!p || p.state !== state) return; pending = null; inMemory = p.text;
+      if (stored) try { store.setItem(bk, p.text); inMemory = null; } catch (e) { /* the older base on disk is safe */ }
+    }
     /* One sync round: pull, merge, push. Returns the merged state for the app to adopt. retries covers other devices writing in between. */
     function sync(localState, base, tries) {
-      if (base === undefined) base = readBase();
+      if (base === undefined) base = readAny();
       tries = tries == null ? 3 : tries; st.status = 'syncing'; pending = null;
       var local = stamp(localState, base, (base && base.meta) || { t: 0, s: {} }, now());
       return Promise.resolve().then(function () { allowed(); return pull(); }).then(function (r) {
@@ -189,15 +194,15 @@
         });
       }).then(function (merged) {
         allowed(); /* the base must never run ahead of plans this tab will not keep: missing items would look deleted */
-        pending = { state: merged.state, text: JSON.stringify({ state: merged.state, meta: merged.meta }) };
-        if (!opts.manualCommit) commit();
+        pending = { state: merged.state, text: JSON.stringify({ v: 2, state: merged.state, meta: merged.meta }) }; /* v 2: written after the plans; see dropBase in accounts.js */
+        if (!opts.manualCommit) commit(merged.state, true);
         st.status = 'ok'; st.error = null; return merged.state;
       }, function (e) {
         if (e && e.code === 'conflict' && tries > 0) return sync(localState, base, tries - 1);
         st.status = e && e.code === 'quota' ? 'paused' : e && e.code === 'toobig' ? 'toobig' : 'offline'; st.error = (e && e.code) || String(e); return null;
       });
     }
-    return { sync: sync, base: readBase, commit: commit, baseExists: function () { return !!readBase(); }, status: function () { return Object.assign({}, st); } };
+    return { sync: sync, base: readAny, commit: commit, baseExists: function () { return !!readAny(); }, status: function () { return Object.assign({}, st); } };
   }
 
   var api = { SYNC_KEYS: SYNC_KEYS, syncable: syncable, merge: merge, premiumMark: premiumMark, keepMarks: keepMarks, stamp: stamp, encode: encode, decode: decode, keys: keys, createEngine: createEngine };

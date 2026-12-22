@@ -90,7 +90,8 @@ const backend = () => { const db = {}; let calls = 0; return { db, get calls() {
     const out = await S.createEngine({ backend: slow, uid: 'u', store, now: () => 30 }).sync(mine), cloud = (await S.decode(bx.db.u.blob)).state;
     ok('engine: a retry after another tab synced does not delete the plan that tab received', raced && out.subjects.length === 2 && cloud.subjects.length === 2 && cloud.quickTasks.some(q => q.id === 'qB'), JSON.stringify(cloud.subjects.map(s => s.name))); }
   { const bx = backend(), store = mem(), e = S.createEngine({ backend: bx, uid: 'u', store, now: () => 10, manualCommit: true }), m = await e.sync(mkState());
-    const before = e.baseExists(); e.commit({}); const other = e.baseExists(); e.commit(m); ok('engine: with manualCommit the base moves only when the caller has stored that result', !before && !other && e.baseExists()); }
+    const before = e.baseExists(); e.commit({}, true); const other = e.baseExists(); e.commit(m, false); const held = e.baseExists() && !Object.keys(store._m).length; await e.sync(m); e.commit(await e.sync(m), true);
+    ok('engine: with manualCommit the base reaches storage only when the caller has stored that result; until then it is kept in memory', !before && !other && held && Object.keys(store._m).length === 1); }
   { const bx = backend(), e = S.createEngine({ backend: bx, uid: 'u', store: mem() }), s = mkState(); let x = 1; s.subjects[0].notes = Array.from({ length: 1400000 }, () => String.fromCharCode(33 + (x = x * 48271 % 2147483647) % 90)).join('');
     ok('engine: plans over the cloud size limit are not sent and are reported as too big', (await e.sync(s)) === null && e.status().status === 'toobig' && !bx.db.u); }
   // failure
