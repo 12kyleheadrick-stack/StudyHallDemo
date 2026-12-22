@@ -45,7 +45,7 @@ Two independent reviews found more, all fixed:
 - Deleting the last item without a connection on a shared computer was lost without a question.
 
 Chosen: a topic removed on one side while the other side also edited that plan can come back. A returned topic is better than a lost one. With no common copy, topics of both sides are kept.
-Not changed, needs a decision: study time on one day on two devices that had not synced keeps the larger value, not the sum. Adding is only right if the same minutes can never be on both sides, and two tabs share one timer.
+Decided by Kyle on 2026-12-22: when the same study block, or the same day, is studied on two devices while offline, the app keeps the larger time, not the sum. Time is never counted twice; the cost is that some real minutes can be left out. Adding would only be right if the same minutes could never be on both sides, and two tabs share one timer.
 No stored shape changed, no migration. Rollback: revert the commit.
 ## 2026-12-22 · First-time student: date and hours up front, timer on Today
 - What (flag `easyStart`, on): the test date and "Study days and hours" (was "Study calendar") sit above "Review topics" on a new plan; the timer bar also shows on Today while it has time on it or a break is going; a plan with nothing wrong says "All N topics are on your schedule" in place of the box of counts. Also: the video error no longer shows the browser's raw message, and the new-plan form is centred on an upright tablet.
@@ -58,6 +58,15 @@ No stored shape changed, no migration. Rollback: revert the commit.
 - A web page cannot see whether the student cancelled the browser's Save window, so the message says the browser is saving the file, asks to check it, and says to save again if it was cancelled. The reminder still counts from that moment. Each account has its own backup date.
 - Why: a 14-year-old could not tell what Export, Prepare import or Import JSON did.
 - Rollback: revert this commit (wording and one new restore button; no saved-data change).
+## 2026-12-22 · Sign-up no longer asks people to agree to draft terms
+- Kyle keeps the terms a draft until the lawyer review and asked for a quiet change. The line "you agree to the privacy policy and terms" is gone. The one tick box now says "I am 18 or older and have read the privacy policy". The terms page and its draft notice are unchanged.
+- When the terms take effect, sign-up must ask for agreement again, also from people who already have an account.
+- Rollback: revert the change in `accounts.js`.
+## 2026-12-22 · "Get back a deleted plan" is on (flag `copyList`)
+- Kyle saw the screenshots and said to turn it on. Settings lists plans deleted in the last 30 days that a safety copy still holds. Bring back only adds that plan and its homework.
+- An independent review found, and this fixes: attached files are gone for good when a plan is deleted, so they are left out and the student is told; a plan that does not fit in a full browser is undone; the delete question no longer says "cannot be undone" when a copy exists.
+- Known limits: a plan made and deleted on the same day has no copy yet, and a shared computer keeps no copies, so there is no list there.
+- Rollback: `copyList:false` in FLAG_DEFAULTS, or `?flag=copyList:off` on one device; no saved data changes.
 ## 2026-12-22 · studymeadow.app switched to Cloudflare
 
 - Kyle asked for the whole move and signed in to Cloudflare for it. The live site is now the files-only Worker `studymeadow-site`; GitHub Pages stays on as the undo copy.

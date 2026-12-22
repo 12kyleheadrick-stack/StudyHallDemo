@@ -37,6 +37,7 @@ const guestState = (name, id = 'g1') => ({ subjects: [subj(id, name)], quickTask
   ok('flag on: account card shows', (await text(A)).includes('Create account'));
   await signUp(A, 'ann@example.com', { age: false }); await A.waitForTimeout(300);
   ok('sign-up form links to the privacy policy', await A.locator('#acctCard a[href="privacy.html"]').count() === 1);
+  ok('sign-up asks about age and the privacy policy, and not to agree to the draft terms', /18 or older and have read the privacy policy/.test(await A.innerText('#acctCard label:has(#acctAge)')) && !/\bagree\b|\bterms\b/i.test(await A.innerText('#acctCard')));
   ok('age gate: no account without the 18+ box', (await text(A)).includes('18 or older') && Object.keys(srv.users).length === 0);
   await A.check('#acctAge'); await A.click('text=Create account'); await A.waitForSelector('text=Add my plans'); ok('a plan already on the device is only added after the student says so', Object.keys(srv.docs).length === 0); await A.click('text=Add my plans'); await A.waitForSelector('text=We sent you a verification email');
   ok('sign up creates the account and asks for email verification', Object.keys(srv.users).length === 1 && !srv.docs.u1);
