@@ -8,6 +8,7 @@
 
 ## 2026-12-22 · Backup in plain words
 - What: the Settings "Data" card is now "Back up your plans": "Save a backup file", "Restore from a backup file" (a file chooser with a confirm), pasting text tucked away. No "JSON/export/import" wording for students. File name and format unchanged; restoring still only adds. The flag `copyList` list now shows only deleted plans, by name (flag still off).
+- A web page cannot see whether the student cancelled the browser's Save window, so the message says the browser is saving the file, asks to check it, and says to save again if it was cancelled. The reminder still counts from that moment. Each account has its own backup date.
 - Why: a 14-year-old could not tell what Export, Prepare import or Import JSON did.
 - Rollback: revert this commit (wording and one new restore button; no saved-data change).
 ## 2026-12-22 · studymeadow.app switched to Cloudflare
