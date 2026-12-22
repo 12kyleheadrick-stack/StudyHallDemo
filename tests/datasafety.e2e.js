@@ -47,6 +47,32 @@ const PNG = 'data:text/plain;base64,' + Buffer.from('secret essay').toString('ba
     await p.evaluate(() => doDelete('p1')); await synced(p);
     ok('a plan the student really deletes is still deleted from the account', await inCloud(srv) === 'Chemistry', await inCloud(srv)); await c.close();
   });
+  await part('account copy only', async () => {
+    const srv = fakeFirebase(); await cloud(srv, subj('p1', 'Biology'), subj('p2', 'Chemistry')); const c = await context(srv); const p = await tab(c);
+    await p.evaluate(s => { localStorage.setItem('studyHallDemo_v1', s); }, JSON.stringify(guest(subj('g1', 'Guest plan')))); await p.reload(); await p.waitForSelector('#navSet');
+    await signIn(p); await p.click('text=Add my plans'); await p.waitForSelector('text=Use my account copy only');
+    await p.evaluate(() => document.dispatchEvent(new Event('visibilitychange'))); await p.waitForTimeout(400);
+    ok('while the student chooses, nothing is combined in the background', await inCloud(srv) === 'Biology,Chemistry', await inCloud(srv));
+    /* the worst case: a base is there all the same */
+    await p.evaluate(b => localStorage.setItem('studyHallDemo_acct_u1_base', b), JSON.stringify({ v: 2, state: S.syncable(guest(subj('p1', 'Biology'), subj('p2', 'Chemistry'))), meta: { t: 1, s: {} } }));
+    await p.click('text=Use my account copy only'); await p.waitForFunction(() => state.subjects.length === 2, null, { timeout: 4000 }).catch(() => {});
+    ok('"Use my account copy only" keeps every plan in the account and shows them', await inCloud(srv) === 'Biology,Chemistry' && await names(p) === 'Biology,Chemistry', await inCloud(srv) + ' / ' + await names(p)); await c.close();
+  });
+  await part('old base', async () => {
+    const srv = fakeFirebase(); await cloud(srv, subj('p1', 'Biology')); const c = await context(srv); const p = await tab(c); await signIn(p); await p.waitForFunction(() => state.subjects.length === 1); await p.waitForTimeout(300);
+    await p.evaluate(([k, s]) => { const b = JSON.parse(localStorage.getItem(k + '_base')); delete b.v; localStorage.setItem(k + '_base', JSON.stringify(b)); localStorage.setItem(k, s); }, [KEY, JSON.stringify(guest())]);
+    await p.reload(); await p.waitForSelector('#navSet'); await p.waitForTimeout(2200);
+    ok('a browser the old bug already emptied gets its plans back', await inCloud(srv) === 'Biology' && await names(p) === 'Biology', await inCloud(srv));
+    await p.evaluate(() => { doDelete('p1'); }); await p.reload(); await p.waitForSelector('#navSet'); await p.waitForTimeout(2200);
+    ok('deleting the last plan and reloading before it synced still deletes it', await inCloud(srv) === '', await inCloud(srv)); await c.close();
+  });
+  await part('full session', async () => {
+    const srv = fakeFirebase(); await cloud(srv, subj('p1', 'Biology'), subj('p2', 'Chemistry')); const c = await context(srv);
+    await c.addInitScript(k => { const set = Storage.prototype.setItem; Storage.prototype.setItem = function (a, b) { if (a === k && String(b).includes('Biology')) throw new DOMException('full', 'QuotaExceededError'); return set.call(this, a, b); }; }, KEY);
+    const p = await tab(c); await signIn(p); await p.waitForFunction(() => state.subjects.length === 2); await p.waitForTimeout(300); await synced(p); /* the app fills in missing fields of the test plans; let that settle */
+    const env = await S.decode(srv.docs[UID].blob); env.state.subjects = [Object.assign(env.state.subjects.find(s => s.id === 'p1'), { name: 'Biology edited on the phone' })]; env.meta = { t: 5, s: { p1: 5 } }; srv.docs[UID] = { blob: await S.encode(env), t: '2026-12-14T00:00:00Z' };
+    await synced(p); ok('full browser: an edit and a deletion from the phone are kept while the page stays open', await inCloud(srv) === 'Biology edited on the phone' && await names(p) === 'Biology edited on the phone', await inCloud(srv)); await c.close();
+  });
   await part('tabs', async () => {
     const srv = fakeFirebase(); await cloud(srv, subj('p1', 'Biology')); const c = await context(srv); const a = await tab(c); await signIn(a); await a.waitForFunction(() => state.subjects.length === 1); await a.waitForTimeout(300);
     const b = await tab(c); await b.waitForTimeout(1800);
