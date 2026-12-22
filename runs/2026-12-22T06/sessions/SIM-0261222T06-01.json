@@ -1,0 +1,99 @@
+{
+ "persona": {
+  "key": "missed-week",
+  "journey": "missed-week",
+  "clock": true,
+  "label": "Student who misses a week and comes back",
+  "age": 15,
+  "tech": 3,
+  "patience": 3,
+  "focus": "plan",
+  "device": "phone",
+  "hours": 1,
+  "messy": 0,
+  "subjects": [
+   "Chemistry"
+  ],
+  "id": "SIM-0261222T06-01",
+  "name": "Maya",
+  "planName": "Chemistry",
+  "topicsText": "stoichiometry, periodic trends, acids and bases, reaction rates",
+  "daysToDeadline": 66,
+  "seed": 983151298
+ },
+ "device": "phone",
+ "steps": [
+  {
+   "name": "first impression",
+   "ok": true,
+   "ms": 3460,
+   "clicks": 0,
+   "newFindings": 0
+  },
+  {
+   "name": "get a plan",
+   "ok": true,
+   "ms": 711,
+   "clicks": 0,
+   "newFindings": 0
+  },
+  {
+   "name": "come back after a missed week",
+   "ok": true,
+   "ms": 1224,
+   "clicks": 0,
+   "newFindings": 0
+  }
+ ],
+ "findings": [],
+ "pageErrors": [],
+ "clicks": 0,
+ "gaveUp": false,
+ "probes": {
+  "first-screen": {
+   "horizontalOverflow": false,
+   "controls": 7,
+   "smallTargets": [],
+   "unnamedControls": [],
+   "inputsWithoutLabel": 0,
+   "imagesNoAlt": 0,
+   "lowContrast": [],
+   "minFontPx": 12,
+   "visibleTextChars": 513
+  }
+ },
+ "startedAt": 1797938880615,
+ "loadMs": 3313,
+ "firstScreenButtons": 5,
+ "totalMs": 5395,
+ "review": {
+  "label": "AI-GENERATED SIMULATED FEEDBACK — not a real student review",
+  "draft": false,
+  "rating": 5,
+  "short": "★★★★★ ok so creating a plan was actually fine. No real complaints. Would use again.",
+  "favoriteFeature": "creating a plan",
+  "biggestFrustration": null,
+  "mostImportantSuggestion": null,
+  "wouldContinue": "yes",
+  "answers": {
+   "1 liked most": "Creating a plan worked smoothly for me.",
+   "2 disliked": "Nothing bothered me enough to mention.",
+   "3 confused": "Nothing confused me in the parts I tried.",
+   "4 unnecessary": "Nothing felt unnecessary in what I used.",
+   "5 hard to find": "Everything I looked for was findable.",
+   "6 worked well": "creating a plan.",
+   "7 slow/frustrating": "Nothing felt slow.",
+   "8 expected but missing": "Nothing I expected was missing in the parts I tried.",
+   "9 use again if": "It already does what I need.",
+   "10 stop using if": "I would only stop if it started losing my plan.",
+   "11 would change": "No changes needed from this session.",
+   "12 recommend": "Yes, to friends who want something simple."
+  },
+  "completedSteps": "3/3",
+  "liked": [
+   "Creating a plan worked smoothly."
+  ],
+  "disliked": [],
+  "suggestions": []
+ }
+}
