@@ -1,0 +1,49 @@
+# Publishes the site files to the Cloudflare Worker "studymeadow-site" (files only, Free plan). GitHub Pages keeps publishing too, see deploy.yml.
+# Without the secret CLOUDFLARE_API_TOKEN it does nothing and stays green. Setup and undo: team/HOSTING_MOVE.md.
+name: Publish to Cloudflare
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: cloudflare-site
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Is the Cloudflare token set?
+        id: token
+        env:
+          READY: ${{ secrets.CLOUDFLARE_API_TOKEN != '' }}
+        run: |
+          echo "ready=$READY" >> "$GITHUB_OUTPUT"
+          if [ "$READY" != "true" ]; then
+            echo "::notice title=Cloudflare publish skipped::The secret CLOUDFLARE_API_TOKEN is not set, so nothing was sent to Cloudflare. GitHub Pages is not affected. See team/HOSTING_MOVE.md."
+          fi
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: steps.token.outputs.ready == 'true'
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        if: steps.token.outputs.ready == 'true'
+        with:
+          node-version: 22
+          package-manager-cache: false
+      - name: Stage site files only
+        if: steps.token.outputs.ready == 'true'
+        run: node hosting/stage.js _site_cloudflare --cloudflare
+      - name: Publish
+        if: steps.token.outputs.ready == 'true'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          WRANGLER_SEND_METRICS: 'false'
+        run: npx --yes wrangler@4.176.2 deploy -c wrangler.site.toml
+      - name: Check the published copy
+        if: steps.token.outputs.ready == 'true'
+        run: node hosting/check.mjs https://studymeadow-site.12kyleheadrick.workers.dev _site_cloudflare --wait

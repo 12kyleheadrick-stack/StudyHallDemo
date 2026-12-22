@@ -2,3 +2,5 @@ simtest/data/
 simtest/results/
 node_modules/
 .wrangler/
+_site/
+_site_cloudflare/

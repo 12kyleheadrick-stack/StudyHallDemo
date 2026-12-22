@@ -42,7 +42,8 @@ StudyMeadow is a static study planner served from GitHub Pages. There is no buil
 Accounts are live for adults (18+); guest mode stays the default. Firebase project `studyhall-app` on the free Spark plan; rules in `server/firestore.rules`; the browser API key is a public identifier restricted to the GitHub Pages origin. Never enable a paid plan (Blaze) without Kyle's yes. Plan and limits: `ACCOUNTS_AND_SYNC_PLAN.md`; policy text: `PRIVACY_POLICY_DRAFT.md` / `privacy.html` (not lawyer-reviewed).
 
 ## Deploy and CI
-- Pushing to `main` runs `.github/workflows/deploy.yml`, which publishes only `index.html`, the JS modules listed above, `sw.js`, `manifest.webmanifest`, `icons/`, `privacy.html`, `style.css`, `vendor/` and `catalog/`. A new runtime file must be added to that copy step and to the script tags in `index.html`.
+- Pushing to `main` runs `.github/workflows/deploy.yml`, which publishes only `index.html`, the JS modules listed above, `sw.js`, `manifest.webmanifest`, `icons/`, `privacy.html`, `style.css`, `vendor/` and `catalog/`. The list lives in `hosting/stage.js`; a new runtime file must be added there and to the script tags in `index.html`.
+- `.github/workflows/publish-cloudflare.yml` publishes the same files to the files-only Cloudflare Worker `studymeadow-site` (`wrangler.site.toml`); it skips until the secret `CLOUDFLARE_API_TOKEN` exists. studymeadow.app is still on GitHub Pages. Never deploy `wrangler.site.domain.toml` (it switches the domain) without the go-ahead in `team/HOSTING_MOVE.md`.
 - `.github/workflows/tests.yml` runs `tests/run-all.js` on every PR.
 - `simtest/` plus the two `simtest-*` workflows run scripted "student" browsers hourly and write results to the `simtest-data` branch (never `main`) and a daily GitHub issue. It only reads the app; its output is simulated feedback, not real users. Its selectors can lag behind redesigns. Pause with repo variable `SIMTEST_ENABLED=false`. See `SIMULATED_USER_TESTING.md`.
 

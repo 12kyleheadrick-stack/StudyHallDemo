@@ -23,6 +23,17 @@ Chosen: a topic removed on one side while the other side also edited that plan c
 Not changed, needs a decision: study time on one day on two devices that had not synced keeps the larger value, not the sum. Adding is only right if the same minutes can never be on both sides, and two tabs share one timer.
 No stored shape changed, no migration. Rollback: revert the commit.
 
+## 2026-12-22 · Cloudflare hosting prepared, not switched
+
+- What: the site can be published to a files-only Cloudflare Worker, `studymeadow-site`, next to GitHub Pages. One file list (`hosting/stage.js`) feeds both. studymeadow.app still points at GitHub. Steps and undo: `team/HOSTING_MOVE.md`.
+- Why: GitHub Pages does not allow selling, so the move must happen before the first sale. $0 on the Free plan.
+- `html_handling` is "none" plus five rewrites in `_redirects`. Cloudflare's default redirects `/index.html` to `/`, and in a browser test the installed app then did not open offline.
+- Pages and top-level scripts are rechecked on every load; `catalog/`, `icons/` and `vendor/` keep GitHub's ten minutes.
+- `Referrer-Policy` must keep sending the site address, because the Firebase key only accepts requests from it. No CSP header: the scan-reader worker would inherit it.
+- The domain sits in a second config. A normal deploy leaves a connected domain alone, so the GitHub token needs no domain rights.
+- The Codex review rule now also covers `hosting/` and every `wrangler*.toml`, because the publish list moved out of `.github/`.
+- Rollback: revert the PR. GitHub Pages publishes the same files either way. `npx wrangler@4.176.2 delete -c wrangler.site.toml` removes the test copy, only while the domain is not connected.
+
 ## 2026-12-21 · Premium student screens: plan approved, and the mark on Premium plans
 
 - Kyle has not applied for Stripe Managed Payments yet. He chose to build the screens now, with the parts that depend on Stripe last. Plan: `docs/superpowers/plans/2026-12-21-premium-student-screens.md`.

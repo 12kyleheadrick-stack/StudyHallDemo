@@ -30,7 +30,7 @@ const guestState = (name, id = 'g1') => ({ subjects: [subj(id, name)], quickTask
     ok('flag off: no account card in Settings', await p.locator('#acctCard').count() === 0);
     ok('flag off: no request to any Firebase host', srv.hits.length === 0); await p.context().close(); }
   { const t = fs.readFileSync(path.join(path.dirname(indexPath), 'privacy.html'), 'utf8'); ok('privacy page exists with operator and contact', /Kyle Headrick/.test(t) && /studyhall\.helpdesk@gmail\.com/.test(t) && !/\[(CONTACT|DATE|Reviewer)/i.test(t)); ok('privacy page has its own strict CSP and no scripts', /Content-Security-Policy/.test(t) && !/<script/i.test(t));
-    const dep = fs.readFileSync(path.join(path.dirname(indexPath), '.github/workflows/deploy.yml'), 'utf8'); ok('deploy copies privacy.html, accounts.js and sync.js', ['privacy.html', 'accounts.js', 'sync.js'].every(f => dep.includes(f))); }
+    const dep = fs.readFileSync(path.join(path.dirname(indexPath), 'hosting/stage.js'), 'utf8'); ok('deploy copies privacy.html, accounts.js and sync.js', ['privacy.html', 'accounts.js', 'sync.js'].every(f => dep.includes(f))); }
   // 2. sign up, verification, first sync, age gate
   const srv = fakeFirebase();
   let A = await open(browser, srv, { seed: guestState('Biology') }); await settings(A);
