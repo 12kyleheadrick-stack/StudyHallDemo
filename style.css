@@ -1298,3 +1298,7 @@ html .card.form.p4 .p4-entry>.p4-names{margin-top:7px}
 .copy-row{gap:8px;flex-wrap:wrap}
 .copy-row .grow{flex:1 1 180px;min-width:0;overflow-wrap:anywhere}
 .backup-card details.more[open]{padding-bottom:var(--s3)}
+/* New plan (flag easyStart): test date and study hours above the button. */
+.p4 .p4-when{margin-top:12px}.p4 .p4-when input[type=date]{width:100%}.p4 .p4-when details.cal{margin-top:8px}
+/* New plan on a tablet held upright: centre the narrow form so the heading and the card line up. */
+@media(min-width:620px) and (max-width:899px) and (min-height:501px){#app:has(.p4){max-width:592px;margin-inline:auto}}

@@ -17,6 +17,7 @@ async function accessibility(p, check) {
 }
 async function exerciseForm(p,btn,check) {
   check(await p.locator('.card.form.p4').count()===1,'compact form');
+  check(await p.locator('.p4-when input[type=date]').isVisible() && await p.locator('.p4-when details.cal summary').isVisible(),'test date and study hours show without opening anything');
   await btn('Use example').click();
   check(await p.inputValue('#planName')==='Biology','example subject');
   await p.fill('#topicsInput','Equations');

@@ -146,7 +146,7 @@ ok('app has no available-time code left', !/availab/i.test(fs.readFileSync(path.
   await page.click('#swStart'); await sleep(1300); await page.click('#swStart');
   st = await LS(page); const pr = Object.values(st.subjects[0].schedule).flat().find(a => a.type === 'Practice' && a.topic === 'Factoring');
   ok('timer started on a topic page logs actual time to that topic’s session', pr.actualSec >= 1, pr.actualSec);
-  ok('timer survives navigation (in the top bar on every view except the dashboard, where it is hidden)', await (async () => { for (const v of ['flash', 'progress', 'settings']) { await page.evaluate(v => go(v), v); if (!(await page.locator('#timer #swTime').isVisible())) return false } await page.evaluate(() => go('dashboard')); return !(await page.locator('#timer #swTime').isVisible()) })());
+  ok('timer survives navigation (in the top bar on every view, the dashboard too while it has time on it)', await (async () => { for (const v of ['flash', 'progress', 'settings']) { await page.evaluate(v => go(v), v); if (!(await page.locator('#timer #swTime').isVisible())) return false } await page.evaluate(() => go('dashboard')); return await page.locator('#timer #swTime').isVisible() })());
   ok('timer buttons are real buttons with text', (await page.locator('#timer button').allInnerTexts()).slice(0, 3).join().replace(/^(Start|Pause|Resume),/, 'S,') === 'S,Break,Reset');
   await page.ctx.close();
 

@@ -1,5 +1,11 @@
 # Decision and knowledge log
 
+## 2026-12-22 · First-time student: date and hours up front, timer on Today
+- What (flag `easyStart`, on): the test date and "Study days and hours" (was "Study calendar") sit above "Review topics" on a new plan; the timer bar also shows on Today while it has time on it or a break is going; a plan with nothing wrong says "All N topics are on your schedule" in place of the box of counts. Also: the video error no longer shows the browser's raw message, and the new-plan form is centred on an upright tablet.
+- Why: students missed the date and hours, lost sight of a running stopwatch, and read "0 missed · 0 unplaced" as a problem.
+- Left off: `copyList` (recommend turning on) and `countdown` (recommend not yet: its daily amount counts days off and says "on track" from overdue topics only).
+- Rollback: `easyStart:false` in FLAG_DEFAULTS, or `?flag=easyStart:off` on one device; no saved data changes.
+
 ## 2026-12-22 · Backup in plain words
 - What: the Settings "Data" card is now "Back up your plans": "Save a backup file", "Restore from a backup file" (a file chooser with a confirm), pasting text tucked away. No "JSON/export/import" wording for students. File name and format unchanged; restoring still only adds. The flag `copyList` list now shows only deleted plans, by name (flag still off).
 - Why: a 14-year-old could not tell what Export, Prepare import or Import JSON did.
