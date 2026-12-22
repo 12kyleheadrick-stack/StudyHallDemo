@@ -175,7 +175,7 @@
           ['already_member', 'You already have Premium.']
         ]);
         dialog('Billing unavailable', '<p>' + (reasons.get(err.message) || 'We could not confirm your billing details. Check your status before trying again.') +
-          '</p><p><a href="mailto:studyhall.helpdesk@gmail.com">Contact support</a></p>',
+          '</p><p><a href="mailto:studymeadow.helpdesk@gmail.com">Contact support</a></p>',
           [{ label: 'Check status', keep: true, go: () => load('status') }, back]);
       }
     }

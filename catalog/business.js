@@ -1,4 +1,4 @@
-/* StudyHall topic catalog: business, accounting and finance (high school business classes through undergraduate courses).
+/* StudyMeadow topic catalog: business, accounting and finance (high school business classes through undergraduate courses).
    Levels: 1 introductory, 2 standard, 3 intermediate / second course, 4 advanced. See intake.js (addCatalog) for the format. */
 (function (root) {
 const I = root.StudyHallIntake || require('../intake.js');

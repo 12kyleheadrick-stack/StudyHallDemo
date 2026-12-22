@@ -1,6 +1,6 @@
 # Autonomous Development Mode
 
-Kyle says "start autonomous mode" in the project chat, answers one card, and walks away. The team then finds, debates, researches, builds, tests and documents improvements until the stop time, working inside the usage window Kyle typed in. Approved by Kyle 2026-12-14 (task T-20261214-ryc7). Cost: $0. No AI calls inside StudyHall, no keys, no paid services.
+Kyle says "start autonomous mode" in the project chat, answers one card, and walks away. The team then finds, debates, researches, builds, tests and documents improvements until the stop time, working inside the usage window Kyle typed in. Approved by Kyle 2026-12-14 (task T-20261214-ryc7). Cost: $0. No AI calls inside StudyMeadow, no keys, no paid services.
 
 It is built on the existing team: the ledger (`team/ledger.mjs`), the subagents in `.claude/agents/`, scheduled triggers, and one new script `team/autonomy.mjs` that keeps state and enforces the rules. The thinking and coding are done by Claude sessions; the script is the memory and the referee.
 
@@ -29,7 +29,7 @@ Each role reviews the app from its angle and records findings: `autonomy.mjs fin
 `score = 5*severity + 6*security + 3*impact + 2*ux + 2*value + debt - 2*complexity - 2*risk` (each 0-5; complexity/risk 1-5). Security, data-integrity and severity-5 items are marked CRITICAL (+100) and go first. Dependencies (`depends_on`), blocked tasks and tasks waiting for approval are skipped, and `tick` says why.
 
 ## Permissions (cannot be bypassed)
-- **Always needs Kyle at every level:** money or paid services (ask with the price), removing features, saved-data changes, data exposure, irreversible architecture, anything outside StudyHall, security-sensitive changes. The ledger also refuses to start such a task without an approval record with `decided_by`.
+- **Always needs Kyle at every level:** money or paid services (ask with the price), removing features, saved-data changes, data exposure, irreversible architecture, anything outside StudyMeadow, security-sensitive changes. The ledger also refuses to start such a task without an approval record with `decided_by`.
 - **Supervised:** asks before every significant change (tier M or L). **Balanced:** does ordinary work alone, asks for high-impact changes. **High:** does everything else alone.
 - Always: a branch and a PR, tests green, revertable commits, independent QA before a task is `done`. Never push to `main`. Never ask Kyle for keys or secrets.
 

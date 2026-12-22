@@ -1,4 +1,4 @@
-/* StudyHall topic catalog: extra wording for topics that already exist (loaded last; see intake.js addAliases).
+/* StudyMeadow topic catalog: extra wording for topics that already exist (loaded last; see intake.js addAliases).
    Each line: topic id | alias;alias;... These are the ways real course outlines and textbook contents word a topic, found with tests/coverage.js --list.
    Keep an alias specific: a very common single word would attach the topic to unrelated text. */
 (function (root) {

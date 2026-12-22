@@ -1,4 +1,4 @@
-/* StudyHall topic catalog: mathematics (pre-algebra through college level). Format is explained in intake.js (addCatalog).
+/* StudyMeadow topic catalog: mathematics (pre-algebra through college level). Format is explained in intake.js (addCatalog).
    Levels: 1 pre-algebra, 2 Algebra I, 3 Algebra II / geometry, 4 precalculus and intro statistics, 5 calculus and beyond.
    Prerequisite edges are judgement calls; tests/catalog.test.js checks that every id exists and that there are no loops. */
 (function (root) {

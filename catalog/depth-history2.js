@@ -1,4 +1,4 @@
-/* StudyHall topic catalog: history depth part 2 (AP European history, more US and world topics, historical skills). Levels: 1 introductory, 2 standard, 3 intermediate, 4 advanced. See intake.js (addCatalog) for the format. */
+/* StudyMeadow topic catalog: history depth part 2 (AP European history, more US and world topics, historical skills). Levels: 1 introductory, 2 standard, 3 intermediate, 4 advanced. See intake.js (addCatalog) for the format. */
 (function (root) {
 const I = root.StudyHallIntake || require('../intake.js');
 I.addCatalog('history', `

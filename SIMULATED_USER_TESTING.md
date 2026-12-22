@@ -1,6 +1,6 @@
 # Simulated-user testing
 
-A system that, every hour, sends 5-10 scripted "students" through the real StudyHall app in a real browser (Playwright/Chromium), records what happened, writes AI-generated simulated reviews, has three simulated reviewers interpret them, and builds one daily report with a prioritized P0-P3 list. **It never changes the app.** It only reads it. You decide what to build.
+A system that, every hour, sends 5-10 scripted "students" through the real StudyMeadow app in a real browser (Playwright/Chromium), records what happened, writes AI-generated simulated reviews, has three simulated reviewers interpret them, and builds one daily report with a prioritized P0-P3 list. **It never changes the app.** It only reads it. You decide what to build.
 
 > Everything the students "think" is AI-generated simulated feedback built from recorded evidence. It is not real student feedback and must never be used as testimonials.
 
@@ -35,7 +35,7 @@ On the **`simtest-data`** branch (never `main`, so it cannot trigger a Pages dep
 - `runs/<...>/shots/` - first-screen and failure screenshots (small JPEGs)
 - `reports/<NY date>.md` and `.json` - the daily report and its machine-readable summary (used for day-to-day comparison)
 
-The 8 PM report is also posted as a GitHub issue titled "StudyHall simulated-user report YYYY-MM-DD", so GitHub emails/notifies you.
+The 8 PM report is also posted as a GitHub issue titled "StudyMeadow simulated-user report YYYY-MM-DD", so GitHub emails/notifies you.
 
 ## Schedule (America/New_York)
 - Hourly job: `12 * * * *` UTC, i.e. at :12 past every hour. Time zone does not matter for the hourly cadence; run folders are named with the New York hour.
