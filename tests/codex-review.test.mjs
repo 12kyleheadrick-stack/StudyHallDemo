@@ -6,6 +6,7 @@ const script = path.join(repoRoot, 'team/codex-review.mjs');
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'codex-review-'));
 const work = path.join(tmp, 'repo'); fs.mkdirSync(work);
 const capture = path.join(tmp, 'capture.json');
+const now0 = () => new Date().toISOString();
 let pass = 0, fail = 0; const t = (name, cond, extra = '') => { if (cond) pass++; else { fail++; console.log('FAIL ' + name + ' ' + extra); } };
 
 // A stand-in for codex.exe. Behaviour comes from FAKE_MODE.
@@ -17,7 +18,7 @@ if (a[0] === 'login') { if (mode === 'signedout') { console.error('Not logged in
 if (a[0] === 'exec' && a.includes('--help')) { console.log('--ignore-user-config --ephemeral --sandbox --no-subagents --output-last-message'); process.exit(0); }
 const input = fs.readFileSync(0, 'utf8');
 const list = (d, p = '') => fs.readdirSync(d, { withFileTypes: true }).flatMap(e => e.isDirectory() ? list(d + '/' + e.name, p + e.name + '/') : [p + e.name]);
-fs.writeFileSync(process.env.FAKE_CAPTURE, JSON.stringify({ args: a, input, hasApiKey: !!process.env.OPENAI_API_KEY, envKeys: Object.keys(process.env), cwd: process.cwd(), listing: list(process.cwd()) }));
+fs.writeFileSync(process.env.FAKE_CAPTURE, JSON.stringify({ args: a, input, hasApiKey: !!process.env.OPENAI_API_KEY, envKeys: Object.keys(process.env), cwd: process.cwd(), listing: list(process.cwd()), parentListing: fs.readdirSync(process.cwd() + '/..') }));
 const out = a[a.indexOf('-o') + 1];
 if (mode === 'failthenlimit') { const f = process.env.FAKE_STATE; if (!fs.existsSync(f)) { fs.writeFileSync(f, '1'); fs.writeFileSync(out, 'VERDICT: FAIL\\nbug'); process.exit(0); } console.error('usage limit reached'); process.exit(1); }
 if (mode === 'limit') { console.error('You have hit your usage limit. Try again at 9:14 PM.'); process.exit(1); }
@@ -92,6 +93,7 @@ t('tokens never reach Codex', !cap.envKeys.some(k => /TOKEN|OPENAI/i.test(k)) &&
 git('checkout', '-q', '-b', 'ctx'); commitFile('worker/.dev.vars', 'X=1\n', 'dev vars'); r = cli(['review', 'worker/.dev.vars']); t('.dev.vars is never sent', r.code === 2 && /Not sending/.test(r.out), r.out); for (const f of ['legacy/old.js', 'vendor/lib.js', '.env.local', 'notes/secret-plan.txt', '.npmrc', 'deploy/id_rsa', 'deploy.KEY', 'MyCredentials.json', 'Secret-Notes.txt', 'secrets/prod.txt', 'safe.js']) commitFile(f, 'x\n', 'add ' + f);
 fs.writeFileSync(path.join(work, 'untracked-private.txt'), 'x');
 r = cli(['review', '--context', '--ignore-untracked', 'safe.js']); cap = JSON.parse(fs.readFileSync(capture, 'utf8'));
+t('the unfiltered archive is not left next to the context copy', !cap.listing.some(f => /\.tar$/.test(f)) && !cap.parentListing.some(f => /\.tar$/.test(f)), JSON.stringify(cap.parentListing));
 t('context copy has the code but not legacy, vendor, env files, secrets or untracked files', r.code === 0 && cap.listing.includes('safe.js') && !cap.listing.some(f => /legacy|vendor|\.env|secret|untracked-private|npmrc|id_rsa|\.key|credential/i.test(f)), JSON.stringify(cap.listing));
 fs.rmSync(path.join(work, 'untracked-private.txt')); git('checkout', '-q', 'feature');
 r = cli(['review'], { FAKE_MODE: 'fail' });
@@ -250,14 +252,20 @@ r = cli(['waive', 'Kyle said this record must not be written while locked']);
 t('a writer that cannot get the lock fails and writes nothing', r.code !== 0 && /locked/.test(r.out) && reviews().length === heldBefore, r.out);
 fs.rmSync(lockFile, { force: true });
 
+// --- trimming the log never drops a FAIL ---
+{ const f = path.join(work, '.git', 'meadow-reviews.json'); const list = reviews(); const keep = { id: 'R-old-fail', time: '2020-01-01T00:00:00Z', head: 'f'.repeat(40), files: [], verdict: 'FAIL', scope: 'full' };
+  fs.writeFileSync(f, JSON.stringify([keep, ...Array.from({ length: 320 }, (_, i) => ({ id: 'R-pad' + i, time: now0(), head: 'e'.repeat(40), files: [], verdict: 'PASS', scope: 'full' })), ...list]));
+  cli(['waive', 'Kyle said this record is only here to trigger log trimming']);
+  const after = reviews(); t('log is trimmed to a bounded size', after.length <= 330, String(after.length)); t('an old FAIL survives trimming', after.some(e => e.id === 'R-old-fail')); }
+
 // --- several worktrees recording at the same time ---
 const before = reviews().length;
 const jobs = Array.from({ length: 6 }, () => new Promise(res => { const p = spawnSync(process.execPath, [script, 'waive', 'Kyle said this is a concurrency test record, ignore it'], { cwd: work, env: env(), encoding: 'utf8' }); res(p.status); }));
 await Promise.all(jobs);
-t('sequential bursts of records all survive', reviews().length === before + 6, String(reviews().length - before));
+t('sequential bursts of records all survive', reviews().filter(e => /concurrency test record/.test(e.note || '')).length === 6, String(reviews().length - before));
 const { spawn } = await import('node:child_process');
 const parallel = await Promise.all(Array.from({ length: 6 }, (_, i) => new Promise(res => { const p = spawn(process.execPath, [script, 'waive', 'Kyle said parallel record number ' + i + ' for the test'], { cwd: work, env: env() }); p.on('close', res); })));
-t('parallel records all survive and nothing is left locked', reviews().length === before + 12 && !fs.existsSync(path.join(work, '.git', 'meadow-reviews.json.lock')), String(reviews().length - before));
+t('parallel records all survive and nothing is left locked', reviews().filter(e => /parallel record number/.test(e.note || '')).length === 6 && !fs.existsSync(path.join(work, '.git', 'meadow-reviews.json.lock')), String(reviews().length - before));
 
 // --- checkpoints ---
 r = cli(['status', '--brief']); t('status works with no checkpoint', r.code === 0 && /No checkpoint saved/.test(r.out), r.out);

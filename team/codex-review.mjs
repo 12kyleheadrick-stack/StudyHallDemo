@@ -115,7 +115,9 @@ function addReview(r, entry) {
   try {
     const list = readJson(r.reviews, []);
     list.push(entry);
-    writeJson(r.reviews, list.slice(-100));
+    // Trim old entries, but never a FAIL: it must keep blocking its commit however many reviews follow.
+    let excess = list.length - 300;
+    writeJson(r.reviews, excess > 0 ? list.filter(e => e.verdict === 'FAIL' || excess-- <= 0) : list);
   } finally { rmSync(lock, { force: true }); }
 }
 const ago = iso => {
@@ -189,6 +191,7 @@ function askCodex(r, { codex, env }, prompt, useContext) {
       // Same rule as for the diff (BLOCKED_FILES, any case, any folder): delete anything that looks like a secret.
       const sweep = (folder, rel = '') => { for (const e of readdirSync(folder, { withFileTypes: true })) { const p = rel + e.name; if (BLOCKED_FILES.test(p + (e.isDirectory() ? '/' : ''))) rmSync(join(folder, e.name), { recursive: true, force: true }); else if (e.isDirectory()) sweep(join(folder, e.name), p + '/'); } };
       sweep(cwd);
+      rmSync(tar, { force: true }); // the unfiltered archive must not sit next to the copy
     }
     const result = spawnSync(codex.bin, args, {
       cwd, env, input: prompt, encoding: 'utf8', timeout: 600000, windowsHide: true, maxBuffer: 2 ** 25
