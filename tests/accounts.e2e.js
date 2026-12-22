@@ -7,46 +7,7 @@ const http = require('http'); const root = path.dirname(indexPath);
 const staticServer = http.createServer((req, res) => { const f = path.join(root, decodeURIComponent(req.url.split('?')[0]).replace(/\/$/, '/index.html')); if (!f.startsWith(root) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { res.writeHead(404); return res.end(); } const t = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css' }[path.extname(f)] || 'application/octet-stream'; res.writeHead(200, { 'Content-Type': t }); fs.createReadStream(f).pipe(res); });
 let pass = 0, fail = 0; const ok = (n, c, d) => { if (c) { pass++; console.log('PASS ' + n); } else { fail++; console.log('FAIL ' + n + (d ? '  [' + d + ']' : '')); } };
 
-function fakeFirebase() {
-  const users = {}, docs = {}, tokens = {}; let n = 0, ts = 0; const hits = []; const s = { users, docs, hits, quota: false };
-  s.used = {}; s.verify = email => { Object.values(users).filter(u => u.email === email).forEach(u => { u.verified = true; }); };
-  const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*', 'content-type': 'application/json' };
-  const send = (route, status, body) => route.fulfill({ status, headers: cors, body: JSON.stringify(body) });
-  const tok = u => { const t = 'tok' + (++n); tokens[t] = u.uid; return t; };
-  const auth = u => ({ localId: u.uid, email: u.email, idToken: tok(u), refreshToken: 'rt-' + u.uid, expiresIn: '3600' });
-  s.attach = async ctx => {
-    await ctx.route(/https:\/\/(identitytoolkit|securetoken|firestore)\.googleapis\.com\/.*/, async route => {
-      const req = route.request(); const url = new URL(req.url()); const m = req.method(); hits.push(m + ' ' + url.pathname);
-      if (m === 'OPTIONS') return route.fulfill({ status: 204, headers: cors });
-      let body = {}; try { body = JSON.parse(req.postData() || '{}'); } catch (e) { body = Object.fromEntries(new URLSearchParams(req.postData() || '')); }
-      const p = url.pathname;
-      if (p.endsWith('accounts:signUp')) { if (Object.values(users).some(u => u.email === body.email)) return send(route, 400, { error: { message: 'EMAIL_EXISTS' } }); const u = { uid: 'u' + (Object.keys(users).length + 1), email: body.email, pw: body.password, verified: false }; users[u.uid] = u; return send(route, 200, auth(u)); }
-      if (p.endsWith('accounts:signInWithPassword')) { const u = Object.values(users).find(x => x.email === body.email && x.pw === body.password); return u ? send(route, 200, auth(u)) : send(route, 400, { error: { message: 'INVALID_LOGIN_CREDENTIALS' } }); }
-      if (p.endsWith('accounts:sendOobCode')) return send(route, 200, {});
-      if (p.endsWith('accounts:lookup')) { const u = users[tokens[body.idToken]]; return u ? send(route, 200, { users: [{ emailVerified: u.verified }] }) : send(route, 400, { error: { message: 'INVALID_ID_TOKEN' } }); }
-      if (p.endsWith('accounts:update')) { const e = (body.oobCode || '').replace('good-', ''); const us = Object.values(users).filter(u => u.email === e); if (!body.oobCode.startsWith('good-') || !us.length || s.used[body.oobCode]) return send(route, 400, { error: { message: 'INVALID_OOB_CODE' } }); s.used[body.oobCode] = 1; us.forEach(u => { u.verified = true; }); return send(route, 200, { email: e }); }
-      if (p.endsWith('accounts:resetPassword')) { const e = (body.oobCode || '').replace('reset-', ''); const u = Object.values(users).find(x => x.email === e); if (!body.oobCode.startsWith('reset-') || !u || s.used[body.oobCode]) return send(route, 400, { error: { message: 'INVALID_OOB_CODE' } }); s.used[body.oobCode] = 1; u.pw = body.newPassword; return send(route, 200, { email: e }); }
-      if (p.endsWith('accounts:delete')) { delete users[tokens[body.idToken]]; return send(route, 200, {}); }
-      if (p.endsWith('/token')) { const u = users[(body.refresh_token || '').replace('rt-', '')]; return u ? send(route, 200, { id_token: tok(u), refresh_token: body.refresh_token, expires_in: '3600', user_id: u.uid }) : send(route, 400, { error: { message: 'TOKEN_EXPIRED' } }); }
-      const dm = /\/documents\/users\/([^/]+)$/.exec(p);
-      if (dm) {
-        const uid = decodeURIComponent(dm[1]); const bearer = (req.headers()['authorization'] || '').replace('Bearer ', ''); const u = users[tokens[bearer]];
-        if (!u || u.uid !== uid) return send(route, 403, { error: { status: 'PERMISSION_DENIED' } });
-        if (s.quota) return send(route, 429, { error: { status: 'RESOURCE_EXHAUSTED' } });
-        if (m === 'GET') return docs[uid] ? send(route, 200, { fields: { blob: { stringValue: docs[uid].blob } }, updateTime: docs[uid].t }) : send(route, 404, { error: { status: 'NOT_FOUND' } });
-        if (m === 'DELETE') { delete docs[uid]; return send(route, 200, {}); }
-        if (m === 'PATCH') {
-          if (!u.verified) return send(route, 403, { error: { status: 'PERMISSION_DENIED' } });
-          const want = url.searchParams.get('currentDocument.updateTime'), mustNew = url.searchParams.get('currentDocument.exists') === 'false';
-          if ((mustNew && docs[uid]) || (want && (!docs[uid] || docs[uid].t !== want))) return send(route, 409, { error: { status: 'ABORTED' } });
-          docs[uid] = { blob: body.fields.blob.stringValue, t: '2026-12-13T00:00:' + String(++ts).padStart(2, '0') + 'Z' }; return send(route, 200, { updateTime: docs[uid].t });
-        }
-      }
-      return send(route, 404, {});
-    });
-  };
-  return s;
-}
+const { fakeFirebase } = require('./lib/fake-firebase');
 const subj = (id, name) => ({ id, name, topics: ['T-' + name], schedule: {}, cards: [], materials: [], topicMeta: {}, endDate: '2027-01-30', difficulty: 'Moderate', mode: 'topics' });
 const stateOf = p => p.evaluate(() => JSON.parse(JSON.stringify(state)));
 async function open(browser, srv, { query = '', seed } = {}) {
@@ -69,7 +30,7 @@ const guestState = (name, id = 'g1') => ({ subjects: [subj(id, name)], quickTask
     ok('flag off: no account card in Settings', await p.locator('#acctCard').count() === 0);
     ok('flag off: no request to any Firebase host', srv.hits.length === 0); await p.context().close(); }
   { const t = fs.readFileSync(path.join(path.dirname(indexPath), 'privacy.html'), 'utf8'); ok('privacy page exists with operator and contact', /Kyle Headrick/.test(t) && /studyhall\.helpdesk@gmail\.com/.test(t) && !/\[(CONTACT|DATE|Reviewer)/i.test(t)); ok('privacy page has its own strict CSP and no scripts', /Content-Security-Policy/.test(t) && !/<script/i.test(t));
-    const dep = fs.readFileSync(path.join(path.dirname(indexPath), '.github/workflows/deploy.yml'), 'utf8'); ok('deploy copies privacy.html, accounts.js and sync.js', ['privacy.html', 'accounts.js', 'sync.js'].every(f => dep.includes(f))); }
+    const dep = fs.readFileSync(path.join(path.dirname(indexPath), 'hosting/stage.js'), 'utf8'); ok('deploy copies privacy.html, accounts.js and sync.js', ['privacy.html', 'accounts.js', 'sync.js'].every(f => dep.includes(f))); }
   // 2. sign up, verification, first sync, age gate
   const srv = fakeFirebase();
   let A = await open(browser, srv, { seed: guestState('Biology') }); await settings(A);
@@ -276,8 +237,8 @@ const guestState = (name, id = 'g1') => ({ subjects: [subj(id, name)], quickTask
         await p.click('button:text-is("Sign out anyway")'); await p.waitForSelector('#acctEmail'); ok('shared computer: and then leaves nothing behind', await p.evaluate(() => ![...Object.keys(sessionStorage), ...Object.keys(localStorage)].some(k => /_acct_|_deleting_|_keep_|_session/.test(k)))); await p.context().close(); })(),
       (async () => { const f = mk(), p = await signedIn(f); await synced(p); await p.evaluate(add, 'X1'); await upload(f, p); const o = await second(p); const h = await hold(p, '**/accounts:delete**', 'POST'); await del(p); await h.started; await o.click('#acctCard button:text-is("Sign out")'); const ask = o.locator('button:text-is("Sign out anyway")'); await o.waitForTimeout(300); if (await ask.count()) await ask.click(); await o.waitForSelector('#acctEmail'); await signIn(o, 'a@example.com'); await o.waitForTimeout(800); const uploaded = !!f.docs.a; h.go(); await p.waitForSelector('text=were deleted');
         ok('signing in again during a deletion cannot bring the cloud copy back', !uploaded && !f.docs.a && !f.users.a); await p.context().close(); })(),
-      (async () => { const f = mk(), g = guestState('Biology'); g.subjects[0].materials = [{ id: 'file1', name: 'notes.txt', stored: 'idb' }]; const p = await open(browser, f, { seed: g }); p.context().setDefaultTimeout(10000); await settings(p); await p.evaluate(() => idbPut('file1', 'data:text/plain,hi')); await signIn(p, 'a@example.com'); await p.click('text=Start with my account only'); await synced(p); await p.evaluate(add, 'M'); await p.evaluate(() => { state.subjects[0].materials = [{ id: 'file2', name: 'b.txt', stored: 'idb' }]; save(); return Promise.all([idbPut('file2', 'data:text/plain,b'), idbPut('orphan', 'data:text/plain,o')]); });
-        await p.reload(); await p.waitForFunction(() => idbKeys().then(k => !k.includes('orphan'))); await p.waitForTimeout(300); ok('signed in: files of guest plans survive the start-up cleanup, orphans do not', await p.evaluate(() => idbKeys().then(k => k.includes('file1') && k.includes('file2') && !k.includes('orphan'))));
+      (async () => { const f = mk(), g = guestState('Biology'); g.subjects[0].materials = [{ id: 'file1', name: 'notes.txt', stored: 'idb' }]; const p = await open(browser, f, { seed: g }); p.context().setDefaultTimeout(10000); await settings(p); await p.evaluate(() => idbPut('file1', 'data:text/plain,hi')); await signIn(p, 'a@example.com'); await p.click('text=Start with my account only'); await synced(p); await p.evaluate(add, 'M'); await p.evaluate(() => { state.subjects[0].materials = [{ id: 'file2', name: 'b.txt', stored: 'idb' }]; save(); return Promise.all([idbPut('file2', 'data:text/plain,b'), idbTx('readwrite', st => st.put({ id: 'orphan', dataUrl: 'data:text/plain,o', t: Date.now() - 8 * 864e5 }))]); });
+        await p.reload(); await p.waitForSelector('#navSet'); for (let i = 0; i < 50 && (await p.evaluate(() => idbKeys())).includes('orphan'); i++) await p.waitForTimeout(100); /* removed after the first sync, and only when a week old */ ok('signed in: files of guest plans survive the start-up cleanup, orphans do not', await p.evaluate(() => idbKeys().then(k => k.includes('file1') && k.includes('file2') && !k.includes('orphan'))));
         await p.evaluate(() => doDelete(state.subjects[0].id)); await p.waitForTimeout(300); ok('deleting a plan still deletes its own file', await p.evaluate(() => idbKeys().then(k => !k.includes('file2') && k.includes('file1')))); await p.context().close(); })(),
       (async () => { const f = mk(), g = guestState('Biology'); g.subjects[0].materials = [{ id: 'file1', name: 'notes.txt', stored: 'idb' }]; const p = await open(browser, f, { seed: g }); p.context().setDefaultTimeout(10000); await p.evaluate(() => { state.subjects.push(Object.assign(JSON.parse(JSON.stringify(state.subjects[0])), { id: 'copy' })); save(); return idbPut('file1', 'data:text/plain,hi'); });
         await p.evaluate(() => doDelete('copy')); await p.waitForTimeout(300); const kept = await p.evaluate(() => idbGet('file1')); await p.evaluate(() => { state.currentSubjectId = state.subjects[0].id; removeMaterialSubject('file1'); }); await p.waitForTimeout(300);

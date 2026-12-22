@@ -28,6 +28,7 @@ One page. Start here when you do not know which doc holds the answer. Every Mark
 - `SIMULATED_USER_TESTING.md`: hourly simulated students (`simtest/`).
 - `qa/README.md`, `qa/REPORT_TEMPLATE.md`: the repeatable full QA audit and its report format.
 - `qa/GUIDE.md`: notes for checking the Meadow Guide. Before changing or reviewing it.
+- `team/HOSTING_MOVE.md`: moving the site from GitHub Pages to Cloudflare: switch, checks, undo. Before touching hosting.
 - `team/QA_CHECKLIST.md`: what an independent reviewer checks before work counts as done.
 
 ## The AI team
@@ -53,3 +54,6 @@ One page. Start here when you do not know which doc holds the answer. Every Mark
 ## Mobile team
 - `team/mobile/README.md` and the lists next to it (`BUGS.md`, `UX_BACKLOG.md`, `FEATURE_ROADMAP.md`, `PERFORMANCE.md`, `COMPATIBILITY.md`, `RELEASES.md`, `DONE.md`, `RISKS.md`, `STORE_READINESS.md`): phone and tablet bugs, ranked work and benchmarks. Before changing anything for phones. Latest audit: `team/mobile/reports/`.
 - `team/threads/7-mobile.md`: the Mobile Development Lead charter.
+
+## Single chat (Claude leads, Codex reviews)
+- `team/SINGLE_CHAT.md`: how Kyle works only in Claude Desktop and Claude asks Codex for independent reviews. Read before changing roles, review rules or the merge hook. Helper: `team/codex-review.mjs`. Skill: `.claude/skills/codex-review`.

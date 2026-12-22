@@ -1,0 +1,19 @@
+# The live setup, written down: studymeadow.app/* is a route on this Worker. It was added in the Cloudflare dashboard on 2026-12-22.
+# Use this file only to put the route back if it is ever lost (from a PC, following team/HOSTING_MOVE.md).
+# The workflow keeps using wrangler.site.toml, which leaves the route alone.
+# Everything except "routes" must equal wrangler.site.toml (tests/hosting.test.mjs checks it).
+name = "studymeadow-site"
+compatibility_date = "2026-12-01"
+workers_dev = true
+preview_urls = false
+routes = [{ pattern = "studymeadow.app/*", zone_name = "studymeadow.app" }]
+
+[assets]
+directory = "_site_cloudflare"
+# "none" is needed: every other choice redirects /index.html to /, and then an installed app does not open offline.
+# hosting/_redirects shows index.html at / instead.
+html_handling = "none"
+not_found_handling = "404-page"
+
+[observability]
+enabled = false

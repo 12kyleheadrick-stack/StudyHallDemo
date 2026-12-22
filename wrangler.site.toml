@@ -1,0 +1,20 @@
+# The website itself on Cloudflare: files only, no code, no bindings. Separate from the server in wrangler.toml.
+# Always pass "-c wrangler.site.toml". Without it, wrangler changes the live server (studyhall-youtube-proxy).
+# Requests for static files are free and unlimited. Never add "main", "run_worker_first" or a binding here: those would make requests count.
+# Deploy:    node hosting/stage.js _site_cloudflare --cloudflare     then: npx wrangler@4.176.2 deploy -c wrangler.site.toml
+# Roll back: npx wrangler@4.176.2 rollback -c wrangler.site.toml
+# This file has no domain on purpose. The route for studymeadow.app is kept apart in wrangler.site.domain.toml, see team/HOSTING_MOVE.md.
+name = "studymeadow-site"
+compatibility_date = "2026-12-01"
+workers_dev = true
+preview_urls = false
+
+[assets]
+directory = "_site_cloudflare"
+# "none" is needed: every other choice redirects /index.html to /, and then an installed app does not open offline.
+# hosting/_redirects shows index.html at / instead.
+html_handling = "none"
+not_found_handling = "404-page"
+
+[observability]
+enabled = false

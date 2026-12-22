@@ -1,0 +1,7 @@
+# Same addresses as GitHub Pages. Status 200 shows the file at that address; the visitor is not sent anywhere else.
+# Needed because wrangler.site.toml turns Cloudflare's own page handling off (it would redirect /index.html to / and break opening offline).
+/ /index.html 200
+/index /index.html 200
+/privacy /privacy.html 200
+/terms /terms.html 200
+/admin /admin.html 200

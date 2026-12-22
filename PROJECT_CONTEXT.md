@@ -2,7 +2,7 @@
 
 Official logo and typography are recorded in DECISIONS.md. The approved meadow flag defaults on for the website and installed PWA. The approved meadowBackdrop flag defaults on and adds static sky and hill artwork across all preset palettes, including Edit plan. The illustrated Meadow welcome keeps its own scene. Use ?flag=meadowBackdrop:off to remove only the working background. The PWA caches both local SVGs. Set ?flag=meadow:off for local rollback or change FLAG_DEFAULTS.meadow to false for a release rollback. The new header requires design2. The default dashboard labels the plan list Your subjects. Other palettes retain Your plans. The studyhall theme ID stays stable, with no settings migration. Local WOFF2 files and licenses live under vendor, and sw.js caches both fonts, the SVG master and installed icons. The Subject label maps to the existing plan name. Topics stay in subject.topics. Practice feedback now uses the session attempt counts when rendering again.
 
-A static study planner for GitHub Pages. No build step, no framework, no runtime dependencies. All data stays in the visitor's browser.
+A static study planner, hosted on Cloudflare with a standby copy on GitHub Pages. No build step, no framework, no runtime dependencies. All data stays in the visitor's browser.
 
 ## 1. Files
 | File | Role |
@@ -13,7 +13,8 @@ A static study planner for GitHub Pages. No build step, no framework, no runtime
 | `mastery.js` | Optional Mastery lock (flag `masterylock`), see 9g |
 | `server/youtube-proxy.js` | Optional video-search proxy (not deployed to Pages) |
 | `tests/e2e.js`, `tests/proxy.test.mjs` | Test suites (not deployed) |
-| `.github/workflows/deploy.yml` | Publishes only the runtime files: `index.html`, the JS modules, `sw.js`, `manifest.webmanifest`, `icons/`, `privacy.html`, `style.css`, `vendor/`, `catalog/` (a new runtime file must be added to that copy step) |
+| `.github/workflows/deploy.yml` | Publishes only the runtime files: `index.html`, the JS modules, `sw.js`, `manifest.webmanifest`, `icons/`, `privacy.html`, `style.css`, `vendor/`, `catalog/` (a new runtime file must be added to the list in `hosting/stage.js`) |
+| `hosting/`, `wrangler.site.toml` | Staging script and settings for the Cloudflare copy of the site, not switched yet. See `team/HOSTING_MOVE.md` |
 | `legacy/` | Old multi-file version, no longer loaded |
 
 ## 2. How the page works
@@ -98,6 +99,8 @@ Open `index.html` (or `python3 -m http.server`). Tests: `npm i -g playwright`, t
 
 `flag(name)` (see SYSTEM_ARCHITECTURE.md) gates experimental features. `node tests/run-all.js index.html` runs every test script and fails if a count drops below `tests/baseline.json`; raise the baseline when you add tests. Decisions are logged in `DECISIONS.md`.
 - `tabSync` (default ON since 2026-12-19): two open tabs share one saved copy. `save()` first compares the saved text with what this tab last read or wrote (`tabCheck`); if another tab changed it, both sides are combined with the three-way merge in `sync.js` instead of one overwriting the other. The browser's `storage` event brings changes into the other tab right away, without redrawing a plan form, the review screen, a question box or a playing video. The current screen (`view`, `currentSubjectId`) stays per tab. Nothing new is stored. Rollback: set its default to false. Tests: `tests/student.e2e.js`.
+- `safetyCopies` (default ON since 2026-12-22): once a day the saved text is copied to a separate IndexedDB database `studyHallDemo_safety` (last 5 days of use, at most 30 days, never on a shared computer). Missing or unreadable plans are brought back from it at the start; a verified account uses the cloud instead. `copyList` (default OFF until Kyle approves screenshots) lists the copies in Settings.
+- Saved-data rules (2026-12-22, tests/datasafety.e2e.js): the sync base is stored only after the plans; on a shared computer nothing goes to localStorage or IndexedDB (`sharedTab`, `noteStore`); `gcFiles` spares files younger than a week and, when signed in, waits for the first sync; `bringIn` (import and copies) only adds.
 - `persistStorage` (default ON) and `installHint` (default OFF until Kyle approves screenshots), added by the Mobile team: `persistInit()` asks the browser once per load, when at least one plan exists, to keep this site's data (`navigator.storage.persist()`); it never reads or changes saved data. `installHintHTML()` shows a dismissible "Use StudyMeadow like an app" card at the top of the dashboard on touch screens in a browser tab (not installed); Android Chrome gets an Install button from `beforeinstallprompt`, iPhone gets Share > Add to Home Screen steps. Dismissal lives in its own localStorage key `studyMeadow_installHint`, not in `state`.
 - `spreadMissed` (default ON since 2026-12-20, Kyle approved the screenshots): the "Spread over my remaining days" button in the Overdue notice, see section 5. Turn off with `?flag=spreadMissed:off`. Rollback: set its default to false; days already spread stay as they are.
 - `countdown` (default OFF): plan cards on the dashboard show days to the test date, the daily time still needed and topics behind. Derived only (`countdownHTML`), nothing stored. Turn on after Kyle approves screenshots; try with `?flag=countdown:on`.
