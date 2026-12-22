@@ -1,18 +1,26 @@
-/* Membership checks only. Never refresh credentials or request AI reads here. */
+/* Membership checks only. Never request AI reads here. */
 (function (root) {
   'use strict';
   const session = root.StudyMeadowPremiumState.createSession();
   const on = () => ['premiumPay', 'aiPlans', 'accounts'].every(name => root.flag(name));
-  let waiting = false, owner, timer, lastCheck = 0, generation = 0;
+  const HOUR = 3600000, GAP = 5000;
+  let owner, timer, retry, lastCheck = 0, generation = 0;
+  // Looks at the clock at least hourly without using the network, so a corrected device clock is noticed.
   function schedule() {
     clearTimeout(timer);
     const { until } = session.decision();
     if (!until) return;
-    // Long subscriptions exceed the browser timeout range.
     timer = setTimeout(() => {
-      if (Date.now() < until) schedule();
-      else check('deadline');
-    }, Math.min(2147483647, Math.max(0, until - Date.now())));
+      if (session.decision().open) schedule();
+      else automatic('deadline');
+    }, Math.min(HOUR, Math.max(0, until - Date.now())));
+  }
+  // A flapping connection or an odd end time must not flood the server. The last request is delayed, never dropped.
+  function automatic(why) {
+    clearTimeout(retry);
+    const wait = lastCheck + GAP - Date.now();
+    if (wait > 0 && wait <= GAP) retry = setTimeout(() => check(why), wait);
+    else return check(why);
   }
   async function check(why) {
     if (!on()) return;
@@ -20,13 +28,14 @@
     const uid = accounts.uid();
     if (!uid || uid !== owner) return;
     const current = generation;
+    lastCheck = Date.now();
 
     await session.check(async () => {
       const base = String(root.STUDYHALL_CONFIG?.videoApi || '').replace(/\/+$/, '');
-      const token = accounts.currentToken();
-      waiting = !token;
-      if (!base || !token) return;
-      lastCheck = Date.now();
+      if (!base) return;
+      // Renews an expired sign-in. Rejects when another tab changed the account.
+      const token = await accounts.token();
+      if (current !== generation) return;
       const response = await root.fetch(base + '/premium/status', {
         headers: { Authorization: 'Bearer ' + token }, redirect: 'error', cache: 'no-store'
       });
@@ -37,8 +46,8 @@
   function accountChanged() {
     if (!on()) return;
     generation++;
-    waiting = false;
     clearTimeout(timer);
+    clearTimeout(retry);
     const accounts = root.StudyHallAccounts;
     const uid = accounts.uid();
     owner = uid;
@@ -47,11 +56,11 @@
     schedule();
     return check('account');
   }
-  root.addEventListener('online', () => check('online'));
+  root.addEventListener('online', () => automatic('online'));
   root.document.addEventListener('visibilitychange', () => {
-    if (!root.document.hidden && on() && Date.now() - lastCheck >= 3600000) check('resume');
+    const since = Date.now() - lastCheck; // negative when the device clock was set back
+    if (!root.document.hidden && on() && (since >= HOUR || since < 0 || session.decision().reason === 'connect')) automatic('resume');
   });
   root.StudyHallPay = { on, check, accountChanged, answer: session.answer,
-    tokenReady: () => waiting && check('token'),
     open: () => !on() || session.decision().open };
 })(globalThis);
