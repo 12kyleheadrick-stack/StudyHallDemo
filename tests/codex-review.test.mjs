@@ -23,7 +23,16 @@ if (mode === 'crash') { console.error('boom'); process.exit(7); }
 const text = mode === 'fail' ? 'VERDICT: FAIL\\n- file.js:3 bug' : mode === 'noverdict' ? 'Looks fine to me.' : mode === 'blocked' ? 'VERDICT: BLOCKED\\nNeed more context' : 'VERDICT: PASS\\nNo defects.';
 fs.writeFileSync(out, text);
 `);
-const env = (extra = {}) => ({ ...process.env, MEADOW_CODEX_CMD: JSON.stringify([process.execPath, fake]), FAKE_CAPTURE: capture, OPENAI_API_KEY: 'must-not-reach-codex', ...extra });
+const fakeGh = path.join(tmp, 'fake-gh.mjs');
+fs.writeFileSync(fakeGh, `
+const a = process.argv.slice(2), prs = JSON.parse(process.env.FAKE_PRS || '{}');
+const target = a[2] && !a[2].startsWith('--') ? a[2] : '@current';
+const pr = prs[target];
+if (!pr) { console.error('no pull requests found for ' + target); process.exit(1); }
+if (a[1] === 'view') console.log(JSON.stringify({ headRefOid: pr.head, files: pr.files.map(path => ({ path })) }));
+else if (a[1] === 'diff') console.log(pr.diff || '');
+`);
+const env = (extra = {}) => ({ ...process.env, MEADOW_CODEX_CMD: JSON.stringify([process.execPath, fake]), MEADOW_GH_CMD: JSON.stringify([process.execPath, fakeGh]), FAKE_CAPTURE: capture, OPENAI_API_KEY: 'must-not-reach-codex', ...extra });
 const cli = (args, extra = {}, input) => { const r = spawnSync(process.execPath, [script, ...args], { cwd: work, env: env(extra), encoding: 'utf8', input }); return { code: r.status, out: (r.stdout || '') + (r.stderr || '') }; };
 const git = (...a) => { const r = spawnSync('git', a, { cwd: work, encoding: 'utf8' }); if (r.status) throw new Error(a.join(' ') + ': ' + r.stderr); return r.stdout.trim(); };
 
@@ -150,16 +159,35 @@ git('checkout', '-q', 'feature');
 // --- merge hook ---
 const hook = command => cli(['hook-merge-guard'], {}, JSON.stringify({ tool_input: { command } }));
 r = hook('git status'); t('hook ignores unrelated commands', r.code === 0 && r.out === '', r.out);
-git('checkout', '-q', 'feature'); commitFile('sync.js', 'export const y = 1;\n', 'risky again');
-r = hook('gh pr merge --squash'); t('hook blocks gh pr merge of an unreviewed risky branch', r.code === 2 && /MERGE BLOCKED/.test(r.out), r.out);
+git('checkout', '-q', 'feature'); const riskyHead = commitFile('sync.js', 'export const y = 1;\n', 'risky again');
+const prs = (head, files = ['sync.js']) => ({ FAKE_PRS: JSON.stringify({ '@current': { head, files }, 'named-branch': { head, files }, 77: { head, files } }) });
+r = cli(['hook-merge-guard'], prs(riskyHead), JSON.stringify({ tool_input: { command: 'gh pr merge --squash' } }));
+t('hook blocks gh pr merge of an unreviewed risky PR', r.code === 2 && /MERGE BLOCKED/.test(r.out), r.out);
 cli(['review']);
-r = hook('gh pr merge --squash --delete-branch'); t('hook allows it after a passing review', r.code === 0, r.out);
-r = hook('gh pr merge some-other-branch --squash'); t('hook checks a named branch through gh, not the current branch', r.code === 2 && /MERGE BLOCKED/.test(r.out), r.out);
-const binDir = path.join(tmp, 'bin'); fs.mkdirSync(binDir);
-fs.writeFileSync(path.join(binDir, 'gh.cmd'), '@echo off\r\necho gh unavailable 1>&2\r\nexit /b 1\r\n');
-fs.writeFileSync(path.join(binDir, 'gh'), '#!/bin/sh\necho gh unavailable >&2\nexit 1\n', { mode: 0o755 });
-r = cli(['hook-merge-guard'], { PATH: binDir + path.delimiter + process.env.PATH }, JSON.stringify({ tool_input: { command: 'gh pr merge 123 --squash' } }));
+r = cli(['hook-merge-guard'], prs(riskyHead), JSON.stringify({ tool_input: { command: 'gh pr merge --squash --delete-branch' } }));
+t('hook allows it after a passing full review', r.code === 0, r.out);
+const otherHead = 'a'.repeat(40);
+r = cli(['hook-merge-guard'], prs(otherHead), JSON.stringify({ tool_input: { command: 'gh pr merge --squash' } }));
+t('hook uses the head GitHub reports, not the local checkout', r.code === 2, r.out);
+r = cli(['hook-merge-guard'], prs(otherHead), JSON.stringify({ tool_input: { command: 'gh pr merge named-branch --squash' } }));
+t('hook checks a named branch through gh, not the current branch', r.code === 2 && /MERGE BLOCKED/.test(r.out), r.out);
+r = cli(['hook-merge-guard'], prs(riskyHead), JSON.stringify({ tool_input: { command: 'gh pr merge 77 --squash && gh pr merge named-branch --squash' } }));
+t('hook allows two merges that are both reviewed', r.code === 0, r.out);
+r = cli(['hook-merge-guard'], { FAKE_PRS: JSON.stringify({ 77: { head: riskyHead, files: ['sync.js'] }, 'named-branch': { head: otherHead, files: ['sync.js'] } }) }, JSON.stringify({ tool_input: { command: 'gh pr merge 77 --squash; gh pr merge named-branch --squash' } }));
+t('hook checks every merge in a chained command', r.code === 2, r.out);
+r = cli(['hook-merge-guard'], { FAKE_PRS: '{}' }, JSON.stringify({ tool_input: { command: 'gh pr merge 123 --squash' } }));
 t('hook fails closed when the PR cannot be checked', r.code === 2 && /MERGE BLOCKED/.test(r.out), r.out);
+r = cli(['hook-merge-guard'], prs(riskyHead, ['style.css']), JSON.stringify({ tool_input: { command: 'gh pr merge --squash' } }));
+t('hook lets a low-risk PR through', r.code === 0, r.out);
+// a narrower review can not clear a bigger change
+git('checkout', '-q', 'main'); git('checkout', '-q', '-b', 'narrow');
+commitFile('accounts.js', 'export const one = 1;\n', 'first risky'); commitFile('accounts.js', 'export const two = 2;\n', 'second risky');
+r = cli(['review', '--base', 'HEAD~1']); t('review from a later base passes as partial', r.code === 0, r.out);
+r = cli(['gate']); t('review from a later base does not clear the gate', r.code === 2, r.out);
+r = cli(['review']); t('full review passes', r.code === 0);
+cli(['review', 'accounts.js'], { FAKE_MODE: 'fail' }); r = cli(['gate']);
+t('a later partial FAIL blocks even after a full PASS', r.code === 2, r.out);
+git('checkout', '-q', 'feature');
 r = cli(['hook-merge-guard'], {}, 'not json'); t('hook ignores malformed input', r.code === 0);
 
 // --- checkpoints ---

@@ -226,8 +226,10 @@ function cmdReview(args) {
   const allPatch = batches.map(b => b.patch).join('');
   const reasons = riskReasons(names, allPatch);
   const id = 'R-' + sha(head + base + allPatch).slice(0, 6) + '-' + Date.now().toString(36).slice(-4);
-  const entryBase = { id, time: now(), base, head, files: names, risk: reasons, mode: context ? 'repo-read-only' : 'diff-only' };
-  // A review of only some files (names were passed) cannot clear a PR that changes other files too.
+  // Only a review of everything against the default base ("full") can clear the merge gate.
+  // Naming files or passing --base makes it "partial": useful feedback, but a FAIL still counts.
+  const scope = files.length === 0 && !baseRef ? 'full' : 'partial';
+  const entryBase = { id, time: now(), base, head, files: names, scope, risk: reasons, mode: context ? 'repo-read-only' : 'diff-only' };
   console.log('Asking Codex to review ' + names.length + ' file(s), ' + batches.length + ' batch(es), commit ' + head.slice(0, 8) + (context ? ' (can read the repo, read-only)' : ' (diff only)') + '. This usually takes 1 to 4 minutes.');
 
   const ready = (() => { try { return codexReady(); } catch (e) { return e; } })();
@@ -278,7 +280,8 @@ function cmdWaive(args) {
 }
 
 function gh(args) {
-  return run('gh', args, { timeout: 60000 });
+  const [bin, ...pre] = process.env.MEADOW_GH_CMD ? JSON.parse(process.env.MEADOW_GH_CMD) : ['gh']; // test hook: a fake gh
+  return run(bin, [...pre, ...args], { timeout: 60000 });
 }
 function gateCheck({ pr, head, files, patch }) {
   const r = repo();
@@ -286,15 +289,16 @@ function gateCheck({ pr, head, files, patch }) {
   if (!reasons.length) return { ok: true, message: 'Not a high-risk change, no Codex review required.' };
   // The latest definite answer for this exact commit decides. A later FAIL cancels an earlier PASS.
   const mine = readJson(r.reviews, []).filter(e => e.head === head);
-  const covers = e => e.verdict === 'WAIVED' || files.every(f => (e.files || []).includes(f));
-  const hit = mine.filter(e => ['PASS', 'FAIL', 'WAIVED'].includes(e.verdict) && covers(e)).pop();
+  // A PASS counts only if it was a full review. A FAIL or a waiver counts whatever its scope.
+  const counts = e => e.verdict === 'FAIL' || e.verdict === 'WAIVED' || (e.verdict === 'PASS' && e.scope === 'full');
+  const hit = mine.filter(counts).pop();
   if (hit && hit.verdict !== 'FAIL') return { ok: true, message: 'Codex review ' + hit.id + ' ' + hit.verdict + ' recorded for ' + head.slice(0, 8) + '.' };
   const last = mine.pop();
   return {
     ok: false,
     message: 'MERGE BLOCKED: this change is high-risk (' + reasons.slice(0, 3).join('; ') + ') and commit ' + head.slice(0, 8) + ' has no passing Codex review' +
       (last ? ' (last attempt: ' + last.verdict + (last.note ? ', ' + last.note : '') + ')' : '') +
-      '. Run: node team/codex-review.mjs review with no file names, so every changed file is covered   (or ask Kyle to waive it, then: node team/codex-review.mjs waive "...")'
+      '. Run: node team/codex-review.mjs review   (no file names and no --base, so it covers everything; or ask Kyle to waive it, then: node team/codex-review.mjs waive "...")'
   };
 }
 function cmdGate(args) {
@@ -302,9 +306,12 @@ function cmdGate(args) {
   const r = repo();
   let pr = opt('--pr'), head = opt('--head'), files = opt('--files') ? opt('--files').split(',') : null, patch = '';
   if (pr) {
-    const info = JSON.parse(gh(['pr', 'view', pr, '--json', 'headRefOid,files']));
+    // '@current' = the pull request of the checked-out branch (gh merge with no argument). Always asks GitHub,
+    // so a newer commit pushed from another worktree is seen.
+    const target = pr === '@current' ? [] : [pr];
+    const info = JSON.parse(gh(['pr', 'view', ...target, '--json', 'headRefOid,files']));
     head = info.headRefOid; files = info.files.map(f => f.path);
-    patch = gh(['pr', 'diff', pr]);
+    patch = gh(['pr', 'diff', ...target]);
   } else {
     head = head || r.git('rev-parse', 'HEAD').trim();
     if (!files) {
@@ -334,14 +341,13 @@ function cmdHookMergeGuard() {
   let input = {};
   try { input = JSON.parse(readFileSync(0, 'utf8')); } catch { return; }
   const command = (input.tool_input && input.tool_input.command) || '';
-  const m = command.match(/\bgh\s+pr\s+merge\b([^|;&\n]*)/);
-  if (!m) return;
-  const target = mergeTarget(m[1]);
-  const args = target ? ['--pr', target] : [];
-  try { cmdGate(args); } catch (error) {
-    // Fail closed: cannot prove the review exists, so do not merge.
-    console.error(error instanceof Stop ? error.message : 'MERGE BLOCKED: could not check for a Codex review (' + error.message.split('\n')[0] + ').');
-    process.exit(2);
+  // Every "gh pr merge" in the line (it may be chained with && or ;) must pass.
+  for (const m of command.matchAll(/\bgh\s+pr\s+merge\b([^|;&\n]*)/g)) {
+    try { cmdGate(['--pr', mergeTarget(m[1]) || '@current']); } catch (error) {
+      // Fail closed: cannot prove the review exists, so do not merge.
+      console.error(error instanceof Stop ? error.message : 'MERGE BLOCKED: could not check for a Codex review (' + error.message.split('\n')[0] + ').');
+      process.exit(2);
+    }
   }
 }
 
