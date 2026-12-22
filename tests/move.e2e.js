@@ -151,7 +151,7 @@ let pass = 0, fail = 0; const ok = (n, c, d) => { if (c) { pass++; console.log('
   rv = await review(5); ok('review day: one day less doubles up early instead of using the review day', eq(perDayOf(rv.f), { 0: 2, 1: 1, 2: 1, 3: 1 }), JSON.stringify(rv));
   rv = await review(5, [4]); ok('review day: if the day before is a day off, the last study day before it is kept free', eq(perDayOf(rv.f), { 0: 2, 1: 2, 2: 1 }), JSON.stringify(rv));
   rv = await review(2); ok('review day: due in two days, everything goes on today and tomorrow stays free', eq(perDayOf(rv.f), { 0: 5 }) && !/no day left/.test(rv.msg), JSON.stringify(rv));
-  rv = await review(1); ok('review day: due tomorrow, the days left are used and the student is told', eq(perDayOf(rv.f), { 0: 3, 1: 2 }) && /no day left to keep free for review/.test(rv.msg) && /no day left to keep free for review/.test(rv.note), JSON.stringify(rv));
+  rv = await review(1); ok('review day: due tomorrow, everything goes on today and the student is told', eq(perDayOf(rv.f), { 0: 5 }) && /no day left to keep free for review/.test(rv.msg) && /no day left to keep free for review/.test(rv.note), JSON.stringify(rv));
   rv = await review(0); ok('review day: due today, everything goes on today and the student is told', eq(perDayOf(rv.f), { 0: 5 }) && /no day left to keep free for review/.test(rv.msg), JSON.stringify(rv));
   // days off
   p = await mk({ topics: EIGHT, end: 20 }); await away(p, 6);
