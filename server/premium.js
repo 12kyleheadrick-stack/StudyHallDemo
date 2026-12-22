@@ -110,7 +110,8 @@ export function claimOf(u) {
   const hold = Math.max(page ? (page.sessionId ? ALWAYS : page.expires) : 0, ...(u.closed ? [] : Object.values(u.subs || {}).map(f => !f.live || f.refunded ? 0 : !f.paid ? ALWAYS : f.renews ? factsEnd(f) + 2 * DAY : 0)));
   if (!on) return hold ? { hold } : null;
   const jobs = Object.values(u.jobs || {}).filter(j => j.at >= a.from), sum = x => x.spent + x.held;
-  return { hold, trial: a.state === 'trial', end: a.end,
+  const wasted = u.cal && u.cal.wasted;
+  return { hold, trial: a.state === 'trial', ...(a.lapsed ? { lapsed: true } : {}), ...(wasted ? { wasted } : {}), end: a.end,
     renewal: (a.renews && !a.lapsed) || (!u.closed && Object.values(u.subs || {}).some(f => mayResume(f, a.until - 1))) ? a.until : 0, // a cancelled member may resume until the paid month ends, also after winning a dispute
     left: a.limit - jobs.filter(j => j.state === 'done').length, running: jobs.filter(j => j.state === 'held').map(j => j.at),
     spent: u.money && u.money.from === a.from ? sum(u.money) : 0, cal: u.cal ? u.cal.key : '', calSpent: u.cal ? sum(u.cal) : 0 };
@@ -118,19 +119,20 @@ export function claimOf(u) {
 const moment = now => ({ now, key: monthKey(now), next: nextMonth(now) });
 const renewsBefore = (c, t) => !!c.renewal && c.renewal < t.next;
 const calSpent = (c, t) => c.cal === t.key ? c.calSpent : 0;
-/* What one account may still cost in this calendar month. A member's payment page has become the membership, so it does not count again. */
+/* What one account may still cost in this calendar month. A member's payment page has become the membership, so it does not count again.
+   A trial, and a member whose renewal Stripe gave up on, would buy new plans with it: then it counts as well. */
 export function claimed(c, t, withPayment = true) {
   if (!c) return 0; const payment = withPayment && t.now < c.hold ? SALE_ROOM : 0; if (!(t.now < c.end)) return payment;
   const left = Math.max(0, c.left - c.running.filter(at => t.now - at < 2 * MIN).length); // the price of a running read is already in the month's held money
   const plans = Math.min(left * READ_PRICE, Math.max(0, (c.trial ? TRIAL_CAP : MEMBER_CAP) - c.spent));
-  return Math.min(plans + (renewsBefore(c, t) ? SALE_ROOM : 0), Math.max(0, MEMBER_CAP - calSpent(c, t))) + (c.trial ? payment : 0);
+  return Math.min(plans + (renewsBefore(c, t) ? SALE_ROOM : 0), Math.max(0, MEMBER_CAP - calSpent(c, t))) + (c.trial || c.lapsed ? payment : 0);
 }
 const newMonth = () => ({ spent: 0, held: 0, calls: 0, plans: 0, failed: 0, trials: 0 });
 /* What one account may cost in the calendar month after this one, and in any later month while it renews. Selling looks at this too, or members
    let in today could find next month's money promised twice. */
 export function claimedNext(c, t, withPayment = true) {
   if (!c) return 0; const payment = withPayment && t.now < c.hold ? MONTH_ROOM : 0; if (!(t.now < c.end)) return payment; if (c.renewal) return MONTH_ROOM;
-  const kept = c.end > t.next ? Math.min(c.left * READ_PRICE, Math.max(0, (c.trial ? TRIAL_CAP : MEMBER_CAP) - c.spent)) : 0; return kept + (c.trial ? payment : 0);
+  const kept = c.end > t.next ? Math.min(c.left * READ_PRICE, Math.max(0, (c.trial ? TRIAL_CAP : MEMBER_CAP) - c.spent)) : 0; return kept + (c.trial || c.lapsed ? payment : 0);
 }
 /* A page without a sessionId was never shown, so nobody can pay on it. After its time it is nothing. */
 const pageLives = (p, now) => !!p && (!!p.sessionId || now < p.expires);
@@ -160,19 +162,21 @@ export class Ledger {
      free: after everything set aside. sale, trial: whether this account may buy or start a trial; its own open page is its own room.
      Selling also needs next month's money: budgetNext, which is the same amount unless it is given.
    later: 0, or from when this account may buy, because its own limits would refuse some of the 20 new plans this month.
+     owed: what an account with failed reads must leave alone. Another account's own failed reads are taken off its part first,
+     or two such accounts would each wait for the money of the other.
      extra: what a trial may use. It stays below 80% and leaves alone what is set aside for members and payments. */
   async money(a, u) {
-    const t = moment(a.now), m = await this.month(a.now), mine = u ? claimOf(u) : null, used = m.spent + m.held, budgetNext = a.budgetNext === undefined ? a.budget : a.budgetNext; let others = 0, paying = 0, next = claimedNext(mine, t, false);
-    for (const [uid, c] of await this.claims()) if (uid !== a.uid) { const n = claimed(c, t); others += n; next += claimedNext(c, t); if (!c.trial || !(t.now < c.end)) paying += n; else if (t.now < c.hold) paying += SALE_ROOM; }
+    const t = moment(a.now), m = await this.month(a.now), mine = u ? claimOf(u) : null, used = m.spent + m.held, budgetNext = a.budgetNext === undefined ? a.budget : a.budgetNext; let others = 0, paying = 0, owed = 0, next = claimedNext(mine, t, false);
+    for (const [uid, c] of await this.claims()) if (uid !== a.uid) { const n = claimed(c, t); others += n; next += claimedNext(c, t); const pays = !c.trial || !(t.now < c.end) ? n : t.now < c.hold ? SALE_ROOM : 0; paying += pays; owed += Math.max(0, pays - (c.cal === t.key && c.wasted || 0)); }
     const free = a.budget - used - others - claimed(mine, t), sale = !!a.sales && a.budget - used - others - claimed(mine, t, false) >= SALE_ROOM && budgetNext - next >= MONTH_ROOM;
     const later = u && ((u.failMonth === t.key && u.fails >= FAILS_PER_MONTH) || (u.cal && u.cal.key === t.key && u.cal.spent + u.cal.held + SALE_ROOM > MEMBER_CAP)) ? t.next : 0;
-    return { t, m, mine, used, free, paying, sale, later, trial: sale && a.budget - free + TRIAL_CAP <= a.budget * MEMBERS_ONLY && (a.now + TRIAL_DAYS * DAY <= t.next || next + TRIAL_CAP <= budgetNext * MEMBERS_ONLY), extra: Math.min(Math.floor(a.budget * MEMBERS_ONLY), a.budget - paying) - used };
+    return { t, m, mine, used, free, owed, sale, later, trial: sale && a.budget - free + TRIAL_CAP <= a.budget * MEMBERS_ONLY && (a.now + TRIAL_DAYS * DAY <= t.next || next + TRIAL_CAP <= budgetNext * MEMBERS_ONLY), extra: Math.min(Math.floor(a.budget * MEMBERS_ONLY), a.budget - paying) - used };
   }
   /* Shows only plans that would be accepted at the highest price. short: why there are fewer than the unused ones. */
   honest(v, u, a, g) {
     if (!v.remaining) return v; const { t, mine } = g, day = Math.floor(a.now / DAY), less = (remaining, why, resets) => ({ ...v, remaining, short: { why, resets } });
     if (u.failMonth === t.key && u.fails >= FAILS_PER_MONTH) return less(0, 'too_many_failed', t.next);
-    const period = (mine.trial ? TRIAL_CAP : MEMBER_CAP) - mine.spent, cal = MEMBER_CAP - calSpent(mine, t), shared = a.budget === undefined ? Infinity : mine.trial ? g.extra : a.budget - g.used - (u.cal && u.cal.key === t.key && u.cal.wasted > 0 ? g.paying : 0);
+    const period = (mine.trial ? TRIAL_CAP : MEMBER_CAP) - mine.spent, cal = MEMBER_CAP - calSpent(mine, t), shared = a.budget === undefined ? Infinity : mine.trial ? g.extra : a.budget - g.used - (u.cal && u.cal.key === t.key && u.cal.wasted > 0 ? g.owed : 0);
     const fits = Math.max(0, Math.floor(Math.min(period, cal, shared) / READ_PRICE)), calls = CALLS_PER_DAY - (u.day === day ? u.calls : 0);
     if (Math.min(fits, calls) >= v.remaining) return v; if (calls < fits) return less(calls, 'too_many', (day + 1) * DAY);
     return shared <= Math.min(period, cal) ? less(fits, 'budget', t.next) : less(fits, 'member_cap', cal < period ? t.next : v.resets);
@@ -282,7 +286,7 @@ export class Ledger {
       if (calls + 1 + v.remaining + today > CALLS_PER_DAY || mine.spent + a.worst + plans > who.cap || calSpent(mine, t) + a.worst + plans + later > MEMBER_CAP || a.worst > g.free || (mine.trial && a.worst + plans > g.extra)) return { error: 'repeat_reserved' };
     }
     // Failed reads are free to the student, but not for the others: after one, this account may not touch money that is set aside for other members.
-    if (!a.dev && u.cal.wasted > 0 && a.worst > a.budget - g.used - g.paying) return { error: 'budget' };
+    if (!a.dev && u.cal.wasted > 0 && a.worst > a.budget - g.used - g.owed) return { error: 'budget' };
     if (!a.dev) { u.money.held += a.worst; u.cal.held += a.worst; }
     if (replay) { old.replays++; old.from = who.from; } else u.jobs[a.id] = { hash: a.hash, state: 'held', at: a.now, replays: 0, from: who.from };
     u.day = day; u.calls = calls + 1; m.held += a.worst; m.calls++;
@@ -308,7 +312,7 @@ export class Ledger {
     const m = await this.month(a.now), b = (await this.store.get('billing')) || {}, { checked } = (await this.store.get('alarm')) || {}, problems = [];
     const seen = (kind, days, text) => {
       const all = Object.entries(itemsOf(b[kind])).filter(([, at]) => a.now - at < days * DAY).sort((x, y) => y[1] - x[1]); if (!all.length) return;
-      problems.push(text + ' Last seen ' + new Date(all[0][1]).toISOString().slice(0, 10) + (all.some(([id]) => id) ? ' (' + all.slice(0, 20).map(([id]) => id).filter(Boolean).join(', ') + (all.length > 20 ? ' and ' + (all.length - 20) + ' more' : '') + ').' : '.'));
+      problems.push(text + ' Last seen ' + new Date(all[0][1]).toISOString().slice(0, 10) + (all.some(([id]) => id) ? ' (' + all.map(([id]) => id).filter(Boolean).join(', ') + ').' : '.'));
     };
     if (twice) problems.push(twice + ' account(s) pay for two subscriptions. Cancel and refund one in Stripe.');
     if (premium && a.ai === false) problems.push('AI is off while ' + premium + ' member(s) are paying for it.');
