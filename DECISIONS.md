@@ -64,6 +64,7 @@ No stored shape changed, no migration. Rollback: revert the commit.
 - Rollback: revert the change in `accounts.js`.
 ## 2026-12-22 · "Get back a deleted plan" is on (flag `copyList`)
 - Kyle saw the screenshots and said to turn it on. Settings lists plans deleted in the last 30 days that a safety copy still holds. Bring back only adds that plan and its homework.
+- An independent review found, and this fixes: attached files are gone for good when a plan is deleted, so they are left out and the student is told; a plan that does not fit in a full browser is undone; the delete question no longer says "cannot be undone" when a copy exists.
 - Known limits: a plan made and deleted on the same day has no copy yet, and a shared computer keeps no copies, so there is no list there.
 - Rollback: `copyList:false` in FLAG_DEFAULTS, or `?flag=copyList:off` on one device; no saved data changes.
 ## 2026-12-22 · studymeadow.app switched to Cloudflare
