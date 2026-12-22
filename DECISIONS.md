@@ -485,3 +485,11 @@ Kyle allowed work on saved data as long as it makes the data safer and never lea
 - Plans over the cloud size limit (900,000 characters) now give a clear message instead of "Offline or busy" forever.
 - No stored shape changed and there is no migration, so rollback is reverting the PR.
 - Tests: `tests/datasafety.e2e.js` and three engine tests in `tests/sync.test.js`; they fail on the code before the fix.
+
+## 2026-12-22 - Shared computers, full browsers and "Clear all data"
+
+- Leak fixed: on a shared computer attached files went to IndexedDB, and remembered topic names, video results and the copy of damaged plans went to localStorage. All of them stayed after sign-out, against the privacy page. They now stay in the tab's sessionStorage, and sign-out removes everything of ours there. Files left by earlier shared sessions are removed at the next start once they are a week old and nothing names them.
+- A full browser used to erase attached files from memory to make room. Now the saved video results go first, the files stay in memory until the page closes, and the student is told and offered a backup. Leaving the page with something unsaved asks first.
+- Unused files get a week before removal, because another tab may still be building the plan they belong to. When signed in with no plans yet, nothing is removed: the plans may still be on their way.
+- "Clear all data" left copies of the plans behind and removed files of other accounts on the device. Both fixed. When signed in, the question now says the plans also go from the account. Study time stays in the account until the account is deleted.
+- No stored shape changed. Rollback: revert the PR.
