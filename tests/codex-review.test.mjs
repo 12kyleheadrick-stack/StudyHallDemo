@@ -174,10 +174,13 @@ t('API-key sign-in is refused (would be paid)', r.code === 4 && /API-key/i.test(
 
 // --- input safety ---
 commitFile('notes.txt', 'token sk' + '-abcdefghijklmnopqrstuvwxyz0123456789\n', 'oops');
-r = cli(['review']);
-t('patch with a key is not sent', r.code === 2 && /key or token/.test(r.out), r.out);
+fs.rmSync(capture, { force: true }); r = cli(['review']);
+t('patch with a key is not sent', r.code === 2 && /key or token/.test(r.out) && !fs.existsSync(capture), r.out);
 git('reset', '-q', '--hard', 'HEAD~1');
-commitFile('pay.js', 'const k = "sk' + '_test_' + 'A'.repeat(24) + '";\n', 'stripe test key'); r = cli(['review']); t('a Stripe test key is not sent either', r.code === 2 && /key or token/.test(r.out), r.out); git('reset', '-q', '--hard', 'HEAD~1');
+commitFile('pay.js', 'const k = "sk' + '_test_' + 'A'.repeat(24) + '";\n', 'stripe test key'); fs.rmSync(capture, { force: true }); r = cli(['review']); t('a Stripe test key is not sent either', r.code === 2 && /key or token/.test(r.out) && !fs.existsSync(capture), r.out); git('reset', '-q', '--hard', 'HEAD~1');
+commitFile('db.js', 'const u = "postgres://admin:' + 'hunter22pass' + '@db.example.com/x";\n', 'url password'); fs.rmSync(capture, { force: true }); r = cli(['review']); t('a password inside a URL is not sent', r.code === 2 && /key or token/.test(r.out) && !fs.existsSync(capture), r.out); git('reset', '-q', '--hard', 'HEAD~1');
+// a local branch called origin/main must not stand in for the real remote main
+{ git('branch', 'origin/main', 'HEAD'); const rr = cli(['review']); git('branch', '-D', 'origin/main'); t('a local branch named origin/main does not hide the changes', rr.code === 0 && /CODEX REVIEW/.test(rr.out), rr.out); }
 commitFile('.env', 'A=1\n', 'env');
 r = cli(['review']);
 t('.env is never sent', r.code === 2 && /Not sending/.test(r.out), r.out);

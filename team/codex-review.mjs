@@ -45,7 +45,7 @@ const HIGH_RISK_CONTENT = /normalizeState|migrateTopics|studyHallDemo_v1|localSt
 // Instruction files in the repository would let the change under review steer its own reviewer.
 const AGENT_FILES = /(^|\/)(AGENTS|CLAUDE|GEMINI)\.md$|(^|\/)\.(claude|codex|cursor|agents|github\/copilot)(\/|$)/i;
 const BLOCKED_FILES = /(^|\/)\.env|\.dev\.vars|\.npmrc|\.netrc|_netrc|auth\.json|tokens?\.json|\.git-credentials|\.aws\/|\.ssh\/|id_rsa|secret|credential|\.pem$|\.key$|\.pfx$|\.p12$|^legacy\//i;
-const SECRET_CONTENT = /BEGIN [A-Z ]*PRIVATE KEY|\bsk-[A-Za-z0-9_-]{20,}|\b(?:sk|rk)_(?:live|test)_[A-Za-z0-9]{10,}|\bBearer\s+[A-Za-z0-9._~+\/=-]{30,}|\b(?:refresh|access)_token["']?\s*[:=]\s*["']?[A-Za-z0-9._~+\/=-]{20,}|\bwhsec_[A-Za-z0-9]{10,}|\bgh[pousr]_[A-Za-z0-9]{20,}|\bgithub_pat_[A-Za-z0-9_]{20,}/;
+const SECRET_CONTENT = /BEGIN [A-Z ]*PRIVATE KEY|\bsk-[A-Za-z0-9_-]{20,}|\b(?:sk|rk)_(?:live|test)_[A-Za-z0-9]{10,}|\bBearer\s+[A-Za-z0-9._~+\/=-]{30,}|\b(?:refresh|access)_token["']?\s*[:=]\s*["']?[A-Za-z0-9._~+\/=-]{20,}|\b[a-z][a-z0-9+.-]*:\/\/[^\s\/:@]+:[^\s\/@]{3,}@|\bwhsec_[A-Za-z0-9]{10,}|\bgh[pousr]_[A-Za-z0-9]{20,}|\bgithub_pat_[A-Za-z0-9_]{20,}/;
 const LIMIT_TEXT = /usage limit|rate.?limit|quota|limit (?:has been )?reached|too many requests|\b429\b|try again (?:in|at|after)|upgrade your plan|credits? (?:are|is) (?:exhausted|required)/i;
 const MAX_PATCH = 90000;
 
@@ -228,7 +228,7 @@ function askCodex(r, { codex, env }, prompt, useContext, head) {
 // ---------- commands ----------
 function resolveBase(r, ref, head = 'HEAD') {
   if (ref) return r.git('rev-parse', '--verify', ref + '^{commit}').trim();
-  try { return r.git('merge-base', 'origin/main', head).trim(); } catch { /* no remote main: use local main, flagged below */ }
+  try { return r.git('merge-base', 'refs/remotes/origin/main', head).trim(); } catch { /* no remote main: use local main, flagged below */ }
   try { return r.git('merge-base', 'main', head).trim(); } catch { /* none */ }
   throw new Stop('Cannot find main to compare against. Pass --base REF.');
 }
@@ -294,7 +294,7 @@ function cmdReview(args) {
   // Only a review of everything against the default base ("full") can clear the merge gate.
   // Naming files or passing --base makes it "partial": useful feedback, but a FAIL still counts.
   // A local main that was never pushed, or an origin/main we could not refresh, could hide changes, so only a freshly fetched origin/main makes a review "full".
-  const remoteMain = (() => { try { r.git('rev-parse', '--verify', 'origin/main'); return true; } catch { return false; } })();
+  const remoteMain = (() => { try { r.git('rev-parse', '--verify', 'refs/remotes/origin/main'); return true; } catch { return false; } })();
   const scope = files.length === 0 && !baseRef && remoteMain && fetched ? 'full' : 'partial';
   const entryBase = { id, time: now(), base, head, files: names, scope, risk: reasons, mode: context ? 'repo-read-only' : 'diff-only' };
   console.log('Asking Codex to review ' + names.length + ' file(s), ' + batches.length + ' batch(es), commit ' + head.slice(0, 8) + (context ? ' (can read a clean copy of the committed files, read-only)' : ' (diff only)') + '. This usually takes 1 to 4 minutes.');
@@ -375,7 +375,7 @@ function gateCheck({ pr, head, files, patch, baseName }) {
   if (hit && hit.verdict === 'PASS') {
     // The review compared against a base. That base must be part of the real main on GitHub, or risky changes already in a stale or forked main were never reviewed.
     let inMain = false;
-    try { run('git', ['fetch', '-q', 'origin', 'main'], { cwd: r.root, timeout: 30000 }); r.git('merge-base', '--is-ancestor', hit.base, 'origin/main'); inMain = true; } catch { /* not an ancestor, or cannot check */ }
+    try { run('git', ['fetch', '-q', 'origin', 'main'], { cwd: r.root, timeout: 30000 }); r.git('merge-base', '--is-ancestor', hit.base, 'refs/remotes/origin/main'); inMain = true; } catch { /* not an ancestor, or cannot check */ }
     if (!inMain) return { ok: false, risky: true, head, message: 'MERGE BLOCKED: the Codex review ' + hit.id + ' compared against a base that is not part of the real main (or main could not be checked). Fetch main, rebase or merge it into the branch, and run the review again.' };
   }
   if (hit) return { ok: true, risky: true, head, message: 'Codex review ' + hit.id + ' ' + hit.verdict + ' recorded for ' + head.slice(0, 8) + '.' };
