@@ -113,6 +113,11 @@ const cr = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + .0
     const badTitle = rows.filter(r => r.title === r.study || r.behind.some(b => cr(rgb(r.title), rgb(b)) < 3));
     ok('wordmark: green Meadow in the header is readable in all 20 themes, light and dark', rows.length === 40 && !badHead.length, JSON.stringify(badHead.slice(0, 3)));
     ok('wordmark: green Meadow in the welcome title is readable in all 20 themes, light and dark', !badTitle.length, JSON.stringify(badTitle.slice(0, 3)));
+    for (const f of ['meadow', 'design2', 'themes']) {
+      const o = await mk('?flag=' + f + ':off', baseState({ settings: { themeColor: '#8a8a8a', autoAccent: true } }));
+      const same = await o.evaluate(() => ['.brand .mw', '.w2-copy .mw'].map(s => { const e = document.querySelector(s); return !!e && getComputedStyle(e).color === getComputedStyle(e.parentElement).color; }));
+      ok('wordmark: plain text color with ' + f + ' off', same.every(Boolean), JSON.stringify(same)); await o.close();
+    }
     ok('wordmark: the name still reads as one word', rows.every(r => r.name === 'StudyMeadow|StudyMeadow'));
     await q.close();
   }
