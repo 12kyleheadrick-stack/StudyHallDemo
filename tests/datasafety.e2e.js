@@ -57,6 +57,50 @@ const PNG = 'data:text/plain;base64,' + Buffer.from('secret essay').toString('ba
     await synced(b); ok('two tabs: a tab that slept through it does not delete it', (await inCloud(srv)).includes('From phone'), await inCloud(srv));
     ok('two tabs: and shows it', (await names(b)).includes('From phone'), await names(b)); await c.close();
   });
+
+  // ---- 2. a shared computer keeps nothing, and a full browser does not throw away attached files
+  const ESSAY = { name: 'essay.txt', mimeType: 'text/plain', buffer: Buffer.from('secret essay') };
+  const files = p => p.evaluate(() => idbKeys()), attach = async (p, f = ESSAY) => { await p.evaluate(() => { state.currentSubjectId = state.subjects[0].id; subjectTab = 'materials'; state.view = 'subject'; render(); }); const n = await p.evaluate(() => state.subjects[0].materials.length); await p.setInputFiles('#subFile', f); await p.waitForFunction(k => state.subjects[0].materials.length > k, n); };
+  await part('shared', async () => {
+    const srv = fakeFirebase(); await cloud(srv, subj('p1', 'Biology')); const c = await context(srv); const p = await tab(c); await signIn(p, true); await p.waitForFunction(() => state.subjects.length === 1);
+    await attach(p); const disk = () => p.evaluate(async () => JSON.stringify(Object.entries(localStorage)) + JSON.stringify(await idbKeys())); const own = () => p.evaluate(() => state.subjects[0].materials[0].dataUrl || '');
+    ok('shared computer: an attached file is never written to the computer', (await files(p)).length === 0, (await files(p)).join());
+    ok('shared computer: the file can still be used', (await own()).includes(Buffer.from('secret essay').toString('base64')));
+    /* another device changes the plan: taking that change over must not cost the file */
+    const env = await S.decode(srv.docs[UID].blob); env.state.subjects[0].name = 'Biology 2'; env.meta = { t: Date.now() + 9e5, s: { p1: Date.now() + 9e5 } }; srv.docs[UID] = { blob: await S.encode(env), t: '2026-12-14T00:00:00Z' };
+    await synced(p); ok('shared computer: a sync that changes the plan keeps the file', await names(p) === 'Biology 2' && (await own()).length > 0, await names(p));
+    ok('the file itself is not sent to the account', !srv.docs[UID].blob.includes(Buffer.from('secret essay').toString('base64')));
+    await p.reload(); await p.waitForSelector('#navSet'); ok('shared computer: the file survives a reload of the tab', (await own()).length > 0);
+    await p.evaluate(() => { vcPut('biology 2|t-biology', [{ id: 'x' }]); STORE.setItem(STORE_KEY + '_corrupt_backup', 'Biology'); });
+    await p.evaluate(() => StudyHallAccounts.act('signOut')); await p.waitForFunction(() => !StudyHallAccounts.active());
+    const left = await disk(), ses = await p.evaluate(() => Object.keys(sessionStorage).filter(k => /^studyHallDemo_/.test(k)).join());
+    ok('shared computer: after sign-out no plan, topic, email or file is left', !/Biology|a@b\.co|rt-u1/.test(left) && left.endsWith('[]') && ses === '', left.slice(0, 200) + ses); await c.close();
+  });
+  await part('damaged shared', async () => {
+    const srv = fakeFirebase(); await cloud(srv, subj('p1', 'Biology')); const c = await context(srv); const p = await tab(c); await signIn(p, true); await p.waitForFunction(() => state.subjects.length === 1);
+    await p.evaluate(k => sessionStorage.setItem(k, '{"subjects":[{"name":"Biology"'), KEY); await p.reload(); await p.waitForSelector('#navSet');
+    ok('shared computer: the copy of damaged plans stays in the tab too', await p.evaluate(k => !JSON.stringify(Object.entries(localStorage)).includes('Biology') && sessionStorage.getItem(k + '_corrupt_backup').includes('Biology'), KEY)); await c.close();
+  });
+  const seeded = async (s, extra) => { const c = await context(); await c.addInitScript(([s, extra]) => { if (localStorage.getItem('__s')) return; localStorage.setItem('__s', '1'); localStorage.setItem('studyHallDemo_v1', JSON.stringify(s)); Object.entries(extra || {}).forEach(([k, v]) => localStorage.setItem(k, v)); }, [s, extra]); return c; };
+  await part('no room', async () => {
+    /* a browser without IndexedDB (some private windows) and room for the plans but not for a file */
+    const c = await seeded(guest(subj('p1', 'Biology')), { studyHallDemo_videoCache_v1: '{"old":{"at":1}}' });
+    await c.addInitScript(() => { IDBFactory.prototype.open = () => { throw new Error('blocked'); }; const set = Storage.prototype.setItem; Storage.prototype.setItem = function (a, b) { if (String(b).length > 20000) throw new DOMException('full', 'QuotaExceededError'); return set.call(this, a, b); }; });
+    const p = await tab(c); await attach(p, { name: 'big.txt', mimeType: 'text/plain', buffer: Buffer.alloc(30000, 'x') });
+    const st = await p.evaluate(() => ({ mem: (state.subjects[0].materials[0].dataUrl || '').length, disk: JSON.parse(localStorage.getItem('studyHallDemo_v1')).subjects[0].materials.map(m => m.name + m.dataUrl).join(), cache: localStorage.getItem('studyHallDemo_videoCache_v1'), msg: document.getElementById('toast').textContent, exp: null }));
+    ok('no room for a file: the plan is saved and the file stays usable until the page closes', st.mem > 30000 && st.disk === 'big.txtnull' && /1 attached file will be gone/.test(st.msg), JSON.stringify(st));
+    ok('no room: saved video results are given up before anything of the student', st.cache === null);
+    ok('no room for a file: a backup made now still has it', await p.evaluate(async () => (await stateWithFiles()).subjects[0].materials[0].dataUrl.length > 30000)); await c.close();
+  });
+  await part('unused files', async () => {
+    const c = await seeded(guest()); const p = await tab(c); const put = (id, days) => p.evaluate(([id, days]) => idbTx('readwrite', st => st.put({ id, dataUrl: 'data:,x', t: Date.now() - days * 864e5 })), [id, days]);
+    await put('fresh', 1); await put('stale', 8); await put('acct', 30); await p.evaluate(() => localStorage.setItem('studyHallDemo_acct_u9', JSON.stringify({ subjects: [{ materials: [{ id: 'acct' }] }] })));
+    await p.reload(); await p.waitForSelector('#navSet'); await p.waitForTimeout(400); const k = (await files(p)).join();
+    ok('old files nothing refers to are removed, also when there are no plans; new files and files of another account stay', k === 'acct,fresh', k);
+    await p.evaluate(() => { document.body.insertAdjacentHTML('beforeend', '<input type=checkbox id=clearChk checked>'); ['studyHallDemo_names', 'studyHallDemo_videoCache_v1', 'studyHallDemo_v1_corrupt_backup', 'studyHallDemo_v1_premerge_backup'].forEach(k => localStorage.setItem(k, '{"Biology":1}')); clearAll(); }); await p.click('#cbOk'); await p.waitForTimeout(400);
+    ok('Clear all data leaves no copy of the plans behind', !(await p.evaluate(() => JSON.stringify(Object.entries(localStorage)))).includes('Biology'));
+    ok('Clear all data removes the files but not those of another account on this device', (await files(p)).join() === 'acct', (await files(p)).join()); await c.close();
+  });
   await browser.close(); server.close();
   ok('no page errors', errs.length === 0, errs.join(' | '));
   console.log(`${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);
