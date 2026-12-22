@@ -15,7 +15,7 @@ Built December 18, 2026. The Worker with the ledger was deployed with AI off on 
 ## Payments: what exists (server only, selling off)
 - `server/stripe.js` reads Stripe, `server/membership.js` keeps the ledger in step with it, `server/billing.js` has the routes. The ledger in `server/premium.js` decides who has Premium, from paid invoices only.
 - Nothing can be bought or tried until `SALES_ENABLED` is "true" and the Stripe key, webhook secret and price are set. Trials need this too, so nobody gets a trial without a way to continue.
-- The app has no buying screens, no 7-day wording and no view-only plans yet. That is the next plan, and `aiPlans` must stay off until it is done.
+- [Stripe setup and sandbox checklist](STRIPE_SETUP.md). Settings has billing controls behind `billing` (off). Keep both billing and aiPlans off pending separate launch approval.
 - **Warnings to Kyle:** the dashboard, and a daily check (`.github/workflows/premium-check.yml`) that opens a GitHub issue. "Soon" at half of the month's AI money or 11 members at $5. "Now" at 80%. Buying pauses by itself when less than $0.31 is left.
 - **To raise the AI budget (needs Kyle's yes to the amount):** change `AI_MONTHLY_BUDGET_USD` in `wrangler.toml` and the test that checks it, add credit in the Anthropic account, then deploy.
 
@@ -90,6 +90,6 @@ Undo: set `AI_ENABLED` to "false" and deploy, or set the flag to false. The free
 `admin.html` on the live site. It is read-only, hidden from search and not linked. It shows AI spending against the cap, plans read, failures, trials, members, warnings and payment problems. The Worker checks the owner's account id, so finding the page gives no access. Sign-in lasts about an hour, or until the page is closed or reloaded. The owner account has no plan limit but still obeys the cap.
 
 ## Not built yet
-- The app side of payments (see above). The popup in the app still offers one free month and must change before `aiPlans` is turned on.
+- Finish the separate view-only plan and account deletion review before launch.
 - A stronger owner sign-in such as a passkey. Add it before the dashboard can change anything or show student records.
 - Removing the Premium record automatically when a student deletes their account. The privacy policy says it stays for about a year.
