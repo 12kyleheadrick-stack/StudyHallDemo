@@ -126,7 +126,8 @@ const PNG = 'data:text/plain;base64,' + Buffer.from('secret essay').toString('ba
   await part('files wait for the account', async () => {
     const srv = fakeFirebase(); await cloud(srv, Object.assign(subj('p1', 'Biology'), { materials: [{ id: 'f1', name: 'notes.txt', isFile: true, stored: 'idb' }] })); const c = await context(srv), p = await tab(c); await signIn(p); await p.waitForFunction(() => state.subjects.length === 1); await p.waitForTimeout(300);
     await p.evaluate(async k => { await idbTx('readwrite', st => st.put({ id: 'f1', dataUrl: 'data:,x', t: 1 })); localStorage.removeItem(k); localStorage.removeItem(k + '_base'); }, KEY); await p.reload(); await p.waitForFunction(() => typeof state !== 'undefined' && state.subjects.length === 1, null, { timeout: 6000 });
-    ok('signed in: old files are not removed while the plans are still coming from the account', (await files(p)).join() === 'f1'); await c.close();
+    await p.waitForTimeout(400); ok('signed in: old files are not removed while the plans are still coming from the account', (await files(p)).join() === 'f1');
+    await p.evaluate(() => idbTx('readwrite', st => st.put({ id: 'loose', dataUrl: 'data:,x', t: 1 }))); await p.reload(); await p.waitForTimeout(2400); ok('signed in: files nothing names are removed after the sync', (await files(p)).join() === 'f1', (await files(p)).join()); await c.close();
   });
   await part('unused files', async () => {
     const c = await seeded(guest()); const p = await tab(c); const put = (id, days) => p.evaluate(([id, days]) => idbTx('readwrite', st => st.put({ id, dataUrl: 'data:,x', t: Date.now() - days * 864e5 })), [id, days]);
