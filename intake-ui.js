@@ -605,12 +605,12 @@ function duplicateSelection(inc) {
 // Schedule a disposable copy without mutating the plan or importing attachments.
 function previewCoverage(rv, inc) {
   const previous = rv.edit && state.subjects.find(s => s.id === draft.id);
-  const topics = inc.map(i => i.name);
+  const topics = inc.map(i => i.name); rv.planNote = '';
   if (duplicateSelection(inc))
     return '<div class="notice" role="alert">Two selected topics have the same name. Rename one or deselect a repeat.</div>';
   if (root.flag('studyDays') && (draft.offDays || []).length >= 7)
     return '<div class="notice" role="alert">Choose at least one study day to preview your schedule.</div>';
-  const s = { id: 'preview', name: rv.name, topics, cards: [],
+  const s = { id: previous ? previous.id : 'preview', name: rv.name, topics, cards: [],
     course: (draft.ik.course || '').trim().slice(0, 60),
     subjectArea: (draft.ik.subject || '').trim().slice(0, 60),
     schedule: previous ? JSON.parse(JSON.stringify(previous.schedule || {})) : {},
@@ -619,7 +619,7 @@ function previewCoverage(rv, inc) {
     s[key] = draft[key];
   if (!rv.edit) goalTweaks(rv).forEach(t => { s[t.k] = t.v; });
   root.applyTopicDays(s, pickedTopicDays(inc));
-  root.generateSchedule(s);
+  root.generateSchedule(s); rv.planNote = root.planNote(s);
   return coverageHTML(s, rv);
 }
 
@@ -642,7 +642,7 @@ function coverageHTML(s, rv) {
     c.planned.length + (s.endDate ? ' within deadline' : ' planned') + ' &middot; ' +
     c.late.length + ' late &middot; ' + c.missed.length + ' missed &middot; ' + c.unplaced.length + ' unplaced</div>' +
     (rv ? '<div class="small">' + unresolved + ' pending review &middot; ' + excluded + ' excluded &middot; ' + suggested + ' optional prerequisites</div>' : '') +
-    (rv && root.planNote(s) && (root.futurePicks(s).length || topics.some(t => root.splitDays(s, t) > 1)) ? '<p class="ik-picknote">' + E(root.planNote(s)) + '</p>' : '') +
+    (rv && rv.planNote && !calm() ? '<p class="ik-picknote">' + E(rv.planNote) + '</p>' : '') +
     (rv && rv.srcs.length ? '<p>Check the topics against your materials. Headings and text can be missed.</p>' : '') +
     (c.late.length || c.missed.length || c.unplaced.length ? '<p>Prioritize topics, allow more study days or split the plan. Check the estimated workload before deciding.</p>' : '') +
     list('After the deadline', c.late) + list('Missed work to reschedule', c.missed) + list('No scheduled activities', c.unplaced) +
@@ -718,6 +718,7 @@ function calmHTML(rv, inc, mods, warns, x) {
     + fold('optional', (rv.all.some(i => i.origin === 'prereq' && isOptional(i)) ? 'Optional prerequisites' : 'Left out because of your goal') + ' (' + nOpt + ')', nOpt ? optionalHTML(rv) : '')
     + fold('preview', 'Schedule preview', alert ? '' : cover) + fold('files', 'Compare with your files', (rv.edit ? '' : comparisonHTML(inc.length)) + x.srcs) + fold('direction', 'Learning direction', x2)
     + (pending ? '<p class="notice">Resolve or remove the topics under Needs your decision before building.</p>' : '') + '<div id="planErr" class="err" role="alert">' + E((typeof draft !== 'undefined' && draft && draft.err) || '') + '</div>'
+    + (rv.planNote ? '<div class="notice ik-picknote" role="note">' + E(rv.planNote) + '</div>' : '') /* too much work, a raised pace: seen before the plan is built */
     + '<div class="card ik-foot"><div><b>' + plural(inc.length, 'topic') + '</b> in ' + plural(nMod, 'module') + ' selected.</div><div class="flex mt" style="gap:8px;flex-wrap:wrap"><button class="btn" id="ik-build" onclick="ikBuild()"' + (inc.length && !pending ? '' : ' disabled') + '>' + (rv.edit ? 'Update my plan' : 'Build my schedule') + '</button><button class="btn-ghost" onclick="ikBack()">‹ Back to plan details</button><button class="btn-ghost" onclick="ikCancel()">Cancel</button></div>' + gapsHTML(rv) + '</div></div>';
 }
 

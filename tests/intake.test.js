@@ -1074,6 +1074,14 @@ for(const text of ['The exam will not cover chi-square tests but will cover t te
     is('URGENT!!! chem test 10/9 7:45am. gas laws, molarity, limiting reagents & percent yield', ['Gas laws', 'Molarity', 'Limiting reagents', 'Percent yield'], '2026-10-09');
     is('Physics midterm covers everything from ch 1-4 except projectile motion\n1 Kinematics\n2 Vectors\n3 Projectile motion\n4 Newton\'s laws', ['1 Kinematics', '2 Vectors', '4 Newton\'s laws'], null);
     is('my anatomy test got moved to 10/19 from 10/12\n- cranial nerves\n- the eye', ['Cranial nerves', 'The eye'], '2026-10-19');
+    is('Intro to Sociology\nMidterm: Thursday Oct. 22nd, 9:30-10:45, Hall B\nCulture\nSocialization\nGroups & organizations\nNot: deviance', ['Culture', 'Socialization', 'Groups & organizations'], '2026-10-22');
+    is("Chem 2 - What's on Test 3?\nYes: equilibrium, gas laws, acids and bases\nNo: buffers, titrations\nWhen? Oct 30", ['Equilibrium', 'Gas laws', 'Acids and bases'], '2026-10-30');
+    is('Please study for your exam on the 20th of October:\n* Photosynthesis\n* Cellular respiration\n* NOT fermentation', ['Photosynthesis', 'Cellular respiration'], '2026-10-20');
+    is('Reminder: Algebra 2 test next Tuesday 10/13.\nTopics\nComplex numbers\nQuadratic formula\nCompleting the square', ['Complex numbers', 'Quadratic formula', 'Completing the square'], '2026-10-13');
+    is('teacher said we need to know the water cycle, rock cycle, and plate tectonics for fridays quiz', ['The water cycle', 'Rock cycle', 'Plate tectonics']);
+    is('i have 2 tests next week\nmitosis\ndna replication\nthe cold war', ['Mitosis', 'DNA replication', 'The cold war'], null);
+    is('Calc topics: limits, derivatives, integrals\nFinal on Dec 15', ['Limits', 'Derivatives', 'Integrals'], '2026-12-15');
+    is('Exam on October 14\nIntroduction to limits\nNot-for-profit accounting\nNo-cloning theorem', ['Introduction to limits', 'Not-for-profit accounting', 'No-cloning theorem'], '2026-10-14');
     is('Oct 7: Romeo and Juliet Act 1\nOct 9: Romeo and Juliet Act 2\nOct 14: Sonnets\nOct 16: Test', ['Romeo and Juliet Act 1', 'Romeo and Juliet Act 2', 'Sonnets'], '2026-10-16');
   });
   const chosen = p => p.items.filter(i => i.include && i.status === 'ok').map(i => i.name); /* `ticked` only looks at typed text */
@@ -1092,6 +1100,15 @@ for(const text of ['The exam will not cover chi-square tests but will cover t te
     const far = n => upload(['Exam on October 14 covers chapters 1-4'].concat(pre(n), ['Chapter 1: Mitosis', 'Chapter 2: Osmosis', 'Chapter 3: Food webs', 'Chapter 4: Photosynthesis', 'Chapter 5: Genetic drift', 'Not on the exam:', '- Enzymes']).join('\n')), got = chosen(far(500)); /* what the first page says about the test still counts */
     assert.deepStrictEqual(got, chosen(far(6))); assert.ok(got.length === 4 && !/drift|Enzymes/.test(got.join()), got.join()); assert.strictEqual(far(500).deadline.date, '2026-10-14');
     assert.ok(/could not read/.test(upload(Array.from({ length: 500 }, (_, i) => 'x#%&' + i + ' ;;~ 3@@!').join('\n')).warnings.join()));
+  });
+  t('Long files: a file that is not read to its end gives no test date', () => {
+    const many = Array.from({ length: 450 }, (_, i) => 'Zorb folding part ' + (i + 1)), a = upload(['Exam on October 14'].concat(many, ['Exam on November 11']).join('\n')); assert.strictEqual(a.deadline, null); assert.strictEqual(upload(['Exam on October 14'].concat(many).join('\n')).deadline, null);
+    assert.ok(!/already passed/.test(upload(['Exam on September 14'].concat(many, ['Exam on November 11']).join('\n')).warnings.join())); assert.strictEqual(upload(['Exam on October 14'].concat(many.slice(0, 300)).join('\n')).deadline.date, '2026-10-14');
+  });
+  t('A sentence after the test date: one or two topics count, ordinary words do not', () => {
+    const got = x => ticked(typedPlan(x)).map(n => n.toLowerCase()).sort().join('|');
+    assert.strictEqual(got('Exam October 14. Mitosis, meiosis.'), 'meiosis|mitosis'); assert.strictEqual(got('Exam October 14. Mitosis and meiosis.'), 'meiosis|mitosis'); assert.strictEqual(got('Exam October 14. Photosynthesis.'), 'photosynthesis'); assert.strictEqual(got('Exam October 14. Mitosis, zorb folding.'), 'mitosis|zorb folding');
+    for (const x of ['Good luck, everyone.', 'See you there, class.', 'Sleep well, eat breakfast.', 'It is worth a lot, so be ready.', 'We talked about photosynthesis yesterday, I think.', 'Room 204, second floor.', 'I am so nervous, help.']) { assert.strictEqual(got('Exam October 14. ' + x), '', x); assert.strictEqual(typedPlan('Exam October 14. ' + x).deadline.date, '2026-10-14'); }
   });
 }
 console.log(pass + ' passed, ' + fail + ' failed'); process.exit(fail ? 1 : 0);

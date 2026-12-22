@@ -30,7 +30,7 @@ function score(fx, route) {
     if (bad || (!hit.length && !any(fine, it.name) && !(fx.prereqsFine && it.origin === 'prereq'))) { invented.push(it.name); return; }
     const fresh = hit.filter(i => first[i] == null); hit.forEach(i => { if (first[i] == null) { first[i] = at; seen[i] = it.name; } });
     const same = names.has(it.name.trim().toLowerCase()); names.add(it.name.trim().toLowerCase()); /* `splits` allows parts of a topic, never the same name twice */
-    if (same || (hit.length && !fresh.length && !fx.splits && !any(fine, it.name))) duplicate.push(it.name + ' = ' + (seen[hit[0]] || it.name)); else good++;
+    if (same || (hit.length > fresh.length && !fx.splits && !any(fine, it.name))) duplicate.push(it.name + ' = ' + (seen[hit.find(i => !fresh.includes(i))] || it.name)); else good++;
   });
   topics.forEach((t, i) => { if (first[i] == null) missing.push(String(t[0]) + (any2(offered, t) ? ' (offered, not selected)' : any2(asks, t) ? ' (asked about)' : '')); });
   if (!fx.orderFree) { let last = -1; topics.forEach((t, i) => { if (first[i] == null) return; if (first[i] < last) order.push(seen[i]); else last = first[i]; }); }

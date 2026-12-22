@@ -205,7 +205,7 @@ You should know
 You do NOT need to know: red-black trees, graph algorithms
 
 Practice problems are on the course site.`,
-  topics: [/big[- ]o/i, /linked lists/i, /stacks and queues|stacks|queues/i, /recursion/i, /binary search tree/i, /hash table/i, /sort/i],
+  topics: [/big[- ]o/i, /linked lists/i, /\bstacks\b/i, /\bqueues\b/i, /recursion/i, /binary search tree/i, /hash table/i, /sort/i],
   splits: true, never: [/red-black/i, /graph algorithms/i, /closed book|course site|page of notes|practice problems/i, /^(?:insert|delete|traversal\)?)$/i], deadline: '2026-11-02' },
 
 { id: 'calc-notes-and-assignments', today: '2026-09-21', route: ['paste', 'file'], course: 'Calculus I',
@@ -263,7 +263,7 @@ Phones must be put away during class.
 Attendance is 10% of your grade.
 Mr. Okafor, Room 204, lunch help on Tuesdays 11:45-12:20
 Unit test 10/16`,
-  topics: [/federalism/i, /separation of powers/i, /checks and balances/i, /bill of rights/i, /civil liberties|civil rights/i, /bill becomes a law/i],
+  topics: [/federalism/i, /separation of powers/i, /checks and balances/i, /bill of rights/i, /civil liberties/i, /civil rights/i, /bill becomes a law/i],
   never: [/phones|okafor|lunch|unit test/i], deadline: '2026-10-16' },
 
 { id: 'physics-chapters-prose', today: '2026-11-16', route: ['paste'], course: 'Physics',
@@ -304,7 +304,7 @@ Week 9 (Mar 9-11): Spring break, no class
 Week 10 (Mar 16-18): Monopoly
 
 Participation counts for 5%. Laptops are allowed for notes only.`,
-  topics: [/opportunity cost|scarcity/i, /supply and demand/i, /elasticity/i, /surplus/i, /deadweight|taxes/i, /costs of production/i, /perfect competition/i, /monopoly/i],
+  topics: [/scarcity/i, /opportunity cost/i, /supply and demand/i, /elasticity/i, /surplus/i, /taxes/i, /deadweight/i, /costs of production/i, /perfect competition/i, /monopoly/i],
   noiseOk: true, never: [/whitfield|tate hall|spring break|exam 1|laptops|participation|ECON 2010/i], deadline: null },
 
 { id: 'held-geometry-text', held: true, today: '2026-11-30', route: ['paste'], course: 'Geometry',
@@ -358,7 +358,7 @@ Unit 3: Substitution and elimination
 Unit 4: Alkenes
 - addition reactions
 - ozonolysis`,
-  topics: [/naming alkanes/i, /chair conformation/i, /R and S/, /SN1|SN2/i, /E1|E2/], fine: [/alkanes and stereochemistry/i, /substitution and elimination/i],
+  topics: [/naming alkanes/i, /chair conformation/i, /R and S/, /\bSN1\b/i, /\bSN2\b/i, /\bE1\b/, /\bE2\b/], fine: [/alkanes and stereochemistry/i, /substitution and elimination/i],
   never: [/hybridization|formal charge|general chemistry/i, /ozonolysis|addition reactions|unit 4/i, /covers units|date/i], deadline: '2027-03-03' },
 
 { id: 'held-lit-short', held: true, today: '2026-10-05', route: ['paste', 'file'], course: 'English Literature',
@@ -440,7 +440,7 @@ blood flow through the heart
 2/9\t\tNo class
 2/11\t\tMidterm exam
 2/16\tDescartes\tSkepticism and the cogito`,
-  topics: [/justice/i, /virtue ethics/i, /utilitarianism/i, /categorical imperative/i, /skepticism|cogito/i], never: [/republic|groundwork|ch\. 2|no class/i], deadline: '2027-02-11' },
+  topics: [/justice/i, /virtue ethics/i, /utilitarianism/i, /categorical imperative/i, /skepticism/i, /cogito/i], never: [/republic|groundwork|ch\. 2|no class/i], deadline: '2027-02-11' },
 
 { id: 'blind-pre-algebra', held: true, blind: true, today: '2026-11-02', route: ['paste', 'file'], course: 'Pre-Algebra',
   text: `Dear Families,
