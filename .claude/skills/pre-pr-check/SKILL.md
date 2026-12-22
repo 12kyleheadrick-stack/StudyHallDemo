@@ -1,6 +1,6 @@
 ---
 name: pre-pr-check
-description: Run all StudyHall tests and the deploy-file check before opening or merging a PR.
+description: Run all StudyMeadow tests and the deploy-file check before opening or merging a PR.
 ---
 0. `git status` first: note uncommitted work that is not yours and leave it alone.
 1. `NODE_PATH=$(npm root -g) node tests/run-all.js index.html` runs e2e, library and proxy checks and compares counts with `tests/baseline.json` (exit 0 required). While fixing, re-run only the failing script.

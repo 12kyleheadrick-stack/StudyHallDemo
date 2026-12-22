@@ -52,3 +52,6 @@ How to undo: remove the custom domain in repo Settings > Pages, delete the DNS r
    - Optional: rename the GitHub repo (the old address then stops working, so not before the domain is live).
 4. Check after switching: sign in, sign up email link, video search (CORS), install prompt, export/import, schedule export.
 Estimated work: about 45 minutes of assistant time, plus about 10 minutes of Kyle's clicks in the two consoles.
+
+## 4. Second pass (2026-12-22)
+Remaining "StudyHall" wording in docs, agent files, catalog headers, test comments and the simtest report title now says StudyMeadow. The help email is now studymeadow.helpdesk@gmail.com (privacy page, terms, Premium help link, privacy draft). Still kept on purpose: everything in the table above (storage keys, `window.StudyHall*` names, theme id `studyhall`, Worker and Firebase names, repo name) plus meta tags `studyhall-video-api` / `studyhall-firebase`, `STUDYHALL_CONFIG`, bot user names `studyhall-simtest`, and old history in DECISIONS.md, team/records and qa/reports.

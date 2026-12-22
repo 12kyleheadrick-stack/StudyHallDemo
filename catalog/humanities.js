@@ -1,4 +1,4 @@
-/* StudyHall topic catalog: study-heavy humanities and social sciences (US and world history, government, economics, psychology).
+/* StudyMeadow topic catalog: study-heavy humanities and social sciences (US and world history, government, economics, psychology).
    For history the level number follows the time period (1 earliest, 5 most recent) so that the default study order is chronological.
    Government, economics and psychology levels: 1 introductory, 2 standard, 3 advanced / AP, 4 college. See intake.js (addCatalog). */
 (function (root) {

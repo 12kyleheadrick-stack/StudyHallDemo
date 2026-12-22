@@ -1,4 +1,4 @@
-/* StudyHall topic catalog: history and government, second batch. Regional world history (Latin America, East Asia, South Asia and Southeast Asia,
+/* StudyMeadow topic catalog: history and government, second batch. Regional world history (Latin America, East Asia, South Asia and Southeast Asia,
    the Middle East, Africa, Russia), more US history themes and landmark documents and cases. History ids start with us_ (US) or wh_ (world),
    levels follow the time period (1 earliest ... 5 most recent). See intake.js (addCatalog) for the format. */
 (function (root) {

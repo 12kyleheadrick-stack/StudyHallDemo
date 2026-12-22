@@ -1,4 +1,4 @@
-/* StudyHall topic catalog: science, second batch (deeper physics, chemistry, biology and earth science for AP and college courses).
+/* StudyMeadow topic catalog: science, second batch (deeper physics, chemistry, biology and earth science for AP and college courses).
    Levels: 1 introductory, 2 standard, 3 advanced high school / AP, 4 first-year college, 5 upper level. See intake.js (addCatalog). */
 (function (root) {
 const I = root.StudyHallIntake || require('../intake.js');

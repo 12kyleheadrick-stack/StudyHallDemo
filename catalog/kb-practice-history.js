@@ -1,4 +1,4 @@
-/* StudyHall built-in vocabulary and practice questions, history set (US and world). Hand-written; appended to window.KB_EXTRA (see kb-vocabulary.js for the format).
+/* StudyMeadow built-in vocabulary and practice questions, history set (US and world). Hand-written; appended to window.KB_EXTRA (see kb-vocabulary.js for the format).
    Only well-established textbook facts belong here; a topic without an entry simply gets no built-in practice. */
 (function (root) {
 (root.KB_EXTRA = root.KB_EXTRA || []).push(

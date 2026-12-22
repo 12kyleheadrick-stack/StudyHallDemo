@@ -93,7 +93,7 @@ What is synced: `subjects`, `quickTasks`, `assignments`, `activity`, `settings`,
 
 ## 7. Shared computers, "any device that isn't mine"
 
-- Sign-in screen has "This is a shared computer" (default on when the device has no existing StudyHall data). In that mode the refresh token and a copy of the data live only in `sessionStorage`, nothing is written to `localStorage` or IndexedDB, and Sign out wipes everything the session created.
+- Sign-in screen has "This is a shared computer" (default on when the device has no existing StudyMeadow data). In that mode the refresh token and a copy of the data live only in `sessionStorage`, nothing is written to `localStorage` or IndexedDB, and Sign out wipes everything the session created.
 - The guest data of whoever normally uses that computer is never touched or merged without an explicit button press.
 - Own-device sign-in keeps the data in an account-specific local key (`studyHallDemo_acct_<uid>`); the existing `studyHallDemo_v1` guest key stays as it is until the student chooses "Add my existing plan to my account".
 - Idle sign-out on shared mode after 30 minutes.
@@ -102,7 +102,7 @@ What is synced: `subjects`, `quickTasks`, `assignments`, `activity`, `settings`,
 
 What the research found and what it did not:
 - The FTC says COPPA "was designed to protect children under age 13," and requires verifiable parental consent, with limited exceptions, before collecting personal information online from children. It also requires keeping children's data only as long as necessary. The 2025 amendments exist (rule amended April 22, 2025 per the FTC page banner); their compliance date and any school-authorization rules were **not confirmed** from the pages read.
-- Whether FERPA reaches an app a student uses on their own with no school contract was **not resolved** from the pages read. If a school or district adopts StudyHall, they will likely ask for a data agreement.
+- Whether FERPA reaches an app a student uses on their own with no school contract was **not resolved** from the pages read. If a school or district adopts StudyMeadow, they will likely ask for a data agreement.
 - State student-privacy laws were not researched.
 
 Needs Kyle plus a qualified reviewer to decide before any real student can sign up:
@@ -168,7 +168,7 @@ Each phase is a separate PR with tests, passing CI and `pre-pr-check`. A PR touc
 Sources read (2026-12-12/13): Cloudflare [D1 pricing](https://developers.cloudflare.com/d1/platform/pricing/), [D1 limits](https://developers.cloudflare.com/d1/platform/limits/), [D1 free-tier enforcement notice](https://developers.cloudflare.com/changelog/post/2026-09-01-d1-free-tier-limit-enforcement/), [Workers pricing](https://developers.cloudflare.com/workers/platform/pricing/), [Email Service pricing](https://developers.cloudflare.com/email-service/platform/pricing/); Supabase [pricing](https://supabase.com/pricing), [MAU usage](https://supabase.com/docs/guides/platform/manage-your-usage/monthly-active-users), [custom SMTP](https://supabase.com/docs/guides/auth/auth-smtp); Firebase [pricing](https://firebase.google.com/pricing), [Auth limits](https://firebase.google.com/docs/auth/limits), Google Cloud [Identity Platform pricing](https://cloud.google.com/identity-platform/pricing); [Resend pricing](https://resend.com/pricing); FTC [COPPA FAQ](https://www.ftc.gov/business-guidance/resources/complying-coppa-frequently-asked-questions); [FERPA](https://studentprivacy.ed.gov/ferpa).
 
 ## 13. Firebase project status (set up 2026-12-13 by Claude with Kyle's permission)
-- Project `studyhall-app` (number 963020767913) on the **Spark (no-cost) plan**; web app "StudyHall site" registered; Email/Password sign-in enabled (email-link and others off).
+- Project `studyhall-app` (number 963020767913) on the **Spark (no-cost) plan**; web app "StudyMeadow site" registered; Email/Password sign-in enabled (email-link and others off).
 - Cloud Firestore database `(default)`, Standard edition, location **nam5** (permanent). Scheduled backups were skipped because they need the paid Blaze plan.
 - Security rules published: see `server/firestore.rules` (own document only; writes need a verified email, fixed field names, blob under 900,000 bytes).
 - Not done yet, deliberately: restricting the browser API key to the site's origin and the three APIs (do and test it at the start of Phase 2), authorized domain/templates for emails, privacy policy. The web config values are not committed yet; they are public identifiers but get committed only once the key is restricted.
@@ -192,8 +192,8 @@ Sources read (2026-12-12/13): Cloudflare [D1 pricing](https://developers.cloudfl
 
 Kyle chose: guest mode stays the main product (no sign-in is ever required), accounts require age 18+, and accounts launched to the public on the web. `FLAG_DEFAULTS.accounts` in `app.js` is now `true`. Rollback: set it back to `false` in a one-line PR (or revert), or per browser use `?flag=accounts:off`. The privacy page says 18+. No lawyer has reviewed the policy. App stores are deferred; Apple ($99/yr) and Google ($25 once) need Kyle's yes first.
 
-## 17. Verification link lands in StudyHall (2026-12-13)
+## 17. Verification link lands in StudyMeadow (2026-12-13)
 
-Firebase's default handler page showed "already used or expired" for Kyle, probably because something opened the one-time link first. The email template's action URL now points at the StudyHall site; the link opens Settings with a "Confirm my email" button, and only pressing it calls `accounts:update` with the code (a scanner or preview can't press it). A used code shows a plain message and the "I have verified my email" button still works.
+Firebase's default handler page showed "already used or expired" for Kyle, probably because something opened the one-time link first. The email template's action URL now points at the StudyMeadow site; the link opens Settings with a "Confirm my email" button, and only pressing it calls `accounts:update` with the code (a scanner or preview can't press it). A used code shows a plain message and the "I have verified my email" button still works.
 
 Firebase's console refused to save the custom action URL ("An error occurred updating action URL", for Kyle too), so sections 17's in-app pages are ready but inactive. Instead, the unverified card has a paste box: copy the link from the email, paste it, press Confirm, and the app calls `accounts:update` itself without loading Firebase's link page.
