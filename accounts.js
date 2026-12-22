@@ -151,7 +151,7 @@
     var owner = session;
     return lookup().then(function (ok) {
       requireCurrent(owner);
-      if (!ok) { ui.msg = 'We sent you a verification email. Do not click its link. Copy the link address from the email, paste it into the box below and press Confirm.'; host.render(); return null; }
+      if (!ok) { ui.msg = 'We sent you a verification email. Open it and tap the link. When you come back to this tab we will notice on our own.'; host.render(); return null; }
       return backend.get(session.uid).then(function (remote) {
         requireCurrent(owner);
         if (remote && hasData(host.getState()) && !getEngine().baseExists()) { ui.choice = true; host.render(); return null; }
@@ -311,7 +311,7 @@
       h += '<div class="mt">Signed in as <b>' + e(session.email) + '</b>' + (session.shared ? ' <span class="small">(shared computer: nothing is kept here after you sign out)</span>' : '') + '</div>';
       if (ui.confirmSignOut) h += '<div class="flex mt"><button class="btn" onclick="acct(\'sync\')">Sync now</button><button class="btn btn-small" onclick="acct(\'signOutAnyway\')">Sign out anyway</button></div>';
       else if (ui.choice) h += '<div class="panel mt"><b>This device and your account both have plans.</b><div class="small">Combining keeps everything from both. Nothing is deleted.</div><div class="flex mt"><button class="btn" onclick="acct(\'combine\')">Combine both (recommended)</button><button class="btn btn-small" onclick="acct(\'cloud\')">Use my account copy only</button></div></div>';
-      else if (!session.emailVerified) h += '<div class="flex mt"><button class="btn" onclick="acct(\'verified\')">I have verified my email</button><button class="btn btn-small" onclick="acct(\'resend\')">Send email again</button></div><div class="small mt"><b>Verify by pasting, not clicking.</b> In the email, right-click the link, choose "Copy link address", paste it here and press Confirm. Clicking the link often shows "already used".</div><div class="flex mt"><input id="acctLink" type="text" placeholder="Paste the verification link here" aria-label="Verification link from the email" style="max-width:320px;width:100%"><button class="btn btn-small" onclick="acct(\'pasteLink\')">Confirm</button></div>';
+      else if (!session.emailVerified) h += '<div class="flex mt"><button class="btn" onclick="acct(\'verified\')">I have verified my email</button><button class="btn btn-small" onclick="acct(\'resend\')">Send email again</button></div><div class="small mt">Tap the link in the email, then come back here. This page checks by itself, so there is nothing to copy. If the link page says "already used", that is fine: your email is probably confirmed already.</div><details class="more mt"><summary>Still not confirmed?</summary><div class="small mt">Right-click the link in the email, choose "Copy link address", paste it here and press Confirm.</div><div class="flex mt"><input id="acctLink" type="text" placeholder="Paste the verification link here" aria-label="Verification link from the email" style="max-width:320px;width:100%"><button class="btn btn-small" onclick="acct(\'pasteLink\')">Confirm</button></div></details>';
       else h += '<div class="flex mt"><button class="btn" onclick="acct(\'sync\')"' + (ui.busy ? ' disabled' : '') + '>Sync now</button></div>';
       h += '<div class="flex mt"><button class="btn btn-small" onclick="acct(\'signOut\')">Sign out</button><button class="btn btn-small" onclick="acct(\'del\')">' + (ui.confirmDelete ? 'Really delete my account and cloud data?' : 'Delete my account') + '</button></div>';
     } else {
@@ -352,6 +352,16 @@
     } catch (e) {}
     ['click', 'keydown'].forEach(function (t) { document.addEventListener(t, function () { lastActive = Date.now(); }, true); });
     setInterval(function () { if (session && session.shared && Date.now() - lastActive > IDLE_MS) signOut(false, 'Signed out after 30 minutes of no use.'); }, 60000);
+    /* Waiting for the email link: when the student comes back to this tab (or every few seconds while it is open), ask the server if the email is confirmed yet. */
+    var watching = false;
+    var watchVerify = function () {
+      if (watching || !session || session.emailVerified || !current(session) || ui.busy || ui.choice || ui.verifyCode || ui.resetCode || document.hidden) return;
+      watching = true; var owner = session;
+      lookup().then(function (ok) { watching = false; if (ok && session === owner && !ui.busy) { ui.busy = true; host.render(); return begin().then(function () { ui.busy = false; host.render(); }, fail); } }, function () { watching = false; });
+    };
+    document.addEventListener('visibilitychange', watchVerify);
+    root.addEventListener('focus', watchVerify);
+    setInterval(watchVerify, 5000);
     document.addEventListener('visibilitychange', function () { if (session && session.emailVerified && (document.hidden || Date.now() - lastSync > 300000)) syncNow(); });
     /* Plans set aside by a deletion that was cut off: the account copy is still here, so the spare one only takes up room. */
     if (session && !deletionRunning(session)) { try { if (root.localStorage.getItem(S.keys.account(session.uid))) root.localStorage.removeItem('studyHallDemo_v1_keep_' + session.uid); } catch (e) {} }
