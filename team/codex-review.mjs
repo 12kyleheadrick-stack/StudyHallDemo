@@ -42,6 +42,8 @@ const HIGH_RISK_PATHS = [
 ];
 // Lines added or removed in these places can change saved student data, sign-in or money.
 const HIGH_RISK_CONTENT = /normalizeState|migrateTopics|studyHallDemo_v1|localStorage\.(setItem|removeItem|clear)|Content-Security-Policy|idToken|Authorization|stripe|firebase|signInWith|deleteAccount|isPremium|premium|entitlement|subscription|billing/i;
+// Instruction files in the repository would let the change under review steer its own reviewer.
+const AGENT_FILES = /(^|\/)(AGENTS|CLAUDE|GEMINI)\.md$|(^|\/)\.(claude|codex|cursor|agents|github\/copilot)(\/|$)/i;
 const BLOCKED_FILES = /(^|\/)\.env|\.dev\.vars|\.npmrc|id_rsa|secret|credential|\.pem$|\.key$|\.pfx$|\.p12$|^legacy\//i;
 const SECRET_CONTENT = /BEGIN [A-Z ]*PRIVATE KEY|\bsk-[A-Za-z0-9_-]{20,}|\b(?:sk|rk)_(?:live|test)_[A-Za-z0-9]{10,}|\bwhsec_[A-Za-z0-9]{10,}|\bghp_[A-Za-z0-9]{20,}|\bgithub_pat_[A-Za-z0-9_]{20,}/;
 const LIMIT_TEXT = /usage limit|rate.?limit|quota|limit (?:has been )?reached|too many requests|\b429\b|try again (?:in|at|after)|upgrade your plan|credits? (?:are|is) (?:exhausted|required)/i;
@@ -207,7 +209,7 @@ function askCodex(r, { codex, env }, prompt, useContext, head) {
       // Same rule as for the diff (BLOCKED_FILES, any case, any folder): delete anything that looks like a secret.
       // Files whose text contains something that looks like a key or token are removed too.
       const looksSecret = file => { try { return statSync(file).size >= 2000000 || SECRET_CONTENT.test(readFileSync(file, 'latin1')); } catch { return true; } }; // too big to scan, or unreadable: leave it out
-      const sweep = (folder, rel = '') => { for (const e of readdirSync(folder, { withFileTypes: true })) { const p = rel + e.name; const full = join(folder, e.name); if (e.isSymbolicLink()) rmSync(full, { force: true }); else if (BLOCKED_FILES.test(p + (e.isDirectory() ? '/' : '')) || (!e.isDirectory() && looksSecret(full))) rmSync(full, { recursive: true, force: true }); else if (e.isDirectory()) sweep(full, p + '/'); } };
+      const sweep = (folder, rel = '') => { for (const e of readdirSync(folder, { withFileTypes: true })) { const p = rel + e.name; const full = join(folder, e.name); if (e.isSymbolicLink() || AGENT_FILES.test(p + (e.isDirectory() ? '/' : ''))) rmSync(full, { recursive: true, force: true }); else if (BLOCKED_FILES.test(p + (e.isDirectory() ? '/' : '')) || (!e.isDirectory() && looksSecret(full))) rmSync(full, { recursive: true, force: true }); else if (e.isDirectory()) sweep(full, p + '/'); } };
       sweep(cwd);
       // Links never go to Codex, whatever the unpacker did with them (on Windows it may have written a copy of the target).
       for (const entry of run('git', ['ls-tree', '-r', '-z', head], { cwd: r.root }).split('\0')) { const m = /^120000 \w+ \w+\t([\s\S]*)$/.exec(entry); if (m) rmSync(join(cwd, m[1]), { force: true }); }
