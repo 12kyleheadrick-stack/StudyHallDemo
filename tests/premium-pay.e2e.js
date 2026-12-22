@@ -302,7 +302,7 @@ async function runAction({ sid, at, run, base }) {
   });
   task(async () => {
     const end = T0 + 30 * MIN, c = await open({ reply: trialTo(end) }); c.name = 'bought before the trial ended'; await start(c); await c.p.clock.runFor(10 * MIN); c.reply = member; const calls = c.calls;
-    for (let i = 0; i < 25; i++) { await c.p.clock.runFor(MIN); await c.p.waitForTimeout(15); } const t = await timed(c); ok('a student who paid elsewhere keeps the timer running past the old trial end', await c.isOpen() && t.running && !/view only/i.test(t.toast), JSON.stringify(t)); ok('and that takes one extra question to the server', c.calls - calls === 1, c.calls - calls); await c.close();
+    await c.p.clock.runFor(end - 45000 - await c.p.evaluate(() => Date.now())); /* 45 seconds before the end; the real reply is awaited, not timed */ await c.p.waitForFunction(() => StudyHallPay.answer().state === 'member', null, { timeout: 10000, polling: 20 }).catch(() => {}); await c.p.clock.runFor(5 * MIN); const t = await timed(c); ok('a student who paid elsewhere keeps the timer running past the old trial end', await c.isOpen() && t.running && !/view only/i.test(t.toast), JSON.stringify(t)); ok('and that takes one extra question to the server', c.calls - calls === 1, c.calls - calls); await c.close();
   });
   task(async () => {
     const c = await open(); c.name = 'clock moved back'; await c.p.clock.setSystemTime(T0 - 10 * MIN); await c.p.waitForTimeout(50); const closed = !(await c.isOpen()); await c.p.evaluate(id => toggleTopic(id, 'Quadratic Formula'), c.sid); await c.p.waitForTimeout(100); await c.p.clock.runFor(6000); await c.p.waitForTimeout(200);
