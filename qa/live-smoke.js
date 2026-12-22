@@ -11,7 +11,11 @@ const ok = (name, good, extra = '') => { if (!good) failed++; console.log((good 
   const browser = await chromium.launch({ proxy });
   for (const [label, viewport] of [['phone', { width: 390, height: 844 }], ['desktop', { width: 1280, height: 900 }]]) {
     const ctx = await browser.newContext({ viewport, ignoreHTTPSErrors: !!proxy }), page = await ctx.newPage();
-    const outside = new Set(), errors = [], thrown = [];
+    const outside = new Set(), errors = [], thrown = [], cookies = new Set();
+    // Every cookie that is ever set counts, also one that is removed again.
+    await ctx.exposeBinding('sawCookie', (src, c) => { cookies.add(String(c).split('=')[0]); });
+    await ctx.addInitScript(() => { const d = Object.getOwnPropertyDescriptor(Document.prototype, 'cookie'); Object.defineProperty(document, 'cookie', { get: () => d.get.call(document), set: v => { window.sawCookie(v); d.set.call(document, v); } }); if (window.cookieStore) window.cookieStore.addEventListener('change', e => e.changed.forEach(c => window.sawCookie(c.name))); });
+    ctx.on('response', async r => { const c = await r.headerValue('set-cookie').catch(() => null); if (c) cookies.add(c.split('=')[0]); });
     ctx.on('request', r => { const h = new URL(r.url()).host; if (h && h !== host) outside.add(h); });
     page.on('pageerror', e => { errors.push(e.message); thrown.push(e.message); });
     page.on('console', m => m.type() === 'error' && errors.push(m.text()));
@@ -53,7 +57,8 @@ const ok = (name, good, extra = '') => { if (!good) failed++; console.log((good 
     await page.waitForTimeout(500);
     // Last, so the privacy, terms and error pages count too.
     ok(`${label}: nothing is requested from another address`, !outside.size, [...outside].join(', '));
-    ok(`${label}: no cookies`, !(await ctx.cookies()).length);
+    (await ctx.cookies()).forEach(c => cookies.add(c.name));
+    ok(`${label}: no cookies`, !cookies.size, [...cookies].join(', '));
     await ctx.close();
   }
   await browser.close();
