@@ -210,17 +210,17 @@ const PNG = 'data:text/plain;base64,' + Buffer.from('secret essay').toString('ba
   });
   await part('account switch', async () => {
     // Signed in, one slow step is held, the student really signs out (the guest plans of this browser open), then the step goes on.
-    const srv = fakeFirebase(); await cloud(srv, subj('p1', 'Biology')); const other = JSON.stringify(guest(subj('p2', 'Chemistry')));
+    const srv = fakeFirebase(); await cloud(srv, subj('p1', 'Biology')); const other = JSON.stringify(Object.assign(guest(subj('p2', 'Chemistry')), { quickTasks: [{ id: 'q9', text: 'Account secret', done: false }], assignments: [{ id: 'h9', sid: 'p2', title: 'Account secret', type: 'Homework', due: '2099-01-01', topics: [], done: false }], activity: { '2026-12-01': { sec: 999 } } }));
     const during = async (hold, start, back) => {
       const c = await context(srv), p = await tab(c); await signIn(p, false); await p.waitForFunction(() => state.subjects.length === 1);
       await p.evaluate(g => { localStorage.setItem('studyHallDemo_v1', g); go('settings'); window.gate = new Promise(f => { window.release = f; }); window.clicks = 0; HTMLAnchorElement.prototype.click = function () { window.clicks++; }; }, JSON.stringify(guest(subj('g1', 'Guest plan'))));
       await p.evaluate(hold); await p.evaluate(start, other); await p.waitForTimeout(100);
       await p.click('#acctCard button:text-is("Sign out")'); await p.waitForSelector('#acctEmail'); if (back) { await signIn(p, false); await p.waitForFunction(() => state.subjects.length === 1 && state.subjects[0].name === 'Biology'); }
       await p.evaluate(() => { const t = document.getElementById('toast'); t.textContent = ''; t.className = ''; t.style.display = 'none'; window.release(); }); await p.waitForTimeout(500);
-      const r = await p.evaluate(b => ({ msg: document.getElementById('toast').textContent, open: state.subjects.map(x => x.name).join(), date: (JSON.parse(localStorage.getItem(b) || '{}')).made || 0, clicks: window.clicks, asks: document.getElementById('confirmBox').classList.contains('show'), copies: copies.length, list: (localStorage.setItem('studyHallDemo_flags', JSON.stringify({ copyList: true })), copiesHTML()) }), 'studyHallDemo_backup');
-      await p.reload(); await p.waitForSelector('#navSet'); r.saved = await p.evaluate(() => JSON.parse(localStorage.getItem('studyHallDemo_v1')).subjects.map(x => x.name).join()); await c.close(); return r;
+      const r = await p.evaluate(b => ({ msg: document.getElementById('toast').textContent, open: state.subjects.map(x => x.name).join(), date: (JSON.parse(localStorage.getItem(b) || '{}')).made || 0, clicks: window.clicks, leak: /Account secret|2026-12-01/.test(JSON.stringify(state)), asks: document.getElementById('confirmBox').classList.contains('show'), copies: copies.length, list: (localStorage.setItem('studyHallDemo_flags', JSON.stringify({ copyList: true })), copiesHTML()) }), 'studyHallDemo_backup');
+      await p.reload(); await p.waitForSelector('#navSet'); r.saved = await p.evaluate(() => JSON.parse(localStorage.getItem('studyHallDemo_v1')).subjects.map(x => x.name).join()); r.leak = r.leak || await p.evaluate(() => /Account secret|2026-12-01/.test(localStorage.getItem('studyHallDemo_v1') + JSON.stringify(state))); await c.close(); return r;
     };
-    const own = r => r.open === 'Guest plan' && r.saved === 'Guest plan' && /cancelled/.test(r.msg);
+    const own = r => !r.leak && r.open === 'Guest plan' && r.saved === 'Guest plan' && /cancelled/.test(r.msg);
     const save = await during(() => { const f = stateWithFiles; window.stateWithFiles = async () => { const d = await f(); await gate; return d; }; }, () => { exportData(); });
     ok('signing out while a backup is being made: no file and no date for the guest', own(save) && !save.clicks && !save.date, JSON.stringify(save));
     const read = await during(() => {}, o => { restoreFile({ files: [{ name: 'b.json', text: async () => { await gate; return o; } }] }); });
@@ -254,10 +254,10 @@ const PNG = 'data:text/plain;base64,' + Buffer.from('secret essay').toString('ba
   });
   await part('markup twins', async () => {
     // Bad ids that look alike once cleaned, and one harmless id that already has the cleaned form of a bad one.
-    const ids = ["a'b", 'a"b', "'_27_", "_27_'", "q'", 'xq_27_'], c = await seeded(guest()), p = await tab(c);
+    const ids = ["a'b", 'a"b', "'_27_", "_27_'", "q'", 'xq_27_', 'a|b'], c = await seeded(guest()), p = await tab(c);
     const file = Object.assign(guest(...ids.map((id, i) => subj(id, 'Plan' + i))), { assignments: ids.map((sid, i) => ({ id: 'h' + i, sid, title: 'Work' + i, type: 'Homework', due: '2099-01-01', topics: [], done: false })) });
     await imp(p, file); await imp(p, file);
-    const r = await p.evaluate(() => state.subjects.length + ':' + state.assignments.map(a => a.title + '=' + (state.subjects.find(s => s.id === a.sid) || {}).name).join()); ok('odd ids in a backup never become one: each plan keeps its own homework, also when restored twice', r === '6:' + ids.map((x, i) => 'Work' + i + '=Plan' + i).join(), r); await c.close();
+    const r = await p.evaluate(() => state.subjects.length + ':' + state.assignments.map(a => a.title + '=' + (state.subjects.find(s => s.id === a.sid) || {}).name).join()); ok('odd ids in a backup never become one: each plan keeps its own homework, also when restored twice', r === '7:' + ids.map((x, i) => 'Work' + i + '=Plan' + i).join(), r); await c.close();
   });
   await part('account switch text', async () => {
     const srv = fakeFirebase(); await cloud(srv, subj('p1', 'Biology')); const c = await context(srv), p = await tab(c); await signIn(p, false); await p.waitForFunction(() => state.subjects.length === 1);
