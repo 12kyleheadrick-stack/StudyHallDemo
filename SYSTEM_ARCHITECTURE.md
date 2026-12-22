@@ -30,7 +30,7 @@ Topic intake (intake.js, intake-ui.js, catalog/*.js topic files, vendor/pdfjs) r
 The `meadowGuide` flag defaults off. It adds [dashboard shortcuts](qa/GUIDE.md) that focus visible controls. Browser-local progress lives in `studyMeadow_guide` and stays outside plans, backups and account sync.
 
 ## Deploy and safety
-- Push to `main` -> `deploy.yml` publishes only the three site files. PRs run `tests.yml`.
+- Push to `main` -> `deploy.yml` publishes only the files listed in `hosting/stage.js` to GitHub Pages; `publish-cloudflare.yml` sends the same files to Cloudflare once its token exists (`team/HOSTING_MOVE.md`). PRs run `tests.yml`.
 - CSP: `script-src 'self'`, `default-src 'none'`, `connect-src` only the Worker, images only `i.ytimg.com`, frames only `youtube-nocookie.com`.
 - The key never leaves the Worker. The Worker answers only with CORS for the Pages origin.
 
