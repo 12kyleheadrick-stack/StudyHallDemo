@@ -1,4 +1,4 @@
-/* StudyHall built-in vocabulary and practice questions: neural development, neurological disorders, hemodynamic disorders (night shift, 2026-12-14). Hand-written; appended to window.KB_EXTRA. */
+/* StudyMeadow built-in vocabulary and practice questions: neural development, neurological disorders, hemodynamic disorders (night shift, 2026-12-14). Hand-written; appended to window.KB_EXTRA. */
 (function (root) {
 (root.KB_EXTRA = root.KB_EXTRA || []).push(
 {k:"biology",re:/^neural development and regeneration$/i,mod:"Neural development and regeneration",desc:"How the nervous system forms and what it can repair.",

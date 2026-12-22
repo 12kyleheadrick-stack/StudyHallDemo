@@ -52,7 +52,7 @@ jobs:
           F=_data/reports/$DATE.md
           head -c 60000 "$F" > body.md
           echo -e "\n\n_Full report: branch \`simtest-data\`, \`simtest/data/reports/$DATE.md\`. AI-generated simulated feedback, not real student reviews._" >> body.md
-          gh issue create --title "StudyHall simulated-user report $DATE" --body-file body.md
+          gh issue create --title "StudyMeadow simulated-user report $DATE" --body-file body.md
       - uses: actions/upload-artifact@v4
         if: steps.gate.outputs.go == '1'
         with: { name: 'simtest-report', path: _data/reports }

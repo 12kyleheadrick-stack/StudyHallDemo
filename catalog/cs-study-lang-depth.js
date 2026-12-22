@@ -1,4 +1,4 @@
-/* StudyHall topic catalog: depth batch 2. Computer science and data science, a few business topics, test preparation and study skills,
+/* StudyMeadow topic catalog: depth batch 2. Computer science and data science, a few business topics, test preparation and study skills,
    and language-specific grammar topics (Spanish, French, German, Mandarin, Japanese). Levels: 1 first course ... 4 college. See intake.js (addCatalog). */
 (function (root) {
 const I = root.StudyHallIntake || require('../intake.js');

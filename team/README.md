@@ -23,7 +23,7 @@ node team/ledger.mjs status | stale | validate | render | context qa-reviewer
 Statuses: task proposed, awaiting_approval, approved, in_progress, in_qa, rework, blocked, done, cancelled. Record kinds live in `team/records/`; views in `team/views/` are generated (`render`), never hand-edited.
 
 ## Examples
-- "Add a dark-mode toggle to StudyHall." -> spec, one approval, a work thread, QA, PR, one line from the coordinator.
+- "Add a dark-mode toggle to StudyMeadow." -> spec, one approval, a work thread, QA, PR, one line from the coordinator.
 - "What's waiting on me?" -> Approvals thread card(s).
 - "Why did that cost so much?" -> Status thread: says tokens are not measurable per agent, shows the tier estimate, points to claude.ai/settings/usage.
 

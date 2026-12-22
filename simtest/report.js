@@ -62,7 +62,7 @@ const yDist = [1, 2, 3, 4, 5].map(r => `${r}★: ${traces.filter(t => t.review.r
 
 const L = [];
 const NYT = 'America/New_York';
-L.push(`# StudyHall simulated-user report — ${date}`, '',
+L.push(`# StudyMeadow simulated-user report — ${date}`, '',
   '> **All opinions below are AI-generated simulated feedback from scripted students driving the real app in a browser. They are not real student reviews and must not be used as testimonials.**', '',
   `**Testing period:** ${date}, ${good.length ? good[0].dir.split('T')[1] + ':00 to ' + good[good.length - 1].dir.split('T')[1] + ':59' : 'no runs'} (${NYT}). Hourly runs recorded: ${runs.length}${runs.some(r => !r.run) ? `, of which ${runs.filter(r => !r.run).length} produced no results` : ''}.`);
 if (!traces.length) { L.push('', '**No simulated sessions were recorded for this day.** Check the hourly workflow (see SIMULATED_USER_TESTING.md, Troubleshooting).'); }

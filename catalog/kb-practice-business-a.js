@@ -1,4 +1,4 @@
-/* StudyHall built-in vocabulary and practice questions, business, accounting and finance set (part A). Hand-written; appended to window.KB_EXTRA (format: see kb-vocabulary.js).
+/* StudyMeadow built-in vocabulary and practice questions, business, accounting and finance set (part A). Hand-written; appended to window.KB_EXTRA (format: see kb-vocabulary.js).
    Only well-established textbook facts belong here; a topic without an entry simply gets no built-in practice. */
 (function (root) {
 (root.KB_EXTRA = root.KB_EXTRA || []).push(
