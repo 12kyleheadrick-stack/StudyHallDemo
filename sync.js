@@ -6,6 +6,7 @@
 (function (root) {
   'use strict';
   var SYNC_KEYS = ['subjects', 'quickTasks', 'assignments', 'activity', 'settings', 'logged'];
+  var MAX_BLOB = 900000; /* the size limit in server/firestore.rules */
   var eq = function (a, b) { return JSON.stringify(a) === JSON.stringify(b); };
   var clone = function (o) { return o === undefined ? undefined : JSON.parse(JSON.stringify(o)); };
   var isObj = function (o) { return o && typeof o === 'object' && !Array.isArray(o); };
@@ -158,39 +159,62 @@
     backup: 'studyHallDemo_v1_premerge_backup'
   };
 
+  /* Before 2026-12-22 the base (no v) could be stored without the plans, so an item it names that this device does not have may be lost rather than deleted.
+     Such items are taken out of an old base once: a returned item is better than a lost one. Everything else in it is still a good common ancestor. */
+  function withoutOldDeletions(base, localState) {
+    if (!base || base.v || !base.state) return base;
+    var s = Object.assign({}, base.state);
+    ['subjects', 'quickTasks', 'assignments'].forEach(function (k) {
+      var here = {}; ((localState || {})[k] || []).forEach(function (x) { here[idOrKey(x)] = 1; });
+      if (Array.isArray(s[k])) s[k] = s[k].filter(function (x) { return here[idOrKey(x)]; });
+    });
+    return Object.assign({}, base, { state: s });
+  }
+
   /* Engine. opts: {backend, uid, store (get/set/remove like Storage), now(), deviceId}. Everything is async and never throws into the app: errors become status. */
   function createEngine(opts) {
     var st = { status: 'idle', error: null, rev: 0 };
     var now = opts.now || Date.now, store = opts.store, bk = keys.base(opts.uid);
     var readBase = function () { try { return JSON.parse(store.getItem(bk) || 'null'); } catch (e) { return null; } };
-    var meta = (readBase() || {}).meta || { t: 0, s: {} };
     /* opts.valid says whether this tab may still sync (same sign-in, no deletion under way). Asked right before every read, write and base update. */
     function allowed() { if (opts.valid && !opts.valid()) { var e = new Error('stopped'); e.code = 'stopped'; throw e; } }
     function pull() {
       return opts.backend.get(opts.uid).then(function (rec) { return rec ? decode(rec.blob).then(function (env) { return { env: env, rev: rec.rev }; }) : null; });
     }
+    /* The base is the last copy this device and the account agreed on. Anything in the base but not in localState counts as deleted by the student, so the base may
+       never be newer than the plans this device really holds. Therefore: the caller reads base() before it reads its own plans, one round uses one base even when it
+       retries, and with opts.manualCommit the base only moves when the caller calls commit(merged, stored). If the plans or the base could not be stored (full browser), the
+       new base is right for the plans in this tab's memory but not for the ones on disk, so it is kept in memory too and is gone after a reload. */
+    var pending = null, inMemory = null;
+    function readAny() { return inMemory ? JSON.parse(inMemory) : readBase(); }
+    function commit(state, stored) {
+      var p = pending; if (!p || p.state !== state) return; pending = null; inMemory = p.text;
+      if (stored) try { store.setItem(bk, p.text); inMemory = null; } catch (e) { /* the older base on disk is safe */ }
+    }
     /* One sync round: pull, merge, push. Returns the merged state for the app to adopt. retries covers other devices writing in between. */
-    function sync(localState, tries) {
-      tries = tries == null ? 3 : tries; st.status = 'syncing';
-      var base = readBase(), local = stamp(localState, base, meta, now());
+    function sync(localState, base, tries) {
+      if (base === undefined) base = readAny();
+      base = withoutOldDeletions(base, localState); tries = tries == null ? 3 : tries; st.status = 'syncing'; pending = null;
+      var local = stamp(localState, base, (base && base.meta) || { t: 0, s: {} }, now());
       return Promise.resolve().then(function () { allowed(); return pull(); }).then(function (r) {
         var merged = r ? merge(base, local, r.env) : local, expect = r ? r.rev : 0;
         if (r && eq(merged, r.env)) { st.rev = r.rev; return merged; }
         return encode(merged).then(function (blob) {
           allowed();
+          if (blob.length >= MAX_BLOB) { var big = new Error('too big'); big.code = 'toobig'; throw big; }
           return opts.backend.put(opts.uid, { blob: blob, device: opts.deviceId || '', updatedAt: new Date(now()).toISOString(), schema: 1 }, expect).then(function (res) { st.rev = res.rev; return merged; });
         });
       }).then(function (merged) {
         allowed(); /* the base must never run ahead of plans this tab will not keep: missing items would look deleted */
-        meta = merged.meta;
-        try { store.setItem(bk, JSON.stringify({ state: merged.state, meta: merged.meta })); } catch (e) { /* base is a cache; sync still worked */ }
+        pending = { state: merged.state, text: JSON.stringify({ v: 2, state: merged.state, meta: merged.meta }) }; /* v 2: written after the plans; see withoutOldDeletions */
+        if (!opts.manualCommit) commit(merged.state, true);
         st.status = 'ok'; st.error = null; return merged.state;
       }, function (e) {
-        if (e && e.code === 'conflict' && tries > 0) return sync(localState, tries - 1);
-        st.status = e && e.code === 'quota' ? 'paused' : 'offline'; st.error = (e && e.code) || String(e); return null;
+        if (e && e.code === 'conflict' && tries > 0) return sync(localState, base, tries - 1);
+        st.status = e && e.code === 'quota' ? 'paused' : e && e.code === 'toobig' ? 'toobig' : 'offline'; st.error = (e && e.code) || String(e); return null;
       });
     }
-    return { sync: sync, baseExists: function () { return !!readBase(); }, status: function () { return Object.assign({}, st); } };
+    return { sync: sync, base: readAny, commit: commit, baseExists: function () { return !!readAny(); }, status: function () { return Object.assign({}, st); } };
   }
 
   var api = { SYNC_KEYS: SYNC_KEYS, syncable: syncable, merge: merge, premiumMark: premiumMark, keepMarks: keepMarks, stamp: stamp, encode: encode, decode: decode, keys: keys, createEngine: createEngine };
