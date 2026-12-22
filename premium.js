@@ -50,6 +50,7 @@
     too_many: () => 'Too many tries today. Try Premium again tomorrow.',
     too_many_failed: () => 'Premium could not read your files many times this month, so it is paused for your account until next month.',
     member_cap: i => 'Premium has reached its reading limit for your account this month.' + (i.resets < i.until ? ' It starts again on ' + day(i.resets) + '.' : '') + ' This did not use up a plan.',
+    repeat_reserved: () => 'Premium could not repeat this read for free, because that could use up plans you have not used yet. If you have plans left, you can try again and it will use one.',
     budget: () => 'Premium is paused right now. This did not use up a plan.',
     off: () => 'Premium is paused right now. This did not use up a plan.',
     too_long: () => 'These files are too long for Premium. Remove some and try again. This did not use up a plan.',
@@ -86,7 +87,7 @@
         memo.topics = r.topics.map(t => ({ name: t.name, status: t.status, quote: t.quote, unit: t.unit || '', src: from(t.quote) })); memo.order = r.order || '';
         if (me !== live) return; closeNow(); next({ ai: memo.topics, order: memo.order, cut: sent.cut });
         if (r.usage && r.usage.limit) root.toast(r.usage.remaining + ' of ' + r.usage.limit + ' Premium plans left this month.');
-      } catch (e) { if (e.message === 'conflict') memo.id = 'r' + Date.now() + Math.random().toString(36).slice(2); if (me === live) failed(e); }
+      } catch (e) { if (e.message === 'conflict' || e.message === 'repeat_reserved') memo.id = 'r' + Date.now() + Math.random().toString(36).slice(2); if (me === live) failed(e); }
     };
     const offer = canStart => dialog('Want more accurate topics?', SORRY + '<p><b>Premium reads your files with AI and gives better results.</b> Your first month is free, with up to 20 study plans. No card needed, and it ends by itself.</p>' + (canStart ? APART + SENT : ''),
       [canStart ? { label: 'Start my free month', keep: true, go: () => read(true) } : { label: 'Get 1 month free', keep: true, go: needAccount }, free, back]);
@@ -97,7 +98,7 @@
     call('/ai/status').then(s => {
       if (me !== live || !closeNow) return;
       if (s.tier === 'free') return s.trialAvailable ? offer(true) : dialog('Please check your topics', SORRY + '<p>Your free Premium month has ended.</p>', [free, back]);
-      if (s.remaining === 0) return failed(Object.assign(new Error('limit'), { info: s }));
+      if (s.remaining === 0) { const short = s.short || { why: 'limit' }; return failed(Object.assign(new Error(short.why), { info: { ...s, ...short } })); } // short: plans are left, but the money for them is not
       dialog('Read these files with Premium?', '<p>' + (s.limit ? 'You have <b>' + s.remaining + ' of ' + s.limit + '</b> Premium plans left this month. This uses one.' : 'Developer account: no plan limit.') + '</p>' + APART + SENT, [{ label: 'Read with Premium', keep: true, go: () => read(false) }, free, back]);
     }, e => { if (me === live && closeNow) failed(e); });
     return true;
