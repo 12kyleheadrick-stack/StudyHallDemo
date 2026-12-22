@@ -187,12 +187,18 @@ const PNG = 'data:text/plain;base64,' + Buffer.from('secret essay').toString('ba
     await p.locator('.copy-row', { hasText: 'Botany new' }).getByRole('button').click(); await p.waitForFunction(() => state.subjects.length >= 2); ok('the other plan is still on the list, from its newer copy', (await names(p)).includes('Botany new') && !(await names(p)).includes('old'), await names(p));
     await p.evaluate(() => { document.getElementById('clearChk').checked = true; clearAll(); }); await p.click('#cbOk'); await p.waitForTimeout(500); ok('Clear all data removes the safety copies', await copyIds(p) === '', await copyIds(p)); await reload(p); ok('and nothing comes back afterwards', await names(p) === ''); await c.close();
   });
+  await part('backup of a plan that is here', async () => {
+    const c = await seeded(guest(subj('p1', 'Biology'))), p = await tab(c); const more = subj('p1', 'Biology'); more.done = {}; await imp(p, guest(more)); const one = await p.evaluate(() => document.getElementById('toast').textContent);
+    ok('restoring a plan that is already here says it was kept, not that everything is here', /Nothing was added\. 1 plan was already here and stays as it is now, even if the backup has other progress/.test(one), one);
+    await imp(p, guest(more, subj('p2', 'Chemistry'))); const two = await p.evaluate(() => document.getElementById('toast').textContent); ok('and says so next to what was added', /1 plan added from your backup\. 1 plan was already here/.test(two), two); await c.close();
+  });
   await part('evil backup', async () => {
     const c = await seeded(guest()), p = await tab(c); await imp(p, { subjects: [{ id: 'e', name: 'Odd', topics: [null, 'Mitosis', 4], materials: [null], cards: [null], schedule: { '2026-12-22': [null, 5], '2026-12-23': null } }] });
     await p.evaluate(() => save()); await reload(p); ok('a backup with empty slots inside a plan never stops the app from starting', await names(p) === 'Odd' && await p.evaluate(() => { state.currentSubjectId = 'e'; state.view = 'subject'; render(); return document.getElementById('app').innerText.includes('Odd'); })); await c.close();
   });
   await part('unverified', async () => {
     const srv = fakeFirebase(); srv.users[UID] = { uid: UID, email: 'a@b.co', pw: 'pw-123456', verified: false }; const c = await context(srv), p = await tab(c); await signIn(p); await p.waitForSelector('text=I have verified my email');
+    ok('Settings does not claim an unverified account syncs', await p.evaluate(() => { state.view = 'settings'; render(); const x = document.querySelector('.backup-card').innerText; return /does not sync yet/.test(x) && !/also syncs/.test(x); }));
     await p.evaluate(s => { state.subjects.push(s); save(); }, subj('p1', 'Biology')); await reload(p); await p.evaluate(k => localStorage.setItem(k, '{"subj'), KEY); await p.reload(); await p.waitForSelector('#navSet'); const early = await names(p); await p.waitForTimeout(2200);
     ok('an unverified account has no cloud copy, so its safety copy is used, after the check', early === '' && await names(p) === 'Biology', early + '/' + await names(p));
     await p.evaluate(k => { const s = JSON.parse(localStorage.getItem('studyHallDemo_session')); s.emailVerified = false; localStorage.setItem('studyHallDemo_session', JSON.stringify(s)); localStorage.setItem(k, '{"subj'); }, KEY); srv.users[UID].verified = true;
