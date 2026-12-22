@@ -91,10 +91,11 @@ t('--context runs in a copy, not the working repo', path.resolve(cap.cwd) !== pa
 t('tokens never reach Codex', !cap.envKeys.some(k => /TOKEN|OPENAI/i.test(k)) && cap.envKeys.some(k => /^PATH$/i.test(k)));
 
 git('checkout', '-q', '-b', 'ctx'); commitFile('worker/.dev.vars', 'X=1\n', 'dev vars'); r = cli(['review', 'worker/.dev.vars']); t('.dev.vars is never sent', r.code === 2 && /Not sending/.test(r.out), r.out); for (const f of ['legacy/old.js', 'vendor/lib.js', '.env.local', 'notes/secret-plan.txt', '.npmrc', 'deploy/id_rsa', 'deploy.KEY', 'MyCredentials.json', 'Secret-Notes.txt', 'secrets/prod.txt', 'safe.js']) commitFile(f, 'x\n', 'add ' + f);
+commitFile('config/app-config.js', 'export const k = "ghp_' + 'A'.repeat(30) + '";\n', 'config with a token');
 fs.writeFileSync(path.join(work, 'untracked-private.txt'), 'x');
 r = cli(['review', '--context', '--ignore-untracked', 'safe.js']); cap = JSON.parse(fs.readFileSync(capture, 'utf8'));
 t('the unfiltered archive is not left next to the context copy', !cap.listing.some(f => /\.tar$/.test(f)) && !cap.parentListing.some(f => /\.tar$/.test(f)), JSON.stringify(cap.parentListing));
-t('context copy has the code but not legacy, vendor, env files, secrets or untracked files', r.code === 0 && cap.listing.includes('safe.js') && !cap.listing.some(f => /legacy|vendor|\.env|secret|untracked-private|npmrc|id_rsa|\.key|credential/i.test(f)), JSON.stringify(cap.listing));
+t('context copy has the code but not legacy, vendor, env files, secrets or untracked files', r.code === 0 && cap.listing.includes('safe.js') && !cap.listing.some(f => /legacy|vendor|\.env|secret|untracked-private|npmrc|id_rsa|\.key|credential|app-config/i.test(f)), JSON.stringify(cap.listing));
 fs.rmSync(path.join(work, 'untracked-private.txt')); git('checkout', '-q', 'feature');
 r = cli(['review'], { FAKE_MODE: 'fail' });
 t('FAIL review exits 1 with findings', r.code === 1 && /VERDICT: FAIL/.test(r.out) && /verify/i.test(r.out), r.out);
@@ -257,6 +258,14 @@ fs.rmSync(lockFile, { force: true });
   fs.writeFileSync(f, JSON.stringify([keep, ...Array.from({ length: 320 }, (_, i) => ({ id: 'R-pad' + i, time: now0(), head: 'e'.repeat(40), files: [], verdict: 'PASS', scope: 'full' })), ...list]));
   cli(['waive', 'Kyle said this record is only here to trigger log trimming']);
   const after = reviews(); t('log is trimmed to a bounded size', after.length <= 330, String(after.length)); t('an old FAIL survives trimming', after.some(e => e.id === 'R-old-fail')); }
+
+// --- a damaged review log stops everything and is never overwritten ---
+{ const f = path.join(work, '.git', 'meadow-reviews.json'); const good = fs.readFileSync(f, 'utf8'); fs.writeFileSync(f, '{ not json');
+  const gateOut = cli(['gate']); t('a damaged log makes the gate fail closed', gateOut.code === 2 || gateOut.code === 4, gateOut.out);
+  const rev = cli(['review']); t('a damaged log blocks a new review from recording', rev.code === 4 && /damaged/.test(rev.out), rev.out);
+  t('the damaged log is left untouched', fs.readFileSync(f, 'utf8') === '{ not json');
+  const brief = cli(['status', '--brief']); t('status warns about a damaged log', /damaged/.test(brief.out), brief.out);
+  fs.writeFileSync(f, good); }
 
 // --- several worktrees recording at the same time ---
 const before = reviews().length;

@@ -89,6 +89,15 @@ function repo() {
 function readJson(path, fallback) {
   try { return JSON.parse(readFileSync(path, 'utf8')); } catch { return fallback; }
 }
+// The review log: missing means no reviews yet, but a damaged file must stop everything (a FAIL could be hiding in it).
+function readReviews(r) {
+  if (!existsSync(r.reviews)) return [];
+  try {
+    const list = JSON.parse(readFileSync(r.reviews, 'utf8'));
+    if (Array.isArray(list)) return list;
+  } catch { /* fall through */ }
+  throw new Stop('The review log (' + r.reviews + ') is damaged, so no review result can be trusted. It was left untouched. Ask Kyle; do not merge risky changes until it is restored.', 4);
+}
 function writeJson(path, value) {
   const temp = path + '.' + randomUUID();
   writeFileSync(temp, JSON.stringify(value, null, 2));
@@ -113,7 +122,7 @@ function addReview(r, entry) {
   }
   if (!held) throw new Stop('Could not record the review result (the log is locked by another process). Nothing was recorded; run the review again.', 4);
   try {
-    const list = readJson(r.reviews, []);
+    const list = readReviews(r);
     list.push(entry);
     // Trim old entries, but never a FAIL: it must keep blocking its commit however many reviews follow.
     let excess = list.length - 300;
@@ -189,7 +198,9 @@ function askCodex(r, { codex, env }, prompt, useContext) {
       run('git', ['archive', '--format=tar', '-o', tar, 'HEAD', '--', '.', ':(exclude)legacy', ':(exclude)vendor'], { cwd: r.root });
       run('tar', ['-xf', 'head.tar', '-C', 'repo'], { cwd: dir }); // relative names: GNU tar reads "C:\\..." as a remote host
       // Same rule as for the diff (BLOCKED_FILES, any case, any folder): delete anything that looks like a secret.
-      const sweep = (folder, rel = '') => { for (const e of readdirSync(folder, { withFileTypes: true })) { const p = rel + e.name; if (BLOCKED_FILES.test(p + (e.isDirectory() ? '/' : ''))) rmSync(join(folder, e.name), { recursive: true, force: true }); else if (e.isDirectory()) sweep(join(folder, e.name), p + '/'); } };
+      // Files whose text contains something that looks like a key or token are removed too.
+      const looksSecret = file => { try { return statSync(file).size < 2000000 && SECRET_CONTENT.test(readFileSync(file, 'latin1')); } catch { return false; } };
+      const sweep = (folder, rel = '') => { for (const e of readdirSync(folder, { withFileTypes: true })) { const p = rel + e.name; const full = join(folder, e.name); if (BLOCKED_FILES.test(p + (e.isDirectory() ? '/' : '')) || (!e.isDirectory() && looksSecret(full))) rmSync(full, { recursive: true, force: true }); else if (e.isDirectory()) sweep(full, p + '/'); } };
       sweep(cwd);
       rmSync(tar, { force: true }); // the unfiltered archive must not sit next to the copy
     }
@@ -330,7 +341,7 @@ function gh(args) {
 function gateCheck({ pr, head, files, patch, baseName }) {
   const r = repo();
   const reasons = riskReasons(files, patch);
-  const mine = readJson(r.reviews, []).filter(e => e.head === head);
+  const mine = readReviews(r).filter(e => e.head === head);
   // A PASS counts only if it was a full review. A FAIL or a waiver (Kyle's explicit decision) counts whatever its scope;
   // the latest of these for this exact commit decides, so a later FAIL cancels an earlier PASS.
   const counts = e => e.verdict === 'FAIL' || e.verdict === 'WAIVED' || (e.verdict === 'PASS' && e.scope === 'full');
@@ -438,7 +449,8 @@ function brief(r) {
     lines.push('  Progress: ' + cp.progress);
     lines.push('  Next: ' + cp.next);
   } else lines.push('No checkpoint saved yet. Save one at task start: node team/codex-review.mjs save "task" "progress" "next".');
-  const reviews = readJson(r.reviews, []).slice(-3);
+  let reviews = [];
+  try { reviews = readReviews(r).slice(-3); } catch { lines.push('WARNING: the review log is damaged. No review result can be trusted until it is restored.'); }
   for (const e of reviews) lines.push('Review ' + e.id + ' (' + ago(e.time) + ', ' + e.head.slice(0, 8) + '): ' + e.verdict + (e.note ? ' - ' + e.note.slice(0, 120) : ''));
   lines.push('Workflow: team/SINGLE_CHAT.md. Risky changes need a passing Codex review before merge (node team/codex-review.mjs review).');
   return lines.join('\n');
