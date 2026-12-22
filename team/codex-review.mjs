@@ -15,7 +15,7 @@
 // Exit codes: 0 pass, 1 findings (FAIL), 2 bad use or gate closed, 3 Codex usage limit,
 // 4 Codex unavailable or answer inconclusive. Anything but 0 means "not reviewed yet".
 import { execFileSync, spawnSync } from 'node:child_process';
-import { existsSync, readdirSync, readFileSync, writeFileSync, renameSync, mkdtempSync, rmSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, writeFileSync, renameSync, mkdtempSync, rmSync, statSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { homedir, tmpdir } from 'node:os';
 import { createHash, randomUUID } from 'node:crypto';
@@ -37,7 +37,8 @@ const HIGH_RISK_PATHS = [
   /firestore|firebase/i,
   /payment|premium|stripe|billing|checkout/i,
   /(^|\/)(secret|credential)/i,
-  /^team\/codex-review\.mjs$/i
+  /^team\/codex-review\.mjs$/i,
+  /^\.claude\/(settings|hooks)/i
 ];
 // Lines added or removed in these places can change saved student data, sign-in or money.
 const HIGH_RISK_CONTENT = /normalizeState|migrateTopics|studyHallDemo_v1|localStorage\.(setItem|removeItem|clear)|Content-Security-Policy|idToken|Authorization|stripe|firebase|signInWith|deleteAccount/i;
@@ -59,14 +60,13 @@ export function riskReasons(files, patch = '') {
 }
 
 export function parseVerdict(text) {
-  const pattern = /^\s*[*_>`\s]*VERDICT[*_\s]*[:\-]\s*[*_\s]*(PASS|FAIL|BLOCKED)[*_.\s]*$/i;
   const lines = String(text).split('\n').filter(l => l.trim());
-  const first = lines.length ? pattern.exec(lines[0]) : null;
-  if (!first) return null; // the answer must lead with its verdict
+  const first = lines.length ? /^\s*[*_>`\s]*VERDICT[*_\s]*[:\-]\s*[*_\s]*(PASS|FAIL|BLOCKED)[*_.\s]*$/i.exec(lines[0]) : null;
+  if (!first) return null; // the answer must lead with exactly its verdict
   const verdict = first[1].toUpperCase();
-  // Another, different VERDICT line (for example a quoted example) makes the answer untrustworthy.
-  const conflict = lines.slice(1).some(l => { const m = pattern.exec(l); return m && m[1].toUpperCase() !== verdict; });
-  return conflict ? null : verdict;
+  // Any other mention of a different verdict anywhere (even "Final verdict: FAIL" or a quoted example) makes it untrustworthy.
+  for (const m of String(text).matchAll(/\bverdict\b\W{0,8}(PASS|FAIL|BLOCKED)\b/gi)) if (m[1].toUpperCase() !== verdict) return null;
+  return verdict;
 }
 
 export function limitMessage(text) {
@@ -92,12 +92,30 @@ function readJson(path, fallback) {
 function writeJson(path, value) {
   const temp = path + '.' + randomUUID();
   writeFileSync(temp, JSON.stringify(value, null, 2));
-  renameSync(temp, path);
+  try {
+    for (let i = 0; ; i++) {
+      try { renameSync(temp, path); return; } catch (error) {
+        if (i >= 5) throw error; // Windows can refuse a rename while another process reads the file
+        Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 40);
+      }
+    }
+  } finally { rmSync(temp, { force: true }); }
 }
 function addReview(r, entry) {
-  const list = readJson(r.reviews, []);
-  list.push(entry);
-  writeJson(r.reviews, list.slice(-100));
+  // Several worktrees share this file, so take a short lock around read-modify-write.
+  const lock = r.reviews + '.lock';
+  let held = false;
+  for (let i = 0; i < 100 && !held; i++) {
+    try { writeFileSync(lock, String(process.pid), { flag: 'wx' }); held = true; } catch {
+      try { if (Date.now() - statSync(lock).mtimeMs > 10000) rmSync(lock, { force: true }); } catch { /* gone */ }
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 50);
+    }
+  }
+  try {
+    const list = readJson(r.reviews, []);
+    list.push(entry);
+    writeJson(r.reviews, list.slice(-100));
+  } finally { if (held) rmSync(lock, { force: true }); }
 }
 const ago = iso => {
   const m = Math.round((Date.now() - new Date(iso)) / 60000);
@@ -105,9 +123,11 @@ const ago = iso => {
 };
 
 // ---------- Codex ----------
+// Codex gets only what it needs to run and find its ChatGPT sign-in: no tokens (GH_TOKEN, Cloudflare, API keys).
+const ENV_KEEP = /^(PATH|PATHEXT|SYSTEMROOT|WINDIR|COMSPEC|OS|USERPROFILE|HOME|HOMEDRIVE|HOMEPATH|USERNAME|APPDATA|LOCALAPPDATA|PROGRAMDATA|PROGRAMFILES|PROGRAMFILES\(X86\)|TEMP|TMP|TMPDIR|LANG|LC_ALL|TERM|MEADOW_.*|FAKE_.*)$/i;
 function cleanEnv() {
-  const env = { ...process.env };
-  for (const key of Object.keys(env)) if (/^(OPENAI_|CODEX_|ANTHROPIC_|CLAUDE_CODE_)/i.test(key)) delete env[key];
+  const env = {};
+  for (const [key, value] of Object.entries(process.env)) if (ENV_KEEP.test(key)) env[key] = value;
   return env;
 }
 function findCodex() {
@@ -158,8 +178,16 @@ function askCodex(r, { codex, env }, prompt, useContext) {
   if (!useContext) args.push('--disable', 'shell_tool');
   args.push('-');
   try {
+    let cwd = dir;
+    if (useContext) {
+      // Codex reads a throwaway copy of the committed files only: no untracked files, .env, keys, legacy/ or vendor/.
+      cwd = join(dir, 'repo'); mkdirSync(cwd);
+      const tar = join(dir, 'head.tar');
+      run('git', ['archive', '--format=tar', '-o', tar, 'HEAD', '--', '.', ':(exclude)legacy', ':(exclude)vendor', ':(exclude,glob)**/.env*', ':(exclude,glob)**/*.pem', ':(exclude,glob)**/*.key', ':(exclude,glob)**/*secret*', ':(exclude,glob)**/*credential*', ':(exclude,glob)**/.dev.vars'], { cwd: r.root });
+      run('tar', ['-xf', 'head.tar', '-C', 'repo'], { cwd: dir }); // relative names: GNU tar reads "C:\\..." as a remote host
+    }
     const result = spawnSync(codex.bin, args, {
-      cwd: useContext ? r.root : dir, env, input: prompt, encoding: 'utf8', timeout: 600000, windowsHide: true, maxBuffer: 2 ** 25
+      cwd, env, input: prompt, encoding: 'utf8', timeout: 600000, windowsHide: true, maxBuffer: 2 ** 25
     });
     const noise = (result.stdout || '') + '\n' + (result.stderr || '');
     const answer = existsSync(out) ? readFileSync(out, 'utf8').trim() : (result.stdout || '').trim();
@@ -231,7 +259,7 @@ function cmdReview(args) {
   const remoteMain = (() => { try { r.git('rev-parse', '--verify', 'origin/main'); return true; } catch { return false; } })();
   const scope = files.length === 0 && !baseRef && remoteMain ? 'full' : 'partial';
   const entryBase = { id, time: now(), base, head, files: names, scope, risk: reasons, mode: context ? 'repo-read-only' : 'diff-only' };
-  console.log('Asking Codex to review ' + names.length + ' file(s), ' + batches.length + ' batch(es), commit ' + head.slice(0, 8) + (context ? ' (can read the repo, read-only)' : ' (diff only)') + '. This usually takes 1 to 4 minutes.');
+  console.log('Asking Codex to review ' + names.length + ' file(s), ' + batches.length + ' batch(es), commit ' + head.slice(0, 8) + (context ? ' (can read a clean copy of the committed files, read-only)' : ' (diff only)') + '. This usually takes 1 to 4 minutes.');
 
   const ready = (() => { try { return codexReady(); } catch (e) { return e; } })();
   if (ready instanceof Error) {
@@ -282,7 +310,7 @@ function cmdWaive(args) {
   const reason = args[0];
   if (!reason || reason.length < 15) throw new Stop('Give the reason in words, including what Kyle said (15+ characters).');
   const at = args.indexOf('--head');
-  const head = at >= 0 ? args[at + 1] : r.git('rev-parse', 'HEAD').trim();
+  const head = r.git('rev-parse', '--verify', (at >= 0 ? args[at + 1] : 'HEAD') + '^{commit}').trim();
   addReview(r, { id: 'W-' + sha(head + reason).slice(0, 8), time: now(), head, base: null, files: [], risk: [], mode: 'waived', verdict: 'WAIVED', note: reason });
   console.log('Recorded: Codex review waived for ' + head.slice(0, 8) + '. Reason: ' + reason);
 }
@@ -322,8 +350,11 @@ function cmdGate(args) {
     // so a newer commit pushed from another worktree is seen.
     const target = pr === '@current' ? [] : [pr];
     const info = JSON.parse(gh(['pr', 'view', ...target, '--json', 'headRefOid,files,baseRefName']));
-    baseName = info.baseRefName; head = info.headRefOid; files = info.files.map(f => f.path);
+    baseName = info.baseRefName; head = info.headRefOid;
     patch = gh(['pr', 'diff', ...target]);
+    // 'gh pr view' lists at most 100 files and only a rename's new name, so read every path from the diff headers too.
+    const fromPatch = [...patch.matchAll(/^diff --git a\/(.+?) b\/(.+)$/gm)].flatMap(m => [m[1], m[2]]);
+    files = [...new Set([...info.files.map(f => f.path), ...fromPatch])];
   } else {
     head = head || r.git('rev-parse', 'HEAD').trim();
     if (!files) {
@@ -338,48 +369,18 @@ function cmdGate(args) {
   return result;
 }
 
-// Splits a shell command line into commands (at unquoted ; & | and newlines) and each command into words,
-// honouring quotes, so text inside --body "..." cannot pose as a flag or end the command early.
-export function shellCommands(line) {
-  const commands = [];
-  let words = [], word = '', has = false, quote = null;
-  const endWord = () => { if (has) words.push(word); word = ''; has = false; };
-  const endCommand = () => { endWord(); if (words.length) commands.push(words); words = []; };
-  for (let i = 0; i < line.length; i++) {
-    const c = line[i];
-    if (quote) {
-      if (c === quote) quote = null;
-      else if (c === '\\' && quote === '"' && i + 1 < line.length) word += line[++i];
-      else word += c;
-    } else if (c === '"' || c === "'") { quote = c; has = true; }
-    else if (c === '\\' && i + 1 < line.length) { word += line[++i]; has = true; }
-    else if (/\s/.test(c) && c !== '\n') endWord();
-    else if (c === ';' || c === '&' || c === '|' || c === '\n' || c === '(' || c === ')' || c === '`') endCommand();
-    else { word += c; has = true; }
-  }
-  endCommand();
-  return commands;
-}
-
-// The PR named on a "gh pr merge" line (words after "merge"): a number, URL or branch. None means the current branch.
-export function mergeTarget(args) {
-  const words = typeof args === 'string' ? shellCommands(args)[0] || [] : args;
-  const withValue = new Set(['-b', '--body', '-F', '--body-file', '-t', '--subject', '-A', '--author-email', '--match-head-commit', '-R', '--repo']);
-  for (let i = 0; i < words.length; i++) {
-    if (words[i].startsWith('-')) { if (withValue.has(words[i])) i++; continue; }
-    return words[i];
-  }
-  return null;
-}
-// The commit given with --match-head-commit, as a real flag (not text inside another argument's value).
-function pinnedHead(words) {
-  const withValue = new Set(['-b', '--body', '-F', '--body-file', '-t', '--subject', '-A', '--author-email', '-R', '--repo']);
-  for (let i = 0; i < words.length; i++) {
-    if (withValue.has(words[i])) { i++; continue; }
-    const m = /^--match-head-commit(?:=(.*))?$/.exec(words[i]);
-    if (m) return (m[1] ?? words[i + 1] ?? '').toLowerCase();
-  }
-  return '';
+// The merge guard does not try to understand shell. If the text of a command mentions a PR merge in any way
+// (any case, gh.exe, inside quotes, bash -c, eval, xargs, the API) it must be exactly one plain command:
+//   gh pr merge NUMBER [--squash|--merge|--rebase] [--delete-branch] [--match-head-commit FULL_SHA]
+// Anything else is refused with instructions to write it that way. Simple beats clever here.
+const MERGE_WORDS = /\bgh(?:\.\w+)?\b[^]*\bpr\s+merge\b|\bgh(?:\.\w+)?\b[^]*\bapi\b[^]*\/merge\b/i;
+const PLAIN_MERGE = /^gh pr merge (\d{1,7})((?: (?:--squash|--merge|--rebase|--delete-branch|-s|-m|-r|-d))*)(?: --match-head-commit[ =]([0-9a-fA-F]{40}))?((?: (?:--squash|--merge|--rebase|--delete-branch|-s|-m|-r|-d))*)$/;
+export function parseMerge(command) {
+  const text = String(command || '').trim();
+  if (!MERGE_WORDS.test(text)) return { merge: false };
+  const m = PLAIN_MERGE.exec(text);
+  if (!m) return { merge: true, plain: false };
+  return { merge: true, plain: true, pr: m[1], pin: (m[3] || '').toLowerCase() };
 }
 
 function cmdHookMergeGuard() {
@@ -388,35 +389,22 @@ function cmdHookMergeGuard() {
     console.error('MERGE GUARD BLOCKED: could not read the tool call, so merges cannot be checked.');
     process.exit(2);
   }
-  const command = (input.tool_input && input.tool_input.command) || '';
-  // Every "gh pr merge" in the line (it may be chained with && or ;) must pass.
-  for (const words of shellCommands(command)) {
-    const at = words.findIndex((w, i) => /(^|[\\/])gh(\.exe)?$/.test(w) && words[i + 1] === 'pr' && words[i + 2] === 'merge');
-    if (at < 0 && !(words.includes('merge') && words.includes('pr') && words.some(w => /(^|[\\/])gh(\.exe)?$/.test(w)))) continue;
-    if (words.some(w => /^(-R|--repo)(=|$)/.test(w))) {
-      console.error('MERGE BLOCKED: the merge guard cannot check a pull request in another repository (--repo). Merge it from that repository.');
-      process.exit(2);
+  const parsed = parseMerge(input.tool_input && (input.tool_input.command ?? input.tool_input.script));
+  if (!parsed.merge) return;
+  if (!parsed.plain) {
+    console.error('MERGE BLOCKED: write the merge as one plain command with a PR number, nothing else on the line: gh pr merge NUMBER --squash --delete-branch --match-head-commit FULL_SHA   (the guard only checks that form; text that mentions a PR merge in any other form is refused, even inside quotes or another command)');
+    process.exit(2);
+  }
+  try {
+    const result = cmdGate(['--pr', parsed.pr]);
+    // Pin the merge to the commit that was checked, so a push after the check cannot slip in.
+    if (result.risky && parsed.pin !== result.head.toLowerCase()) {
+      throw new Stop('MERGE BLOCKED: add --match-head-commit ' + result.head + ' (the full 40-character commit) to the merge command so only the reviewed commit can merge.', 2);
     }
-    if (at < 0) { console.error('MERGE BLOCKED: could not read this gh pr merge command safely. Write it as: gh pr merge NUMBER --squash --match-head-commit SHA'); process.exit(2); }
-    const rest = words.slice(at + 3);
-    // "git checkout x && gh pr merge": with no PR named, the checked-out branch is not known yet.
-    const movesAround = c => c !== words && ((c[0] === 'git' && /^(checkout|switch)$/.test(c[1] || '')) || /^(cd|pushd)$/.test(c[0]));
-    if (!mergeTarget(rest) && shellCommands(command).some(movesAround)) {
-      console.error('MERGE BLOCKED: this line changes branch or folder before merging. Name the PR number: gh pr merge NUMBER --squash --match-head-commit SHA');
-      process.exit(2);
-    }
-    try {
-      const result = cmdGate(['--pr', mergeTarget(rest) || '@current']);
-      // Pin the merge to the commit that was checked, so a push after the check cannot slip in.
-      const pinned = pinnedHead(rest);
-      if (result.risky && pinned !== result.head.toLowerCase()) {
-        throw new Stop('MERGE BLOCKED: add --match-head-commit ' + result.head + ' (the full 40-character commit) to the merge command so only the reviewed commit can merge.', 2);
-      }
-    } catch (error) {
-      // Fail closed: cannot prove the review exists, so do not merge.
-      console.error(error instanceof Stop ? error.message : 'MERGE BLOCKED: could not check for a Codex review (' + error.message.split('\n')[0] + ').');
-      process.exit(2);
-    }
+  } catch (error) {
+    // Fail closed: cannot prove the review exists, so do not merge.
+    console.error(error instanceof Stop ? error.message : 'MERGE BLOCKED: could not check for a Codex review (' + String(error.message).split('\n')[0] + ').');
+    process.exit(2);
   }
 }
 
@@ -484,6 +472,11 @@ if (process.argv[1] && /codex-review\.mjs$/.test(process.argv[1])) {
   const [mode, ...args] = process.argv.slice(2);
   try {
     if (!COMMANDS[mode]) throw new Stop('Choose one of: ' + Object.keys(COMMANDS).join(', '));
+    if (mode === 'touch' || (mode === 'status' && args.includes('--brief'))) {
+      // Run by the Stop and SessionStart hooks. A failure here must never keep a session from ending or starting.
+      try { COMMANDS[mode](args); } catch { /* nothing to report */ }
+      process.exit(0);
+    }
     COMMANDS[mode](args);
   } catch (error) {
     if (error instanceof Stop) { console.error(error.message); process.exitCode = error.code; }

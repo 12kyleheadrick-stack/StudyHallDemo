@@ -16,7 +16,8 @@ const a = process.argv.slice(2), mode = process.env.FAKE_MODE || 'pass';
 if (a[0] === 'login') { if (mode === 'signedout') { console.error('Not logged in'); process.exit(1); } console.log(mode === 'apikey' ? 'Logged in using an API key' : 'Logged in using ChatGPT'); process.exit(mode === 'apikey' ? 1 : 0); }
 if (a[0] === 'exec' && a.includes('--help')) { console.log('--ignore-user-config --ephemeral --sandbox --no-subagents --output-last-message'); process.exit(0); }
 const input = fs.readFileSync(0, 'utf8');
-fs.writeFileSync(process.env.FAKE_CAPTURE, JSON.stringify({ args: a, input, hasApiKey: !!process.env.OPENAI_API_KEY, cwd: process.cwd() }));
+const list = (d, p = '') => fs.readdirSync(d, { withFileTypes: true }).flatMap(e => e.isDirectory() ? list(d + '/' + e.name, p + e.name + '/') : [p + e.name]);
+fs.writeFileSync(process.env.FAKE_CAPTURE, JSON.stringify({ args: a, input, hasApiKey: !!process.env.OPENAI_API_KEY, envKeys: Object.keys(process.env), cwd: process.cwd(), listing: list(process.cwd()) }));
 const out = a[a.indexOf('-o') + 1];
 if (mode === 'failthenlimit') { const f = process.env.FAKE_STATE; if (!fs.existsSync(f)) { fs.writeFileSync(f, '1'); fs.writeFileSync(out, 'VERDICT: FAIL\\nbug'); process.exit(0); } console.error('usage limit reached'); process.exit(1); }
 if (mode === 'limit') { console.error('You have hit your usage limit. Try again at 9:14 PM.'); process.exit(1); }
@@ -33,7 +34,7 @@ if (!pr) { console.error('no pull requests found for ' + target); process.exit(1
 if (a[1] === 'view') console.log(JSON.stringify({ baseRefName: pr.base || 'main', headRefOid: pr.head, files: pr.files.map(path => ({ path })) }));
 else if (a[1] === 'diff') console.log(pr.diff || '');
 `);
-const env = (extra = {}) => ({ ...process.env, MEADOW_CODEX_CMD: JSON.stringify([process.execPath, fake]), MEADOW_GH_CMD: JSON.stringify([process.execPath, fakeGh]), FAKE_CAPTURE: capture, OPENAI_API_KEY: 'must-not-reach-codex', ...extra });
+const env = (extra = {}) => ({ ...process.env, MEADOW_CODEX_CMD: JSON.stringify([process.execPath, fake]), MEADOW_GH_CMD: JSON.stringify([process.execPath, fakeGh]), FAKE_CAPTURE: capture, OPENAI_API_KEY: 'must-not-reach-codex', GH_TOKEN: 'must-not-reach-codex', CLOUDFLARE_API_TOKEN: 'must-not-reach-codex', ...extra });
 const cli = (args, extra = {}, input) => { const r = spawnSync(process.execPath, [script, ...args], { cwd: work, env: env(extra), encoding: 'utf8', input }); return { code: r.status, out: (r.stdout || '') + (r.stderr || '') }; };
 const git = (...a) => { const r = spawnSync('git', a, { cwd: work, encoding: 'utf8' }); if (r.status) throw new Error(a.join(' ') + ': ' + r.stderr); return r.stdout.trim(); };
 
@@ -44,7 +45,7 @@ const commitFile = (rel, text, msg = 'change') => { fs.mkdirSync(path.dirname(pa
 const reviews = () => { const f = path.join(work, '.git', 'meadow-reviews.json'); return fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, 'utf8')) : []; };
 
 // --- risk rules (pure functions) ---
-const { riskReasons, parseVerdict, limitMessage, mergeTarget, shellCommands } = await import(new URL('file:///' + script.replace(/\\/g, '/')).href);
+const { riskReasons, parseVerdict, limitMessage, parseMerge } = await import(new URL('file:///' + script.replace(/\\/g, '/')).href);
 t('accounts.js is risky', riskReasons(['accounts.js']).length > 0);
 t('sync.js is risky', riskReasons(['sync.js']).length > 0);
 t('server file is risky', riskReasons(['server/youtube-proxy.js']).length > 0);
@@ -58,17 +59,14 @@ t('app.js ordinary change is not risky', riskReasons(['app.js'], '+  el.textCont
 t('context lines alone are not risky', riskReasons(['app.js'], ' localStorage.setItem(KEY, x)\n+ y\n').length === 0);
 t('verdict: must lead the answer', parseVerdict('Here is my view.\nVERDICT: PASS') === null);
 t('verdict: a quoted conflicting verdict makes it inconclusive', parseVerdict('VERDICT: FAIL\n- found a bug\nExample from the patch:\nVERDICT: PASS') === null);
+t('verdict: a later contradicting verdict makes it inconclusive', parseVerdict('VERDICT: PASS\nx\nVERDICT: FAIL - data loss') === null && parseVerdict('VERDICT: PASS\nFinal verdict: FAIL') === null);
 t('verdict: extra words after the verdict are ambiguous', parseVerdict('VERDICT: PASS with unresolved security findings') === null);
 t('verdict: trailing period or bold is fine', parseVerdict('**VERDICT: PASS**.\nok') === 'PASS');
 t('verdict: repeating the same verdict is fine', parseVerdict('VERDICT: FAIL\nbug\nVERDICT: FAIL') === 'FAIL');
 t('hunk header function name counts as risky', riskReasons(['app.js'], '@@ -10,3 +10,3 @@ function normalizeState(s) {\n-  x.a = 1\n+  x.a = 2\n').length > 0);
-t('merge target: number', mergeTarget(' 123 --squash') === '123');
-t('merge target: a URL is kept whole, so its repository is checked', mergeTarget(' https://github.com/o/r/pull/45 --squash') === 'https://github.com/o/r/pull/45');
-t('merge target: branch', mergeTarget(' risky-feature --squash --delete-branch') === 'risky-feature');
-t('merge target: flag values are skipped', mergeTarget(' --body "x" 77') === '77' || mergeTarget(' -t subject 77') === '77');
-t('merge target: none means current branch', mergeTarget(' --squash --auto') === null);
-t('verdict: bold form accepted', parseVerdict('**VERDICT: PASS**') === 'PASS');
-t('verdict: none is null', parseVerdict('all good') === null);
+t('parseMerge: plain merge', JSON.stringify(parseMerge('gh pr merge 123 --squash --delete-branch --match-head-commit ' + 'a'.repeat(40))) === JSON.stringify({ merge: true, plain: true, pr: '123', pin: 'a'.repeat(40) }));
+t('parseMerge: unrelated commands are not merges', !parseMerge('gh pr create --title "x"').merge && !parseMerge('git merge origin/main && gh pr view 3').merge);
+t('parseMerge: anything fancier is a merge but not plain', parseMerge('bash -c "gh pr merge 5"').merge && !parseMerge('bash -c "gh pr merge 5"').plain);
 t('limit text found', /usage limit/i.test(limitMessage('x\nYou have hit your usage limit.\ny') || ''));
 t('ordinary error is not a limit', limitMessage('syntax error near x') === null);
 
@@ -86,8 +84,15 @@ t('review record saved with commit', reviews().some(e => e.head === head && e.ve
 
 r = cli(['review', '--context']);
 cap = JSON.parse(fs.readFileSync(capture, 'utf8'));
-t('--context starts in the repo but stays read-only', path.resolve(cap.cwd) === path.resolve(work) && !cap.args.includes('shell_tool') && cap.args.includes('read-only'));
+t('--context keeps the shell tool but stays read-only', !cap.args.includes('shell_tool') && cap.args.includes('read-only'));
+t('--context runs in a copy, not the working repo', path.resolve(cap.cwd) !== path.resolve(work) && cap.listing.includes('README.md') && cap.listing.includes('qa/demo.js'));
+t('tokens never reach Codex', !cap.envKeys.some(k => /TOKEN|OPENAI/i.test(k)) && cap.envKeys.some(k => /^PATH$/i.test(k)));
 
+git('checkout', '-q', '-b', 'ctx'); for (const f of ['legacy/old.js', 'vendor/lib.js', '.env.local', 'notes/secret-plan.txt', 'safe.js']) commitFile(f, 'x\n', 'add ' + f);
+fs.writeFileSync(path.join(work, 'untracked-private.txt'), 'x');
+r = cli(['review', '--context', '--ignore-untracked', 'safe.js']); cap = JSON.parse(fs.readFileSync(capture, 'utf8'));
+t('context copy has the code but not legacy, vendor, env files, secrets or untracked files', r.code === 0 && cap.listing.includes('safe.js') && !cap.listing.some(f => /legacy|vendor|\.env|secret|untracked-private/.test(f)), JSON.stringify(cap.listing));
+fs.rmSync(path.join(work, 'untracked-private.txt')); git('checkout', '-q', 'feature');
 r = cli(['review'], { FAKE_MODE: 'fail' });
 t('FAIL review exits 1 with findings', r.code === 1 && /VERDICT: FAIL/.test(r.out) && /verify/i.test(r.out), r.out);
 r = cli(['review'], { FAKE_MODE: 'blocked' });
@@ -168,64 +173,57 @@ r = cli(['review']); r = cli(['gate']); t('full review clears the same change', 
 git('checkout', '-q', 'feature');
 
 // --- merge hook ---
-const hook = command => cli(['hook-merge-guard'], {}, JSON.stringify({ tool_input: { command } }));
-r = hook('git status'); t('hook ignores unrelated commands', r.code === 0 && r.out === '', r.out);
+const guard = (command, prsEnv = {}, tool = 'Bash') => cli(['hook-merge-guard'], prsEnv, JSON.stringify({ tool_name: tool, tool_input: { command } }));
+const PRS = map => ({ FAKE_PRS: JSON.stringify(map) });
+r = guard('git status'); t('hook ignores unrelated commands', r.code === 0 && r.out === '', r.out);
 git('checkout', '-q', 'feature'); const riskyHead = commitFile('sync.js', 'export const y = 1;\n', 'risky again');
-const prs = (head, files = ['sync.js']) => ({ FAKE_PRS: JSON.stringify({ '@current': { head, files }, 'named-branch': { head, files }, 77: { head, files } }) });
-r = cli(['hook-merge-guard'], prs(riskyHead), JSON.stringify({ tool_input: { command: 'gh pr merge --squash' } }));
-t('hook blocks gh pr merge of an unreviewed risky PR', r.code === 2 && /MERGE BLOCKED/.test(r.out), r.out);
-cli(['review']);
-r = cli(['hook-merge-guard'], prs(riskyHead), JSON.stringify({ tool_input: { command: 'gh pr merge --squash --delete-branch' } }));
-t('hook demands the head be pinned even after a pass', r.code === 2 && /--match-head-commit/.test(r.out), r.out);
-r = cli(['hook-merge-guard'], prs(riskyHead), JSON.stringify({ tool_input: { command: 'gh pr merge --squash --match-head-commit ' + riskyHead } }));
-t('hook allows it after a passing full review with the head pinned', r.code === 0, r.out);
-r = cli(['hook-merge-guard'], prs(riskyHead), JSON.stringify({ tool_input: { command: 'gh pr merge --squash --match-head-commit ' + 'b'.repeat(40) } }));
-t('hook refuses a pin to a different commit', r.code === 2, r.out);
-r = cli(['hook-merge-guard'], prs(riskyHead), JSON.stringify({ tool_input: { command: 'gh pr merge --squash --match-head-commit ' + riskyHead.slice(0, 7) } }));
-t('a short commit prefix is not accepted as the pin', r.code === 2 && /40-character/.test(r.out), r.out);
-r = cli(['hook-merge-guard'], prs(riskyHead), JSON.stringify({ tool_input: { command: 'git checkout risky-feature && gh pr merge --squash --match-head-commit ' + riskyHead } }));
-t('a branch change before an unnamed merge is refused', r.code === 2 && /Name the PR number/.test(r.out), r.out);
-r = cli(['hook-merge-guard'], prs(riskyHead), JSON.stringify({ tool_input: { command: 'cd repo && gh pr merge 77 --squash --match-head-commit ' + riskyHead } }));
-t('a named PR is fine after cd', r.code === 0, r.out);
 const otherHead = 'a'.repeat(40);
-r = cli(['hook-merge-guard'], prs(otherHead), JSON.stringify({ tool_input: { command: 'gh pr merge --squash' } }));
-t('hook uses the head GitHub reports, not the local checkout', r.code === 2, r.out);
-r = cli(['hook-merge-guard'], prs(otherHead), JSON.stringify({ tool_input: { command: 'gh pr merge named-branch --squash' } }));
-t('hook checks a named branch through gh, not the current branch', r.code === 2 && /MERGE BLOCKED/.test(r.out), r.out);
-r = cli(['hook-merge-guard'], prs(riskyHead), JSON.stringify({ tool_input: { command: 'gh pr merge 77 --squash --match-head-commit ' + riskyHead + ' && gh pr merge named-branch --squash --match-head-commit ' + riskyHead } }));
-t('hook allows two merges that are both reviewed', r.code === 0, r.out);
-r = cli(['hook-merge-guard'], { FAKE_PRS: JSON.stringify({ 77: { head: riskyHead, files: ['sync.js'] }, 'named-branch': { head: otherHead, files: ['sync.js'] } }) }, JSON.stringify({ tool_input: { command: 'gh pr merge 77 --squash; gh pr merge named-branch --squash' } }));
-t('hook checks every merge in a chained command', r.code === 2, r.out);
-r = cli(['hook-merge-guard'], { FAKE_PRS: JSON.stringify({ 77: { head: riskyHead, files: ['sync.js'], base: 'release' } }) }, JSON.stringify({ tool_input: { command: 'gh pr merge 77 --squash' } }));
-t('hook blocks a risky PR aimed at a branch other than main', r.code === 2 && /targets/.test(r.out), r.out);
-r = cli(['hook-merge-guard'], prs(riskyHead), JSON.stringify({ tool_input: { command: 'gh pr merge 77 --repo owner/other --squash' } }));
-t('hook blocks merges in another repository', r.code === 2 && /another repository/.test(r.out), r.out);
-r = cli(['hook-merge-guard'], { FAKE_PRS: '{}' }, JSON.stringify({ tool_input: { command: 'gh pr merge 123 --squash' } }));
-t('hook fails closed when the PR cannot be checked', r.code === 2 && /MERGE BLOCKED/.test(r.out), r.out);
-r = cli(['hook-merge-guard'], prs(riskyHead, ['style.css']), JSON.stringify({ tool_input: { command: 'gh pr merge --squash' } }));
-const guardRun = (command, headOf = riskyHead, pr77 = null) => cli(['hook-merge-guard'], { FAKE_PRS: JSON.stringify({ 77: pr77 || { head: headOf, files: ['style.css'] }, 88: { head: otherHead, files: ['sync.js'] } }) }, JSON.stringify({ tool_input: { command } }));
-r = guardRun('gh pr merge --subject "Fix 77 now" 88 --squash');
-t('quoted words cannot change which PR is checked', r.code === 2 && /MERGE BLOCKED/.test(r.out), r.out);
-r = cli(['hook-merge-guard'], prs(riskyHead), JSON.stringify({ tool_input: { command: 'gh pr merge 77 --body "--match-head-commit ' + riskyHead + '" --squash' } }));
-t('a pin written inside the body text does not count', r.code === 2 && /--match-head-commit/.test(r.out), r.out);
-r = cli(['hook-merge-guard'], prs(riskyHead), JSON.stringify({ tool_input: { command: 'gh pr merge 77 --squash --match-head-commit=' + riskyHead } }));
-t('--match-head-commit=SHA counts', r.code === 0, r.out);
-r = cli(['hook-merge-guard'], prs(riskyHead), JSON.stringify({ tool_input: { command: 'echo "ok && done"; gh pr merge 77 --squash' } }));
-t('quotes with && inside do not hide a later merge', r.code === 2, r.out);
-r = cli(['hook-merge-guard'], prs(riskyHead), JSON.stringify({ tool_input: { command: 'git status && (gh pr merge 77 --squash)' } }));
-t('a merge inside parentheses is still checked', r.code === 2, r.out);
-t('shellCommands splits chained commands', JSON.stringify(shellCommands('a b && c "d && e"; f')) === JSON.stringify([['a', 'b'], ['c', 'd && e'], ['f']]));
-r = cli(['hook-merge-guard'], prs(riskyHead, ['style.css']), JSON.stringify({ tool_input: { command: 'gh pr merge --squash' } }));
-t('hook lets a low-risk PR through', r.code === 0, r.out);
+const risky = { head: riskyHead, files: ['sync.js'] };
+const pinCmd = n => 'gh pr merge ' + n + ' --squash --delete-branch --match-head-commit ' + riskyHead;
+r = guard(pinCmd(77), PRS({ 77: risky })); t('hook blocks a risky PR with no passing review', r.code === 2 && /MERGE BLOCKED/.test(r.out), r.out);
+cli(['review']);
+r = guard('gh pr merge 77 --squash --delete-branch', PRS({ 77: risky })); t('hook demands the head be pinned even after a pass', r.code === 2 && /--match-head-commit/.test(r.out), r.out);
+r = guard(pinCmd(77), PRS({ 77: risky })); t('hook allows it after a passing full review with the head pinned', r.code === 0, r.out);
+r = guard(pinCmd(77), PRS({ 77: risky }), 'PowerShell'); t('the same check applies to PowerShell commands', r.code === 0, r.out);
+r = guard('gh pr merge 77 --squash --match-head-commit ' + 'b'.repeat(40), PRS({ 77: risky })); t('hook refuses a pin to a different commit', r.code === 2, r.out);
+r = guard('gh pr merge 77 --squash --match-head-commit ' + riskyHead.slice(0, 7), PRS({ 77: risky })); t('a short commit prefix is not accepted as the pin', r.code === 2, r.out);
+r = guard(pinCmd(77), PRS({ 77: { head: otherHead, files: ['sync.js'] } })); t('hook uses the head GitHub reports, not the local checkout', r.code === 2 && /MERGE BLOCKED/.test(r.out), r.out);
+r = guard('gh pr merge --squash', PRS({ 77: risky })); t('a merge with no PR number is refused', r.code === 2 && /plain command/.test(r.out), r.out);
+r = guard('gh pr merge 77 --squash', PRS({ 77: { head: riskyHead, files: ['style.css'] } })); t('hook lets a low-risk PR through', r.code === 0, r.out);
+r = guard(pinCmd(77), PRS({ 77: { ...risky, base: 'release' } })); t('hook blocks a risky PR aimed at a branch other than main', r.code === 2 && /targets/.test(r.out), r.out);
+r = guard(pinCmd(123), PRS({})); t('hook fails closed when the PR cannot be checked', r.code === 2 && /MERGE BLOCKED/.test(r.out), r.out);
+r = guard('gh pr merge 77 --squash', PRS({ 77: { head: 'c'.repeat(40), files: ['style.css'], diff: 'diff --git a/accounts.js b/auth.js\nsimilarity index 90%\nrename from accounts.js\nrename to auth.js\n' } }));
+t('a rename out of a risky file is still risky', r.code === 2 && /high-risk/.test(r.out), r.out);
+// every way of hiding or rewording a merge of the risky, unreviewed PR 88 (PR 77 is harmless) must be refused
+const two = PRS({ 77: { head: riskyHead, files: ['style.css'] }, 88: { head: otherHead, files: ['sync.js'] } });
+const bypass = ["# it's reviewed\ngh pr merge 88 --squash", "cat <<EOF\ndon't\nEOF\ngh pr merge 88 --squash", 'bash -c "gh pr merge 88 --squash"', "eval 'gh pr merge 88 --squash'",
+  'echo "$(gh pr merge 88 --squash)"', 'GH pr merge 88 --squash', 'GH.EXE pr merge 88', 'gh.cmd pr merge 88', 'gh pr checkout 88 && gh pr merge --squash',
+  'git -C . checkout risky && gh pr merge --squash', 'echo 88 | xargs gh pr merge --squash', 'gh pr merge -sb 77 88', 'gh pr merge 77 -Rowner/other', 'GH_REPO=owner/other gh pr merge 77',
+  'cd /c/other && gh pr merge 77 --squash', 'gh api -X PUT repos/o/r/pulls/88/merge', 'gh pr merge 77 --body "--match-head-commit x"', 'gh pr merge 77 --squash; gh pr merge 88 --squash',
+  'gh pr merge 77 --repo owner/other --squash', 'gh pr merge 88 --squash\ngh pr merge 77', 'gh pr merge \\\n88 --squash', 'gh   pr   merge 88'];
+for (const cmd of bypass) { r = guard(cmd, two); t('bypass refused: ' + JSON.stringify(cmd).slice(0, 60), r.code === 2, r.out); }
 // a recorded FAIL blocks even a low-risk PR, and a waiver (Kyle's decision) overrides it
 git('checkout', '-q', 'main'); git('checkout', '-q', '-b', 'cssfail'); const cssHead = commitFile('style.css', 'a{}\n', 'css');
 cli(['review'], { FAKE_MODE: 'fail' });
-r = cli(['hook-merge-guard'], { FAKE_PRS: JSON.stringify({ '@current': { head: cssHead, files: ['style.css'] } }) }, JSON.stringify({ tool_input: { command: 'gh pr merge --squash' } }));
+r = guard('gh pr merge 77 --squash', PRS({ 77: { head: cssHead, files: ['style.css'] } }));
 t('a recorded FAIL blocks even a low-risk PR', r.code === 2 && /not resolved/.test(r.out), r.out);
 cli(['waive', 'Kyle said to merge it anyway, the finding is a false alarm']);
-r = cli(['hook-merge-guard'], { FAKE_PRS: JSON.stringify({ '@current': { head: cssHead, files: ['style.css'] } }) }, JSON.stringify({ tool_input: { command: 'gh pr merge --squash' } }));
+r = guard('gh pr merge 77 --squash', PRS({ 77: { head: cssHead, files: ['style.css'] } }));
 t('a waiver from Kyle overrides the FAIL', r.code === 0, r.out);
 git('checkout', '-q', 'feature');
+// hook files must be valid and cover both shells
+const settings = JSON.parse(fs.readFileSync(path.join(repoRoot, '.claude/settings.json'), 'utf8'));
+const matchers = settings.hooks.PreToolUse.filter(g => /codex-review/.test(JSON.stringify(g))).map(g => g.matcher).join('|');
+t('merge guard covers Bash and PowerShell', /Bash/.test(matchers) && /PowerShell/.test(matchers), matchers);
+t('SessionStart, Stop and the legacy guard hooks are present', settings.hooks.SessionStart && settings.hooks.Stop && settings.hooks.PreToolUse.some(g => /legacy/.test(JSON.stringify(g))) && settings.hooks.PostToolUse);
+t('SessionStart also runs after compaction', /compact/.test(settings.hooks.SessionStart[0].matcher));
+t('settings grant no extra permissions', !settings.permissions);
+// hooks that run at session start and stop can never block (exit 2 would stop a session from ending)
+const outside = fs.mkdtempSync(path.join(tmp, 'notgit-'));
+for (const args of [['touch'], ['status', '--brief']]) { const p = spawnSync(process.execPath, [script, ...args], { cwd: outside, env: env(), encoding: 'utf8' }); t(args.join(' ') + ' exits 0 even outside a git repo', p.status === 0, p.stderr); }
+const locked = path.join(work, '.git', 'meadow-handoff.json'); fs.rmSync(locked, { force: true }); fs.mkdirSync(locked);
+{ const p = spawnSync(process.execPath, [script, 'touch'], { cwd: work, env: env(), encoding: 'utf8' }); t('touch exits 0 when the checkpoint cannot be written', p.status === 0); }
+fs.rmSync(locked, { recursive: true }); t('no stray temp files are left behind', !fs.readdirSync(path.join(work, '.git')).some(n => /^meadow-handoff\.json\./.test(n)));
 // without a pushed origin/main the base cannot be trusted, so the review is feedback only
 const mainSha = git('rev-parse', 'refs/remotes/origin/main'); git('update-ref', '-d', 'refs/remotes/origin/main');
 git('checkout', '-q', 'main'); git('checkout', '-q', '-b', 'nobase'); commitFile('accounts.js', 'export const q = 1;\n', 'risky nobase');
@@ -243,11 +241,20 @@ t('a later partial FAIL blocks even after a full PASS', r.code === 2, r.out);
 git('checkout', '-q', 'feature');
 r = cli(['hook-merge-guard'], {}, 'not json'); t('hook fails closed on malformed input', r.code === 2 && /BLOCKED/.test(r.out), r.out);
 
+// --- several worktrees recording at the same time ---
+const before = reviews().length;
+const jobs = Array.from({ length: 6 }, () => new Promise(res => { const p = spawnSync(process.execPath, [script, 'waive', 'Kyle said this is a concurrency test record, ignore it'], { cwd: work, env: env(), encoding: 'utf8' }); res(p.status); }));
+await Promise.all(jobs);
+t('sequential bursts of records all survive', reviews().length === before + 6, String(reviews().length - before));
+const { spawn } = await import('node:child_process');
+const parallel = await Promise.all(Array.from({ length: 6 }, (_, i) => new Promise(res => { const p = spawn(process.execPath, [script, 'waive', 'Kyle said parallel record number ' + i + ' for the test'], { cwd: work, env: env() }); p.on('close', res); })));
+t('parallel records all survive and nothing is left locked', reviews().length === before + 12 && !fs.existsSync(path.join(work, '.git', 'meadow-reviews.json.lock')), String(reviews().length - before));
+
 // --- checkpoints ---
 r = cli(['status', '--brief']); t('status works with no checkpoint', r.code === 0 && /No checkpoint saved/.test(r.out), r.out);
 r = cli(['save', 'Task A', 'tests pass', 'open PR']); t('save works', r.code === 0, r.out);
 r = cli(['save', 'only one']); t('save needs three parts', r.code === 2);
-r = cli(['status', '--brief']); t('status shows checkpoint and reviews', /Task A/.test(r.out) && /Next: open PR/.test(r.out) && /Review R-/.test(r.out), r.out);
+r = cli(['status', '--brief']); t('status shows checkpoint and reviews', /Task A/.test(r.out) && /Next: open PR/.test(r.out) && /Review [RW]-/.test(r.out), r.out);
 cli(['touch']); r = cli(['status', '--brief']); t('touch keeps the task text', /Task A/.test(r.out), r.out);
 r = cli(['nonsense']); t('unknown command is refused', r.code === 2);
 r = cli(['doctor']); t('doctor passes with a healthy fake', r.code === 0 && /Ready/.test(r.out), r.out);
