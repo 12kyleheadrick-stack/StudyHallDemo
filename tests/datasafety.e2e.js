@@ -187,6 +187,11 @@ const PNG = 'data:text/plain;base64,' + Buffer.from('secret essay').toString('ba
     await p.locator('.copy-row', { hasText: 'Botany new' }).getByRole('button').click(); await p.waitForFunction(() => state.subjects.length >= 2); ok('the other plan is still on the list, from its newer copy', (await names(p)).includes('Botany new') && !(await names(p)).includes('old'), await names(p));
     await p.evaluate(() => { document.getElementById('clearChk').checked = true; clearAll(); }); await p.click('#cbOk'); await p.waitForTimeout(500); ok('Clear all data removes the safety copies', await copyIds(p) === '', await copyIds(p)); await reload(p); ok('and nothing comes back afterwards', await names(p) === ''); await c.close();
   });
+  await part('backup answers', async () => {
+    const c = await seeded(guest(subj('p1', 'Biology'))), p = await tab(c); const msg = () => p.evaluate(() => document.getElementById('toast').textContent);
+    await p.evaluate(() => { window.stateWithFiles = () => Promise.reject(new Error('x')); toastSticky('Storage full - test.'); }); await p.locator('#toast button', { hasText: 'Save a backup file' }).click(); await p.waitForTimeout(200);
+    ok('a backup that fails says so, even over the storage-full warning', /Could not make the backup file/.test(await msg()), await msg()); await c.close();
+  });
   await part('backup dates', async () => {
     const BK = 'studyHallDemo_backup', srv = fakeFirebase(); await cloud(srv, subj('p1', 'Biology'));
     for (const shared of [false, true]) { const c = await context(srv), p = await tab(c); await signIn(p, shared); await p.waitForFunction(() => state.subjects.length === 1); await p.evaluate(() => bkSet({ last: Date.now() }));
@@ -204,7 +209,7 @@ const PNG = 'data:text/plain;base64,' + Buffer.from('secret essay').toString('ba
   });
   await part('unverified', async () => {
     const srv = fakeFirebase(); srv.users[UID] = { uid: UID, email: 'a@b.co', pw: 'pw-123456', verified: false }; const c = await context(srv), p = await tab(c); await signIn(p); await p.waitForSelector('text=I have verified my email');
-    ok('Settings does not claim an unverified account syncs', await p.evaluate(() => { state.view = 'settings'; render(); const x = document.querySelector('.backup-card').innerText; return /does not sync yet/.test(x) && !/also syncs/.test(x); }));
+    ok('Settings does not claim an unverified account syncs', await p.evaluate(() => { state.view = 'settings'; render(); const x = document.querySelector('.backup-card').innerText; return /does not sync yet/.test(x) && !/keeps a copy too/.test(x); }));
     await p.evaluate(s => { state.subjects.push(s); save(); }, subj('p1', 'Biology')); await reload(p); await p.evaluate(k => localStorage.setItem(k, '{"subj'), KEY); await p.reload(); await p.waitForSelector('#navSet'); const early = await names(p); await p.waitForTimeout(2200);
     ok('an unverified account has no cloud copy, so its safety copy is used, after the check', early === '' && await names(p) === 'Biology', early + '/' + await names(p));
     await p.evaluate(k => { const s = JSON.parse(localStorage.getItem('studyHallDemo_session')); s.emailVerified = false; localStorage.setItem('studyHallDemo_session', JSON.stringify(s)); localStorage.setItem(k, '{"subj'); }, KEY); srv.users[UID].verified = true;
