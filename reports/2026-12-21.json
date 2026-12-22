@@ -1,0 +1,55 @@
+{
+ "date": "2026-12-21",
+ "sessions": 22,
+ "attempted": 22,
+ "avgRating": 4.545454545454546,
+ "bugCount": 0,
+ "counts": {
+  "P0": 0,
+  "P1": 2,
+  "P2": 1,
+  "P3": 2
+ },
+ "issues": [
+  {
+   "key": "no-hours|settings",
+   "kind": "no-hours",
+   "title": "Could not find where to set daily study hours",
+   "p": "P1",
+   "count": 4,
+   "types": 3
+  },
+  {
+   "key": "self-check|practice questions",
+   "kind": "self-check",
+   "title": "A topic has no built-in practice",
+   "p": "P1",
+   "count": 3,
+   "types": 3
+  },
+  {
+   "key": "buried-feature|stopwatch",
+   "kind": "buried-feature",
+   "title": "A tool is only reachable from inside a plan",
+   "p": "P2",
+   "count": 2,
+   "types": 2
+  },
+  {
+   "key": "third-party-blocked|forget the timer",
+   "kind": "third-party-blocked",
+   "title": "Requests to another site failed during the test",
+   "p": "P3",
+   "count": 1,
+   "types": 1
+  },
+  {
+   "key": "no-deadline|get a plan",
+   "kind": "no-deadline",
+   "title": "No obvious place to enter an exam date",
+   "p": "P3",
+   "count": 1,
+   "types": 1
+  }
+ ]
+}
