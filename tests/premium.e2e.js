@@ -41,6 +41,23 @@ const usage = (n, limit = 20) => ({ tier: limit === 3 ? 'trial' : 'premium', lim
   };
   const readPremium = p => p.getByRole('button', { name: 'Read with Premium' }).press('Enter');
   const jobs = [
+    async () => { // answers for student A that arrive after another tab signs A out or signs B in
+      const plan = { topics: TOPICS, usage: usage(4) }, trial = usage(3, 3), can = { state: 'none', canManage: false, canBuy: true, trialAvailable: true }, B = { uid: 'u2', email: 'b@example.com', idToken: 'tokB', refreshToken: 'rtB', expiresAt: Date.now() + 36e5, emailVerified: true };
+      const switched = (p, to) => p.evaluate(s => s ? localStorage.setItem('studyHallDemo_session', JSON.stringify(s)) : localStorage.removeItem('studyHallDemo_session'), to);
+      const late = async (name, slow, worker, act) => { for (const [who, to] of [['B signs in', B], ['A signs out', null]]) {
+        let free, began; const gate = new Promise(r => { free = r; }), started = new Promise(r => { began = r; });
+        const p = await open({ flags: A + '&flag=billing:on', session: me, worker: { ...worker, [slow]: async () => { began(); await gate; return worker[slow]; } } }); await p.route('https://checkout.stripe.com/**', r => r.fulfill({ body: 'x', contentType: 'text/html' }));
+        await act(p); await started; await switched(p, to); const n = p.calls.length; free(); await p.waitForFunction(() => /Your account changed/.test(document.body.innerText), null, { timeout: 4000 }).catch(() => {}); const text = await p.innerText('body');
+        ok('late ' + name + ', ' + who + ': nothing of A is shown', /Your account changed/.test(text) && !/of 20|of 3 |plans left|Review your topics/.test(text), text.slice(-300)); ok('late ' + name + ', ' + who + ': nothing more is sent', p.calls.length === n && !p.errs.length, JSON.stringify([p.calls.slice(n), p.errs])); await p.context().close(); } };
+      const bill = async p => { await p.click('#navSet'); await p.click('#pmBilling'); };
+      await Promise.all([
+      late('allowance', '/ai/status', { '/ai/status': usage(5) }, start),
+      late('topics', '/ai/plan', { '/ai/status': usage(5), '/ai/plan': plan }, async p => { await start(p); await p.click('button:has-text("Read with Premium")'); }),
+      late('trial', '/ai/trial', { '/ai/status': { tier: 'free', trialAvailable: true }, '/ai/trial': trial, '/ai/plan': plan }, async p => { await start(p); await p.click('text=Start my free trial'); }),
+      late('billing status', '/premium/status', { '/premium/status': can }, bill),
+      late('payment page', '/premium/checkout', { '/premium/status': can, '/premium/checkout': { url: 'https://checkout.stripe.com/x' } }, async p => { await bill(p); await p.click('text=Continue to Stripe'); })]);
+      const p = await open({ flags: A, session: me, worker: { '/ai/status': usage(5), '/ai/plan': plan } }); await start(p); await p.waitForSelector('button:has-text("Read with Premium")'); await switched(p, B); const n = p.calls.length; await p.click('button:has-text("Read with Premium")'); await p.waitForTimeout(400);
+      ok('old Read button after a switch sends nothing and says why', p.calls.length === n && /Your account changed/.test(await title(p)), await title(p)); ok('account changed: the dialog is accessible', !(await a11y(p)), await a11y(p)); await shot(p, 'account-changed-phone'); await p.context().close(); },
     async () => {
       const p = await open({ session: me });
       await p.click('#navSet');

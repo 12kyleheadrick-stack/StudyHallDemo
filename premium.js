@@ -59,10 +59,14 @@
   };
   const why = e => (WHY[e.message] || (() => 'Premium could not read this right now. Check your connection, or try again in a minute.'))(e.info || {});
 
+  /* Another tab signed this account out or switched it. Its answers must not be shown here. */
+  const moved = () => dialog('Your account changed', '<p>You signed out or switched accounts in another tab. Reload this page to continue.</p>', [{ label: 'Close', back: true }]);
+
   /* Asks before files are read. Returns false when there is nothing to ask. next({ai:null}) = free reader, next({ai:[...]}) = Premium answer. */
   function gate({ draft, sources, course, apart, beforeRead, next }) {
     if (!aiOn() && !root.flag('detectorNotice')) return false;
-    const sent = pack(sources), key = JSON.stringify([course || '', sent.sources]); let memo = seen.get(draft);
+    const uid = acct().accountId(), mine = () => !!uid && uid === acct().accountId();
+    const sent = pack(sources), key = JSON.stringify([course || '', sent.sources, uid || '']); let memo = seen.get(draft);
     if (!memo || memo.key !== key) seen.set(draft, memo = { key, id: crypto.randomUUID ? crypto.randomUUID() : 'r' + Date.now() + Math.random().toString(36).slice(2) });
     if (memo.topics) { next({ ai: memo.topics, order: memo.order, cut: sent.cut }); return true; }
     if (memo.free) return false;
@@ -78,15 +82,18 @@
       sendRead(trial);
     };
     const sendRead = async trial => {
+      if (!mine()) return moved();
       const me = ++live; dialog('Reading your files…', '<p role="status">This can take up to half a minute.</p>', [{ label: 'Go back', back: true, go: () => { live++; } }]);
       try {
         if (trial) await call('/ai/trial', {});
+        if (!mine()) throw Error('moved');
         const r = await call('/ai/plan', { requestId: memo.id, consent: true, course: course || '', sources: sent.send.map(text => ({ text })) });
+        if (!mine()) throw Error('moved');
         const texts = sent.sources.map(s => flat(s.text)), from = q => (sent.sources[Math.max(0, texts.findIndex(x => x.includes(flat(q))))] || sent.sources[0]).name;
         memo.topics = r.topics.map(t => ({ name: t.name, status: t.status, quote: t.quote, unit: t.unit || '', src: from(t.quote) })); memo.order = r.order || '';
         if (me !== live) return; closeNow(); next({ ai: memo.topics, order: memo.order, cut: sent.cut });
         if (r.usage && r.usage.limit) root.toast(r.usage.remaining + ' of ' + r.usage.limit + ' Premium plans left.');
-      } catch (e) { if (e.message === 'conflict') memo.id = 'r' + Date.now() + Math.random().toString(36).slice(2); if (me === live) failed(e); }
+      } catch (e) { if (e.message === 'conflict') memo.id = 'r' + Date.now() + Math.random().toString(36).slice(2); if (me === live) { if (mine()) failed(e); else moved(); } }
     };
     const offer = canStart => dialog('Want more accurate topics?', SORRY + '<p><b>Premium reads your files with AI and gives better results.</b> Try 3 plans free for 7 days. No card needed. The trial ends automatically.' + (root.flag('billing') ? ' A separate subscription costs $4.99 USD per month plus applicable tax for up to 20 plans.' : '') + '</p>' + (canStart ? APART + SENT : ''),
       [canStart ? { label: 'Start my free trial', keep: true, go: () => read(true) } : { label: 'Get 7 days free', keep: true, go: needAccount }, free, back]);
@@ -96,10 +103,11 @@
     const me = ++live; dialog('Checking your account…', '<p role="status">One moment.</p>', [free, { label: 'Go back', back: true, go: () => { live++; } }]);
     call('/ai/status').then(s => {
       if (me !== live || !closeNow) return;
+      if (!mine()) return moved();
       if (s.tier === 'free') return s.trialAvailable ? offer(true) : dialog('Please check your topics', SORRY + '<p>Premium is unavailable.' + (root.flag('billing') ? ' Check Settings for your options.' : '') + '</p>', [free, back]);
       if (s.remaining === 0) return failed(Object.assign(new Error('limit'), { info: s }));
       dialog('Read these files with Premium?', '<p>' + (s.limit ? 'You have <b>' + s.remaining + ' of ' + s.limit + '</b> Premium plans left. This uses one.' : 'Developer account: no plan limit.') + '</p>' + APART + SENT, [{ label: 'Read with Premium', keep: true, go: () => read(false) }, free, back]);
-    }, e => { if (me === live && closeNow) failed(e); });
+    }, e => { if (me === live && closeNow) { if (mine()) failed(e); else moved(); } });
     return true;
   }
   const filesNote = () => aiOn() ? 'Files stay on this device unless you choose Premium.' : 'Files stay on this device.';
@@ -116,10 +124,10 @@
     const back = { label: 'Close', back: true };
     if (!acct().verified()) return dialog('Verify your email', '<p>Confirm your email before managing Premium.</p>', [back]);
     async function load(action) {
-      if (!uid || uid !== acct().accountId()) return;
+      if (!uid || uid !== acct().accountId()) return moved();
       dialog('Checking Premium', '<p>Please wait...</p>', [back]);
       const pending = closeNow;
-      const current = () => pending === closeNow && uid === acct().accountId();
+      const current = () => { if (pending !== closeNow) return false; if (uid === acct().accountId()) return true; moved(); return false; };
       try {
         const trial = action === 'trial';
         const s = await call(trial ? '/ai/trial' : '/premium/' + action, action === 'status' ? undefined : {});
