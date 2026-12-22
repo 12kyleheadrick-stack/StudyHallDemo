@@ -16,6 +16,11 @@
 - After the fifth Codex review: the note about too much work or a raised pace is shown above the Build button before the plan is made, not only in the closed preview. A file that was not read to its end suggests no test date. One or two topics after the test date count when the catalog knows one of them. "No: buffers" and "NOT fermentation" leave topics out.
 - One-line messages ("bio test friday - mitosis, dna replication") are read by `messageTopics`: the words for the class, the test and the day are taken off, the rest are the topics. 48 such messages run on every PR (`tests/quality/oneliners.js`) with the number the older version offered; the app may never offer fewer. A message without topics asks "What is on your test?". A file that was only partly read never suggests a date.
 - Rollback: revert the PR. `reviewDay` can be turned off alone. No saved plan changes on load and no new field is saved in a plan.
+## 2026-12-22 · A launch-day smoke test of the live site
+
+- `qa/live-smoke.js` opens the real site as a guest on a phone and a desktop size and checks the things checklist item D4 asks for: a plan, a ticked topic after a reload, offline, no outside requests or cookies, no paid offer, error page, privacy and terms. It runs in about 40 seconds and changes nothing on a server.
+- Not in CI: it tests what is live, not the pull request. Sign-in, video search and an installed phone app stay checks by hand.
+- Rollback: delete the file.
 ## 2026-12-22 · Saved work tested together (launch check C1)
 
 New suite `tests/together.e2e.js`: a guest and two accounts through backups, two tabs, two devices, sign-outs, late replies, a full browser, a changed clock and the timer. It found these, each now fixed:
