@@ -95,14 +95,21 @@
     var sec = Math.max(w.actualSec || 0, l.actualSec || 0); if (sec) out.actualSec = sec;
     return out;
   }
+  var each = function (s, f) { Object.keys(s || {}).forEach(function (d) { (Array.isArray(s[d]) ? s[d] : []).forEach(function (x) { if (x) f(x, d); }); }); };
+  /* The topics with a block that was finished, timed or answered since the common copy b. */
+  function studied(s, b) {
+    var old = Object.create(null), out = Object.create(null), kind = function (x) { return x.id + '|' + x.type + '|' + topicOf(x); }, work = function (x) { return [!!x.done, x.actualSec || 0, group(x, MARKS)]; };
+    each(b, function (x) { old[kind(x)] = x; });
+    each(s, function (x) { var o = old[kind(x)]; if ((x.done || x.actualSec || !noMarks(x)) && !(o && eq(work(o), work(x)))) out[topicOf(x)] = 1; });
+    return out;
+  }
   /* The schedule of a plan that changed on both sides. The unit is a topic: when one side planned it again (moved, split, added or removed blocks), all its blocks come from that side, on that side's days.
      Then ticks, time and marks of the other side are put on the same blocks. topics = the topics the merged plan has, wt and lt those each side has: a topic that one side had removed
      and that is still in the plan is taken whole from the side that kept it. */
   function mergeSchedule(w, l, b, topics, wt, lt) {
-    var each = function (s, f) { Object.keys(s || {}).forEach(function (d) { (Array.isArray(s[d]) ? s[d] : []).forEach(function (x) { if (x) f(x, d); }); }); };
-    /* ids that one side uses for two different blocks: there the type and topic tell them apart */
-    var kind = function (x) { return x.id + '|' + x.type + '|' + topicOf(x); }, shared = Object.create(null);
-    [w, l, b].forEach(function (s) { var seen = Object.create(null); each(s, function (x) { if (x.id && seen[x.id] && seen[x.id] !== kind(x)) shared[x.id] = 1; seen[x.id] = kind(x); }); });
+    /* ids used for two different blocks, on one side or on two: there the type and topic tell them apart */
+    var kind = function (x) { return x.id + '|' + x.type + '|' + topicOf(x); }, shared = Object.create(null), seen = Object.create(null);
+    [w, l, b].forEach(function (s) { each(s, function (x) { if (x.id && seen[x.id] && seen[x.id] !== kind(x)) shared[x.id] = 1; seen[x.id] = kind(x); }); });
     var index = function (s) {
       var r = { by: Object.create(null), shape: Object.create(null), ids: [], n: 0 };
       /* An older version could leave one block on two days. Such copies become one: the last one, which findBlock in app.js uses, with the work done on the others added. */
@@ -142,9 +149,10 @@
   function topicOf(b) { return String(b.topic == null ? '' : b.topic).replace(/^Vocab: /, ''); }
   function mergeSubject(L, R, B, localWins) {
     var w = localWins ? L : R, l = localWins ? R : L, out = clone(mergeFields(w, l, B));
-    // topics: the winner's list plus, in their place, those only the other side has and did not just keep from base. A topic removed on one side can come back; one that was added is never lost.
-    var wt = w.topics || [], lt = l.topics || [], bt = B && B.topics || [];
-    out.topics = mergeOrder(wt, lt, bt).filter(function (t) { return wt.indexOf(t) >= 0 || bt.indexOf(t) < 0; });
+    // topics: the winner's list plus, in their place, those only the other side has and did not just keep from base. One that was added is never lost.
+    // A topic removed on the winner's side comes back if the other side studied it meanwhile. Only its finished blocks would not do: the app marks no topic as done that is not in the list, so Today would show it as open work.
+    var wt = w.topics || [], lt = l.topics || [], bt = B && B.topics || [], work = studied(l.schedule, B && B.schedule);
+    out.topics = mergeOrder(wt, lt, bt).filter(function (t) { return wt.indexOf(t) >= 0 || bt.indexOf(t) < 0 || work[t]; });
     out.cards = mergeList(B && B.cards, L.cards, R.cards, idOrKey, function (a, b, c) { return mergeFields(localWins ? a : b, localWins ? b : a, c); });
     out.materials = mergeList(B && B.materials, L.materials, R.materials, idOrKey, function (a, b) { return localWins ? a : b; });
     out.vocabGone = Array.from(new Set([].concat(R.vocabGone || [], L.vocabGone || [])));
