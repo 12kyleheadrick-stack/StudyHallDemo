@@ -4,7 +4,8 @@
 
 | Service | Used for | Free limit (official) | Our usage | Source |
 |---|---|---|---|---|
-| GitHub Pages | Hosting | Site <= 1 GB; soft 100 GB/month bandwidth; 10 min deploy timeout | Three files, ~225 KB | [Pages limits](https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits) |
+| Cloudflare static files | Hosting studymeadow.app | Requests for static files are free and unlimited | About 115 files, 14 MB | [Billing](https://developers.cloudflare.com/workers/static-assets/billing-and-limitations/) |
+| GitHub Pages | Standby copy of the site | Site <= 1 GB; soft 100 GB/month bandwidth; 10 min deploy timeout | Three files, ~225 KB | [Pages limits](https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits) |
 | GitHub Actions | Deploy, tests, hourly simtest, daily report | Standard runners free in public repos. (Private repo on the Free plan: $12/month included compute.) | Hourly run ~ 24 per day | [Actions billing](https://docs.github.com/en/billing/concepts/product-billing/github-actions) |
 | Cloudflare Workers | Video proxy | Free: 100,000 requests/day, 10 ms CPU per request, 50 subrequests per request | Tiny | [Workers limits](https://developers.cloudflare.com/workers/platform/limits/) |
 | Cloudflare Cache API | 7-day result cache | Free plan object size up to 512 MB, 50 calls per request | 1 get + 1 put per request | same page |

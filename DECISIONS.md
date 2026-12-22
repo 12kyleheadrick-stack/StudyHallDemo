@@ -15,6 +15,13 @@
 - A failed reading from last month that reports late no longer resets this month's count of failed readings.
 - One plan is used per reading that finds topics, also if the draft is discarded. The app now says so before a reading. Refunding discarded drafts was rejected: the AI cost is real, and it would allow unlimited readings.
 - Selling stays off. Rollback: revert the PR. Nothing was deployed and no saved study data is involved.
+## 2026-12-22 · studymeadow.app switched to Cloudflare
+
+- Kyle asked for the whole move and signed in to Cloudflare for it. The live site is now the files-only Worker `studymeadow-site`; GitHub Pages stays on as the undo copy.
+- We used a Worker route plus one proxied DNS record, not a "custom domain". The dashboard refuses a custom domain until the GitHub records are deleted. This way nothing is deleted, there was no gap, and undo is one switch.
+- Cloudflare's automatic visitor analytics is turned off, because the privacy policy says we use none. It had only reached the "not found" page and was blocked there.
+- The privacy page now names Cloudflare as the host.
+- Rollback: `team/HOSTING_MOVE.md`, "Undo".
 
 ## 2026-12-22 · Cloudflare hosting prepared, not switched
 
