@@ -96,6 +96,32 @@ const cr = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + .0
     await q.close();
   }
 
+  // Wordmark: "Meadow" is green and readable in the header (4.5:1) and in the large welcome title (3:1) in every theme and tone.
+  {
+    const q = await mk('', baseState());
+    const rows = await q.evaluate(() => {
+      const out = [];
+      for (const [id] of THEME_LIST) for (const tone of ['light', 'dark']) {
+        Object.assign(state.settings, { theme: id, themeMode: tone }); render();
+        const c = (sel, p) => { const e = document.querySelector(sel); return e ? getComputedStyle(e)[p] : ''; };
+        const hero = c('.w2-hero', 'backgroundImage').match(/rgb\([^)]*\)/g) || [];
+        out.push({ id, tone, head: c('.brand .mw', 'color'), nav: c('.topbar', 'backgroundColor'), title: c('.w2-copy .mw', 'color'), study: c('.w2-copy h1', 'color'), behind: hero.length ? hero : [getComputedStyle(document.body).backgroundColor], name: document.querySelector('.brand').textContent + '|' + document.querySelector('#w2h').textContent });
+      }
+      return out;
+    });
+    const badHead = rows.filter(r => r.head !== 'rgb(127, 217, 154)' || cr(rgb(r.head), rgb(r.nav)) < 4.5);
+    const badTitle = rows.filter(r => r.title === r.study || r.behind.some(b => cr(rgb(r.title), rgb(b)) < 3));
+    ok('wordmark: green Meadow in the header is readable in all 20 themes, light and dark', rows.length === 40 && !badHead.length, JSON.stringify(badHead.slice(0, 3)));
+    ok('wordmark: green Meadow in the welcome title is readable in all 20 themes, light and dark', !badTitle.length, JSON.stringify(badTitle.slice(0, 3)));
+    for (const f of ['meadow', 'design2', 'themes']) {
+      const o = await mk('?flag=' + f + ':off', baseState({ settings: { themeColor: '#8a8a8a', autoAccent: true } }));
+      const same = await o.evaluate(() => ['.brand .mw', '.w2-copy .mw'].map(s => { const e = document.querySelector(s); return !!e && getComputedStyle(e).color === getComputedStyle(e.parentElement).color; }));
+      ok('wordmark: plain text color with ' + f + ' off', same.every(Boolean), JSON.stringify(same)); await o.close();
+    }
+    ok('wordmark: the name still reads as one word', rows.every(r => r.name === 'StudyMeadow|StudyMeadow'));
+    await q.close();
+  }
+
   // At narrow widths the Today date sits over the sky. Test the most transparent
   // end of the shared Today and schedule overlay, against the brightest and darkest art.
   for (const width of [390,820]) {

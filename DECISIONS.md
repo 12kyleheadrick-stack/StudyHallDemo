@@ -71,6 +71,10 @@ Kyle approved the Meadow background for the website and installed app, explicitl
 
 Kyle approved the final screenshots at a0ab8f7 for the website and installable mobile app. Enable Meadow by default, preserve existing theme choices and keep the flag for rollback. This approves the visuals only.
 
+## Logo and wordmark standard | 21 December 2026
+
+Kyle reviewed three simplified icon options (bigger daisy on green, three thicker books, flat books) and chose to keep the original drawing. icons/meadow-books.svg stays the only logo and app icon: header, browser tab and install icons. Do not redraw or simplify it. The name is Poppins Bold with "Meadow" in green: #7fd99a with white "Study" on dark backgrounds, #1f7a55 with dark "Study" on light backgrounds. The header is dark in every theme, so it always uses the light green. Applied to the header and the welcome title only; the name in sentences stays plain text. With the themes, meadow or design2 flag off, the whole name is one color.
+
 ## Welcome illustration | 15 December 2026
 
 Kyle requested that the scene use a separate, outline-free drawing of the books among foreground grass, cropped at the lower right. The official app logo stays unchanged.
