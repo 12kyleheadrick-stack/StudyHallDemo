@@ -3,8 +3,8 @@
   'use strict';
   const session = root.StudyMeadowPremiumState.createSession();
   const on = () => ['premiumPay', 'aiPlans', 'accounts'].every(name => root.flag(name));
-  const HOUR = 3600000, GAP = 5000;
-  let owner, timer, retry, lastCheck = 0, generation = 0;
+  const HOUR = 3600000, GAP = 5000, AGAIN = [30000, 120000, 600000]; // spaced retries after a failed check
+  let owner, timer, retry, lastCheck = 0, generation = 0, failures = 0;
   // Looks at the clock at least hourly without using the network, so a corrected device clock is noticed.
   function schedule() {
     clearTimeout(timer);
@@ -29,6 +29,7 @@
     if (!uid || uid !== owner) return;
     const current = generation;
     lastCheck = Date.now();
+    let answered = false;
 
     await session.check(async () => {
       const base = String(root.STUDYHALL_CONFIG?.videoApi || '').replace(/\/+$/, '');
@@ -39,13 +40,25 @@
       const response = await root.fetch(base + '/premium/status', {
         headers: { Authorization: 'Bearer ' + token }, redirect: 'error', cache: 'no-store'
       });
-      if (response.ok && current === generation && uid === accounts.uid()) return response.json();
+      const answer = response.ok ? await response.json() : null;
+      // active() is false once another tab signed out, switched or deleted this account.
+      if (!answer || current !== generation || uid !== accounts.uid() || !accounts.active()) return;
+      answered = true;
+      return answer;
     });
-    if (current === generation) schedule();
+    if (current !== generation) return;
+    schedule();
+    failures = answered ? 0 : failures + 1;
+    // One lost request must not keep a paying student out. An answer of "ended" is final and is not asked again.
+    if (failures && failures <= AGAIN.length && !session.decision().open && accounts.active()) {
+      clearTimeout(retry);
+      retry = setTimeout(() => check('again'), AGAIN[failures - 1]);
+    }
   }
   function accountChanged() {
     if (!on()) return;
     generation++;
+    failures = 0;
     clearTimeout(timer);
     clearTimeout(retry);
     const accounts = root.StudyHallAccounts;
@@ -56,10 +69,10 @@
     schedule();
     return check('account');
   }
-  root.addEventListener('online', () => automatic('online'));
+  root.addEventListener('online', () => { failures = 0; automatic('online'); }); // tries made while offline do not count
   root.document.addEventListener('visibilitychange', () => {
     const since = Date.now() - lastCheck; // negative when the device clock was set back
-    if (!root.document.hidden && on() && (since >= HOUR || since < 0 || session.decision().reason === 'connect')) automatic('resume');
+    if (!root.document.hidden && on() && (since >= HOUR || since < 0 || session.decision().reason === 'connect' || (failures && !session.decision().open))) automatic('resume');
   });
   root.StudyHallPay = { on, check, accountChanged, answer: session.answer,
     open: () => !on() || session.decision().open };

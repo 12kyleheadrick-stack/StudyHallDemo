@@ -307,6 +307,14 @@ const guestState = (name, id = 'g1') => ({ subjects: [subj(id, name)], quickTask
         ok('membership: and within the hour if the page stays on screen', await c.isOpen()); await c.p.context().close(); })(),
       (async () => { const c = await start({ net: false, exp: T0 - 1, saved: member0 }); c.net = true; c.status = 500; await c.fire('online'); await c.wait(8000); const failed = !(await c.isOpen()) && c.calls === 1; c.status = 200; await c.fire('visibilitychange'); await c.wait(3000);
         ok('membership: after a failed check, coming back to the tab tries again without waiting an hour', failed && await c.isOpen(), String(c.calls)); await c.p.context().close(); })(),
+      (async () => { const c = await start({ net: false, exp: T0 - 1, saved: member0 }); c.net = true; c.status = 500; await c.fire('online'); await c.wait(8000); const failed = !(await c.isOpen()); c.status = 200; await c.wait(34000);
+        ok('membership: one failed check is repeated by itself while the page stays on screen', failed && await c.isOpen(), String(c.calls)); await c.p.context().close(); })(),
+      (async () => { const c = await start({ net: false, exp: T0 - 1, saved: member0 }); c.net = true; c.status = 500; await c.fire('online'); for (let i = 0; i < 8; i++) await c.wait(120000);
+        ok('membership: and gives up after three more tries', c.calls === 4, String(c.calls)); await c.p.context().close(); })(),
+      (async () => { const c = await start(); const o = await c.p.context().newPage(); await o.goto(PAGE); await o.waitForSelector('#navSet'); let go; const g = new Promise(r => { go = r; }); let held; const h = new Promise(r => { held = r; });
+        await c.p.route('**/premium/status', async r => { if (r.request().method() !== 'OPTIONS') { held(); await g; } await r.fallback(); }); await c.p.evaluate(() => { StudyHallPay.check('settings'); }); await h;
+        await o.evaluate(() => { localStorage.removeItem('studyHallDemo_session'); localStorage.removeItem('studyHallDemo_premium_a'); }); await c.p.waitForFunction(() => !localStorage.getItem('studyHallDemo_premium_a')); go(); await c.wait(3000);
+        ok('membership: a late answer cannot restore the record after the account is gone in another tab', !(await c.p.evaluate(() => localStorage.getItem('studyHallDemo_premium_a')))); await c.p.context().close(); })(),
       (async () => { const c = await start(); await c.wait(6000); c.status = 500; const n = c.calls; await c.fire('online', 10); await c.wait(20000); const burst = c.calls - n; await c.wait(30 * 60000);
         ok('membership: ten reconnects against a failing server send at most two requests, then stop', burst >= 1 && burst <= 2 && c.calls - n === burst, burst + ' ' + (c.calls - n)); await c.p.context().close(); })(),
       (async () => { const c = await start({ reply: now => ({ now, state: 'trial', plansOpen: true, until: now + 1, graceUntil: 0, renews: false }) }); const n = c.calls; await c.wait(60000);
