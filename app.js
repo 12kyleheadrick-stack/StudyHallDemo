@@ -1164,7 +1164,7 @@ if(n===0)s.scheduleNote=before+'None of your study days fall before '+shortDate(
 if(late)s.scheduleNote=(s.scheduleNote?s.scheduleNote+' ':'')+late;
 if(n&&noRev&&!late)s.scheduleNote+=(s.scheduleNote?' ':'')+'There is no day left to keep free for review before '+shortDate(end)+'.'}
 else if(end&&rest.length&&!picks.length)s.scheduleNote='Some topics fall after '+shortDate(end)+', because a topic that takes several days is still in progress. Consider a later date.';
-if(rest.length){const r=pace(perDay).out;Object.keys(r).forEach(d=>{sched[d]=(sched[d]||[]).concat(r[d])});const onDay=end?new Set((r[end]||[]).map(baseTopic)).size:0;if(onDay)s.scheduleNote=(s.scheduleNote?s.scheduleNote+' ':'')+onDay+(onDay===1?' topic is':' topics are')+' planned for '+shortDate(end)+' itself, so start early or pick fewer topics if that is the test day.'}
+if(rest.length){const r=pace(perDay).out;Object.keys(r).forEach(d=>{sched[d]=(sched[d]||[]).concat(r[d])})}
 topics.forEach(t=>{const w=splitDays(s,t),g=w>1?topicParts(s,t).length:1;if(g<w)s.scheduleNote=(s.scheduleNote?s.scheduleNote+' ':'')+'"'+t+'" only has enough work for '+g+(g===1?' day.':' days.')});
 const fresh={};Object.keys(oldFuture).forEach(d=>{fresh[d]=(oldFuture[d]||[]).filter(a=>!hasOwn(again,baseTopic(a)))});const plain={};Object.keys(sched).forEach(d=>{plain[d]=sched[d].filter(a=>!hasOwn(again,baseTopic(a)))});keepProgress(fresh,plain);
 /* Finished blocks go back on their day; on each day a topic's blocks keep the order of its plan. */
@@ -1189,7 +1189,8 @@ return sum>=300?'With your other plan'+(n===1?'':'s')+', '+shortDate(on)+' adds 
 /* Everything the student should know about a plan. Older plans have a warning saved in scheduleNote: it is left there and not shown. */
 function planNote(s){const h=heavyDay(s),end=/^\d{4}-\d{2}-\d{2}$/.test(s.endDate||'')&&s.endDate>=todayISO();let own=(s.scheduleNote||'').replace(/\s*Heads up: .*?(?:fewer topics per day\.|remove topics you already know\.|$)/,'').trim();
 const spread=/\s*This is too much to fit comfortably.*?lighten it\./;if(!h)own=own.replace(spread,'').trim();else if(end)own=own.replace('so everything finishes by','to reach every topic by');
-return[own,h&&!spread.test(own)?heavyNote(h,end):'',togetherNote(s,h?h.day:'')].filter(Boolean).join(' ')}
+const onDay=end?new Set((s.schedule[s.endDate]||[]).filter(a=>a.type==='Watch'&&!a.done).map(baseTopic)).size:0;/* new topics on the day of the test, as the plan is now */
+return[own,onDay?onDay+(onDay===1?' topic is':' topics are')+' planned for '+shortDate(s.endDate)+' itself, so start early or pick fewer topics if that is the test day.':'',h&&!spread.test(own)?heavyNote(h,end):'',togetherNote(s,h?h.day:'')].filter(Boolean).join(' ')}
 /* ===== topic add / save ===== */
 function parseTopicText(v){
 if(flag('intake')&&flag('coverage')&&window.StudyHallIntake)return StudyHallIntake.parseList(v,{coverage:true,keepDuplicates:true}).map(cap);

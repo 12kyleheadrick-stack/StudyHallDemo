@@ -1124,6 +1124,16 @@ for(const text of ['The exam will not cover chi-square tests but will cover t te
     const on = text => I.buildProposal({ coverage: true, typed: [], typedText: text, planName: 'Bio', today: '2026-10-09', sources: [] }).deadline;
     assert.strictEqual(on('Exam this Friday on mitosis').date, '2026-10-09'); assert.strictEqual(on('Exam Friday on mitosis').date, '2026-10-16');
   });
+  t('A sentence that asks for a list gives every topic of it', () => {
+    const file = text => I.buildProposal({ coverage: true, typed: [], typedText: '', planName: 'Bio', today: T0, sources: [{ name: 'a.txt', kind: 'file', lines: text.split('\n').map(x => ({ t: x, h: 0 })) }] });
+    for (const [text, want] of [
+      ['For the exam, study ionic bonds, covalent bonds, and metallic bonds.', 'ionic bonds|covalent bonds|metallic bonds'], ['For the exam, review fractions, decimals, and percents.', 'fractions|decimals|percents'],
+      ['For the test you should be able to explain how natural selection works, describe the evidence for evolution, and define speciation.', 'explain how natural selection works|describe the evidence for evolution|define speciation'],
+      ['Hi all! Test Thursday. Make sure you know the water cycle, the rock cycle, and plate tectonics. Good luck!', 'the water cycle|the rock cycle|plate tectonics'], ['Test Friday. Topics are limits, derivatives, and the chain rule.', 'limits|derivatives|the chain rule'],
+      ['You need to be able to solve quadratic equations, graph parabolas, and factor trinomials for the quiz Tuesday.', 'solve quadratic equations|graph parabolas|factor trinomials'], ['Make sure to review photosynthesis, the Calvin cycle, and cellular respiration before the test on Friday.', 'photosynthesis|the calvin cycle|cellular respiration'],
+      ['chem test on the 14th, stoichiometry and moles', 'stoichiometry|moles'], ['Final Solution\nKristallnacht\nNuremberg Laws', 'final solution|kristallnacht|nuremberg laws'], ['Midterm elections\nThe Electoral College\nGerrymandering', 'midterm elections|the electoral college|gerrymandering']]) assert.strictEqual(ticked(typedPlan(text)).join('|').toLowerCase(), want, text);
+    for (const text of ['Remember to bring a pencil, a calculator, and your notecard to the exam on Friday.', 'Please review your notes, homework, and chapter 5 for the quiz.']) { assert.deepStrictEqual(ticked(typedPlan(text)), [], text); assert.ok(!ticked(file(text)).length, text); }
+  });
   t('A source that was only partly read gives no test date', () => {
     const p = partial => I.buildProposal({ coverage: true, typed: [], typedText: '', planName: 'Bio', today: T0, sources: [{ name: 'a.pdf', kind: 'file', partial, lines: ['Exam on October 14', 'Mitosis', 'Osmosis', 'Enzymes'].map(x => ({ t: x, h: 0 })) }] }); assert.strictEqual(p(false).deadline.date, '2026-10-14'); assert.strictEqual(p(true).deadline, null);
   });

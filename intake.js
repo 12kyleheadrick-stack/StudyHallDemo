@@ -914,7 +914,7 @@ function courseInfoEntries(text) {
 const EXAM_W = '(?:exams?|tests?|quiz(?:zes)?|midterms?|finals?|practicals?|examen|prueba|parcial)';
 const EXAM_ANY = new RegExp('\\b' + EXAM_W + '\\b', 'i');
 /* tests that are a subject, not an event: "hypothesis test", "test for convergence", "final velocity" */
-const NOT_EVENT = /\b(?:hypothesis|t|z|f|chi[- ]squared?|derivative|ratio|root|comparison|integral|line|significance|diagnostic|blood|stress|intelligence|personality|software|integration|flame|acid|turing|litmus)[- ]tests?\b(?! (?:on|is|\d))|\bfinal (?:velocity|value|state|step|draft|temperature|pressure)\b|\btests? (?:for|of|statistics?)\b|\bunit tests\b/i;
+const NOT_EVENT = /\b(?:hypothesis|t|z|f|chi[- ]squared?|derivative|ratio|root|comparison|integral|line|significance|diagnostic|blood|stress|intelligence|personality|software|integration|flame|acid|turing|litmus)[- ]tests?\b(?! (?:on|is|\d))|\bmidterm elections?\b|\bfinal (?:solution|velocity|value|state|step|draft|temperature|pressure)\b|\btests? (?:for|of|statistics?)\b|\bunit tests\b/i;
 /* Day and month names in English, Spanish and French, written without accents. plainKey makes a word from the text match them: "SÁBADO" and "sabado" are one word. */
 const MON = { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12, enero: 1, febrero: 2, marzo: 3, abril: 4, mayo: 5, junio: 6, julio: 7, agosto: 8, septiembre: 9, setiembre: 9, octubre: 10, noviembre: 11, diciembre: 12,
   janvier: 1, fevrier: 2, mars: 3, avril: 4, mai: 5, juin: 6, juillet: 7, aout: 8, septembre: 9, octobre: 10, novembre: 11, decembre: 12 };
@@ -1004,7 +1004,7 @@ function splitTopics(text) {
   const parts = []; let cur = '', depth = 0; for (const ch of text) { if (ch === '(') depth++; else if (ch === ')') depth = Math.max(0, depth - 1); if ((ch === ',' || ch === ';') && !depth) { parts.push(cur); cur = ''; } else cur += ch; } parts.push(cur);
   const one = parts.length === 1;
   return parts.flatMap((p, i) => { let x = clean1(p).replace(/^(?:know|study|review|topics?)\s*:\s*/i, '').replace(/^(?:and|or|plus|also|then)\s+/i, '').replace(/^the (?=\S+ of\b)/i, '').replace(/[.!:]+$/, '').trim(); const two = /^(.+?) (?:and|&) (?:the )?(.+)$/i.exec(x); const last = i === parts.length - 1 && i > 0 && !/^\s*(?:and|or)\b/i.test(p) && !/ and .* and /i.test(x); /* "a, b and c" */
-    return two && !explicitNode(x) && ((one && explicitNode(two[1]) && explicitNode(two[2])) || last) ? [two[1], two[2]] : [x]; }).filter(x => /\p{L}{2}|^\p{L}[+#]{1,2}$/u.test(x)); /* C++ and C# are names too */
+    return two && !explicitNode(x) && ((one && explicitNode(two[1]) && explicitNode(two[2])) || last) ? [two[1], two[2]] : [x]; }).filter(x => /\p{L}{2}|^\p{L}[+#]{1,2}$/u.test(x) && !/^the \d+(?:st|nd|rd|th)$/i.test(x)); /* C++ and C# are names too */
 }
 /* What a sentence says about the test: {on:[topics], off:[topics], ranges, except} or null */
 function scopeOf(sentence, dated) {
@@ -1051,19 +1051,32 @@ function namesInRow(text) {
   for (let i = 0; i < w.length;) { let n = Math.min(5, w.length - i); while (n && !explicitNode(w.slice(i, i + n).join(' '))) n--; if (!n) { if (i && /^(?:and|&)$/i.test(w[i])) { i++; continue; } return null; } out.push(w.slice(i, i + n).join(' ')); i += n; }
   return out.length > 1 ? out : null;
 }
+/* "Make sure you know the water cycle, the rock cycle, and plate tectonics": a sentence that asks for a list. Returns every topic of the list, or null when it is not such a sentence. */
+const THE_TEST = "(?:(?:the|this|our|your|my|next|" + WD + "(?:['’]?s)?|(?:unit|chapter) \\d+|" + CLASS_WORD + ") )*" + EXAM_W + '(?: \\d+)?';
+const STUDY_VERB = "(?:know|study|review|learn|understand|go over|look over|focus on|brush up on)", ASK_ASIDE = '(?!(?:the |your |my |our |all )*(?:guides?|sheets?|packets?|notes?|slides?|books?|textbook|sessions?|days?|questions?|class|problems?|material|chapters?|units?|sections?|pages?|homework|hw)\\b|that\\b|for\\b|hard\\b|well\\b|with\\b|by\\b|about\\b)';
+const ASKED = new RegExp('^(?:(?:for|on|before) ' + THE_TEST + ',? +)?(?:' +
+  "(?:(?:please|also|so|just|and|then|remember to|be sure (?:to|you)|make sure (?:that )?(?:you can|you|to)|(?:you|we|students|everyone)(?:['’]ll| will| should| must| can| need to| have to| are expected to| are going to)*|i (?:need|have) to) +)*(?:(?:be able to|can) +(?=[a-z]{3})(?!(?:identify|list|name|label|recogni[sz]e|give|state) )|(?:to )?" + STUDY_VERB + ' +' + ASK_ASIDE + '|be (?:tested on|ready for) +)' +
+  '|(?:the |our )?(?:topics?|concepts) (?:are|will be|include|covered are)(?: the following)?:? +)', 'i');
+const ASK_END = new RegExp('\\s+(?:before|for|on|by|in time for) ' + THE_TEST + '(?: (?:on|by))?\\s*$|\\s+(?:before|for|on|by)\\s*$', 'i');
+function askedFor(s, today) {
+  if (/\?\s*$/.test(s) || /\b(?:not|no|except|without|skip)\b|n['’]t\b/i.test(s)) return null;
+  const x = pullDates(s, today, false, true).rest.replace(/[.!\s]+$/, ''), m = ASKED.exec(x); if (!m) return null;
+  const list = splitTopics(x.slice(m[0].length).replace(ASK_END, '')).map(t => t.replace(ASK_END, '').replace(new RegExp('^' + STUDY_VERB + ' +' + ASK_ASIDE, 'i'), '').replace(/^how to (?=[a-z]{3})/i, '')).filter(t => !TASK.test(t) && !TEST_FACT.test(t) && !SELF.test(t));
+  return list.length && list.every(t => t.split(' ').length <= 10 && !/^(?:chapters?|ch|units?|sections?|pages?|pp?)\.? ?\d/i.test(t) && (explicitNode(t) || !PROSE_WORD.test(t)) && !EXAM_ANY.test(t.replace(NOT_EVENT, ''))) && (list.length > 1 || explicitNode(list[0])) ? list : null;
+}
 const GLUED = new RegExp('(\\b(?:' + WD + '|' + EXAM_W + '|tomorrow|tmrw?)|\\d\\/\\d{1,2})-(?=\\p{L}{3})', 'igu'); /* "friday-mitosis" */
 function messageTopics(c, today, typed) {
   if (c.length > 200) return [];
   c = c.replace(GLUED, '$1 - ').replace(/\s+\+\s+/g, ', '); const said = pullDates(c, today, false, true).rest.split(/\s+[-–—]+(?:\s+|$)|:\s+|:$|[,;]\s*/).map(clean1).filter(Boolean), pieces = said.filter(x => !/^(?:but )?(?:no|not|skip|except|without)\s/i.test(x)), out = []; /* "no stoichiometry" */
   if (pieces.some(x => QUALIFIED.test(x) || /\b(?:not|no|except|without|skip)\b|n['’]t\b/i.test(x)) || (pieces.length < said.length && !pieces.some(x => EXAM_ANY.test(x)))) return [];
   pieces.forEach((x, i) => {
-    let y = x, told = i > 0; if (EXAM_ANY.test(x) && !NOT_EVENT.test(x)) { y = bareOpener(x.replace(new RegExp('\\s+for\\s+(?:' + CLASS_WORD + '\\s+|(?:the|my|our|a)\\s+|(?:unit|chapter) \\d+\\s+)*' + EXAM_W + '\\s*[.!?]*$', 'i'), '')); const alone = y.replace(new RegExp('\\s+(?:' + CLASS_WORD + '\\s+)*' + EXAM_W + '[.!?]*$', 'i'), ''); if (alone !== y) y = explicitNode(alone) ? alone : ''; told = /\b(?:on|about|over|covering|covers?|includes?|study|know|learn|review)\s+$/i.test(x.slice(0, x.length - y.length)); } else if (!bareOpener(x)) y = '';
+    let y = x, told = i > 0; if (i) x = y = x.replace(new RegExp('^' + STUDY_VERB + ' +' + ASK_ASIDE, 'i'), ''); if (EXAM_ANY.test(x) && !NOT_EVENT.test(x)) { y = bareOpener(x.replace(new RegExp('\\s+for\\s+(?:' + CLASS_WORD + '\\s+|(?:the|my|our|a)\\s+|(?:unit|chapter) \\d+\\s+)*' + EXAM_W + '\\s*[.!?]*$', 'i'), '')); const alone = y.replace(new RegExp('\\s+(?:' + CLASS_WORD + '\\s+)*' + EXAM_W + '[.!?]*$', 'i'), ''); if (alone !== y) y = explicitNode(alone) ? alone : ''; told = /\b(?:on|about|over|covering|covers?|includes?|study|know|learn|review)\s+$/i.test(x.slice(0, x.length - y.length)); } else if (!bareOpener(x)) y = '';
     if (/^\p{L}{2}/u.test(y) && !/^(?:info|next|this|topics?|review|study|guide|sheet|packet|notes?|outline|schedule|part|section|version|date|time)\b/i.test(y)) out.push({ y, told, after: y !== x && EXAM_ANY.test(x.slice(0, x.length - y.length)) });
   });
   if (out.length > 1) out.forEach(o => { if (o.after) o.told = true; }); /* "french quiz friday passé composé, imparfait" */
   const names = out.flatMap((o, i) => { const known = namesInRow(o.y); if (known) return known.map(n => ({ n, told: true })); const pair = o.after && !explicitNode(o.y) && /^(.+?) (?:and|&) (.+)$/i.exec(o.y); if (pair && explicitNode(pair[1])) return [pair[1], pair[2]].map(n => ({ n, told: true })); const l = splitTopics(i === out.length - 1 && out.length > 1 && /\s(?:and|&)\s/.test(o.y) && !/^and\b/i.test(o.y) ? 'x, ' + o.y : o.y); return l.map(n => ({ n, told: o.told })); });
   if (!typed && !names.some(o => explicitNode(o.n))) return []; /* in a file, "Final exam: Bauhaus" stays a question for the student */
-  return names.filter(o => /\p{L}{3}/u.test(o.n) && !EXAM_ANY.test(o.n) && !TASK.test(o.n) && !SELF.test(o.n) && !SELF_NAME.test(o.n) && !TEST_FACT.test(o.n) && (explicitNode(o.n) || (o.told && o.n.split(' ').length <= 6 && !PROSE_WORD.test(o.n)))).map(o => o.n);
+  return names.filter(o => /\p{L}{3}/u.test(o.n) && !EXAM_ANY.test(o.n) && !TASK.test(o.n) && !SELF.test(o.n) && !SELF_NAME.test(o.n) && !TEST_FACT.test(o.n) && !/^the \d+(?:st|nd|rd|th)$/i.test(o.n) && (explicitNode(o.n) || (o.told && o.n.split(' ').length <= 6 && !PROSE_WORD.test(o.n)))).map(o => o.n);
 }
 function readOutline(lines, today, total, cut, typed) {
   const rows = [], dates = [], off = [], scoped = []; let ranges = null, except = [], cols = null, rough = 0, tableRows = 0;
@@ -1113,6 +1126,7 @@ function readOutline(lines, today, total, cut, typed) {
     /* sentences: when is the test, what is on it, what is not */
     const sentences = (EXAM_ANY.test(t) ? t.replace(/\s*(?:\bat |@ ?)?\b\d{1,2}(?::\d\d)?\s*[ap]\.?m\b(\.?)/ig, '$1 ') : t).split(/(?<=\d\.)\s+(?=[a-z]{3,})|(?<=[.!?])\s+(?=[A-ZÀ-Ý])|(?<=[!?]|\b(?!prof|chap|sect|mrs|etc|sec|vol|fig|approx|incl|jan|feb|mar\.|apr|jun|jul|aug|sep|oct|nov|dec)[a-z]{3,}\.)\s+/); let said = false; const spare = [];
     sentences.forEach(s => {
+      const asked = strict.row || l.h ? null : askedFor(s, today); if (asked) { const p = pullDates(s, today, weekOf, true); if (EXAM_ANY.test(p.rest) && p.dates.length) tested(p, /quiz/i.test(p.rest)); said = true; asked.forEach(x => scoped.push({ name: x, l })); return; }
       const clauses = s.split(/,\s+(?=it['’]?s?\b|we\b|and it\b)/i); clauses.forEach(c => {
         const p = pullDates(c, today, strict.row || weekOf, true), event = EXAM_ANY.test(p.rest) && !NOT_EVENT.test(p.rest) && !/\b(?:practice|review session)\b/i.test(p.rest);
         if (event && p.dates.length && !/\bdue\b/i.test(c)) tested(p, /quiz/i.test(p.rest) && !/\b(?:exam|test|midterm|final)\b/i.test(p.rest));
@@ -1123,7 +1137,7 @@ function readOutline(lines, today, total, cut, typed) {
         const brief = event && !strict.row && !bullet ? messageTopics(c, today, typed && src.length <= 3) : [];
         if (brief.length) { said = true; brief.forEach(x => scoped.push({ name: x, l })); c.split(/[,;]\s*/).forEach(x => { const n = /^(?:but )?(?:no|not|skip|except|without) (.+)$/i.exec(x.trim()); if (n && explicitNode(n[1])) { off.push(n[1]); push('out', n[1], l); } }); return; }
         /* "eigenvalues, diagonalization -- test is monday": a list with the date in it keeps its topics */
-        const mixed = event ? splitTopics(c.replace(/\s+(?:--|[–—])\s+/g, ', ')).filter(x => !EXAM_ANY.test(x) && !TASK.test(x) && !SELF.test(x) && !SELF_NAME.test(x) && !TEST_FACT.test(x) && pullDates(x, today).rest === x.normalize('NFC')) : [];
+        const mixed = event ? splitTopics(c.replace(/\s+(?:--|[–—])\s+/g, ', ')).map(x => x.replace(new RegExp('^' + STUDY_VERB + ' +' + ASK_ASIDE, 'i'), '')).filter(x => !EXAM_ANY.test(x) && !TASK.test(x) && !SELF.test(x) && !SELF_NAME.test(x) && !TEST_FACT.test(x) && pullDates(x, today).rest === x.normalize('NFC')) : [];
         if (mixed.length >= 2 && !/^[^,]*:/.test(c)) { said = true; mixed.forEach(x => scoped.push({ name: x, l })); return; }
         if (event && p.dates.length) { said = true; return; }
         spare.push(c);
