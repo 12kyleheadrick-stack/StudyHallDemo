@@ -472,3 +472,15 @@ Kyle asked for the four bugs found by the hand-played student test to be fixed a
 - Measured on the test server with Kyle's own clicks: medians of 1 to 3 ms and a highest of 7 ms, with 0 of 43 finished requests over 10 ms. Before: medians of 4 to 11 ms, and 3 of 36 over. The two runs were on different days, so part of the difference may be chance.
 - So there is no measured reason to buy Workers Paid or to move the payment work into the ledger. Look again if a new student's checkout, which is not measured yet, goes over 10 ms.
 - Kyle saw these numbers and said yes. The live server was updated on December 21, 2026 (version `437a0e09-2de5-4756-a7bf-8bdf178f2f1c`). Rollback: `npx wrangler rollback b7da3385-d7b2-4944-8ea5-1710bd99d44e`.
+
+## 2026-12-22 - Account sync could delete every plan (fixed)
+
+Kyle allowed work on saved data as long as it makes the data safer and never leaks it.
+
+- Bug: sync compares this device with the last agreed copy (the "base"). A plan that is in the base but not on the device counts as deleted by the student. The base was stored before the plans themselves were, and it was trusted even when the device's plans were missing or damaged. Reproduced on main: a full browser, or a damaged or missing account copy, followed by a reload, deleted every plan from the account and so from all devices. Two tabs syncing at the same moment could delete a plan that had just arrived from another device.
+- Fix: the base moves only after the plans are stored on the device, one sync round keeps one base through its retries, a tab reads what other tabs stored before it syncs, and the base is dropped when the device's own copy is missing or unreadable. Without a base sync only adds.
+- Cost of the choice: on a browser that is full, a deletion can come back once. A plan that returns is better than a plan that is gone.
+- Not chosen: refusing to sync when many plans disappear at once. Students do delete everything on purpose, and the cause is now fixed.
+- Plans over the cloud size limit (900,000 characters) now give a clear message instead of "Offline or busy" forever.
+- No stored shape changed and there is no migration, so rollback is reverting the PR.
+- Tests: `tests/datasafety.e2e.js` and three engine tests in `tests/sync.test.js`; they fail on the code before the fix.

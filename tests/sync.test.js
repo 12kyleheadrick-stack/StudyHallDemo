@@ -82,6 +82,17 @@ const backend = () => { const db = {}; let calls = 0; return { db, get calls() {
   const be2 = backend(); let first = true; const flaky = Object.assign({}, be2, { get: be2.get, put: async (u, r, e) => { if (first) { first = false; be2.db[u] = { blob: await S.encode(env(mkState(), 1)), rev: 1 }; } return be2.put(u, r, e); } });
   const eng = S.createEngine({ backend: flaky, uid: 'u', store: mem(), now: () => 5 }); const rr = await eng.sync(mkState());
   ok('engine: another device writing in between is retried and merged', rr && eng.status().status === 'ok');
+  // the base must never be newer than the plans the device holds, or missing plans count as deleted
+  { const bx = backend(), store = mem(), two = mkState(); two.subjects.push(Object.assign(clone(two.subjects[0]), { id: 'fromPhone', name: 'From phone' }));
+    const tabA = S.createEngine({ backend: bx, uid: 'u', store, now: () => 10 }), old = mkState(); await tabA.sync(old); /* both tabs hold the old plans */
+    let raced = false; const slow = { get: bx.get, put: async (u, r, e) => { if (!raced) { raced = true; await S.createEngine({ backend: bx, uid: 'u', store: mem(), now: () => 20 }).sync(two); await tabA.sync(old); } return bx.put(u, r, e); } };
+    const mine = clone(old); mine.quickTasks.push({ id: 'qB', text: 'tab B', done: false });
+    const out = await S.createEngine({ backend: slow, uid: 'u', store, now: () => 30 }).sync(mine), cloud = (await S.decode(bx.db.u.blob)).state;
+    ok('engine: a retry after another tab synced does not delete the plan that tab received', raced && out.subjects.length === 2 && cloud.subjects.length === 2 && cloud.quickTasks.some(q => q.id === 'qB'), JSON.stringify(cloud.subjects.map(s => s.name))); }
+  { const bx = backend(), store = mem(), e = S.createEngine({ backend: bx, uid: 'u', store, now: () => 10, manualCommit: true }), m = await e.sync(mkState());
+    const before = e.baseExists(); e.commit({}); const other = e.baseExists(); e.commit(m); ok('engine: with manualCommit the base moves only when the caller has stored that result', !before && !other && e.baseExists()); }
+  { const bx = backend(), e = S.createEngine({ backend: bx, uid: 'u', store: mem() }), s = mkState(); let x = 1; s.subjects[0].notes = Array.from({ length: 1400000 }, () => String.fromCharCode(33 + (x = x * 48271 % 2147483647) % 90)).join('');
+    ok('engine: plans over the cloud size limit are not sent and are reported as too big', (await e.sync(s)) === null && e.status().status === 'toobig' && !bx.db.u); }
   // failure
   const down = { get: async () => { const e = new Error('q'); e.code = 'quota'; throw e; }, put: async () => {} };
   const e3 = S.createEngine({ backend: down, uid: 'u', store: mem() }); ok('engine: quota error pauses sync, does not throw, returns null', (await e3.sync(mkState())) === null && e3.status().status === 'paused');
