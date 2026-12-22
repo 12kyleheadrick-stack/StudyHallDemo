@@ -152,6 +152,17 @@ test('an older status from another tab cannot replace a newer denial', async () 
   await pending;
   assert.deepEqual(b.decision(), closed('ended'));
 });
+test('overlapping checks: the newest server time wins, whichever was asked first', async () => {
+  const active = { ...renewing, now: start + 1000 };
+  for (const [late, open] of [[{ ...ended, now: start + 2000 }, false], [{ ...ended, now: start + 500 }, true], [{ ...ended, now: start + 1000 }, true]]) {
+    const f = fixture(), s = f.session(); s.accountChanged('a', f.storage);
+    let finish; const first = s.check(() => new Promise(resolve => { finish = resolve; }));
+    await s.check(async () => active);
+    finish(late); await first;
+    assert.equal(s.decision().open, open);
+    assert.equal(JSON.parse(f.data.get('studyHallDemo_premium_a')).answer.state, open ? 'member' : 'ended');
+  }
+});
 test('a damaged future cache cannot permanently override the live server', async () => {
   const f = fixture(), s = f.session();
   const answer = { ...ended, now: start + 100 * day };

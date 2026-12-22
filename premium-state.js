@@ -85,7 +85,7 @@
         result = await Promise.race([fetchStatus(), timeout]);
       } catch { /* retain the last known decision */ }
       finally { clearTimeout(timer); }
-      if (owner !== account || request < owner.accepted) return;
+      if (owner !== account) return;
       // Another tab may have saved a more recent status while we were waiting.
       readSaved();
       const at = clock(), answer = { at };
@@ -96,9 +96,11 @@
         if (result && Object.prototype.hasOwnProperty.call(result, field)) answer[field] = result[field];
       }
       if (valid(answer)) {
-        // Only a concurrent reply can supersede this request. A damaged
-        // timestamp already in the cache must not defeat every live check.
-        if (account.answer !== previous && account.answer?.now > answer.now) return;
+        // Answers that overlap are ordered by the server's clock, and by which
+        // was asked last when that is equal. A damaged timestamp already in
+        // the cache must not defeat every live check.
+        const newer = account.answer !== previous && account.answer?.now - answer.now;
+        if (newer > 0 || (newer === 0 && request < owner.accepted)) return;
         owner.accepted = request;
         account.answer = answer;
         account.firstFail = 0;

@@ -202,7 +202,8 @@ const page = (l, uid, now, budget, ref = 'r' + uid) => l.run('page', { uid, ref,
 const saved = (l, uid) => l.run('pageSaved', { uid, ref: 'r' + uid, sessionId: 'cs' + uid, url: 'u' });
 const view = (l, uid, now, budget) => l.run('premium', { uid, now, budget, budgetNext: BIG, sales: true });
 /* One read from start to finish. Returns the refusal, or null. */
-const readOnce = async (l, uid, id, now, { budget = BIG, worst = READ, price = worst, ok = true } = {}) => { const a = { uid, id, hash: id, now, worst, budget, sales: true }, r = await l.run('reserve', a); if (r.ok) await l.run('settle', { ...a, startedAt: now, cost: price, ok }); return r.error || null; };
+const readOnce = async (l, uid, id, now, { budget = BIG, worst = READ, price = worst, ok = true } = {}) => { const a = { uid, id, hash: id, now, worst, budget, sales: true }, r = await l.run('reserve', a); if (!r.ok) return r.error || 'no answer'; const s = await l.run('settle', { ...a, startedAt: now, cost: price, ok }); return s ? s.error || null : 'not settled'; };
+await t('a read counts as made only when it was settled too', async () => { const go = settle => readOnce({ run: async op => op === 'reserve' ? { ok: true } : settle }, 'a', 'x', JAN(5)); assert.equal(await go({ remaining: 1 }), null); assert.equal(await go({ error: 'lost' }), 'lost'); assert.equal(await go(undefined), 'not settled'); });
 
 await t('two buyers at once with room for one: one payment page', async () => { const { l } = fresh(), r = await Promise.all(['a', 'b'].map(u => page(l, u, JAN(5), rooms(1)))); assert.ok(r[0].ref); assert.equal(r[1].error, 'sales_paused');
   assert.equal((await view(l, 'b', JAN(5), rooms(1))).canBuy, false); assert.equal((await view(l, 'a', JAN(5), rooms(1))).canBuy, true, 'their own page does not stand in their way'); });
