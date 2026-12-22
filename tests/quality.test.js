@@ -20,9 +20,12 @@ for (const f of fixtures) for (const route of f.route) {
 }
 /* One-line messages, the way teens type: every topic is offered, the date is read, and never fewer topics than before the sheet reader existed. */
 { const { propose } = require('./quality/score.js');
+  const all = (m, names) => m.topics.every(t => names.some(x => t.test(x))) && names.every(x => m.topics.some(t => t.test(x))) && names.length <= m.topics.length; /* each topic once */
+  { const m = require('./quality/oneliners.js').find(x => /mitosis, dna/i.test(x.text)); line(all(m, ['Mitosis', 'DNA replication']) && !all(m, ['Mitosis', 'Mitosis', 'DNA replication']), 'messages: a topic that is there twice fails the check'); }
   for (const m of require('./quality/oneliners.js')) { const { p, selected, asks } = propose({ text: m.text, today: '2026-10-05' }, 'paste'), names = selected.concat(asks).map(i => i.name), got = m.topics.filter(t => names.some(x => t.test(x))).length, extra = names.filter(x => !m.topics.some(t => t.test(x)));
-    line(got === m.topics.length && got >= m.was && !extra.length && (p.deadline ? p.deadline.date : null) === m.date && (m.topics.length > 0 || /^What is on your test\?/.test(p.empty)), 'message: "' + m.text + '"', got + ' of ' + m.topics.length + ', before ' + m.was + ': ' + names.join(' | ') + ' ' + (p.deadline && p.deadline.date) + ' ' + p.empty); } }
+    line(all(m, names) && got >= m.was && (p.deadline ? p.deadline.date : null) === m.date && (m.topics.length > 0 || /^What is on your test\?/.test(p.empty)), 'message: "' + m.text + '"', got + ' of ' + m.topics.length + ', before ' + m.was + ': ' + names.join(' | ') + ' ' + (p.deadline && p.deadline.date) + ' ' + p.empty); } }
 /* The scorer itself: it must not hide a mistake. */
+{ const f = { id: 'one', today: '2026-10-05', text: 'Limits and derivatives', topics: [/limits/i], fine: [/./], before: [[/limits/i, /derivatives/i]], deadline: null }; line(score(f, 'paste').order.length === 1 || score(f, 'paste').selected.length > 1, 'scorer: one topic that names both is not "limits before derivatives"', JSON.stringify(score(f, 'paste').selected)); }
 const byId = id => fixtures.find(f => f.id === id);
 { const f = fixtures.find(x => x.direction === 'foundations'), real = I.buildProposal, without = v => { I.buildProposal = x => { const p = real(x); p.goal = Object.assign({}, p.goal, { direction: v }); return p; }; try { return score(f, f.route[0]).goalWrong; } finally { I.buildProposal = real; } };
   line(['', undefined, 'standard'].every(v => !!without(v)), 'scorer: a missing, empty or wrong goal is reported', JSON.stringify(['', undefined, 'standard'].map(without))); }

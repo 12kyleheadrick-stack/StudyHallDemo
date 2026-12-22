@@ -17,7 +17,7 @@ const O = n => '2026-10-' + String(n).padStart(2, '0');
   const hours = (ds, m) => Object.fromEntries(ds.map(d => [O(d), m]));
   const all = n => x => JSON.stringify(x.order) === JSON.stringify(T.slice(0, n));
 
-  // ---- the hours and days the student gave
+  // ---- the hours and days the student gave. PICK_SLACK in app.js lets a day run 10% over on purpose (estimates are rough), so an hour is at most 66 minutes.
   let r = await plan(4, { dayMins: hours([6, 7, 8, 9], 60), endDate: O(12) });
   check('hours: four topics fit four one-hour days, in order, with nothing over the hours', all(4)(r) && r.days.join() === [6, 7, 8, 9].map(O).join() && Object.values(r.mins).every(m => m <= 66) && !r.note, JSON.stringify(r));
   r = await plan(8, { dayMins: hours([6, 7, 8, 9], 60), endDate: O(12) });
@@ -31,6 +31,8 @@ const O = n => '2026-10-' + String(n).padStart(2, '0');
   // ---- close and impossible deadlines
   r = await plan(4, { endDate: O(6) });
   check('test tomorrow: everything new is today, nothing new on the day of the test', r.days.join() === O(5) && all(4)(r) && /no day left to keep free for review/.test(r.note), JSON.stringify(r));
+  r = await plan(11, { endDate: O(6) });
+  check('test tomorrow, more topics than fit in a day: the student is told how many are on the day of the test', all(11)(r) && r.on[O(6)] === 1 && /1 topic is planned for Oct 6 itself/.test(r.note), JSON.stringify(r));
   const two = { topicMeta: { [T[0]]: { days: 2 } } };
   r = await plan(5, Object.assign({ endDate: O(6) }, two));
   check('test tomorrow with a two-day topic: the other topics are all today, only its second part is on the day of the test', r.at[O(5)].join() === T.slice(0, 5).join() && r.at[O(6)].join() === T[0], JSON.stringify(r));

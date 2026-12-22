@@ -1118,6 +1118,12 @@ for(const text of ['The exam will not cover chi-square tests but will cover t te
     const long = ['alpha', 'beta'].map(x => 'Zorb: ' + 'folding-of-paper-shapes-'.repeat(6) + x), p = typedPlan('Exam October 14\n' + long.join('\n')); assert.ok(p.warnings.some(w => /120 characters/.test(w)) || long.every(x => ticked(p).includes(x)), JSON.stringify(p.items.map(i => i.name)));
     assert.ok(!typedPlan('Exam October 14\nZorb: folding\nMitosis').warnings.some(w => /120/.test(w)));
   });
+  t('Short names in a sentence, a date column that is not first, and "this Friday" on a Friday', () => {
+    assert.deepStrictEqual(ticked(typedPlan('Exam covers C++, C#, Java')), ['C++', 'C#', 'Java']);
+    for (const text of ['Week\tDate\tTopic\n1\t10/7/2026\tMitosis\n2\t10/14/2026\tMidterm\n3\t10/21/2026\tOsmosis', 'Week | Topic | Date\n1 | Mitosis | 10/7/2026\n2 | Midterm | 10/14/2026\n3 | Osmosis | 10/21/2026']) { const p = typedPlan(text); assert.strictEqual(p.deadline && p.deadline.date, '2026-10-14', text); assert.deepStrictEqual(ticked(p), ['Mitosis', 'Osmosis']); }
+    const on = text => I.buildProposal({ coverage: true, typed: [], typedText: text, planName: 'Bio', today: '2026-10-09', sources: [] }).deadline;
+    assert.strictEqual(on('Exam this Friday on mitosis').date, '2026-10-09'); assert.strictEqual(on('Exam Friday on mitosis').date, '2026-10-16');
+  });
   t('A source that was only partly read gives no test date', () => {
     const p = partial => I.buildProposal({ coverage: true, typed: [], typedText: '', planName: 'Bio', today: T0, sources: [{ name: 'a.pdf', kind: 'file', partial, lines: ['Exam on October 14', 'Mitosis', 'Osmosis', 'Enzymes'].map(x => ({ t: x, h: 0 })) }] }); assert.strictEqual(p(false).deadline.date, '2026-10-14'); assert.strictEqual(p(true).deadline, null);
   });

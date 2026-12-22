@@ -1129,7 +1129,7 @@ if(n===0)s.scheduleNote=before+'None of your study days fall before '+shortDate(
 if(late)s.scheduleNote=(s.scheduleNote?s.scheduleNote+' ':'')+late;
 if(n&&noRev&&!late)s.scheduleNote+=(s.scheduleNote?' ':'')+'There is no day left to keep free for review before '+shortDate(end)+'.'}
 else if(end&&rest.length&&!picks.length)s.scheduleNote='Some topics fall after '+shortDate(end)+', because a topic that takes several days is still in progress. Consider a later date.';
-if(rest.length){const r=pace(perDay).out;Object.keys(r).forEach(d=>{sched[d]=(sched[d]||[]).concat(r[d])})}
+if(rest.length){const r=pace(perDay).out;Object.keys(r).forEach(d=>{sched[d]=(sched[d]||[]).concat(r[d])});const onDay=end?new Set((r[end]||[]).map(baseTopic)).size:0;if(onDay)s.scheduleNote=(s.scheduleNote?s.scheduleNote+' ':'')+onDay+(onDay===1?' topic is':' topics are')+' planned for '+shortDate(end)+' itself, so start early or pick fewer topics if that is the test day.'}
 topics.forEach(t=>{const w=splitDays(s,t),g=w>1?topicParts(s,t).length:1;if(g<w)s.scheduleNote=(s.scheduleNote?s.scheduleNote+' ':'')+'"'+t+'" only has enough work for '+g+(g===1?' day.':' days.')});
 const fresh={};Object.keys(oldFuture).forEach(d=>{fresh[d]=(oldFuture[d]||[]).filter(a=>!hasOwn(again,baseTopic(a)))});const plain={};Object.keys(sched).forEach(d=>{plain[d]=sched[d].filter(a=>!hasOwn(again,baseTopic(a)))});keepProgress(fresh,plain);
 /* Finished blocks go back on their day; on each day a topic's blocks keep the order of its plan. */

@@ -219,7 +219,7 @@ const cap = s => { s = String(s || ''); return s.charAt(0).toUpperCase() + s.sli
 const oneBreak = s => String(s == null ? '' : s).replace(/\r\n?/g, '\n');
 const clean1 = s => String(s || '').replace(/\s+/g, ' ').trim();
 function stem(w) { w = w.toLowerCase().replace(/[^a-z0-9]/g, ''); if (w.length > 4) w = w.replace(/(ing|ies|es|s|ed)$/, m => m === 'ies' ? 'y' : ''); return w; }
-function tokens(s) { return clean1(s).split(/[^A-Za-z0-9']+/).map(stem).filter(w => w && !STOP.has(w)); }
+function tokens(s) { return clean1(s).replace(/(^|\s)([A-Za-z])(\+\+|#)(?=$|[\s,.;)])/g, (m, a, b, c) => a + b + (c === '#' ? 'sharp' : 'plus')).split(/[^A-Za-z0-9']+/).map(stem).filter(w => w && !STOP.has(w)); }
 function sameTopic(a, b) {
   const x = tokens(a), y = tokens(b); if (!x.length || !y.length) return clean1(a).toLowerCase() === clean1(b).toLowerCase();
   const sx = new Set(x), sy = new Set(y); let inter = 0; sx.forEach(t => { if (sy.has(t)) inter++; });
@@ -613,7 +613,7 @@ function parseScope(text) {
   // A broad catalog regex can match several different lessons. Compare
   // the actual terms, so excluding a subtopic cannot veto its parent.
   const key = t => t.toLowerCase().replace(/\bcellular respiration\b/g,'cell respiration')
-    .replace(/^(?:the|an?)\s+/,'').replace(/[^a-z0-9]+/g,' ').trim();
+    .replace(/^(?:the|an?)\s+/,'').replace(/^([a-z])(\+\+|#)(?![^\s])/,(m,a,b)=>a+(b==='#'?' sharp':' plus')).replace(/[^a-z0-9]+/g,' ').trim(); /* C, C++ and C# are three things */
   const disputed = omitted.concat(unclear).flatMap(t =>
     t.split(/\s*,\s*|\s+(?:and|or)\s+/i).map(term => {
       const subject = /^(.+?)\s+(?:is|are|will|was|were|[a-z]+n['\u2019]t)\b/i.exec(term);
@@ -953,7 +953,7 @@ function dateOf(m, today) {
   if (m[1]) { mo = nameNo(MON, m[1]); d = +m[2]; y = m[3]; } else if (m[5]) { mo = nameNo(MON, m[5]); d = +m[4]; y = m[6]; } else if (m[7]) { mo = +m[7]; d = +m[8]; y = m[9]; }
   else {
     const w = m[10].toLowerCase(); if (w === 'today') return today; if (/^t(?:omorrow|mrw?)$/.test(w)) return addDaysISO(today, 1);
-    const want = nameNo(DOW, w); if (want == null) return null; const now = new Date(today + 'T00:00:00Z').getUTCDay(); return addDaysISO(today, (want - now + 7) % 7 || 7);
+    const want = nameNo(DOW, w); if (want == null) return null; const now = new Date(today + 'T00:00:00Z').getUTCDay(); return addDaysISO(today, (want - now + 7) % 7 || (/^\s*this\b/i.test(m[0]) ? 0 : 7)); /* "this Friday" on a Friday is today */
   }
   if (y) return isoOf(+y < 100 ? 2000 + +y : +y, mo, d);
   const Y = +today.slice(0, 4), near = [Y - 1, Y, Y + 1].map(v => isoOf(v, mo, d)).filter(Boolean); return near.find(v => v >= addDaysISO(today, -60)) || null;
@@ -1004,7 +1004,7 @@ function splitTopics(text) {
   const parts = []; let cur = '', depth = 0; for (const ch of text) { if (ch === '(') depth++; else if (ch === ')') depth = Math.max(0, depth - 1); if ((ch === ',' || ch === ';') && !depth) { parts.push(cur); cur = ''; } else cur += ch; } parts.push(cur);
   const one = parts.length === 1;
   return parts.flatMap((p, i) => { let x = clean1(p).replace(/^(?:know|study|review|topics?)\s*:\s*/i, '').replace(/^(?:and|or|plus|also|then)\s+/i, '').replace(/^the (?=\S+ of\b)/i, '').replace(/[.!:]+$/, '').trim(); const two = /^(.+?) (?:and|&) (?:the )?(.+)$/i.exec(x); const last = i === parts.length - 1 && i > 0 && !/^\s*(?:and|or)\b/i.test(p) && !/ and .* and /i.test(x); /* "a, b and c" */
-    return two && !explicitNode(x) && ((one && explicitNode(two[1]) && explicitNode(two[2])) || last) ? [two[1], two[2]] : [x]; }).filter(x => /\p{L}{2}/u.test(x));
+    return two && !explicitNode(x) && ((one && explicitNode(two[1]) && explicitNode(two[2])) || last) ? [two[1], two[2]] : [x]; }).filter(x => /\p{L}{2}|^\p{L}[+#]{1,2}$/u.test(x)); /* C++ and C# are names too */
 }
 /* What a sentence says about the test: {on:[topics], off:[topics], ranges, except} or null */
 function scopeOf(sentence, dated) {
@@ -1088,7 +1088,8 @@ function readOutline(lines, today, total, cut, typed) {
     if (cells && cells.filter(Boolean).length) {
       const filled = cells.filter(Boolean); if (filled.length >= 2 && filled.every(c => HEAD_CELL.test(c)) && filled.some(c => TOPIC_CELL.test(c))) { cols = cells.findIndex(c => TOPIC_CELL.test(c)); push('info', filled.join(', '), l); rough++; return; }
       const pick = cols != null ? cells[cols] : cells.find(c => c && !PLAIN_CELL.test(c) && pullDates(c, today).rest && !SIDE_CELL.test(c));
-      const rowDays = pullDates(filled[0], today, false, true).dates, rowDate = rowDays[0]; const event = filled.slice(rowDate ? 1 : 0).find(c => EXAM_ANY.test(c) && !NOT_EVENT.test(c) && c.split(' ').length <= 5);
+      const when = c => pullDates(c, today, false, true), dayCol = when(filled[0]).dates.length ? 0 : PLAIN_CELL.test(filled[0]) || cols != null ? filled.findIndex(c => { const d = when(c); return d.dates.length && !d.rest; }) : -1; /* "Week | Date | Topic": the date may be in a later column */
+      const rowDays = dayCol < 0 ? [] : when(filled[dayCol]).dates, rowDate = rowDays[0]; const event = filled.filter((c, i) => i !== dayCol).find(c => EXAM_ANY.test(c) && !NOT_EVENT.test(c) && c.split(' ').length <= 5);
       if (filled.length >= 2 && (cols != null || rowDate || PLAIN_CELL.test(filled[0]))) {
         tableRows++; if (event) rowDays.forEach(date => dates.push({ date, what: event, quiz: /quiz/i.test(event) }));
         const limited = filled.filter(c => c !== pick).some(restrictsWeeklyTopic);

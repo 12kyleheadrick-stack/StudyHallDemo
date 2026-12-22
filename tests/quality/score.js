@@ -34,7 +34,7 @@ function score(fx, route) {
   });
   topics.forEach((t, i) => { if (first[i] == null) missing.push(String(t[0]) + (any2(offered, t) ? ' (offered, not selected)' : any2(asks, t) ? ' (asked about)' : '')); });
   if (!fx.orderFree) { let last = -1; topics.forEach((t, i) => { if (first[i] == null) return; if (first[i] < last) order.push(seen[i]); else last = first[i]; }); }
-  (fx.before || []).forEach(([a, b]) => { const x = selected.findIndex(i => a.test(i.name)), y = selected.findIndex(i => b.test(i.name)); if (x < 0 || y < 0 || x > y) order.push(a + ' before ' + b); });
+  (fx.before || []).forEach(([a, b]) => { const x = selected.findIndex(i => a.test(i.name)), y = selected.findIndex(i => b.test(i.name)); if (x < 0 || y < 0 || x >= y) order.push(a + ' before ' + b); });
   const found = topics.length - missing.length;
   const date = p.deadline ? p.deadline.date : null;
   return { id: fx.id + ':' + route, recall: topics.length ? found / topics.length : 1, precision: selected.length ? good / selected.length : (topics.length ? 0 : 1),
