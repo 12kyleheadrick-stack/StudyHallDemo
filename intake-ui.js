@@ -878,6 +878,7 @@ function ikBuild() {
   }
   sendGaps(rv);
   const names = []; const modFor = {}; const meta = {}; const sb0 = rv.edit ? state.subjects.find(x => x.id === d.id) : null;
+  if (sb0 && root.refusePaused(sb0)) return;
   rv.mods.forEach(m => m.items.forEach(id => { const it = rv.map[id]; if (!it || !it.include || it.status !== 'ok') return; const key = it.name.toLowerCase(); if (!(it.locked && coverageOn()) && names.some(n => n.toLowerCase() === key)) return; names.push(it.name); if (m.name !== 'Your topics' && !it.locked) modFor[it.name] = m.name; if (!it.locked) meta[it.name] = { src: it.origin, why: (it.note || '').slice(0, 240), from: (it.from || []).filter(f => f.src).slice(0, 3).map(f => ({ src: String(f.src).slice(0, 60), quote: String(f.quote || '').slice(0, 140) })), nodes: it.nodeIds || [] }; }));
   if (sb0 && !(sb0.topics || []).every(t => names.some(n => n.toLowerCase() === t.toLowerCase()))) { d.err = 'Something would remove an existing topic, so nothing was changed.'; repaint(); return; }
   // savePlan can refuse. The draft then goes back to how it was, so names from this review are not read as typed topics next time.
@@ -896,7 +897,7 @@ function ikBuild() {
   saved.course = (k.course || '').trim().slice(0, 60); saved.subjectArea = (k.subject || '').trim().slice(0, 60);
   saved.goal = { text: rv.goal.text.slice(0, 600), direction: rv.goal.direction, reasons: rv.goal.reasons.slice(0, 4), tweaks: tw.map(t => ({ k: t.k, v: t.v })), at: root.todayISO ? root.todayISO() : '' };
   names.forEach(n => { const x = meta[n]; if (!x) return; const m = root.metaOf(saved, n); m.src = x.src; if (x.why) m.why = x.why; if (x.from.length) m.from = x.from; if (x.nodes.length) m.nodes = x.nodes; });
-  if (files.length && root.handleFiles) root.handleFiles(files, saved.materials);
+  if (files.length && root.handleFiles) root.handleFiles(files, saved.materials, true);
   root.save(); IK.rv = null; clearSaved(d); repaint();
   if (returnToToday && state.view === 'dashboard') {
     const heading = document.querySelector('#app h1');

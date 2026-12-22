@@ -238,6 +238,56 @@ test('no request when signed out, damaged cache and storage errors are recoverab
   await s.check(async () => trial);
   assert.equal(s.decision().until, start + day);
 });
+test('the end of access is the known deadline, also when the server confirms it later', async () => {
+  const f = fixture(), s = f.session();
+  s.accountChanged('a', f.storage);
+  await s.check(async () => trial);
+  assert.equal(s.endedAt(), 0);
+  f.advance(day + 5 * 3600000);
+  assert.equal(s.endedAt(), start + day);
+  await s.check(async () => ({ ...ended, now: start + day + 5 * 3600000, until: start + day }));
+  assert.equal(s.endedAt(), start + day);
+  f.advance(day);
+  await s.check(async () => ({ ...ended, now: start + 2 * day + 5 * 3600000, until: start + day }));
+  assert.equal(s.endedAt(), start + day);
+  const reload = f.session();
+  reload.accountChanged('a', f.storage);
+  assert.equal(reload.endedAt(), start + day);
+});
+test('access that ends without notice ends when the answer arrived, in every tab', async () => {
+  const f = fixture(), a = f.session(), b = f.session();
+  a.accountChanged('a', f.storage);
+  await a.check(async () => renewing);
+  b.accountChanged('a', f.storage);
+  f.advance(3600000);
+  await a.check(async () => ({ ...ended, now: start + 3600000 }));
+  f.advance(3600000);
+  b.accountChanged('a', f.storage);
+  assert.equal(a.endedAt(), start + 3600000);
+  assert.equal(b.endedAt(), start + 3600000);
+  await b.check(async () => ({ ...ended, now: start + 7200000 }));
+  assert.equal(b.endedAt(), start + 3600000);
+});
+test('a new membership clears the old end, and nothing is known when signed out', async () => {
+  const f = fixture(), s = f.session();
+  assert.equal(s.endedAt(), 0);
+  s.accountChanged('a', f.storage);
+  assert.equal(s.endedAt(), 0);
+  await s.check(async () => ended);
+  assert.equal(s.endedAt(), start);
+  await s.check(async () => ({ ...renewing, now: start + 1 }));
+  assert.equal(s.endedAt(), 0);
+  f.advance(9 * day);
+  assert.equal(s.endedAt(), start + 8 * day - 1);
+});
+test('a damaged or future saved end is ignored', () => {
+  for (const endedAt of ['x', -1, start + day]) {
+    const f = fixture(), s = f.session();
+    f.data.set('studyHallDemo_premium_a', JSON.stringify({ answer: ended, firstFail: 0, endedAt }));
+    s.accountChanged('a', f.storage);
+    assert.equal(s.endedAt(), start);
+  }
+});
 (async () => {
   let failed = 0;
   for (const { name, check } of tests) {

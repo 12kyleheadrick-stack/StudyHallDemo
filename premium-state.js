@@ -38,6 +38,17 @@
     return now < deadline ? open(deadline) : closed(extra || renewing ? 'connect' : 'ended');
   }
 
+  // Device time at which access ended, or 0 while it is open or when it is not known.
+  // A timer that ran past it keeps only the time up to this moment.
+  function endOf({ answer, firstFail, endedAt }, now) {
+    if (decide({ signedIn: true, answer, firstFail, now }).open) return 0;
+    let end = 0;
+    if (!valid(answer)) end = timestamp(firstFail) ? firstFail + WEEK : 0;
+    else if (!answer.plansOpen) end = timestamp(endedAt) && endedAt <= answer.at ? endedAt : answer.at;
+    else end = decide({ signedIn: true, answer, firstFail, now: answer.at }).until;
+    return end && end <= now ? end : 0;
+  }
+
   // Supply the same storage as the account's plans. Only persist known
   // response fields, never credentials, request details or server errors.
   function createSession(clock = Date.now, timeoutMs = 15000) {
@@ -53,6 +64,7 @@
       } catch { return; }
       if (valid(saved?.answer) && (!account.answer || saved.answer.now > account.answer.now)) {
         account.answer = saved.answer;
+        account.endedAt = saved.endedAt;
         account.firstFail = 0;
       } else if (!account.answer && timestamp(saved?.firstFail)) {
         account.firstFail = Math.min(account.firstFail || Infinity, saved.firstFail);
@@ -69,7 +81,7 @@
       }
       account = null;
       if (!uid) return;
-      account = { storage, key, shared, answer: null, firstFail: 0, started: 0, accepted: 0 };
+      account = { storage, key, shared, answer: null, firstFail: 0, endedAt: 0, started: 0, accepted: 0 };
       readSaved();
     }
     function decision() {
@@ -99,18 +111,21 @@
         // timestamp already in the cache must not defeat every live check.
         if (account.answer !== previous && account.answer?.now > answer.now) return;
         owner.accepted = request;
+        // Access may have ended earlier, at a deadline this device already knew.
+        account.endedAt = answer.plansOpen ? 0 : endOf(account, at) || at;
         account.answer = answer;
         account.firstFail = 0;
       } else if (!account.answer && !account.firstFail) {
         account.firstFail = Math.min(at, startedAt + timeoutMs);
       } else return;
       try {
-        const raw = JSON.stringify({ answer: account.answer, firstFail: account.firstFail });
+        const raw = JSON.stringify({ answer: account.answer, firstFail: account.firstFail, endedAt: account.endedAt || 0 });
         account.storage.setItem(account.key, raw);
         account.lastRead = raw;
       } catch { /* memory still works when browser storage is full */ }
     }
-    return { accountChanged, check, decision, answer: () => account?.answer || null };
+    return { accountChanged, check, decision, reload: () => { if (account) readSaved(); },
+      endedAt: () => account ? endOf(account, clock()) : 0, answer: () => account?.answer || null };
   }
 
   const api = { decide, createSession };
