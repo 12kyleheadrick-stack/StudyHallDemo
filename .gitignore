@@ -2,3 +2,4 @@ simtest/data/
 simtest/results/
 node_modules/
 .wrangler/
+_site/

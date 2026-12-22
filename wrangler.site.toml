@@ -1,0 +1,18 @@
+# The StudyMeadow WEBSITE on Cloudflare (static files only, no script, no secrets). Separate from the video/payments Worker in wrangler.toml.
+# Static-file requests are free and unlimited (Cloudflare docs, workers/static-assets/billing-and-limitations).
+# Do NOT add `main`, `run_worker_first`, KV or any binding here: those would make requests billable.
+# Deploy:    node tools/stage-site.mjs && npx wrangler deploy -c wrangler.site.toml
+# Roll back: npx wrangler rollback -c wrangler.site.toml      Remove the site: npx wrangler delete -c wrangler.site.toml
+# Always pass "-c wrangler.site.toml". Without it, wrangler touches the live video/payments Worker.
+name = "studymeadow-site"
+compatibility_date = "2025-01-01"
+preview_urls = false
+
+[assets]
+directory = "./_site"
+# Defaults, written out: missing pages answer 404 (no single-page-app fallback), clean URLs.
+not_found_handling = "none"
+html_handling = "auto-trailing-slash"
+
+[observability]
+enabled = false
