@@ -46,7 +46,7 @@
   }
 
   const WHY = {
-    limit: i => 'You have used all ' + i.limit + ' Premium plans for this month.' + (i.resets < i.until ? ' You get ' + i.limit + ' more on ' + day(i.resets) + '.' : ''),
+    limit: i => 'You have used all ' + i.limit + ' Premium plans for this period.' + (i.resets < i.until ? ' You get ' + i.limit + ' more on ' + day(i.resets) + '.' : ''),
     too_many: () => 'Too many tries today. Try Premium again tomorrow.',
     too_many_failed: () => 'Premium could not read your files many times this month, so it is paused for your account until next month.',
     member_cap: i => 'Premium has reached its reading limit for your account this month.' + (i.resets < i.until ? ' It starts again on ' + day(i.resets) + '.' : '') + ' This did not use up a plan.',
@@ -54,7 +54,7 @@
     off: () => 'Premium is paused right now. This did not use up a plan.',
     too_long: () => 'These files are too long for Premium. Remove some and try again. This did not use up a plan.',
     no_topics: () => 'Premium found no topics in this material. This did not use up a plan.',
-    trial_used: () => 'This account has already used its free month.',
+    trial_used: () => 'This account has already used its free trial.',
     in_progress: () => 'Premium is still reading these files. Wait a minute, then try again.'
   };
   const why = e => (WHY[e.message] || (() => 'Premium could not read this right now. Check your connection, or try again in a minute.'))(e.info || {});
@@ -85,23 +85,100 @@
         const texts = sent.sources.map(s => flat(s.text)), from = q => (sent.sources[Math.max(0, texts.findIndex(x => x.includes(flat(q))))] || sent.sources[0]).name;
         memo.topics = r.topics.map(t => ({ name: t.name, status: t.status, quote: t.quote, unit: t.unit || '', src: from(t.quote) })); memo.order = r.order || '';
         if (me !== live) return; closeNow(); next({ ai: memo.topics, order: memo.order, cut: sent.cut });
-        if (r.usage && r.usage.limit) root.toast(r.usage.remaining + ' of ' + r.usage.limit + ' Premium plans left this month.');
+        if (r.usage && r.usage.limit) root.toast(r.usage.remaining + ' of ' + r.usage.limit + ' Premium plans left.');
       } catch (e) { if (e.message === 'conflict') memo.id = 'r' + Date.now() + Math.random().toString(36).slice(2); if (me === live) failed(e); }
     };
-    const offer = canStart => dialog('Want more accurate topics?', SORRY + '<p><b>Premium reads your files with AI and gives better results.</b> Your first month is free, with up to 20 study plans. No card needed, and it ends by itself.</p>' + (canStart ? APART + SENT : ''),
-      [canStart ? { label: 'Start my free month', keep: true, go: () => read(true) } : { label: 'Get 1 month free', keep: true, go: needAccount }, free, back]);
+    const offer = canStart => dialog('Want more accurate topics?', SORRY + '<p><b>Premium reads your files with AI and gives better results.</b> Try 3 plans free for 7 days. No card needed. The trial ends automatically.' + (root.flag('billing') ? ' A separate subscription costs $4.99 USD per month plus applicable tax for up to 20 plans.' : '') + '</p>' + (canStart ? APART + SENT : ''),
+      [canStart ? { label: 'Start my free trial', keep: true, go: () => read(true) } : { label: 'Get 7 days free', keep: true, go: needAccount }, free, back]);
     const needAccount = () => dialog('Premium needs an account', '<p>Create an account or sign in from Settings, and confirm your email. Accounts are for ages 18 and up.</p><p>Then start your plan again. You will need to add your files again too.</p>', [{ label: 'Open Settings', go: () => root.go('settings') }, free, back]);
     if (!acct().active()) { offer(false); return true; }
     if (!acct().verified()) { needAccount(); return true; }
     const me = ++live; dialog('Checking your account…', '<p role="status">One moment.</p>', [free, { label: 'Go back', back: true, go: () => { live++; } }]);
     call('/ai/status').then(s => {
       if (me !== live || !closeNow) return;
-      if (s.tier === 'free') return s.trialAvailable ? offer(true) : dialog('Please check your topics', SORRY + '<p>Your free Premium month has ended.</p>', [free, back]);
+      if (s.tier === 'free') return s.trialAvailable ? offer(true) : dialog('Please check your topics', SORRY + '<p>Premium is unavailable.' + (root.flag('billing') ? ' Check Settings for your options.' : '') + '</p>', [free, back]);
       if (s.remaining === 0) return failed(Object.assign(new Error('limit'), { info: s }));
-      dialog('Read these files with Premium?', '<p>' + (s.limit ? 'You have <b>' + s.remaining + ' of ' + s.limit + '</b> Premium plans left this month. This uses one.' : 'Developer account: no plan limit.') + '</p>' + APART + SENT, [{ label: 'Read with Premium', keep: true, go: () => read(false) }, free, back]);
+      dialog('Read these files with Premium?', '<p>' + (s.limit ? 'You have <b>' + s.remaining + ' of ' + s.limit + '</b> Premium plans left. This uses one.' : 'Developer account: no plan limit.') + '</p>' + APART + SENT, [{ label: 'Read with Premium', keep: true, go: () => read(false) }, free, back]);
     }, e => { if (me === live && closeNow) failed(e); });
     return true;
   }
   const filesNote = () => aiOn() ? 'Files stay on this device unless you choose Premium.' : 'Files stay on this device.';
-  root.StudyHallPremium = { gate, filesNote, pack };
+  const returning = () => ['return', 'cancelled', 'card'].includes(new URLSearchParams(location.search).get('premium'));
+  function settings() {
+    if (!acct().active() || !base()) return '';
+    return '<section class="card mt"><h2>Premium</h2><p>' +
+      (returning() ? 'Back from Stripe? Check your current status below.' : 'Check your plan allowance or manage billing.') +
+      '</p><button type="button" class="btn" id="pmBilling">Premium and billing</button></section>';
+  }
+  document.addEventListener('click', e => {
+    if (e.target.id !== 'pmBilling' || !root.flag('billing') || !acct().active()) return;
+    const uid = acct().accountId();
+    const back = { label: 'Close', back: true };
+    if (!acct().verified()) return dialog('Verify your email', '<p>Confirm your email before managing Premium.</p>', [back]);
+    async function load(action) {
+      if (!uid || uid !== acct().accountId()) return;
+      dialog('Checking Premium', '<p>Please wait...</p>', [back]);
+      const pending = closeNow;
+      const current = () => pending === closeNow && uid === acct().accountId();
+      try {
+        const trial = action === 'trial';
+        const s = await call(trial ? '/ai/trial' : '/premium/' + action, action === 'status' ? undefined : {});
+        if (!current()) return;
+        if (action === 'checkout' || action === 'card') {
+          const url = new URL(s.url);
+          if (url.origin !== (action === 'card' ? 'https://billing.stripe.com' : 'https://checkout.stripe.com')) throw Error();
+          closeNow();
+          return root.location.assign(url.href);
+        }
+        const buttons = [];
+        const add = (label, op) => buttons.push({ label, keep: true, go: () => load(op) });
+        let html = '';
+        if (s.processing) html += '<p>Payment is processing. Check again shortly.</p>';
+        if (s.failed) html += '<p>A payment failed. Check your payment method in Stripe.</p>';
+        if (trial || s.state === 'trial' || s.state === 'member') {
+          html += '<p>' + (s.state === 'member' ? (s.renews ? 'Renewal is on.' : 'Renewal is off.') : 'Free trial.') +
+            ' ' + E(s.remaining) + ' of ' + E(s.limit) + ' plans left until ' + E(day(s.graceUntil && Date.now() >= s.until ? s.graceUntil : s.until)) + '.</p>';
+        } else if (!s.processing) html += '<p>' + (s.state === 'extra' ? 'Your trial ended. Existing plans remain available.' : s.state === 'ended' ? 'Premium has ended.' : s.state === 'developer' ? 'Developer account.' : 'No active subscription.') + '</p>';
+        if (s.canManage || (s.canManage == null && (s.state === 'member' || s.failed))) {
+          html += '<p>Manage invoices or cancel at the end of the paid period. To change cards, select your subscription, change the payment method and save it.</p>';
+          add('Manage subscription', 'card');
+        }
+        if (aiOn() && s.trialAvailable) {
+          html += '<p>3 plans in 7 days. No card or automatic charge.</p>';
+          add('Start free trial', 'trial');
+        }
+        if (aiOn() && s.canBuy && s.canManage === false) {
+          html += '<p>Subscribe now for up to 20 plans per month. $4.99 USD plus applicable tax, charged today and monthly until canceled. Buying ends any trial.</p>';
+          add('Continue to Stripe', 'checkout');
+        }
+        add('Refresh status', 'refresh');
+        dialog('StudyMeadow Premium', html + '<p><a href="terms.html" target="_blank" rel="noopener">Terms of Service</a> &middot; <a href="privacy.html" target="_blank" rel="noopener">Privacy</a></p>', [...buttons, back]);
+      } catch (err) {
+        if (!current()) return;
+        if (action === 'refresh' && err.message === 'too_many') return load('status');
+        const reasons = new Map([
+          ['too_many', 'Daily request limit reached. Try tomorrow or contact support for cancellation.'],
+          ['trial_used', 'This account already used its free trial.'],
+          ['sales_paused', 'New purchases and trials are paused.'],
+          ['ended', 'There is no active subscription to manage.'],
+          ['sign_in', 'Please sign in again.'],
+          ['processing', 'Payment is still processing. Check again shortly.'],
+          ['keep_premium', 'Your paid period has not ended yet.'],
+          ['already_member', 'You already have Premium.']
+        ]);
+        dialog('Billing unavailable', '<p>' + (reasons.get(err.message) || 'We could not confirm your billing details. Check your status before trying again.') +
+          '</p><p><a href="mailto:studyhall.helpdesk@gmail.com">Contact support</a></p>',
+          [{ label: 'Check status', keep: true, go: () => load('status') }, back]);
+      }
+    }
+    const refresh = returning();
+    if (refresh) {
+      const url = new URL(location.href);
+      url.searchParams.delete('premium');
+      history.replaceState(history.state, '', url);
+    }
+    load(refresh ? 'refresh' : 'status');
+  });
+
+  root.StudyHallPremium = { settings, returning, gate, filesNote, pack };
 })(window);
