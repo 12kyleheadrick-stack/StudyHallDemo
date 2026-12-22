@@ -66,6 +66,19 @@ const CORS = { 'access-control-allow-origin': '*', 'access-control-allow-headers
     ok('a backup too big for this browser: the work that was here is untouched', JSON.stringify(now.plans) === JSON.stringify(was.plans), JSON.stringify(now));
     ok('a backup too big for this browser: the student is told', /too big|full/i.test(msg), msg); ok('and what the student does next is still saved', now.tasks.join().includes('after the huge file'), now.tasks);
   });
+  await part('huge, two tabs', async () => {
+    const c = await context(null, work('guest')), a = await tab(c), b = await tab(c); await a.evaluate(() => window.removeEventListener('storage', onOtherTab)); await edit(b, () => { state.quickTasks.push({ id: 'ot', text: 'other-tab', done: false }); save(); });
+    await restore(a, JSON.stringify({ subjects: Array.from({ length: 12 }, (_, i) => ({ id: 'big' + i, name: 'B', topics: ['T'], schedule: {}, cards: [], topicMeta: { T: { notes: 'n'.repeat(1e6) } }, materials: [] })) }));
+    ok('undoing a backup that is too big keeps what another tab saved', await a.evaluate(() => localStorage.getItem('studyHallDemo_v1').includes('other-tab') && JSON.stringify(state).includes('other-tab')));
+  });
+  await part('shared, many files', async () => {
+    for (const mid of [false, true]) { const srv = fakeFirebase(); account(srv, 'ann'); const p = await device(srv, 'ann', { shared: true }), w = work('late'); for (let i = 0; i < 1500; i++) w.subjects[0].materials.push({ id: 'x' + i, name: 'late' + i, isFile: true, size: 9, dataUrl: 'data:,late-body' + i });
+      await p.evaluate(([j, mid]) => { const go = () => StudyHallAccounts.act('signOutAnyway'); if (mid) { let n = 0; const put = idbPut; idbPut = (...x) => { if (++n === 500) go(); return put(...x); }; } state.view = 'settings'; render(); document.getElementById('importChk').checked = true; document.getElementById('importJson').value = j; window.__imp = importData(); if (!mid) go(); }, [JSON.stringify(w), mid]);
+      await out(p); await p.evaluate(() => window.__imp); await p.waitForTimeout(300); ok('shared computer: signing out ' + (mid ? 'in the middle of' : 'right after starting') + ' a restore with many files leaves none of them', !(await disk(p)).includes('late'), await p.evaluate(async () => (await idbKeys()).length)); }
+    /* own computer: files already written for a restore that is given up are cleaned up, others stay */
+    const srv = fakeFirebase(); account(srv, 'ann'); const p = await device(srv, 'ann', { mine: 1 }); await p.evaluate(j => { let n = 0; const put = idbPut; idbPut = async (...x) => { await put(...x); if (++n === 2) StudyHallAccounts.act('signOutAnyway'); }; state.view = 'settings'; render(); document.getElementById('importChk').checked = true; document.getElementById('importJson').value = j; window.__imp = importData(); }, JSON.stringify({ subjects: [{ id: 'g', name: 'G', topics: ['T'], materials: [1, 2, 3, 4].map(i => ({ id: 'late' + i, name: 'l', isFile: true, dataUrl: 'data:,late' })) }] }));
+    await out(p); await p.evaluate(() => window.__imp); await p.waitForTimeout(200); ok('own computer: a restore given up by signing out leaves no loose files and keeps the others', (await p.evaluate(() => idbKeys())).join() === 'annfile', (await p.evaluate(() => idbKeys())).join());
+  });
   await part('another account', async () => {
     const srv = fakeFirebase(); account(srv, 'ann'); account(srv, 'bob'); const a = await device(srv, 'ann', { mine: 1 }), file = await backup(a), annCloud = srv.docs.ann.blob;
     const b = await device(srv, 'bob', { mine: 1 }), mine = JSON.parse(await shot(b)); await restore(b, file); await sync(b); await synced(b); const both = JSON.parse(await shot(b));
@@ -139,6 +152,16 @@ const CORS = { 'access-control-allow-origin': '*', 'access-control-allow-headers
     await edit(p, () => { state.quickTasks.push({ id: 'only', text: 'ann-only-a-task', done: false }); save(); }); await signOut(p);
     ok('shared computer without a connection: a task alone is also reason to ask before losing it', await asks(p) && (await shot(p)).includes('ann-only-a-task'));
     srv.quota = false; if (await p.evaluate(() => StudyHallAccounts.active())) { await p.click('#acctCard button:text-is("Sync now")'); await synced(p); } ok('and once it is saved the question goes away', await p.locator('text=Sign out anyway').count() === 0 && JSON.stringify(await cloud(srv, 'ann')).includes('ann-only-a-task'));
+  });
+  await part('no answer', async () => {
+    const srv = fakeFirebase(); account(srv, 'ann'); const p = await device(srv, 'ann', { shared: true }), h = await hold(p, '**/documents/users/ann**', 'GET'); await edit(p, () => { state.quickTasks.push({ id: 'sl', text: 'ann-slow', done: false }); save(); }); await signOut(p); await h.started;
+    ok('a server that never answers: sign-out offers a way out within 20 seconds and keeps the work', await p.waitForSelector('text=Sign out anyway', { timeout: 20000 }).then(() => true, () => false) && (await shot(p)).includes('ann-slow'));
+    h.go(); await p.waitForFunction(() => !document.body.innerText.includes('Sign out anyway'), null, { timeout: 5000 }).catch(() => {}); ok('and a late answer still saves the work and takes the question away', await p.locator('text=Sign out anyway').count() === 0 && JSON.stringify(await cloud(srv, 'ann')).includes('ann-slow'));
+  });
+  await part('shared, deletion not saved', async () => {
+    const srv = fakeFirebase(); account(srv, 'ann'); const p = await tab(await context(srv)); await signIn(p, 'ann', true); await synced(p); await edit(p, () => { state.quickTasks.push({ id: 'gone', text: 'ann-gone', done: false }); save(); }); await sync(p); await synced(p);
+    p.context().__off = true; await edit(p, () => { state.quickTasks = []; save(); }); await signOut(p); ok('shared computer without a connection: deleting the last task is also reason to ask before losing that change', await asks(p));
+    p.context().__off = false; if (await p.evaluate(() => StudyHallAccounts.active())) { await signOut(p); await out(p); } await signIn(p, 'ann', true); await synced(p); ok('and with a connection the deleted task stays deleted', !(await shot(p)).includes('ann-gone') && !JSON.stringify(await cloud(srv, 'ann')).includes('ann-gone'));
   });
   await part('file during sync', async () => {
     const srv = fakeFirebase(); account(srv, 'ann'); const p = await device(srv, 'ann', { mine: 1 }); await p.evaluate(() => { const r = FileReader.prototype.readAsDataURL; FileReader.prototype.readAsDataURL = function (f) { setTimeout(() => r.call(this, f), 900); }; state.currentSubjectId = 'ann1'; subjectTab = 'materials'; state.view = 'subject'; render(); });

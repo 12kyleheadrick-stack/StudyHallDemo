@@ -3,7 +3,7 @@
    The web API key in the page is a public identifier; it is restricted to the site's origin in the Google Cloud console. Passwords go only to Google. */
 (function (root) {
   'use strict';
-  var S = root.StudyHallSync, SESSION_KEY = 'studyHallDemo_session', IDLE_MS = 30 * 60 * 1000;
+  var S = root.StudyHallSync, SESSION_KEY = 'studyHallDemo_session', IDLE_MS = 30 * 60 * 1000, WAIT_MS = 15000;
   var cfg = {}; try { cfg = JSON.parse(((document.querySelector('meta[name="studyhall-firebase"]') || {}).content) || '{}'); } catch (e) { cfg = {}; }
   var host = null, session = null, ui = { busy: false, msg: '', err: '', choice: null, confirmDelete: false }, engine = null, timer = null, lastSync = 0, lastActive = Date.now();
   var IT = 'https://identitytoolkit.googleapis.com/v1/', ST = 'https://securetoken.googleapis.com/v1/token', FS = 'https://firestore.googleapis.com/v1/';
@@ -280,11 +280,16 @@
       var o = { force: true };
       return syncNow(o).then(function (m) { return m && !o.clean && current(sess) && --tries > 0 ? round() : !!(m && o.clean); });
     };
-    return (session.emailVerified ? round() : Promise.resolve(false)).then(function (clean) {
+    /* A server that never answers must not hold the student here. The requests themselves go on, because a big upload on a slow line can take longer; a late answer still counts. */
+    var late = false, slow = new Promise(function (done) { setTimeout(function () { late = true; done(false); }, WAIT_MS); });
+    var saving = session.emailVerified ? round() : Promise.resolve(false);
+    saving.then(function (clean) { if (late && clean && current(sess) && ui.confirmSignOut) { ui.confirmSignOut = false; ui.err = ''; host.render(); } });
+    return Promise.race([saving, slow]).then(function (clean) {
       if (!current(sess)) return;
       var saved = clean && !deleting(sess), kept = !sess.shared && (!host.isSaved || host.isSaved()); /* kept: this browser stores the latest changes and keeps them */
       /* on a shared computer sign-out deletes the local copy: never do that silently if the latest edits are not in the cloud */
-      if (!kept && !saved && hasWork(host.getState())) { ui.confirmSignOut = true; ui.err = 'Your latest changes are not saved to your account yet. Try Sync now, or sign out anyway and lose them.'; ui.msg = ''; host.render(); return; }
+      var agreed = (getEngine().base() || {}).state || {}; /* what the account had last: deleting all of it is a change too */
+      if (!kept && !saved && (hasWork(host.getState()) || hasWork(agreed))) { ui.confirmSignOut = true; ui.err = 'Your latest changes are not saved to your account yet. Try Sync now, or sign out anyway and lose them.'; ui.msg = ''; host.render(); return; }
       done();
     });
   }

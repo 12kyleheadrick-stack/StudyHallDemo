@@ -10,6 +10,15 @@ New suite `tests/together.e2e.js`: a guest and two accounts through backups, two
 - A backup too big for the browser stayed in memory, so every later change failed to save. It is now undone and the student is told.
 - A device with a clock far ahead won every later conflict. A timer went negative when the clock was set back.
 
+Two independent reviews found more, all fixed:
+
+- Notes, marks or card details filled in on both sides where the common copy had nothing yet. An empty box counts as not filled in.
+- Schedules merge by topic, not by day or by field. A topic planned again on one side (split, moved) comes whole from that side, and ticks and time of the other side are put on it. Practice marks combine only when both sides had the same questions. Rejected: merging blocks field by field, which put marks on the wrong questions and lost half of a split practice.
+- Devices kept writing to the cloud forever when lists or keys only differed in order. They now settle on one order; an order the student chose still wins.
+- Undoing a too big backup erased what another tab had just saved. Signing out during a restore with many files left files on a shared computer.
+- Sign-out waited forever for a server that never answers. After 15 seconds it offers "Sign out anyway". The request itself is not cut off, because a big upload on a slow line can take longer than that.
+- Deleting the last item without a connection on a shared computer was lost without a question.
+
 Chosen: a topic removed on one side while the other side also edited that plan can come back. A returned topic is better than a lost one. With no common copy, topics of both sides are kept.
 Not changed, needs a decision: study time on one day on two devices that had not synced keeps the larger value, not the sum. Adding is only right if the same minutes can never be on both sides, and two tabs share one timer.
 No stored shape changed, no migration. Rollback: revert the commit.

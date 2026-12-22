@@ -7,7 +7,12 @@
   'use strict';
   var SYNC_KEYS = ['subjects', 'quickTasks', 'assignments', 'activity', 'settings', 'logged'];
   var MAX_BLOB = 900000; /* the size limit in server/firestore.rules */
-  var eq = function (a, b) { return JSON.stringify(a) === JSON.stringify(b); };
+  /* Same content, whatever the order of the keys: devices write the same data with keys in different order. The order of a list does count. */
+  function eq(a, b) {
+    if (a === b) return true; if (!a || !b || typeof a !== 'object' || typeof b !== 'object' || Array.isArray(a) !== Array.isArray(b)) return false;
+    if (Array.isArray(a)) return a.length === b.length && a.every(function (x, i) { return eq(x, b[i]); });
+    return Object.keys(a).every(function (k) { return eq(a[k], b[k]); }) && Object.keys(b).every(function (k) { return b[k] === undefined || a[k] !== undefined; });
+  }
   var clone = function (o) { return o === undefined ? undefined : JSON.parse(JSON.stringify(o)); };
   var isObj = function (o) { return o && typeof o === 'object' && !Array.isArray(o); };
 
@@ -26,7 +31,10 @@
     var bm = {}, lm = {}, rm = {}, order = [];
     (base || []).forEach(function (x) { bm[idOf(x)] = x; });
     (local || []).forEach(function (x) { var i = idOf(x); lm[i] = x; order.push(i); });
-    (remote || []).forEach(function (x) { var i = idOf(x); rm[i] = x; if (!(i in lm)) order.push(i); });
+    (remote || []).forEach(function (x) { rm[idOf(x)] = x; });
+    /* Order: the other side's, then what is only here, so that two devices settle on one order. Unless the order was changed here since base: then this side's. */
+    var common = function (l) { return (l || []).map(idOf).filter(function (i) { return i in bm && i in lm && i in rm; }); }, moved = Array.isArray(base) && !eq(common(base), common(local));
+    var rest = (remote || []).map(idOf); order = moved ? order.concat(rest.filter(function (i) { return !(i in lm); })) : rest.concat(order.filter(function (i) { return !(i in rm); }));
     var out = [], hasBase = Array.isArray(base);
     order.forEach(function (i) {
       var L = lm[i], R = rm[i], B = bm[i];
@@ -42,48 +50,79 @@
   }
   var idOrKey = function (x) { return x && (x.id || x.key || JSON.stringify(x)); };
 
-  /* Both sides changed the same thing. A field only one side changed since base keeps that change; the winner (w) decides the rest, and everything when there is no base. */
+  /* Not filled in yet: missing, '', 0, false, [] or {}. The screens save all their boxes together, so an empty box is no edit when base had nothing there either. */
+  var blank = function (x) { return !x || (typeof x === 'object' && !Object.keys(x).length); };
+  /* Fields that are lists by name or number, where each entry stands on its own. Other objects (a video, a goal) are one value and never mixed. */
+  var MAPS = ['correct', 'mFirst', 'mMiss', 'missed', 'moduleDesc', 'recall'], MARKS = ['correct', 'mFirst', 'mMiss'], FACTS = ['done', 'doneAt', 'actualSec'];
+  /* Both sides changed the same thing. A field only one side changed since base keeps that change; the winner (w) decides fields both changed. Where base has nothing, or there is no base,
+     a field only one side filled in is kept. */
   function mergeFields(w, l, b) {
-    var out = Object.assign({}, w); if (!isObj(b) || !isObj(l)) return out;
-    Object.keys(Object.assign({}, w, l)).forEach(function (k) { if (eq(w[k], b[k]) && !eq(l[k], b[k])) { if (l[k] === undefined) delete out[k]; else out[k] = l[k]; } });
+    var out = Object.assign({}, w); if (!isObj(l)) return out; if (!isObj(b)) b = {};
+    Object.keys(Object.assign({}, w, l)).forEach(function (k) {
+      if (eq(w[k], l[k])) return;
+      if (MAPS.indexOf(k) >= 0 && isObj(w[k]) && isObj(l[k])) out[k] = mergeFields(w[k], l[k], b[k]);
+      else if (blank(b[k]) ? blank(w[k]) && !blank(l[k]) : eq(w[k], b[k])) { if (l[k] === undefined) delete out[k]; else out[k] = l[k]; }
+    });
     return out;
   }
+  /* The questions of a practice block follow from these fields; marks are only worth something with the same questions. qv is set with the first answer. */
+  function questionSet(b) { return b && [b.practiceSet || 0, b.drillCount, b.wordCount, b.level || '', b.topic]; }
+  var noMarks = function (b) { return !b || MARKS.every(function (k) { return blank(b[k]); }); };
+  var content = function (b) { var c = b && Object.assign({}, b); if (c) FACTS.concat(MARKS, 'qv', 'started').forEach(function (k) { delete c[k]; }); return c; };
+  /* One schedule block on both sides (w wins a tie). What the block is (length, part, question set, video) comes from one side as a whole: the one that changed it. Done and time hold whichever side recorded them.
+     Marks are combined only when both sides answered the same questions; otherwise they come with the block. */
+  function mergeBlock(w, l, b, planner) {
+    var only = function (f) { return b && eq(f(w), f(b)) !== eq(f(l), f(b)) ? (eq(f(w), f(b)) ? l : w) : null; };
+    var from = planner || only(questionSet) || only(content) || w, other = from === w ? l : w, out = Object.assign({}, from);
+    if (eq(questionSet(w), questionSet(l)) && ((w.qv || 0) === (l.qv || 0) || noMarks(w) || noMarks(l))) {
+      var m = mergeFields(w, l, b); MARKS.concat('started').forEach(function (k) { if (m[k] === undefined) delete out[k]; else out[k] = m[k]; });
+      if (w.qv || l.qv) out.qv = w.qv || l.qv;
+    }
+    var d = from.done ? from : other.done ? other : null, sec = Math.max(w.actualSec || 0, l.actualSec || 0);
+    if (d) { out.done = true; if (d.doneAt) out.doneAt = d.doneAt; else if (other.done && other.doneAt) out.doneAt = other.doneAt; }
+    if (sec) out.actualSec = sec;
+    return out;
+  }
+  /* The schedule of a plan that changed on both sides. The unit is a topic: when one side planned it again (moved, split, added or removed blocks), all its blocks come from that side, on that side's days.
+     Then ticks, time and marks of the other side are put on the same blocks. topics = the topics the merged plan has: one that stays never loses its blocks. */
+  function mergeSchedule(w, l, b, topics) {
+    var index = function (s) {
+      var r = { by: Object.create(null), shape: Object.create(null), ids: [] };
+      Object.keys(s || {}).sort().forEach(function (d) { (Array.isArray(s[d]) ? s[d] : []).forEach(function (x) {
+        if (!x) return; var t = topicOf(x), id = x.id || JSON.stringify(x); if (r.by[id]) return;
+        r.by[id] = { b: x, d: d, t: t, id: id }; r.ids.push(id); (r.shape[t] = r.shape[t] || []).push([id, d, x.type, x.part || 0, x.parts || 0, x.sd || 0]);
+      }); });
+      return r;
+    };
+    var W = index(w), L = index(l), B = b ? index(b) : null, use = Object.create(null), frame, out = {}, placed = Object.create(null);
+    /* undefined: neither side planned it again; true: take the winner's; false: the other side's */
+    Object.keys(Object.assign({}, W.shape, L.shape)).forEach(function (t) {
+      var a = W.shape[t], c = L.shape[t], o = B && B.shape[t];
+      if (eq(a, c)) return; use[t] = !(B && eq(a, o)); if (topics.indexOf(t) >= 0) { if (!a) use[t] = false; else if (!c) use[t] = true; }
+    });
+    frame = B && eq(W.ids, B.ids) && !eq(L.ids, B.ids) ? [L, W] : [W, L];
+    var put = function (e, x) { if (placed[e.id]) return; placed[e.id] = 1; (out[e.d] = out[e.d] || []).push(x); };
+    frame.forEach(function (S) { S.ids.forEach(function (id) {
+      var e = S.by[id], a = W.by[id], c = L.by[id], u = use[e.t]; if (S !== (u === false ? L : W)) return;
+      put(e, a && c ? mergeBlock(a.b, c.b, B && B.by[id] && B.by[id].b, u === undefined ? null : u ? a.b : c.b) : e.b);
+    }); });
+    /* finished or timed blocks the chosen side does not have, unless it dropped them knowing they were finished */
+    [W, L].forEach(function (S) { S.ids.forEach(function (id) { var e = S.by[id], o = B && B.by[id]; if (!placed[id] && (e.b.done || e.b.actualSec) && !(o && eq(o.b, e.b))) put(e, e.b); }); });
+    return out;
+  }
+
   /* Quick tasks and assignments: done on either side stays done. */
   function mergeItem(a, b, c, localWins) { var m = mergeFields(localWins ? a : b, localWins ? b : a, c), d = a.done ? a : b.done ? b : null; if (d && !m.done) { m.done = true; if (d.doneAt) m.doneAt = d.doneAt; } return m; }
 
-  function mergeBlocks(win, lose, base, fresh) {
-    // Same date, both sides changed: keep the winner's blocks, but never lose a finished block, logged time or practice answers from the other side, or blocks of a topic only that side has (fresh).
-    var bm = {}; (base || []).forEach(function (b) { if (b && b.id) bm[b.id] = b; });
-    var lm = {}; (lose || []).forEach(function (b) { if (b && b.id) lm[b.id] = b; });
-    var wm = {}; (win || []).forEach(function (b) { if (b && b.id) wm[b.id] = 1; });
-    var out = (win || []).map(function (b) {
-      var o = lm[b && b.id]; if (!o) return b; var m = mergeFields(b, o, bm[b.id]), d = b.done ? b : o.done ? o : null;
-      if (d) { m.done = true; if (!m.doneAt && d.doneAt) m.doneAt = d.doneAt; }
-      m.actualSec = Math.max(b.actualSec || 0, o.actualSec || 0); if (!m.actualSec && b.actualSec === undefined) delete m.actualSec;
-      return m;
-    });
-    (lose || []).forEach(function (b) { if (b && b.id && !wm[b.id] && (b.done || b.actualSec || fresh[topicOf(b)])) out.push(b); });
-    return out;
-  }
-
-  function topicOf(b) { return ' ' + String(b.topic == null ? '' : b.topic).replace(/^Vocab: /, ''); }
+  function topicOf(b) { return String(b.topic == null ? '' : b.topic).replace(/^Vocab: /, ''); }
   function mergeSubject(L, R, B, localWins) {
-    var w = localWins ? L : R, l = localWins ? R : L, out = clone(mergeFields(w, l, B)), fresh = {};
+    var w = localWins ? L : R, l = localWins ? R : L, out = clone(mergeFields(w, l, B));
     // topics: the winner's list plus those only the other side has and did not just keep from base. A topic removed on one side can come back; one that was added is never lost.
-    out.topics = (w.topics || []).slice(); (l.topics || []).forEach(function (t) { if (out.topics.indexOf(t) < 0 && !(B && (B.topics || []).indexOf(t) >= 0)) { out.topics.push(t); fresh[' ' + t] = 1; } });
-    // a card changed on both sides: the winner's version
-    var wc = {}; (w.cards || []).forEach(function (c) { wc[idOrKey(c)] = c; });
-    out.cards = mergeList(B && B.cards, L.cards, R.cards, idOrKey, function (a, b) { return wc[idOrKey(a)] || a; });
+    out.topics = (w.topics || []).slice(); (l.topics || []).forEach(function (t) { if (out.topics.indexOf(t) < 0 && !(B && (B.topics || []).indexOf(t) >= 0)) out.topics.push(t); });
+    out.cards = mergeList(B && B.cards, L.cards, R.cards, idOrKey, function (a, b, c) { return mergeFields(localWins ? a : b, localWins ? b : a, c); });
     out.materials = mergeList(B && B.materials, L.materials, R.materials, idOrKey, function (a, b) { return localWins ? a : b; });
-    out.vocabGone = Array.from(new Set([].concat(L.vocabGone || [], R.vocabGone || [])));
-    var sched = {}; var dates = new Set(Object.keys(L.schedule || {}).concat(Object.keys(R.schedule || {})));
-    dates.forEach(function (d) {
-      var a = (L.schedule || {})[d], b = (R.schedule || {})[d], c = B && B.schedule && B.schedule[d];
-      if (a === undefined) { sched[d] = b; return; } if (b === undefined) { sched[d] = a; return; }
-      if (eq(a, b)) sched[d] = a; else if (c !== undefined && eq(a, c)) sched[d] = b; else if (c !== undefined && eq(b, c)) sched[d] = a;
-      else sched[d] = mergeBlocks(localWins ? a : b, localWins ? b : a, c, fresh);
-    });
-    out.schedule = sched;
+    out.vocabGone = Array.from(new Set([].concat(R.vocabGone || [], L.vocabGone || [])));
+    out.schedule = mergeSchedule(w.schedule, l.schedule, B && B.schedule, out.topics);
     out.topicMeta = Object.assign({}, l.topicMeta, w.topicMeta);
     Object.keys(out.topicMeta).forEach(function (t) {
       var a = (L.topicMeta || {})[t], b = (R.topicMeta || {})[t]; if (a && b && !eq(a, b)) out.topicMeta[t] = mergeFields(localWins ? a : b, localWins ? b : a, ((B && B.topicMeta) || {})[t]);

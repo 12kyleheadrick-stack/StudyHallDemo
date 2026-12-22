@@ -5,7 +5,7 @@
   "kbEntries": 828,
   "kbTerms": 3668,
   "kbQuestions": 2563,
-  "syncPassed": 51,
+  "syncPassed": 65,
   "accountsPassed": 80,
   "intakePassed": 353,
   "phase4Passed": 39,
@@ -40,5 +40,5 @@
   "splitPassed": 70,
   "calculusPassed": 71,
   "datasafetyPassed": 58,
-  "togetherPassed": 66
+  "togetherPassed": 74
 }
