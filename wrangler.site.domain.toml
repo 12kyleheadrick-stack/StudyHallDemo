@@ -1,12 +1,12 @@
-# THE SWITCH. Deploying this file moves studymeadow.app from GitHub Pages to Cloudflare. Do it only when the lead says so, following team/HOSTING_MOVE.md.
-# Outside an interactive terminal wrangler replaces the domain's current DNS records WITHOUT asking.
-# Used once, from Kyle's PC. The workflow keeps using wrangler.site.toml, which leaves a connected domain alone.
+# The live setup, written down: studymeadow.app/* is a route on this Worker. It was added in the Cloudflare dashboard on 2026-12-22.
+# Use this file only to put the route back if it is ever lost (from a PC, following team/HOSTING_MOVE.md).
+# The workflow keeps using wrangler.site.toml, which leaves the route alone.
 # Everything except "routes" must equal wrangler.site.toml (tests/hosting.test.mjs checks it).
 name = "studymeadow-site"
 compatibility_date = "2026-12-01"
 workers_dev = true
 preview_urls = false
-routes = [{ pattern = "studymeadow.app", custom_domain = true }]
+routes = [{ pattern = "studymeadow.app/*", zone_name = "studymeadow.app" }]
 
 [assets]
 directory = "_site_cloudflare"
