@@ -187,6 +187,12 @@ const PNG = 'data:text/plain;base64,' + Buffer.from('secret essay').toString('ba
     await p.locator('.copy-row', { hasText: 'Botany new' }).getByRole('button').click(); await p.waitForFunction(() => state.subjects.length >= 2); ok('the other plan is still on the list, from its newer copy', (await names(p)).includes('Botany new') && !(await names(p)).includes('old'), await names(p));
     await p.evaluate(() => { document.getElementById('clearChk').checked = true; clearAll(); }); await p.click('#cbOk'); await p.waitForTimeout(500); ok('Clear all data removes the safety copies', await copyIds(p) === '', await copyIds(p)); await reload(p); ok('and nothing comes back afterwards', await names(p) === ''); await c.close();
   });
+  await part('backup dates', async () => {
+    const BK = 'studyHallDemo_backup', srv = fakeFirebase(); await cloud(srv, subj('p1', 'Biology'));
+    for (const shared of [false, true]) { const c = await context(srv), p = await tab(c); await signIn(p, shared); await p.waitForFunction(() => state.subjects.length === 1); await p.evaluate(() => bkSet({ last: Date.now() }));
+      const r = await p.evaluate(b => ({ line: backupLine(), guest: localStorage.getItem(b), local: Object.keys(localStorage).filter(k => k.startsWith(b)) }), BK);
+      ok((shared ? 'shared computer' : 'account') + ': the backup date never counts as a guest backup' + (shared ? ' and stays out of permanent storage' : ''), !r.guest && !/No backup/.test(r.line) && r.local.length === (shared ? 0 : 1), JSON.stringify(r)); await c.close(); }
+  });
   await part('backup of a plan that is here', async () => {
     const c = await seeded(guest(subj('p1', 'Biology'))), p = await tab(c); const more = subj('p1', 'Biology'); more.done = {}; await imp(p, guest(more)); const one = await p.evaluate(() => document.getElementById('toast').textContent);
     ok('restoring a plan that is already here says it was kept, not that everything is here', /Nothing was added\. 1 plan was already here and stays as it is now, even if the backup has other progress/.test(one), one);
