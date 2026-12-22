@@ -1,5 +1,11 @@
 # Decision and knowledge log
 
+## 2026-12-22 · A launch-day smoke test of the live site
+
+- `qa/live-smoke.js` opens the real site as a guest on a phone and a desktop size and checks the things checklist item D4 asks for: a plan, a ticked topic after a reload, offline, no outside requests or cookies, no paid offer, error page, privacy and terms. It runs in about 40 seconds and changes nothing on a server.
+- Not in CI: it tests what is live, not the pull request. Sign-in, video search and an installed phone app stay checks by hand.
+- Rollback: delete the file.
+
 ## 2026-12-22 · Cloudflare hosting prepared, not switched
 
 - What: the site can be published to a files-only Cloudflare Worker, `studymeadow-site`, next to GitHub Pages. One file list (`hosting/stage.js`) feeds both. studymeadow.app still points at GitHub. Steps and undo: `team/HOSTING_MOVE.md`.

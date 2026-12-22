@@ -1,0 +1,58 @@
+// Launch-day smoke test of the real site, as a guest on a phone and a desktop. Read-only for the server: everything stays in a throwaway browser.
+// Usage: NODE_PATH=$(npm root -g) node qa/live-smoke.js [https://studymeadow.app]
+// Checks: plan creation, ticking, reload, offline, no outside requests or cookies, no paid offer, error page, privacy and terms.
+// By hand, not here: signing in with a real account, video search, an installed copy on a real phone.
+const { chromium } = require('playwright');
+const base = (process.argv[2] || 'https://studymeadow.app').replace(/\/$/, ''), host = new URL(base).host;
+const proxy = process.env.HTTPS_PROXY && !/^(localhost|127\.)/.test(host) ? { server: process.env.HTTPS_PROXY } : undefined;
+let failed = 0;
+const ok = (name, good, extra = '') => { if (!good) failed++; console.log((good ? 'PASS ' : 'FAIL ') + name + (good ? '' : '  ' + extra)); };
+(async () => {
+  const browser = await chromium.launch({ proxy });
+  for (const [label, viewport] of [['phone', { width: 390, height: 844 }], ['desktop', { width: 1280, height: 900 }]]) {
+    const ctx = await browser.newContext({ viewport, ignoreHTTPSErrors: !!proxy }), page = await ctx.newPage();
+    const outside = new Set(), errors = [];
+    ctx.on('request', r => { const h = new URL(r.url()).host; if (h && h !== host) outside.add(h); });
+    page.on('pageerror', e => errors.push(e.message));
+    page.on('console', m => m.type() === 'error' && errors.push(m.text()));
+    const first = await page.goto(base + '/');
+    ok(`${label}: the site opens`, first.status() === 200, String(first.status()));
+    await page.getByRole('button', { name: 'Try a sample plan' }).first().click();
+    await page.getByText('Sample: Algebra review').first().waitFor();
+    const paid = [];
+    for (const view of ['dashboard', 'progress', 'flash', 'settings']) {
+      await page.evaluate(v => { state.view = v; render(); }, view);
+      const hit = (await page.innerText('body')).match(/.{0,30}(premium|upgrade|subscribe|free trial|\$\d).{0,30}/i);
+      if (hit) paid.push(view + ': ' + hit[0]);
+    }
+    ok(`${label}: no paid offer is shown`, !paid.length, paid.join(' | '));
+    ok(`${label}: paid features are switched off`, await page.evaluate(() => !flag('aiPlans') && !flag('premiumPay')));
+    const id = await page.evaluate(() => { state.view = 'dashboard'; const s = state.subjects[0], t = s.schedule && Object.keys(s.schedule).sort().flatMap(d => s.schedule[d])[0].topic || s.topics[0]; toggleTopic(s.id, t); return t; });
+    await page.waitForTimeout(500);
+    const done = () => page.evaluate(i => topicDone(state.subjects[0], i), id);
+    const before = await done();
+    await page.reload();
+    ok(`${label}: the plan and a ticked topic survive a reload`, before === true && await done() === true, String(before));
+    const worker = await page.evaluate(() => Promise.race([navigator.serviceWorker.ready.then(r => !!r.active), new Promise(f => setTimeout(() => f(false), 25000))]));
+    ok(`${label}: offline support is installed`, worker);
+    await page.waitForTimeout(3000);
+    ok(`${label}: no page errors`, !errors.length, errors.join(' | '));
+    await ctx.setOffline(true);
+    for (const path of ['/', '/index.html']) {
+      const shown = await page.goto(base + path).then(() => page.innerText('#app'), e => e.message);
+      ok(`${label}: ${path} opens offline with the plan`, shown.includes('Algebra review'), shown.slice(0, 80));
+    }
+    await ctx.setOffline(false);
+    ok(`${label}: nothing is requested from another address`, !outside.size, [...outside].join(', '));
+    ok(`${label}: no cookies`, !(await ctx.cookies()).length);
+    if (label === 'desktop') for (const [path, status, title] of [['/privacy.html', 200, /privacy/i], ['/terms.html', 200, /terms/i], ['/no-such-page', 404, /not found/i]]) {
+      const r = await page.goto(base + path);
+      ok(`${path} answers ${status}`, r.status() === status && title.test(await page.title()), r.status() + ' ' + await page.title());
+      ok(`${path} has no added script`, !(await page.content()).includes('cloudflareinsights'));
+    }
+    await ctx.close();
+  }
+  await browser.close();
+  console.log(failed ? `${failed} failed` : 'all passed');
+  process.exit(failed ? 1 : 0);
+})().catch(e => { console.error('FAIL', e); process.exit(1); });
