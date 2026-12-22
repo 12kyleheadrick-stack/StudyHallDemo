@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Copies the public site files into a folder, ready to publish. This list is the ONLY place that says what goes live;
 // both the GitHub Pages and the Cloudflare workflow use it. A new runtime file must be added here.
-// Usage: node hosting/stage.js <folder> [--cloudflare]     (_site* folders in the repo are rebuilt, any other must be empty; --cloudflare also adds _headers, _redirects and 404.html)
+// Usage: node hosting/stage.js <folder> [--cloudflare]     (_site and _site_cloudflare in the repo are rebuilt, any other must be empty; --cloudflare also adds _headers, _redirects and 404.html)
 // Stops with an error if a page, sw.js, the manifest, the styles or the scripts load a local file that was not copied.
 const fs = require('fs'); const path = require('path');
 const ROOT = path.resolve(__dirname, '..');
@@ -30,7 +30,7 @@ function missing(dir) {
   return references(dir).filter(([, n]) => !fs.existsSync(path.join(dir, n))).map(([from, n]) => `${from} loads ${n}, which is not staged`);
 }
 function stage(out, cloudflare) {
-  if (/^_site/.test(path.basename(out)) && path.dirname(path.resolve(out)) === ROOT) fs.rmSync(out, { recursive: true, force: true }); // our own git-ignored output, always rebuilt
+  if (['_site', '_site_cloudflare'].some(n => path.resolve(out) === path.join(ROOT, n))) fs.rmSync(out, { recursive: true, force: true }); // our own git-ignored output, always rebuilt
   if (fs.existsSync(out) && fs.readdirSync(out).length) throw new Error(`${out} is not empty. Delete it first, so no old file is published.`);
   fs.mkdirSync(out, { recursive: true });
   for (const f of SITE) fs.cpSync(path.join(ROOT, f), path.join(out, f), { recursive: true });

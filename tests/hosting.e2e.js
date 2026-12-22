@@ -24,8 +24,9 @@ async function newWay(dir, html = 'none') {
   return async () => { try { process.kill(-p.pid, 'SIGTERM'); } catch (e) {} await gone; };
 }
 (async () => {
-  const browser = await chromium.launch(); let stop = async () => {}; const errors = [];
-  const open = async () => { const c = await browser.newContext({ viewport: { width: 390, height: 844 } }); await c.route(u => u.hostname !== '127.0.0.1', r => r.abort()); const p = await c.newPage();
+  const browser = await chromium.launch({ args: ['--host-resolver-rules=MAP * ~NOTFOUND , EXCLUDE 127.0.0.1'] }); // outside hosts are cut off here and not with request blocking, because that turns the browser's file cache off
+  let stop = async () => {}; const errors = [];
+  const open = async () => { const c = await browser.newContext({ viewport: { width: 390, height: 844 } }); const p = await c.newPage();
     p.on('pageerror', e => errors.push(e.message));
     p.on('console', m => { const x = m.text(), at = m.location().url; if (m.type() === 'error' && !/ERR_INTERNET_DISCONNECTED/.test(x) && !(/^Failed to load resource/.test(x) && !at.startsWith(SITE)) && !at.endsWith('/some/old/address')) errors.push(x.slice(0, 200) + ' ' + at); }); return [c, p]; };
   const ready = p => p.waitForFunction(() => typeof state !== 'undefined' && document.querySelector('#app').children.length > 0, null, { timeout: 15000 });
@@ -43,6 +44,7 @@ async function newWay(dir, html = 'none') {
     t.ok('old server: a guest has two scheduled plans and the installed worker', JSON.parse(before).length === 2 && JSON.parse(before).every(x => x[2] > 0) && await version(p) === 1, before);
     await stop(); stop = await newWay(v2);
     t.ok('switch day: the app opens from the new server with files the browser still remembers', await opens(p, '/index.html'));
+    t.ok('and it really used the remembered files: still the old version until they expire', await version(p) === 1, await version(p));
     await expire(c, p); await p.reload(); await ready(p);
     t.ok('the installed copy moves on to the new version', await version(p) === 2, await version(p));
     t.ok('the guest plans are the same after the switch', await plans(p) === before && await p.evaluate(() => state.subjects.length) === 2);
