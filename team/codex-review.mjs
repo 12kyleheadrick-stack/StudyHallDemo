@@ -208,7 +208,7 @@ function askCodex(r, { codex, env }, prompt, useContext, head) {
       run('tar', ['-xf', 'head.tar', '-C', 'repo'], { cwd: dir }); // relative names: GNU tar reads "C:\\..." as a remote host
       // Same rule as for the diff (BLOCKED_FILES, any case, any folder): delete anything that looks like a secret.
       // Files whose text contains something that looks like a key or token are removed too.
-      const looksSecret = file => { try { return statSync(file).size >= 2000000 || SECRET_CONTENT.test(readFileSync(file, 'latin1')); } catch { return true; } }; // too big to scan, or unreadable: leave it out
+      const looksSecret = file => { try { if (statSync(file).size >= 2000000) return true; const text = readFileSync(file, 'latin1'); return text.includes('\0') || SECRET_CONTENT.test(text); } catch { return true; } }; // too big to scan, binary (images, PDFs, archives), or unreadable: leave it out
       const sweep = (folder, rel = '') => { for (const e of readdirSync(folder, { withFileTypes: true })) { const p = rel + e.name; const full = join(folder, e.name); if (e.isSymbolicLink() || AGENT_FILES.test(p + (e.isDirectory() ? '/' : ''))) rmSync(full, { recursive: true, force: true }); else if (BLOCKED_FILES.test(p + (e.isDirectory() ? '/' : '')) || (!e.isDirectory() && looksSecret(full))) rmSync(full, { recursive: true, force: true }); else if (e.isDirectory()) sweep(full, p + '/'); } };
       sweep(cwd);
       // Links never go to Codex, whatever the unpacker did with them (on Windows it may have written a copy of the target).
