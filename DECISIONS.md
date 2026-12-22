@@ -16,7 +16,7 @@
 - Alternative: raise the budget. That costs money, so it stays Kyle's choice. More money opens more places at once.
 - Kyle's warnings come earlier: "soon" at 6 members at $5 instead of 11. The dashboard says when next month is the reason that buying is paused.
 - No saved ledger data changes shape. The `claims` record is made from the saved accounts. Nothing was deployed and selling stays off.
-- Rollback: revert the PR. If it was deployed: `npx wrangler rollback`. After a later new deploy, open the developer dashboard once before selling, which makes `claims` anew.
+- Rollback: revert the PR. If it was deployed: `npx wrangler rollback`. After a later new deploy the ledger makes `claims` anew by itself before the first sale or trial.
 
 ## 2026-12-22 · Premium allowances: disputes keep their place, and what counts as a plan
 

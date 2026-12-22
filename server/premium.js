@@ -149,6 +149,8 @@ export class Ledger {
     for (const [k, u] of users) { const c = claimOf(u); if (c && now < Math.max(c.hold, c.end || 0)) all.set(k.slice(5), c); }
     if (users.size) await this.store.put('claims', all); return all;
   }
+  /* Before the first sale or trial after a start the record is made anew. Every deploy starts the ledger again, and an older Worker may have run in between that did not keep the record. */
+  async sure(now) { if (!this.counted) { await this.recount(now); this.counted = true; } }
   /* Saves an account together with its claim, and with the month if given. Written at once, so a crash cannot separate them. */
   async save(uid, u, month) {
     const all = await this.claims(), c = claimOf(u), changed = JSON.stringify(c) !== JSON.stringify(all.get(uid) || null); if (c) all.set(uid, c); else all.delete(uid);
@@ -195,7 +197,7 @@ export class Ledger {
   async op_page(a) {
     const u = (await this.user(a.uid)) || { jobs: {} }, p = access(u, a.now), old = u.page; if (u.closed) return { error: 'ended' };
     if (p.state === 'member' && !p.lapsed) return { error: p.renews ? 'already_member' : 'keep_premium' }; if (p.processing) return { error: 'processing' };
-    const { sale, later } = await this.money(a, u); if (!sale) return { error: 'sales_paused' }; if (later) return { error: 'buy_later', from: later };
+    await this.sure(a.now); const { sale, later } = await this.money(a, u); if (!sale) return { error: 'sales_paused' }; if (later) return { error: 'buy_later', from: later };
     if (Object.values(u.subs || {}).some(f => f.live)) return { error: 'processing' }; // it could still be charged: the route ends it or finds it paid first
     if (old && old.sessionId && a.now >= old.expires) return { error: 'processing' }; // its time is over and Stripe could not say what became of it: never the old address
     if (old && (old.sessionId || (a.now < old.expires && a.now - old.at < 30000))) return { ref: old.ref, expires: old.expires, url: old.url }; // a page that was shown stays until Stripe says what became of it
@@ -248,7 +250,7 @@ export class Ledger {
   async op_health(a) { const h = await this.store.get('health'); if (h && a.now - h.at < 10 * MIN) return h; const s = await this.op_stats(a), n = { at: a.now, level: s.level, problems: s.problems.length > 0 }; await this.store.put('health', n); return n; }
   async op_trial(a) {
     const u = await this.user(a.uid), state = access(u, a.now).state; if (u && u.closed) return { error: 'ended' }; if (state === 'member') return { error: 'already_premium' };
-    if (state !== 'none') return { error: 'trial_used' }; const { m, trial } = await this.money(a, u); if (!trial) return { error: 'sales_paused' };
+    if (state !== 'none') return { error: 'trial_used' }; await this.sure(a.now); const { m, trial } = await this.money(a, u); if (!trial) return { error: 'sales_paused' };
     const n = { ...(u || {}), tier: 'trial', trial: a.now, start: a.now, until: a.now + TRIAL_DAYS * DAY, jobs: (u && u.jobs) || {} };
     m.trials++;
     await this.save(a.uid, n, [monthKey(a.now), m]); return this.honest(this.view(n, a), n, a, await this.money(a, n));
@@ -276,8 +278,8 @@ export class Ledger {
     // Members come first: a trial or the owner may not use what is set aside for them.
     if (a.worst > (a.dev ? Math.min(g.extra, g.free) : who.state === 'trial' ? g.extra : a.budget - g.used)) return { error: 'budget' };
     if (replay && !a.dev) { // plans not used yet come before repeats, also those of the next paid month if it can start this month. Renewal may be off now and come back.
-      const plans = v.remaining * READ_PRICE, later = !mine.trial && who.until < t.next ? SALE_ROOM : 0;
-      if (calls + 1 + v.remaining > CALLS_PER_DAY || mine.spent + a.worst + plans > who.cap || calSpent(mine, t) + a.worst + plans + later > MEMBER_CAP || a.worst > g.free || (mine.trial && a.worst + plans > g.extra)) return { error: 'repeat_reserved' };
+      const plans = v.remaining * READ_PRICE, later = !mine.trial && who.until < t.next ? SALE_ROOM : 0, today = !mine.trial && who.until < (day + 1) * DAY ? PLANS_PER_MONTH : 0; // today: a renewal later today brings 20 plans under the same daily limit
+      if (calls + 1 + v.remaining + today > CALLS_PER_DAY || mine.spent + a.worst + plans > who.cap || calSpent(mine, t) + a.worst + plans + later > MEMBER_CAP || a.worst > g.free || (mine.trial && a.worst + plans > g.extra)) return { error: 'repeat_reserved' };
     }
     // Failed reads are free to the student, but not for the others: after one, this account may not touch money that is set aside for other members.
     if (!a.dev && u.cal.wasted > 0 && a.worst > a.budget - g.used - g.paying) return { error: 'budget' };
