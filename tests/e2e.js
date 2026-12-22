@@ -530,13 +530,13 @@ ok('app has no available-time code left', !/availab/i.test(fs.readFileSync(path.
     await addPlan(bp, 'Biology', ['Mitosis', 'Meiosis'], { topicsPerDay: 2 }); await bp.evaluate(() => go('dashboard'));
     ok('backup: no reminder on a fresh plan', await bp.locator('text=Back up your plans').count() === 0);
     await bp.evaluate(d => { localStorage.setItem('studyHallDemo_backup', JSON.stringify({ since: Date.now() - 8 * d })); render(); }, D);
-    ok('backup: reminder appears after 7 days with no backup', await bp.locator('text=Back up your plans').count() === 1 && /not made a backup yet/.test(await bp.locator('[aria-label="Backup reminder"]').innerText()));
+    ok('backup: reminder appears after 7 days with no backup', await bp.locator('text=Back up your plans').count() === 1 && /no record of a backup of them here/.test(await bp.locator('[aria-label="Backup reminder"]').innerText()));
     await bp.click('text=Remind me later');
     ok('backup: "Remind me later" hides it', await bp.locator('text=Back up your plans').count() === 0);
-    await bp.evaluate(d => { localStorage.setItem('studyHallDemo_backup', JSON.stringify({ since: Date.now() - 20 * d, last: Date.now() - 9 * d, snoozeUntil: Date.now() - 1 })); render(); }, D);
+    await bp.evaluate(d => { localStorage.setItem('studyHallDemo_backup', JSON.stringify({ since: Date.now() - 20 * d, made: Date.now() - 9 * d, snoozeUntil: Date.now() - 1 })); render(); }, D);
     ok('backup: after the snooze it returns and says how old the last backup is', /9 days ago/.test(await bp.locator('[aria-label="Backup reminder"]').innerText()));
     const dl = bp.waitForEvent('download'); await bp.click('text=Save a backup file'); await dl; await sleep(200);
-    ok('backup: downloading clears the reminder and records the date', await bp.locator('text=Back up your plans').count() === 0 && await bp.evaluate(() => Date.now() - JSON.parse(localStorage.getItem('studyHallDemo_backup')).last < 10000));
+    ok('backup: downloading clears the reminder and records the date', await bp.locator('text=Back up your plans').count() === 0 && await bp.evaluate(() => Date.now() - JSON.parse(localStorage.getItem('studyHallDemo_backup')).made < 10000));
     await bp.evaluate(() => { window.__moveNoticeTest = true; render(); });
     ok('move notice: shows on the old address with plans', await bp.locator('[aria-label="Moving notice"]').count() === 1);
     await bp.click('text=Remind me tomorrow'); await sleep(100);

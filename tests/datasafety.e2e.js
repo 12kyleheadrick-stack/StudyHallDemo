@@ -195,9 +195,13 @@ const PNG = 'data:text/plain;base64,' + Buffer.from('secret essay').toString('ba
   });
   await part('backup dates', async () => {
     const BK = 'studyHallDemo_backup', srv = fakeFirebase(); await cloud(srv, subj('p1', 'Biology'));
-    for (const shared of [false, true]) { const c = await context(srv), p = await tab(c); await signIn(p, shared); await p.waitForFunction(() => state.subjects.length === 1); await p.evaluate(() => bkSet({ last: Date.now() }));
+    for (const shared of [false, true]) { const c = await context(srv), p = await tab(c); await signIn(p, shared); await p.waitForFunction(() => state.subjects.length === 1); await p.evaluate(() => bkSet({ made: Date.now() }));
       const r = await p.evaluate(b => ({ line: backupLine(), guest: localStorage.getItem(b), local: Object.keys(localStorage).filter(k => k.startsWith(b)) }), BK);
-      ok((shared ? 'shared computer' : 'account') + ': the backup date never counts as a guest backup' + (shared ? ' and stays out of permanent storage' : ''), !r.guest && !/No backup/.test(r.line) && r.local.length === (shared ? 0 : 1), JSON.stringify(r)); await c.close(); }
+      ok((shared ? 'shared computer' : 'account') + ': the backup date never counts as a guest backup' + (shared ? ' and stays out of permanent storage' : ''), !r.guest && !/No record/.test(r.line) && r.local.length === (shared ? 0 : 1), JSON.stringify(r)); await c.close(); }
+    // Before the split every date went under the guest key, so an old one may be an account's backup.
+    const c = await context(null), p = await tab(c);
+    const old = await p.evaluate(b => { const d = 864e5; state.subjects.push({ id: 'p1', name: 'Biology', topics: [], blocks: [], schedule: {} }); localStorage.setItem(b, JSON.stringify({ since: Date.now() - 20 * d, last: Date.now() - d })); state.view = 'dashboard'; render(); return { due: backupDue(), line: backupLine(), text: backupBannerHTML(), kept: !!JSON.parse(localStorage.getItem(b)).last }; }, BK);
+    ok('a backup date from before accounts had their own never counts as the guest\'s', old.due && /No record/.test(old.line) && /no record of a backup/.test(old.text) && old.kept, JSON.stringify(old)); await c.close();
   });
   await part('backup of a plan that is here', async () => {
     const c = await seeded(guest(subj('p1', 'Biology'))), p = await tab(c); const more = subj('p1', 'Biology'); more.done = {}; await imp(p, guest(more)); const one = await p.evaluate(() => document.getElementById('toast').textContent);
