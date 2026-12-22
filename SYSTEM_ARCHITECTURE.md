@@ -9,7 +9,7 @@ The browser compares reviewed objectives against a temporary schedule, then read
 ## Components
 | Part | What it is | Runs where | Recurring cost |
 |---|---|---|---|
-| `index.html`, `app.js` (~200 KB, one file), `style.css` | The whole app: one `state` object, `render()` rebuilds `#app` from strings | Visitor's browser | $0 (GitHub Pages) |
+| `index.html`, `app.js` (~200 KB, one file), `style.css` | The whole app: one `state` object, `render()` rebuilds `#app` from strings | Visitor's browser | $0 (Cloudflare static files; standby on GitHub Pages) |
 | Browser storage | `localStorage['studyHallDemo_v1']` (state), IndexedDB `studyHallDemo_files` (course files), `studyHallDemo_videoCache_v1` (video results, 7 days) | Visitor's device only | $0 |
 | `server/youtube-proxy.js` | Cloudflare Worker: searches YouTube, ranks results, caches 7 days. Holds the secret `YT_API_KEY` | Cloudflare edge | $0 on free tiers (see COST_OPTIMIZATION.md) |
 | `tests/` | Playwright end-to-end suite, proxy unit tests, knowledge-library checks | Dev machine and `tests.yml` CI | $0 |
@@ -18,7 +18,7 @@ The browser compares reviewed objectives against a temporary schedule, then read
 
 ## Flow
 ```
-Visitor -> GitHub Pages (index.html, app.js, style.css)
+Visitor -> Cloudflare Worker `studymeadow-site`, files only (index.html, app.js, style.css)
         -> browser storage (all user data)
         -> [optional] Worker -> YouTube Data API (video suggestions only)
 ```
@@ -30,7 +30,7 @@ Topic intake (intake.js, intake-ui.js, catalog/*.js topic files, vendor/pdfjs) r
 The `meadowGuide` flag defaults off. It adds [dashboard shortcuts](qa/GUIDE.md) that focus visible controls. Browser-local progress lives in `studyMeadow_guide` and stays outside plans, backups and account sync.
 
 ## Deploy and safety
-- Push to `main` -> `deploy.yml` publishes only the files listed in `hosting/stage.js` to GitHub Pages; `publish-cloudflare.yml` sends the same files to Cloudflare once its token exists (`team/HOSTING_MOVE.md`). PRs run `tests.yml`.
+- Push to `main` -> `deploy.yml` publishes only the files listed in `hosting/stage.js` to GitHub Pages; `publish-cloudflare.yml` sends the same files to Cloudflare (the live site) (`team/HOSTING_MOVE.md`). PRs run `tests.yml`.
 - CSP: `script-src 'self'`, `default-src 'none'`, `connect-src` only the Worker, images only `i.ytimg.com`, frames only `youtube-nocookie.com`.
 - The key never leaves the Worker. The Worker answers only with CORS for the Pages origin.
 
