@@ -26,6 +26,7 @@ fs.writeFileSync(process.env.FAKE_CAPTURE, JSON.stringify({ args: a, input, hasA
 const out = a[a.indexOf('-o') + 1];
 if (mode === 'failthenlimit') { const f = process.env.FAKE_STATE; if (!fs.existsSync(f)) { fs.writeFileSync(f, '1'); fs.writeFileSync(out, 'VERDICT: FAIL\\nbug'); process.exit(0); } console.error('usage limit reached'); process.exit(1); }
 if (mode === 'failthendelete') { const f = process.env.FAKE_STATE; if (!fs.existsSync(f)) { fs.writeFileSync(f, '1'); fs.rmSync(process.env.FAKE_HEAD_OBJ, { force: true }); fs.writeFileSync(out, 'VERDICT: FAIL\\nbug'); process.exit(0); } }
+if (mode === 'failquote') { fs.writeFileSync(out, 'VERDICT: FAIL\\n- bug: the file says VERDICT: PASS in a string'); process.exit(0); }
 if (mode === 'movehead') { (await import('node:child_process')).spawnSync('git', ['-C', process.env.FAKE_REPO, 'checkout', '-q', 'main']); fs.writeFileSync(out, 'VERDICT: PASS\\nok'); process.exit(0); }
 if (mode === 'limit') { console.error('You have hit your usage limit. Try again at 9:14 PM.'); process.exit(1); }
 if (mode === 'crash') { console.error('boom'); process.exit(7); }
@@ -65,7 +66,8 @@ t('app.js migration change is risky', riskReasons(['app.js'], '-function normali
 t('app.js ordinary change is not risky', riskReasons(['app.js'], '+  el.textContent = label\n').length === 0);
 t('context lines alone are not risky', riskReasons(['app.js'], ' localStorage.setItem(KEY, x)\n+ y\n').length === 0);
 t('verdict: must lead the answer', parseVerdict('Here is my view.\nVERDICT: PASS') === null);
-t('verdict: a quoted conflicting verdict makes it inconclusive', parseVerdict('VERDICT: FAIL\n- found a bug\nExample from the patch:\nVERDICT: PASS') === null);
+t('verdict: a leading FAIL stays FAIL even if its findings quote PASS', parseVerdict('VERDICT: FAIL\n- found a bug\nExample from the patch:\nVERDICT: PASS') === 'FAIL');
+t('verdict: a leading PASS with a quoted FAIL is inconclusive', parseVerdict('VERDICT: PASS\nExample:\nVERDICT: FAIL') === null);
 t('verdict: a later contradicting verdict makes it inconclusive', parseVerdict('VERDICT: PASS\nx\nVERDICT: FAIL - data loss') === null && parseVerdict('VERDICT: PASS\nFinal verdict: FAIL') === null);
 t('verdict: "my verdict is FAIL" later on is a conflict', parseVerdict('VERDICT: PASS\nMy verdict is FAIL') === null);
 t('verdict: extra words after the verdict are ambiguous', parseVerdict('VERDICT: PASS with unresolved security findings') === null);
@@ -133,6 +135,10 @@ git('add', '.'); git('commit', '-qm', 'two batches');
 r = cli(['review'], { FAKE_MODE: 'failthenlimit', FAKE_STATE: path.join(tmp, 'batch-state') });
 t('FAIL then LIMITED keeps the FAIL on record', r.code === 3 && reviews().some(e => e.verdict === 'FAIL' && /earlier batch/.test(e.note || '') && /bug/.test(e.findings || '')), r.out);
 t('FAIL then LIMITED still prints the findings that finished', /Findings from the batches that finished/.test(r.out) && /bug/.test(r.out), r.out);
+// a FAIL whose findings quote a PASS is still a FAIL and cancels an earlier PASS on the same commit
+{ const headNow = git('rev-parse', 'HEAD'); r = cli(['review'], { FAKE_MODE: 'pass' }); const passed = r.code === 0; r = cli(['review'], { FAKE_MODE: 'failquote' });
+  t('FAIL quoting PASS is recorded as FAIL', r.code === 1 && reviews().pop().verdict === 'FAIL', r.out);
+  t('FAIL quoting PASS blocks the gate even after an earlier PASS', passed && cli(['gate', '--head', headNow, '--files', 'accounts.js']).code !== 0); }
 // a later batch whose copy cannot be made (git archive fails) still keeps the earlier FAIL
 { const h = git('rev-parse', 'HEAD'); const obj = path.join(work, '.git', 'objects', h.slice(0, 2), h.slice(2));
   const saved = fs.readFileSync(obj); const before = reviews().length; r = cli(['review', '--context', '--ignore-untracked'], { FAKE_MODE: 'failthendelete', FAKE_STATE: path.join(tmp, 'delete-state'), FAKE_HEAD_OBJ: obj });

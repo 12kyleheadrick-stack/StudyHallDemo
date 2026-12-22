@@ -64,6 +64,7 @@ export function parseVerdict(text) {
   const first = lines.length ? /^\s*[*_>`\s]*VERDICT[*_\s]*[:\-]\s*[*_\s]*(PASS|FAIL|BLOCKED)[*_.\s]*$/i.exec(lines[0]) : null;
   if (!first) return null; // the answer must lead with exactly its verdict
   const verdict = first[1].toUpperCase();
+  if (verdict === 'FAIL') return verdict; // a leading FAIL stands even if its findings quote another verdict: never turn a failure into "inconclusive"
   // Any other mention of a different verdict anywhere (even "Final verdict: FAIL" or a quoted example) makes it untrustworthy.
   for (const m of String(text).matchAll(/\bverdict\b[^\n]{0,24}?\b(PASS|FAIL|BLOCKED)\b/gi)) if (m[1].toUpperCase() !== verdict) return null;
   return verdict;
