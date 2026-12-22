@@ -103,7 +103,7 @@
       // After sleep the network callback can run before the timeout.
       if (at - startedAt > timeoutMs) result = null;
       for (const field of ['now', 'state', 'plansOpen', 'until', 'graceUntil', 'renews', 'failed',
-        'processing', 'limit', 'used', 'remaining', 'resets', 'trialAvailable', 'canBuy']) {
+        'processing', 'limit', 'used', 'remaining', 'resets', 'trialAvailable', 'canBuy', 'canManage']) {
         if (result && Object.prototype.hasOwnProperty.call(result, field)) answer[field] = result[field];
       }
       if (valid(answer)) {
