@@ -199,7 +199,7 @@ function askCodex(r, { codex, env }, prompt, useContext) {
       run('tar', ['-xf', 'head.tar', '-C', 'repo'], { cwd: dir }); // relative names: GNU tar reads "C:\\..." as a remote host
       // Same rule as for the diff (BLOCKED_FILES, any case, any folder): delete anything that looks like a secret.
       // Files whose text contains something that looks like a key or token are removed too.
-      const looksSecret = file => { try { return statSync(file).size < 2000000 && SECRET_CONTENT.test(readFileSync(file, 'latin1')); } catch { return false; } };
+      const looksSecret = file => { try { return statSync(file).size >= 2000000 || SECRET_CONTENT.test(readFileSync(file, 'latin1')); } catch { return true; } }; // too big to scan, or unreadable: leave it out
       const sweep = (folder, rel = '') => { for (const e of readdirSync(folder, { withFileTypes: true })) { const p = rel + e.name; const full = join(folder, e.name); if (BLOCKED_FILES.test(p + (e.isDirectory() ? '/' : '')) || (!e.isDirectory() && looksSecret(full))) rmSync(full, { recursive: true, force: true }); else if (e.isDirectory()) sweep(full, p + '/'); } };
       sweep(cwd);
       rmSync(tar, { force: true }); // the unfiltered archive must not sit next to the copy
@@ -265,7 +265,8 @@ function cmdReview(args) {
     else if (args[i].startsWith('-')) throw new Stop('Unknown option ' + args[i]);
     else files.push(args[i]);
   }
-  try { r.git('fetch', '-q', 'origin', 'main'); } catch { /* offline or no remote: use what we have */ }
+  let fetched = true;
+  try { r.git('fetch', '-q', 'origin', 'main'); } catch { fetched = false; } // offline or no remote: the base cannot be trusted
   const base = resolveBase(r, baseRef);
   const { head, names } = committedChanges(r, base, files, ignoreUntracked);
   const batches = patchBatches(r, base, names);
@@ -274,9 +275,9 @@ function cmdReview(args) {
   const id = 'R-' + sha(head + base + allPatch).slice(0, 6) + '-' + Date.now().toString(36).slice(-4);
   // Only a review of everything against the default base ("full") can clear the merge gate.
   // Naming files or passing --base makes it "partial": useful feedback, but a FAIL still counts.
-  // A local main that was never pushed could hide changes, so only origin/main makes a review "full".
+  // A local main that was never pushed, or an origin/main we could not refresh, could hide changes, so only a freshly fetched origin/main makes a review "full".
   const remoteMain = (() => { try { r.git('rev-parse', '--verify', 'origin/main'); return true; } catch { return false; } })();
-  const scope = files.length === 0 && !baseRef && remoteMain ? 'full' : 'partial';
+  const scope = files.length === 0 && !baseRef && remoteMain && fetched ? 'full' : 'partial';
   const entryBase = { id, time: now(), base, head, files: names, scope, risk: reasons, mode: context ? 'repo-read-only' : 'diff-only' };
   console.log('Asking Codex to review ' + names.length + ' file(s), ' + batches.length + ' batch(es), commit ' + head.slice(0, 8) + (context ? ' (can read a clean copy of the committed files, read-only)' : ' (diff only)') + '. This usually takes 1 to 4 minutes.');
 
@@ -401,7 +402,7 @@ export function parseMerge(command) {
   // Quotes, backslashes and backticks are dropped first, so gh pr "merge" or gh pr me\rge cannot hide the words.
   // Quotes and backticks are dropped and backslashes become slashes, so gh pr "merge", gh pr me\rge and C:\\Program Files\\...\\gh.exe are all seen.
   const flat = text.replace(/["'`]/g, '').replace(/\\/g, '/');
-  const bare = text.replace(/["'`\\]/g, ''); // backslashes deleted: gh pr me\rge
+  const bare = text.replace(/\\\r?\n/g, '').replace(/["'`\\]/g, ''); // line continuations joined, backslashes deleted: gh pr me\rge
   if (![flat, bare, text].some(v => MERGE_WORDS.test(v)) && ![flat, bare].some(v => MERGE_API.test(v))) return { merge: false };
   const m = PLAIN_MERGE.exec(text);
   if (!m) return { merge: true, plain: false };

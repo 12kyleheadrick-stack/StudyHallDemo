@@ -41,7 +41,7 @@ const git = (...a) => { const r = spawnSync('git', a, { cwd: work, encoding: 'ut
 
 git('init', '-q', '-b', 'main'); git('config', 'user.email', 't@example.com'); git('config', 'user.name', 't'); git('config', 'core.autocrlf', 'false');
 fs.writeFileSync(path.join(work, 'README.md'), 'hi\n'); git('add', '.'); git('commit', '-qm', 'base');
-git('update-ref', 'refs/remotes/origin/main', git('rev-parse', 'HEAD')); // stands in for the pushed main
+const remote = path.join(tmp, 'origin.git'); spawnSync('git', ['init', '-q', '--bare', '-b', 'main', remote]); git('remote', 'add', 'origin', remote); git('push', '-q', 'origin', 'main'); git('fetch', '-q', 'origin'); // a real (local) remote main
 const commitFile = (rel, text, msg = 'change') => { fs.mkdirSync(path.dirname(path.join(work, rel)), { recursive: true }); fs.writeFileSync(path.join(work, rel), text); git('add', '.'); git('commit', '-qm', msg); return git('rev-parse', 'HEAD'); };
 const reviews = () => { const f = path.join(work, '.git', 'meadow-reviews.json'); return fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, 'utf8')) : []; };
 
@@ -90,12 +90,13 @@ t('--context keeps the shell tool but stays read-only', !cap.args.includes('shel
 t('--context runs in a copy, not the working repo', path.resolve(cap.cwd) !== path.resolve(work) && cap.listing.includes('README.md') && cap.listing.includes('qa/demo.js'));
 t('tokens never reach Codex', !cap.envKeys.some(k => /TOKEN|OPENAI/i.test(k)) && cap.envKeys.some(k => /^PATH$/i.test(k)));
 
-git('checkout', '-q', '-b', 'ctx'); commitFile('worker/.dev.vars', 'X=1\n', 'dev vars'); r = cli(['review', 'worker/.dev.vars']); t('.dev.vars is never sent', r.code === 2 && /Not sending/.test(r.out), r.out); for (const f of ['legacy/old.js', 'vendor/lib.js', '.env.local', 'notes/secret-plan.txt', '.npmrc', 'deploy/id_rsa', 'deploy.KEY', 'MyCredentials.json', 'Secret-Notes.txt', 'secrets/prod.txt', 'safe.js']) commitFile(f, 'x\n', 'add ' + f);
+git('checkout', '-q', '-b', 'ctx'); commitFile('worker/.dev.vars', 'X=1\n', 'dev vars'); r = cli(['review', 'worker/.dev.vars']); t('.dev.vars is never sent', r.code === 2 && /Not sending/.test(r.out), r.out); for (const f of ['legacy/old.js', 'vendor/lib.js', '.env.local', 'notes/secret-plan.txt', '.npmrc', 'deploy/id_rsa', 'deploy.KEY', 'big/huge-config.js', 'MyCredentials.json', 'Secret-Notes.txt', 'secrets/prod.txt', 'safe.js']) commitFile(f, 'x\n', 'add ' + f);
+fs.mkdirSync(path.join(work, 'big'), { recursive: true }); fs.writeFileSync(path.join(work, 'big/huge-config.js'), 'q'.repeat(2100000)); git('add', '.'); git('commit', '-qm', 'huge file');
 commitFile('config/app-config.js', 'export const k = "ghp_' + 'A'.repeat(30) + '";\n', 'config with a token');
 fs.writeFileSync(path.join(work, 'untracked-private.txt'), 'x');
 r = cli(['review', '--context', '--ignore-untracked', 'safe.js']); cap = JSON.parse(fs.readFileSync(capture, 'utf8'));
 t('the unfiltered archive is not left next to the context copy', !cap.listing.some(f => /\.tar$/.test(f)) && !cap.parentListing.some(f => /\.tar$/.test(f)), JSON.stringify(cap.parentListing));
-t('context copy has the code but not legacy, vendor, env files, secrets or untracked files', r.code === 0 && cap.listing.includes('safe.js') && !cap.listing.some(f => /legacy|vendor|\.env|secret|untracked-private|npmrc|id_rsa|\.key|credential|app-config/i.test(f)), JSON.stringify(cap.listing));
+t('context copy has the code but not legacy, vendor, env files, secrets or untracked files', r.code === 0 && cap.listing.includes('safe.js') && !cap.listing.some(f => /legacy|vendor|\.env|secret|untracked-private|npmrc|id_rsa|\.key|credential|app-config|huge-config/i.test(f)), JSON.stringify(cap.listing));
 fs.rmSync(path.join(work, 'untracked-private.txt')); git('checkout', '-q', 'feature');
 r = cli(['review'], { FAKE_MODE: 'fail' });
 t('FAIL review exits 1 with findings', r.code === 1 && /VERDICT: FAIL/.test(r.out) && /verify/i.test(r.out), r.out);
@@ -205,7 +206,7 @@ const bypass = ["# it's reviewed\ngh pr merge 88 --squash", "cat <<EOF\ndon't\nE
   'echo "$(gh pr merge 88 --squash)"', 'GH pr merge 88 --squash', 'GH.EXE pr merge 88', 'gh.cmd pr merge 88', 'gh pr checkout 88 && gh pr merge --squash',
   'git -C . checkout risky && gh pr merge --squash', 'echo 88 | xargs gh pr merge --squash', 'gh pr merge -sb 77 88', 'gh pr merge 77 -Rowner/other', 'GH_REPO=owner/other gh pr merge 77',
   'cd /c/other && gh pr merge 77 --squash', 'gh api -X PUT repos/o/r/pulls/88/merge', 'gh pr merge 77 --body "--match-head-commit x"', 'gh pr merge 77 --squash; gh pr merge 88 --squash',
-  'gh pr merge 77 --repo owner/other --squash', 'gh pr merge 88 --squash\ngh pr merge 77', 'gh pr merge \\\n88 --squash', 'gh   pr   merge 88', 'gh pr "merge" 88 --squash', '& "C:\\Program Files\\GitHub CLI\\gh.exe" pr merge 88 --squash', 'C:\\tools\\gh pr merge 88', 'gh pr -R o/r merge 88 --squash', 'gh pr --repo o/r merge 88 --squash', 'gh api graphql -f query="mutation { mergePullRequest(input:{pullRequestId:1}) { clientMutationId } }"', 'gh api -X POST repos/o/r/merges', 'curl -X PUT https://api.github.com/repos/o/r/pulls/88/merge', 'Invoke-RestMethod -Method Put -Uri https://api.github.com/repos/o/r/pulls/88/merge', 'gh api graphql -f query=enablePullRequestAutoMerge', "gh 'pr' merge 88", 'gh pr me\\rge 88', 'gh `pr` merge 88'];
+  'gh pr merge 77 --repo owner/other --squash', 'gh pr merge 88 --squash\ngh pr merge 77', 'gh pr merge \\\n88 --squash', 'gh   pr   merge 88', 'gh pr "merge" 88 --squash', '& "C:\\Program Files\\GitHub CLI\\gh.exe" pr merge 88 --squash', 'C:\\tools\\gh pr merge 88', 'gh pr -R o/r merge 88 --squash', 'gh pr --repo o/r merge 88 --squash', 'gh api graphql -f query="mutation { mergePullRequest(input:{pullRequestId:1}) { clientMutationId } }"', 'gh api -X POST repos/o/r/merges', 'curl -X PUT https://api.github.com/repos/o/r/pulls/88/merge', 'Invoke-RestMethod -Method Put -Uri https://api.github.com/repos/o/r/pulls/88/merge', 'gh api graphql -f query=enablePullRequestAutoMerge', "gh 'pr' merge 88", 'gh pr me\\rge 88', 'gh pr me\\\nrge 88 --squash', 'gh `pr` merge 88'];
 for (const cmd of bypass) { r = guard(cmd, two); t('bypass refused: ' + JSON.stringify(cmd).slice(0, 60), r.code === 2, r.out); }
 // a recorded FAIL blocks even a low-risk PR, and a waiver (Kyle's decision) overrides it
 git('checkout', '-q', 'main'); git('checkout', '-q', '-b', 'cssfail'); const cssHead = commitFile('style.css', 'a{}\n', 'css');
@@ -230,11 +231,11 @@ const locked = path.join(work, '.git', 'meadow-handoff.json'); fs.rmSync(locked,
 { const p = spawnSync(process.execPath, [script, 'touch'], { cwd: work, env: env(), encoding: 'utf8' }); t('touch exits 0 when the checkpoint cannot be written', p.status === 0); }
 fs.rmSync(locked, { recursive: true }); t('no stray temp files are left behind', !fs.readdirSync(path.join(work, '.git')).some(n => /^meadow-handoff\.json\./.test(n)));
 // without a pushed origin/main the base cannot be trusted, so the review is feedback only
-const mainSha = git('rev-parse', 'refs/remotes/origin/main'); git('update-ref', '-d', 'refs/remotes/origin/main');
+const mainSha = git('rev-parse', 'refs/remotes/origin/main'); git('remote', 'remove', 'origin');
 git('checkout', '-q', 'main'); git('checkout', '-q', '-b', 'nobase'); commitFile('accounts.js', 'export const q = 1;\n', 'risky nobase');
 r = cli(['review']); t('review without origin/main still runs', r.code === 0, r.out);
 r = cli(['gate']); t('review against an unpushed main does not clear the gate', r.code === 2, r.out);
-git('update-ref', 'refs/remotes/origin/main', mainSha);
+git('remote', 'add', 'origin', remote); git('fetch', '-q', 'origin');
 // a narrower review can not clear a bigger change
 git('checkout', '-q', 'main'); git('checkout', '-q', '-b', 'narrow');
 commitFile('accounts.js', 'export const one = 1;\n', 'first risky'); commitFile('accounts.js', 'export const two = 2;\n', 'second risky');
