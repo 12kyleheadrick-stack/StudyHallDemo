@@ -240,24 +240,24 @@ const PNG = 'data:text/plain;base64,' + Buffer.from('secret essay').toString('ba
     const kept = await p.evaluate(() => { const s = state.subjects.find(x => x.id === 'p1'), b = Object.values(s.schedule).flat().find(x => x.id === 'b1'); return !!b && b.done && b.actualSec === 600 && s.cards.length === 1; }); ok('progress made since the backup survives restoring it, also after a reload', kept); await c.close();
   });
   await part('markup in ids', async () => {
-    const c = await seeded(guest()), p = await tab(c); await imp(p, guest(subj('p0', 'Real')));
-    const r = await p.evaluate(async () => {
-      const bad = '"><i class=pwn data-click=clearAll></i>\'', day = todayISO(), hits = [], see = v => { if (document.querySelector('.pwn')) hits.push(v); };
-      const x = { id: 'e' + bad, name: 'Odd', topics: ['Mitosis', 'schedule', 'id'], materials: [{ id: 'm' + bad, name: 'n.txt', url: 'https://example.com/' }], cards: [{ id: 'c' + bad, front: 'a', back: 'b', topic: 'Mitosis' }], endDate: '2099-01-30' + bad, difficulty: 'Moderate', mode: 'deadline',
-        topicMeta: { schedule: { level: 'intro' }, id: { level: 'intro' } }, schedule: { [day]: [{ id: 'b' + bad, topic: 'Mitosis', type: 'Watch', durationMin: 20 }], ['2026-01-01' + bad]: [{ id: 'b2', topic: 'Mitosis', type: 'Practice', durationMin: 20 }] } };
-      const file = () => JSON.stringify({ subjects: [x], quickTasks: [{ id: 'q' + bad, text: 'T', done: false }], assignments: [{ id: 'a' + bad, sid: x.id, title: 'Essay', type: 'Homework', due: day, topics: [], done: false }] });
-      await restoreText(file(), 'file'); await restoreText(file(), 'file'); const s = state.subjects.find(y => y.name === 'Odd');
+    // A file with an id the app could never have made is refused, wherever the id sits and also as pasted text. Nothing is added and nothing is mixed up.
+    const c = await seeded(guest(subj('p0', 'Real'))), p = await tab(c), bad = '"><i class=pwn data-click=clearAll></i>', day = '2099-01-01';
+    const make = () => ({ subjects: [{ id: 'e', name: 'Odd', topics: ['Mitosis', 'schedule', 'id'], materials: [{ id: 'm', name: 'n.txt', url: 'https://example.com/' }], cards: [{ id: 'c', front: 'a', back: 'b', topic: 'Mitosis' }], endDate: '2099-01-30', difficulty: 'Moderate', mode: 'deadline', topicMeta: { schedule: { level: 'intro' }, id: { level: 'intro' } }, schedule: { [day]: [{ id: 'b', topic: 'Mitosis', type: 'Watch', durationMin: 20 }] } }], quickTasks: [{ id: 'q', text: 'T', done: false }], assignments: [{ id: 'a', sid: 'e', title: 'Essay', type: 'Homework', due: day, topics: [], done: false }] });
+    const put = { plan: d => { d.subjects[0].id = 'e' + bad; }, list: d => { d.subjects[0].id = [bad]; }, pipe: d => { d.subjects[0].id = 'a|b'; }, material: d => { d.subjects[0].materials[0].id = bad; }, card: d => { d.subjects[0].cards[0].id = bad; }, block: d => { d.subjects[0].schedule[day][0].id = bad; }, task: d => { d.quickTasks[0].id = bad; }, homework: d => { d.assignments[0].id = bad; }, link: d => { d.assignments[0].sid = "x'y"; } };
+    const wrong = []; for (const k in put) { const d = make(); put[k](d); const r = await p.evaluate(async t => { const was = JSON.stringify(state.subjects.concat(state.quickTasks, state.assignments)); await restoreText(t, 'file'); return JSON.stringify(state.subjects.concat(state.quickTasks, state.assignments)) === was && /not a StudyMeadow backup\. Nothing was changed/.test(document.getElementById('toast').textContent); }, JSON.stringify(d)); if (!r) wrong.push(k); }
+    ok('a backup with an id the app never makes is refused and changes nothing', !wrong.length, wrong.join());
+    const d = make(); d.subjects[0].endDate += bad; d.subjects[0].schedule['2026-01-01' + bad] = d.subjects[0].schedule[day];
+    const r = await p.evaluate(async t => { const hits = [], see = v => { if (document.querySelector('.pwn')) hits.push(v); }; await restoreText(t, 'file'); await restoreText(t, 'file'); const s = state.subjects.find(y => y.name === 'Odd');
       ['dashboard', 'settings', 'progress', 'flash'].forEach(v => { go(v); see(v); }); state.currentSubjectId = s.id; ['schedule', 'topics', 'cards', 'materials', 'assignments'].forEach(t => { subjectTab = t; state.view = 'subject'; render(); see(t); }); openTopic(s.id, 'Mitosis'); see('topic'); goEdit(s.id); see('edit'); editPace(s.id); see('pace');
-      return { hits, plans: state.subjects.length, tasks: state.quickTasks.length, linked: state.assignments.map(a => a.sid === s.id).join(), meta: s.topicMeta.schedule.level + s.topicMeta.id.level };
-    });
-    ok('a made-up backup cannot put markup into the page through its ids or dates', !r.hits.length, r.hits.join()); ok('its homework stays with its plan, and restoring it twice adds nothing', r.plans === 2 && r.tasks === 1 && r.linked === 'true' && r.meta === 'introintro', JSON.stringify(r)); await c.close();
+      return { hits, plans: state.subjects.length, tasks: state.quickTasks.length, linked: state.assignments.map(a => a.sid === s.id).join(), meta: s.topicMeta.schedule.level + s.topicMeta.id.level }; }, JSON.stringify(d));
+    ok('a made-up date in a backup cannot put markup into the page', !r.hits.length, r.hits.join()); ok('homework stays with its plan, and restoring twice adds nothing', r.plans === 2 && r.tasks === 1 && r.linked === 'true' && r.meta === 'introintro', JSON.stringify(r)); await c.close();
   });
-  await part('markup twins', async () => {
-    // Bad ids that look alike once cleaned, and one harmless id that already has the cleaned form of a bad one.
-    const ids = ["a'b", 'a"b', "'_27_", "_27_'", "q'", 'xq_27_', 'a|b'], c = await seeded(guest()), p = await tab(c);
-    const file = Object.assign(guest(...ids.map((id, i) => subj(id, 'Plan' + i))), { assignments: ids.map((sid, i) => ({ id: 'h' + i, sid, title: 'Work' + i, type: 'Homework', due: '2099-01-01', topics: [], done: false })) });
-    await imp(p, file); await imp(p, file);
-    const r = await p.evaluate(() => state.subjects.length + ':' + state.assignments.map(a => a.title + '=' + (state.subjects.find(s => s.id === a.sid) || {}).name).join()); ok('odd ids in a backup never become one: each plan keeps its own homework, also when restored twice', r === '7:' + ids.map((x, i) => 'Work' + i + '=Plan' + i).join(), r); await c.close();
+  await part('failed restore', async () => {
+    const c = await seeded(guest(subj('p1', 'Biology'))), a = await tab(c), b = await tab(c);
+    await a.evaluate(o => { window.gate = new Promise(f => { window.release = f; }); const f = migrateList; window.migrateList = async (...x) => { await gate; return f(...x); }; normalizeState = (n => () => { if (window.failNow) { window.failNow = false; throw new Error('forced'); } n(); })(normalizeState); window.run = restoreText(o, 'file'); }, JSON.stringify(guest(subj('p2', 'Chemistry'))));
+    await b.evaluate(() => { state.quickTasks.push({ id: 'new1', text: 'Newer edit', done: false }); state.subjects[0].name = 'Biology 2'; save(); }); await b.waitForTimeout(200);
+    await a.evaluate(async () => { window.failNow = true; window.release(); await window.run; }); await reload(a);
+    const r = await a.evaluate(() => state.subjects.map(s => s.name).join() + '|' + state.quickTasks.map(q => q.text).join()); ok('a restore that fails keeps newer edits from another tab', r === 'Biology 2|Newer edit', r); await c.close();
   });
   await part('account switch text', async () => {
     const srv = fakeFirebase(); await cloud(srv, subj('p1', 'Biology')); const c = await context(srv), p = await tab(c); await signIn(p, false); await p.waitForFunction(() => state.subjects.length === 1);
