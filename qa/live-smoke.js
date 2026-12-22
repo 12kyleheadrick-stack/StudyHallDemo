@@ -25,11 +25,11 @@ const ok = (name, good, extra = '') => { if (!good) failed++; console.log((good 
     page.on('console', m => m.type() === 'error' && errors.push(m.text()));
     const first = await page.goto(base + '/');
     ok(`${label}: the site opens`, first.status() === 200, String(first.status()));
-    await page.getByRole('button', { name: 'Try a sample plan' }).first().click();
-    await page.getByText('Sample: Algebra review').first().waitFor();
-    const paid = [];
-    for (const view of ['dashboard', 'progress', 'flash', 'settings']) {
-      await page.evaluate(v => { state.view = v; render(); }, view);
+    const paid = [], sample = page.getByRole('button', { name: 'Try a sample plan' }).first();
+    await sample.waitFor();
+    for (const view of ['first page', 'dashboard', 'progress', 'flash', 'settings']) {
+      if (view === 'dashboard') { await sample.click(); await page.getByText('Sample: Algebra review').first().waitFor(); }
+      if (view !== 'first page') await page.evaluate(v => { state.view = v; render(); }, view);
       const hit = (await page.innerText('body')).match(/.{0,30}(premium|upgrade|subscribe|free trial|\$\d).{0,30}/i);
       if (hit) paid.push(view + ': ' + hit[0]);
     }
@@ -45,6 +45,7 @@ const ok = (name, good, extra = '') => { if (!good) failed++; console.log((good 
     ok(`${label}: offline support is installed`, worker);
     await page.waitForTimeout(3000);
     ok(`${label}: no page errors`, !errors.length, errors.join(' | '));
+    const online = thrown.length;
     await ctx.setOffline(true);
     for (const path of ['/', '/index.html']) {
       const shown = await page.goto(base + path).then(() => page.innerText('#app'), e => e.message);
@@ -52,7 +53,7 @@ const ok = (name, good, extra = '') => { if (!good) failed++; console.log((good 
     }
     await page.waitForTimeout(500);
     const offline = thrown.length;
-    ok(`${label}: no script error while offline`, !offline, thrown.join(' | ')); // failed downloads are normal offline, script errors are not
+    ok(`${label}: no script error while offline`, offline === online, thrown.slice(online).join(' | ')); // failed downloads are normal offline, script errors are not
     await ctx.setOffline(false);
     if (label === 'desktop') for (const [path, status, title] of [['/privacy.html', 200, /privacy/i], ['/terms.html', 200, /terms/i], ['/no-such-page', 404, /not found/i]]) {
       const r = await page.goto(base + path);
