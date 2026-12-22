@@ -5,18 +5,21 @@
 const { chromium } = require('playwright');
 const base = (process.argv[2] || 'https://studymeadow.app').replace(/\/$/, ''), host = new URL(base).host;
 const proxy = process.env.HTTPS_PROXY && !/^(localhost|127\.)/.test(host) ? { server: process.env.HTTPS_PROXY } : undefined;
+const VIDEOS = 'studyhall-youtube-proxy.12kyleheadrick.workers.dev';
 let failed = 0;
 const ok = (name, good, extra = '') => { if (!good) failed++; console.log((good ? 'PASS ' : 'FAIL ') + name + (good ? '' : '  ' + extra)); };
 (async () => {
   const browser = await chromium.launch({ proxy });
   for (const [label, viewport] of [['phone', { width: 390, height: 844 }], ['desktop', { width: 1280, height: 900 }]]) {
     const ctx = await browser.newContext({ viewport, ignoreHTTPSErrors: !!proxy }), page = await ctx.newPage();
+    // A topic page asks our own video service for videos (named in the privacy page). It is answered here, so the check never uses up the daily video searches.
+    await ctx.route(u => u.hostname === VIDEOS, r => r.fulfill({ status: 200, headers: { 'access-control-allow-origin': '*' }, contentType: 'application/json', body: '{"items":[]}' }));
     const outside = new Set(), errors = [], thrown = [], cookies = new Set();
     // Every cookie that is ever set counts, also one that is removed again.
     await ctx.exposeBinding('sawCookie', (src, c) => { cookies.add(String(c).split('=')[0]); });
     await ctx.addInitScript(() => { const d = Object.getOwnPropertyDescriptor(Document.prototype, 'cookie'); Object.defineProperty(document, 'cookie', { get: () => d.get.call(document), set: v => { window.sawCookie(v); d.set.call(document, v); } }); if (window.cookieStore) window.cookieStore.addEventListener('change', e => e.changed.forEach(c => window.sawCookie(c.name))); });
     ctx.on('response', async r => { const c = await r.headerValue('set-cookie').catch(() => null); if (c) cookies.add(c.split('=')[0]); });
-    ctx.on('request', r => { const h = new URL(r.url()).host; if (h && h !== host) outside.add(h); });
+    ctx.on('request', r => { const h = new URL(r.url()).host; if (h && h !== host && h !== VIDEOS) outside.add(h); });
     page.on('pageerror', e => { errors.push(e.message); thrown.push(e.message); });
     page.on('console', m => m.type() === 'error' && errors.push(m.text()));
     const first = await page.goto(base + '/');
@@ -31,12 +34,12 @@ const ok = (name, good, extra = '') => { if (!good) failed++; console.log((good 
     }
     ok(`${label}: no paid offer is shown`, !paid.length, paid.join(' | '));
     ok(`${label}: paid features are switched off`, await page.evaluate(() => !flag('aiPlans') && !flag('premiumPay')));
-    const id = await page.evaluate(() => { state.view = 'dashboard'; const s = state.subjects[0], t = s.schedule && Object.keys(s.schedule).sort().flatMap(d => s.schedule[d])[0].topic || s.topics[0]; toggleTopic(s.id, t); return t; });
-    await page.waitForTimeout(500);
-    const done = () => page.evaluate(i => topicDone(state.subjects[0], i), id);
-    const before = await done();
-    await page.reload();
-    ok(`${label}: the plan and a ticked topic survive a reload`, before === true && await done() === true, String(before));
+    const topic = await page.evaluate(() => { const s = state.subjects[0]; return Object.keys(s.schedule).sort().flatMap(d => s.schedule[d])[0].topic; });
+    const openTopicPage = () => page.evaluate(t => openTopic(state.subjects[0].id, t), topic), box = page.locator('.tc-chk').first();
+    await openTopicPage(); await box.click(); await page.waitForTimeout(500);
+    const before = await box.isChecked();
+    await page.reload(); await openTopicPage();
+    ok(`${label}: the plan and a ticked topic survive a reload`, before && await box.isChecked(), 'ticked before the reload: ' + before);
     const worker = await page.evaluate(() => Promise.race([navigator.serviceWorker.ready.then(r => !!r.active), new Promise(f => setTimeout(() => f(false), 25000))]));
     ok(`${label}: offline support is installed`, worker);
     await page.waitForTimeout(3000);
@@ -47,7 +50,8 @@ const ok = (name, good, extra = '') => { if (!good) failed++; console.log((good 
       ok(`${label}: ${path} opens offline with the plan`, shown.includes('Algebra review'), shown.slice(0, 80));
     }
     await page.waitForTimeout(500);
-    ok(`${label}: no script error while offline`, !thrown.length, thrown.join(' | ')); // failed downloads are normal offline, script errors are not
+    const offline = thrown.length;
+    ok(`${label}: no script error while offline`, !offline, thrown.join(' | ')); // failed downloads are normal offline, script errors are not
     await ctx.setOffline(false);
     if (label === 'desktop') for (const [path, status, title] of [['/privacy.html', 200, /privacy/i], ['/terms.html', 200, /terms/i], ['/no-such-page', 404, /not found/i]]) {
       const r = await page.goto(base + path);
@@ -55,6 +59,7 @@ const ok = (name, good, extra = '') => { if (!good) failed++; console.log((good 
       ok(`${path} has no added script`, !(await page.content()).includes('cloudflareinsights'));
     }
     await page.waitForTimeout(500);
+    if (label === 'desktop') ok('no script error on the privacy, terms and error pages', thrown.length === offline, thrown.slice(offline).join(' | '));
     // Last, so the privacy, terms and error pages count too.
     ok(`${label}: nothing is requested from another address`, !outside.size, [...outside].join(', '));
     (await ctx.cookies()).forEach(c => cookies.add(c.name));
