@@ -9,6 +9,7 @@
 - Tried and taken out: saving the time so far when the device clock is set back. It guessed at each change, so a clock that went forward 3 hours and back again turned 20 minutes into more than 3 hours. The timer measures from its start time as before, which corrects itself when the clock is corrected.
 - Later, not in this change: time already on a running timer is lost if the device clock is set back and stays back. This was so before. A real fix needs a timer that does not depend on the device clock.
 - The latest device time seen is kept with the membership answer. Setting the clock back does not reopen an ended plan offline: it asks to connect. Any answer from the server resets it, so a clock that was wrong for a while never keeps a member out once online.
+- A browser can hold an older `app.js` beside newer files for a short time after an update. Calls from `mastery.js`, `intake-ui.js` and `accounts.js` to functions new in this change are guarded, so an ordinary plan can still be edited then.
 - Not decided here: a former paying member who wants Premium back while buying is paused stays view only until buying opens. Only ended trials stay open then (design, row 8).
 - Before turning it on: deploy the Worker first, so `/premium/status` sends `now`. Without it a member is asked to connect after 7 days.
 - Rollback: leave `premiumPay` false, which opens every plan, or revert the PR. A revert also removes the sign-out timer change. Saved plans need no change either way.
