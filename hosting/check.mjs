@@ -5,7 +5,7 @@
 import { readFileSync } from 'node:fs'; import path from 'node:path'; import { createRequire } from 'node:module';
 const { filesIn, CLOUDFLARE } = createRequire(import.meta.url)('./stage.js');
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.webmanifest': 'application/manifest+json', '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2' };
-const PAGES = { '/': 'index.html', '/privacy': 'privacy.html', '/terms': 'terms.html', '/admin': 'admin.html' };
+const PAGES = { '/': 'index.html', '/index': 'index.html', '/privacy': 'privacy.html', '/terms': 'terms.html', '/admin': 'admin.html' };
 
 export async function check(base, dir) {
   const bad = []; let checked = 0; const hidden = /\.workers\.dev$/.test(new URL(base).hostname);
