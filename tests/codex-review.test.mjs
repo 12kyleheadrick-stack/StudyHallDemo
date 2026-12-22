@@ -87,7 +87,7 @@ r = cli(['review'], { FAKE_MODE: 'apikey' });
 t('API-key sign-in is refused (would be paid)', r.code === 4 && /API-key/i.test(r.out), r.out);
 
 // --- input safety ---
-commitFile('notes.txt', 'token sk-abcdefghijklmnopqrstuvwxyz0123456789\n', 'oops');
+commitFile('notes.txt', 'token sk' + '-abcdefghijklmnopqrstuvwxyz0123456789\n', 'oops');
 r = cli(['review']);
 t('patch with a key is not sent', r.code === 2 && /key or token/.test(r.out), r.out);
 git('reset', '-q', '--hard', 'HEAD~1');
