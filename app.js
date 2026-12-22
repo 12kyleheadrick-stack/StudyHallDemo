@@ -515,9 +515,9 @@ async function dropUnusedFiles(){try{const keys=await idbKeys(),other=savedElsew
 function idbKeys(){return idbTx('readonly',st=>st.getAllKeys())}
 function hasData(m){return !!(m.dataUrl||m.stored==='idb')}
 let migrating=false;
-/* taken: ids in use, given for plans of a backup, which nothing saved names yet. After a sign-in or sign-out nothing more is written, and what was written for such a backup is removed again. */
-async function migrateList(list,taken){const home=STORE_KEY,put=[];let changed=false;const left=async()=>{if(STORE_KEY===home)return false;if(taken)for(const id of put)await idbDel(id);return true};for(const sb of list){if(!sb||typeof sb!=='object'||!Array.isArray(sb.materials))continue;for(const m of sb.materials){if(!m||typeof m!=='object'||!m.dataUrl||m.stored==='idb')continue;if(taken&&(!m.id||taken.has(m.id)))m.id=uid();if(!m.id)m.id=uid();if(await left())return changed;try{await idbPut(m.id,m.dataUrl)}catch(e){continue}put.push(m.id);delete m.dataUrl;m.stored='idb';changed=true;if(taken){taken.add(m.id);importFiles.push(m.id)}}}await left();return changed}
-async function migrateFiles(){if(migrating)return;migrating=true;try{if(await migrateList(state.subjects))save()}finally{migrating=false}}
+/* home: the storage key when the whole job began. After a sign-in or sign-out nothing more is written. For plans of a backup, which nothing saved names yet: taken = ids in use, files = the ids written, so that bringIn can remove them again. */
+async function migrateList(list,home,taken,files){let changed=false;for(const sb of list){if(!sb||typeof sb!=='object'||!Array.isArray(sb.materials))continue;for(const m of sb.materials){if(STORE_KEY!==home)return changed;if(!m||typeof m!=='object'||!m.dataUrl||m.stored==='idb')continue;if(!m.id||(taken&&taken.has(m.id)))m.id=uid();try{await idbPut(m.id,m.dataUrl)}catch(e){continue}delete m.dataUrl;m.stored='idb';changed=true;if(taken){taken.add(m.id);files.push(m.id)}}}return changed}
+async function migrateFiles(){if(migrating)return;migrating=true;try{if(await migrateList(state.subjects,STORE_KEY))save()}finally{migrating=false}}
 /* Removes files no saved copy names any more. A new file is left alone for a week: another tab may still be building the plan it belongs to. */
 const FILE_KEEP_MS=7*864e5;let gcAfterSync=false;
 async function gcFiles(){if(loadCorrupt)return;try{const keep=new Set();state.subjects.forEach(sb=>(sb.materials||[]).forEach(m=>keep.add(m.id)));const keys=await idbKeys(),other=savedElsewhere();for(const k of keys)if(!keep.has(k)&&!namesFile(other,k)){const f=await idbTx('readonly',st=>st.get(k));if(f&&Date.now()-(f.t||0)>FILE_KEEP_MS)await idbDel(k)}}catch(e){}}
@@ -851,8 +851,13 @@ function prepareImport(){stateWithFiles().then(d=>{const el=document.getElementB
 let beforeImport=null,importFiles=[]; /* the data as it was right before the last bringIn added to it, and the ids of the files it stored */
 /* Adds saved data (a backup file or a safety copy) to what is here. It only adds: a plan, task or assignment that is already here stays as it is, and study time keeps the larger value of each day. */
 async function bringIn(data){const home=STORE_KEY,plain=x=>x&&typeof x==='object'&&!Array.isArray(x),list=x=>(Array.isArray(x)?x:[]).filter(plain),taken=new Set();state.subjects.forEach(x=>(x.materials||[]).forEach(m=>taken.add(m.id)));const have=new Set(state.subjects.map(x=>x.id)),plans=list(data.subjects);let n=0,other=0;
-importFiles=[];if(!sharedTab())try{(await idbKeys()).forEach(k=>taken.add(k))}catch(e){}/* a file of the backup never replaces one that is stored already */
-await migrateList(plans.filter(x=>!have.has(x.id)),taken);if(STORE_KEY!==home)throw new Error('signed in or out meanwhile');/* these plans belong to the data that was open before */tabCheck();/* first take in what another tab saved, or undoing would erase it */beforeImport=JSON.stringify(state);const now=new Set(state.subjects.map(x=>x.id));
+const fresh=plans.filter(x=>!have.has(x.id)),files=[];
+/* a file of the backup never replaces one that is stored already: it gets a new id if its own is in use, or if that cannot be checked */
+if(!sharedTab())try{(await idbKeys()).forEach(k=>taken.add(k))}catch(e){fresh.forEach(x=>list(x.materials).forEach(m=>{if(m.dataUrl)m.id=uid()}))}
+await migrateList(fresh,home,taken,files);
+/* signed in or out meanwhile: these plans belong to the data that was open before */
+if(STORE_KEY!==home){for(const id of files)await idbDel(id);throw new Error('signed in or out meanwhile')}
+importFiles=files;tabCheck();/* first take in what another tab saved, or undoing would erase it */beforeImport=JSON.stringify(state);const now=new Set(state.subjects.map(x=>x.id));
 plans.forEach(x=>{if(!x.id)x.id=uid();if(now.has(x.id))return;now.add(x.id);state.subjects.push(x);n++});
 const add=(to,from,okay)=>{const h=new Set(to.map(x=>x.id));list(from).forEach(x=>{if(x.id&&!h.has(x.id)&&okay(x)){h.add(x.id);to.push(x);other++}})};
 add(state.quickTasks,data.quickTasks,()=>true);

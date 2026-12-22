@@ -17,7 +17,7 @@ Two independent reviews found more, all fixed:
 - Unticking something on one device came back when the other device edited the same plan, and a new question set or video on a topic moved elsewhere was dropped. Both also happened before this work. Each group of fields now comes from the side that changed it.
 - The older merge could leave one block on two days, and the first version of this work kept the earlier copy and dropped the work on the later one. Copies are now combined, not dropped, on the day the app itself uses.
 - A topic removed on one device while another had just ticked one of its blocks could come back with only that block, and then count as finished. It now comes back whole. New items no longer move to the end of a list when two devices sync, and a topic order changed on the older side is kept.
-- A backup that did not fit left its attached files in the browser, and a file with an id already in use overwrote the stored one. Both are fixed.
+- A backup that did not fit left its attached files in the browser, and a file with an id already in use overwrote the stored one. Both are fixed. The account a restore belongs to is noted once, at its start, and checked again before every file is written.
 - Devices kept writing to the cloud forever when lists or keys only differed in order. They now settle on one order; an order the student chose still wins.
 - Undoing a too big backup erased what another tab had just saved. Signing out during a restore with many files left files on a shared computer.
 - Sign-out waited forever for a server that never answers. After 15 seconds it offers "Sign out anyway". The request itself is not cut off, because a big upload on a slow line can take longer than that.
