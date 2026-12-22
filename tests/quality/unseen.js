@@ -83,7 +83,7 @@ Chapter 8- Learning
    b. Punishment
 3. Observational learning`,
   topics: [/structuralism/i, /behaviorism/i, /biopsychosocial/i, /descriptive research|case studies|naturalistic/i, /correlation/i, /experiments?|independent and dependent/i, /classical conditioning/i, /operant conditioning|reinforcement/i, /observational learning/i],
-  fine: [/./], splits: true, never: [/own words|use this guide|^exam|what (?:does|is)|\?$/i], deadline: null },
+  fine: [/random assignment/i, /punishment/i], splits: true, never: [/own words|use this guide|^exam|what (?:does|is)|\?$/i], deadline: null },
 
 { id: 'new-exam-windows', today: '2026-08-24', route: ['paste', 'file'], course: 'Introductory Chemistry',
   text: `CHM 1025 Introduction to General Chemistry

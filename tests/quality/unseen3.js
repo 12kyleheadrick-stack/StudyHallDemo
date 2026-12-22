@@ -53,7 +53,7 @@ Manifest Destiny: Texas annexation, Oregon, Mexican-American War
 Sectional crisis: Compromise of 1850, Kansas-Nebraska Act, Dred Scott decision
 Civil War: Emancipation Proclamation, Gettysburg, Total war
 Reconstruction: 13th-15th Amendments, Freedmen's Bureau, Compromise of 1877`,
-  topics: [/manifest destiny/i, /sectional crisis|compromise of 1850/i, /civil war/i, /reconstruction/i], fine: [/./], splits: true, never: [/^test|period 5|10\/19/i], deadline: '2026-10-19' },
+  topics: [/manifest destiny/i, /sectional crisis|compromise of 1850/i, /civil war/i, /reconstruction/i], splits: true, never: [/^test|period 5|10\/19/i], deadline: '2026-10-19' },
 { id: 'fourth-slides-titles', today: '2026-10-05', route: ['file'], course: 'Computer Science',
   text: `# CS 201: Data Structures
 Midterm review slides
