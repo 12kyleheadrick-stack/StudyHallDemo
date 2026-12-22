@@ -109,6 +109,126 @@ const guestState = (name, id = 'g1') => ({ subjects: [subj(id, name)], quickTask
   // 6. wrong password and duplicate
   const D = await open(browser, srv); await settings(D); await D.fill('#acctEmail', 'ann@example.com'); await D.fill('#acctPw', 'nope'); await D.click('button:text-is("Sign in")'); await D.waitForSelector('text=Wrong email or password');
   ok('wrong password: plain message, nothing stored', !(await D.evaluate(() => localStorage.getItem('studyHallDemo_session'))));
+  // Hold an old tab's token response until another tab has replaced its account.
+  {
+    const fake = fakeFirebase();
+    for (const uid of ['a','b']) fake.users[uid] = { uid, email: uid+'@example.com', pw: 'pw-123456', verified: true };
+    const p = await open(browser, fake);
+    await settings(p);
+    await signIn(p, 'a@example.com');
+    await p.waitForSelector('text=Sync now');
+    const stale = await p.context().newPage();
+    let resume, started;
+    const held = new Promise(resolve => { started = resolve; });
+    const gate = new Promise(resolve => { resume = resolve; });
+    await stale.route('**/token?**', async route => {
+      if (route.request().method() === 'POST') { started(); await gate; }
+      await route.fallback();
+    });
+    await stale.goto(PAGE);
+    await held;
+    await p.click('#acctCard button:text-is("Sign out")');
+    await p.waitForSelector('#acctEmail');
+    await signIn(p, 'b@example.com');
+    await p.waitForSelector('text=Sync now');
+    const key = 'studyHallDemo_session';
+    const reply = stale.waitForResponse(r => r.url().includes('/token?') && r.request().method()==='POST');
+    resume();
+    await (await reply).finished();
+    await stale.evaluate(() => {
+      state.subjects.push({ id: 'draft-a', name: 'Offline A', topics: [], schedule: {}, cards: [], materials: [], topicMeta: {} });
+      save();
+      return StudyHallAccounts.act('sync');
+    });
+    ok('old edits stay in the original local copy only', await p.evaluate(() =>
+      localStorage.getItem('studyHallDemo_acct_a')?.includes('draft-a') &&
+      !localStorage.getItem('studyHallDemo_acct_b')?.includes('draft-a')) &&
+      !JSON.stringify(fake.docs).includes('draft-a'));
+    ok('old tab cannot replace the new sign-in', await p.evaluate(k => JSON.parse(localStorage.getItem(k)).uid === 'b',key));
+    ok('old tab cannot obtain a cached token', await stale.evaluate(() => StudyHallAccounts.token().then(()=>false,()=>true)));
+    await stale.evaluate(() => StudyHallAccounts.act('signOut'));
+    ok('old sign-out cannot remove the new account', await p.evaluate(k => JSON.parse(localStorage.getItem(k) || '{}').uid === 'b',key));
+    await p.click('#acctCard button:text-is("Sign out")');
+    await p.waitForSelector('#acctEmail');
+    await signIn(p, 'a@example.com');
+    await p.waitForSelector('text=Sync now');
+    const add = id => { state.subjects.push({ id, name: id, topics: [], schedule: {}, cards: [], materials: [], topicMeta: {} }); save(); };
+    await p.evaluate(add, 'fresh-x');
+    await stale.evaluate(add, 'stale-y');
+    ok('same-account return merges both local edits and rejects the old token', await p.evaluate(() => {
+      const saved = JSON.parse(localStorage.getItem('studyHallDemo_acct_a'));
+      return ['fresh-x','stale-y'].every(id => saved.subjects.some(s => s.id === id));
+    }) && await stale.evaluate(() => StudyHallAccounts.token().then(()=>false,()=>true)));
+    await p.context().close();
+  }
+  {
+    const p = await open(browser, srv);
+    await settings(p);
+    await p.evaluate(() => {
+      const original = Storage.prototype.setItem;
+      Storage.prototype.setItem = function (key, value) {
+        if (key === 'studyHallDemo_session') throw new Error('storage full');
+        return original.call(this, key, value);
+      };
+    });
+    await signIn(p, 'ann@example.com');
+    await p.waitForSelector('text=Could not save your sign-in');
+    ok('storage failure leaves a usable sign-in form', await p.isEnabled('#acctEmail') &&
+      !(await p.evaluate(() => StudyHallAccounts.active())));
+    await p.context().close();
+  }
+  // A sign-up whose session cannot be stored still sends the email the next sign-in talks about.
+  {
+    const fake = fakeFirebase(), p = await open(browser, fake);
+    await settings(p);
+    await p.evaluate(() => {
+      const original = Storage.prototype.setItem;
+      Storage.prototype.setItem = function (key, value) {
+        if (key === 'studyHallDemo_session') throw new Error('storage full');
+        return original.call(this, key, value);
+      };
+    });
+    await signUp(p, 'new@example.com');
+    await p.waitForSelector('text=Could not save your sign-in');
+    ok('sign-up that cannot be saved still sends the verification email', fake.hits.some(h => h === 'POST /v1/accounts:sendOobCode') && /verification/.test(await text(p)));
+    await p.context().close();
+  }
+  // Hold one request of an old tab while another tab signs out and signs in as someone else.
+  const switchDuring = async (method, act) => {
+    const fake = fakeFirebase();
+    for (const uid of ['a', 'b']) fake.users[uid] = { uid, email: uid + '@example.com', pw: 'pw-123456', verified: true };
+    const p = await open(browser, fake); await settings(p); await signIn(p, 'a@example.com'); await p.waitForSelector('text=Synced just now');
+    await p.evaluate(() => { state.quickTasks.push({ id: 'qa', text: 'A only', done: false }); save(); }); await p.click('text=Sync now');
+    for (let i = 0; i < 100 && !fake.docs.a; i++) await p.waitForTimeout(50);
+    const old = await p.context().newPage(); old.errs = []; old.on('pageerror', e => old.errs.push(String(e))); await old.goto(PAGE); await settings(old); await old.waitForSelector('text=Synced just now');
+    let resume, started; const held = new Promise(r => { started = r; }), gate = new Promise(r => { resume = r; });
+    await old.route('**/documents/users/a**', async route => { if (route.request().method() === method) { started(); await gate; } await route.fallback(); });
+    await act(old); await held;
+    await p.click('#acctCard button:text-is("Sign out")'); await p.waitForSelector('#acctEmail'); await signIn(p, 'b@example.com'); await p.waitForSelector('text=Synced just now');
+    const before = JSON.stringify(fake.docs.b); resume(); await old.waitForTimeout(800);
+    const kept = await p.evaluate(() => JSON.parse(localStorage.getItem('studyHallDemo_session') || '{}').uid) === 'b' && JSON.stringify(fake.docs.b) === before && !(await p.evaluate(() => localStorage.getItem('studyHallDemo_acct_b') || '')).includes('A only');
+    return { fake, p, old, kept };
+  };
+  {
+    const { fake, p, old, kept } = await switchDuring('DELETE', async t => { await t.click('text=Delete my account'); await t.click('text=Really delete'); });
+    ok('deleting an account finishes even if another tab changes accounts', !fake.users.a && !fake.docs.a, 'login left: ' + !!fake.users.a + ', cloud left: ' + !!fake.docs.a);
+    ok('and leaves the other account signed in and unchanged', kept && !!fake.users.b && old.errs.length === 0, old.errs.join(' | '));
+    await p.context().close();
+  }
+  for (const method of ['GET', 'PATCH']) {
+    const { p, old, kept } = await switchDuring(method, async t => { await t.evaluate(() => { state.quickTasks.push({ id: 'q2', text: 'A only two', done: false }); save(); }); await t.click('#acctCard button:text-is("Sign out")'); });
+    ok('sign-out held at ' + method + ' cannot end or change the new account', kept && old.errs.length === 0, old.errs.join(' | '));
+    await p.context().close();
+  }
+  // Sign-ins saved before this change have no loginId.
+  {
+    const fake = fakeFirebase(); fake.users.a = { uid: 'a', email: 'a@example.com', pw: 'pw-123456', verified: true };
+    const p = await open(browser, fake); await settings(p); await signIn(p, 'a@example.com'); await p.waitForSelector('text=Synced just now');
+    await p.evaluate(() => { const k = 'studyHallDemo_session', v = JSON.parse(localStorage.getItem(k)); delete v.loginId; localStorage.setItem(k, JSON.stringify(v)); });
+    await p.reload(); await settings(p); await p.waitForSelector('text=Synced just now');
+    ok('a sign-in saved by the previous version keeps working', await p.evaluate(() => StudyHallAccounts.token().then(() => true, () => false)));
+    await p.context().close();
+  }
   // 7. shared computer
   // A signed-in student on a shared machine must never inherit the guest editor.
   {
