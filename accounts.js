@@ -77,6 +77,14 @@
   function fsErr(r) { var st = (r.json.error || {}).status, e = new Error('firestore ' + r.status); e.code = (r.status === 409 || st === 'ABORTED' || st === 'FAILED_PRECONDITION') ? 'conflict' : (r.status === 429 || st === 'RESOURCE_EXHAUSTED') ? 'quota' : 'error'; return e; }
 
   function deviceId() { try { var d = root.localStorage.getItem('studyHallDemo_device'); if (!d) { d = Math.random().toString(36).slice(2, 10); root.localStorage.setItem('studyHallDemo_device', d); } return d; } catch (e) { return ''; } }
+  /* Deleting an account must never leave a subscription running, and only the server knows if there is one. Answers 'none', 'stopped' (it will not renew) or null (no usable answer). */
+  function askPremium(what, token, ms) {
+    var base = String((root.STUDYHALL_CONFIG || {}).videoApi || '').replace(/\/+$/, ''), stop = new AbortController(), t = setTimeout(function () { stop.abort(); }, ms);
+    return fetch(base + '/premium/' + what, { method: 'POST', headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' }, body: '{}', redirect: 'error', cache: 'no-store', signal: stop.signal })
+      .then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { return j && j.nothing === true ? 'none' : j && (j.renews === false || j.ok === true) ? 'stopped' : null; }).catch(function () { return null; })
+      .then(function (x) { clearTimeout(t); return x; });
+  }
+  var NOT_STOPPED = 'Nothing was deleted. We could not make sure that Premium stops renewing. Try again in a few minutes, or email studyhall.helpdesk@gmail.com.';
   function getEngine() { var owner = session; if (!engine) engine = S.createEngine({ manualCommit: true, valid: function () { return current(owner) && !deleting(owner); }, backend: backend, uid: session.uid, store: store(session.shared), deviceId: deviceId() }); return engine; }
   var hasData = function (st) { return !!(st && st.subjects && st.subjects.length); };
   var hasWork = function (st) { return hasData(st) || ['quickTasks', 'assignments'].some(function (k) { return (st[k] || []).length; }) || Object.keys(st.activity || {}).length > 0; };
@@ -213,9 +221,14 @@
         catch (e) { saved = null; if (!agreed) { ui.msg = ''; ui.err = NO_ROOM; host.render(); return; } drop = true; }
       }
       var forget = function () { try { root.localStorage.removeItem(KEEP); } catch (e) {} };
+      /* Before Premium is sold (flag billing off) nobody can have a subscription, so a missing answer changes nothing. After that, nothing is deleted without one. */
+      var sold = typeof root.flag === 'function' && root.flag('billing'), premium = null, token;
       ui.confirmDelete = false; ui.err = ''; ui.busy = true; host.render();
       /* One fresh token, taken before anything is removed, does both steps. A sign-in in another tab must not stop this halfway: that would leave a login without its data. */
       return refresh(true).then(function (t) {
+        token = t; return askPremium('cancel', t, sold ? 20000 : 5000);
+      }).then(function (answer) {
+        var t = token; premium = answer; if (sold && !premium) { var e = new Error('premium'); e.premium = true; throw e; }
         setDeleting(sess, 'busy ' + Date.now());
         return fetch(docUrl(sess.uid), { method: 'DELETE', headers: { Authorization: 'Bearer ' + t } }).then(function (r) {
           if (!r.ok && r.status !== 404) throw new Error('delete ' + r.status);
@@ -224,6 +237,7 @@
         });
       })
         .then(function () {
+          if (sold || premium === 'stopped') askPremium('leave', token, 20000).then(function (ok) { if (!ok) askPremium('leave', token, 20000); }); /* ends it now. Renewal is already off, so nothing waits for this */
           var kept = typeof root.flag === 'function' && root.flag('aiPlans') ? ' If you used Premium, a small record of it stays for about a year (see the privacy policy).' : '';
           var lost = '', put = function (text) { try { root.localStorage.setItem(S.keys.guest, text); return true; } catch (e) { return false; } };
           var clear = function () { try { store(sess.shared).removeItem(S.keys.account(sess.uid)); store(sess.shared).removeItem('studyHallDemo_premium_' + sess.uid); store(sess.shared).removeItem('studyHallDemo_backup_' + S.keys.account(sess.uid)); store(sess.shared).removeItem(S.keys.base(sess.uid)); store(sess.shared).removeItem(S.keys.account(sess.uid) + '_corrupt_backup'); if (root.dropCopies) root.dropCopies(S.keys.account(sess.uid)); } catch (e) {} };
@@ -236,7 +250,7 @@
           ui.busy = false; return signOut(true, msg).then(function () { setDeleting(sess, ''); });
         }, function (e) {
           forget(); ui.busy = false; ui.msg = ''; setDeleting(sess, cloudGone ? 'half' : '');
-          ui.err = nice(e && e.code) + ' ' + (cloudGone ? HALF_DELETED : 'Your account was not deleted.'); host.render();
+          ui.err = e && e.premium ? NOT_STOPPED : nice(e && e.code) + ' ' + (cloudGone ? HALF_DELETED : 'Your account was not deleted.') + (premium === 'stopped' ? ' Premium will not renew.' : ''); host.render();
         });
     }
   };
@@ -314,6 +328,7 @@
       else if (!session.emailVerified) h += '<div class="flex mt"><button class="btn" onclick="acct(\'verified\')">I have verified my email</button><button class="btn btn-small" onclick="acct(\'resend\')">Send email again</button></div><div class="small mt"><b>Verify by pasting, not clicking.</b> In the email, right-click the link, choose "Copy link address", paste it here and press Confirm. Clicking the link often shows "already used".</div><div class="flex mt"><input id="acctLink" type="text" placeholder="Paste the verification link here" aria-label="Verification link from the email" style="max-width:320px;width:100%"><button class="btn btn-small" onclick="acct(\'pasteLink\')">Confirm</button></div>';
       else h += '<div class="flex mt"><button class="btn" onclick="acct(\'sync\')"' + (ui.busy ? ' disabled' : '') + '>Sync now</button></div>';
       h += '<div class="flex mt"><button class="btn btn-small" onclick="acct(\'signOut\')">Sign out</button><button class="btn btn-small" onclick="acct(\'del\')">' + (ui.confirmDelete ? 'Really delete my account and cloud data?' : 'Delete my account') + '</button></div>';
+      if (ui.confirmDelete && root.flag('premiumPay')) h += '<p class="small mt">Paid time that is left is lost, and plans made with Premium on this device become view only.</p>';
     } else {
       h += '<div class="small">Optional. Sign in to keep your plans on every device (accounts are for ages 18 and up). Without an account, StudyMeadow works fully and stays on this browser only.</div>';
       h += '<div class="mt"><label class="label" for="acctEmail">Email</label><input id="acctEmail" type="email" autocomplete="username" ' + inp + '></div><div class="mt"><label class="label" for="acctPw">Password</label><input id="acctPw" type="password" autocomplete="current-password" ' + inp + '></div>';
