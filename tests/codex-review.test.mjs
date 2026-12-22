@@ -236,6 +236,15 @@ git('checkout', '-q', 'main'); git('checkout', '-q', '-b', 'nobase'); commitFile
 r = cli(['review']); t('review without origin/main still runs', r.code === 0, r.out);
 r = cli(['gate']); t('review against an unpushed main does not clear the gate', r.code === 2, r.out);
 git('remote', 'add', 'origin', remote); git('fetch', '-q', 'origin');
+// a review against a forked or stale main cannot clear a PR into the real main
+{ const fork = path.join(tmp, 'fork.git'); spawnSync('git', ['init', '-q', '--bare', '-b', 'main', fork]);
+  git('checkout', '-q', 'main'); git('checkout', '-q', '-b', 'forkmain'); commitFile('accounts.js', 'export const unreviewed = 1;\n', 'risky already in the fork main');
+  git('push', '-q', fork, 'forkmain:main'); git('remote', 'set-url', 'origin', fork);
+  git('checkout', '-q', '-b', 'docsonfork'); commitFile('team/doc2.md', 'd\n', 'docs on top');
+  r = cli(['review']); t('review against the fork main passes as a full review', r.code === 0 && reviews().pop().scope === 'full', r.out);
+  git('remote', 'set-url', 'origin', remote);
+  const gate = cli(['gate', '--files', 'accounts.js,team/doc2.md']); t('that PASS does not clear a PR into the real main', gate.code === 2 && /not part of the real main/.test(gate.out), gate.out);
+  git('checkout', '-q', 'feature'); }
 // a narrower review can not clear a bigger change
 git('checkout', '-q', 'main'); git('checkout', '-q', '-b', 'narrow');
 commitFile('accounts.js', 'export const one = 1;\n', 'first risky'); commitFile('accounts.js', 'export const two = 2;\n', 'second risky');
@@ -258,7 +267,9 @@ fs.rmSync(lockFile, { force: true });
 { const f = path.join(work, '.git', 'meadow-reviews.json'); const list = reviews(); const keep = { id: 'R-old-fail', time: '2020-01-01T00:00:00Z', head: 'f'.repeat(40), files: [], verdict: 'FAIL', scope: 'full' };
   fs.writeFileSync(f, JSON.stringify([keep, ...Array.from({ length: 320 }, (_, i) => ({ id: 'R-pad' + i, time: now0(), head: 'e'.repeat(40), files: [], verdict: 'PASS', scope: 'full' })), ...list]));
   cli(['waive', 'Kyle said this record is only here to trigger log trimming']);
-  const after = reviews(); t('log is trimmed to a bounded size', after.length <= 330, String(after.length)); t('an old FAIL survives trimming', after.some(e => e.id === 'R-old-fail')); }
+  const after = reviews(); t('log is trimmed to a bounded size', after.length <= 330, String(after.length)); t('an old FAIL survives trimming', after.some(e => e.id === 'R-old-fail'));
+  fs.writeFileSync(f, JSON.stringify(Array.from({ length: 320 }, (_, i) => ({ id: 'R-manyfail' + i, time: now0(), head: 'd'.repeat(40), files: [], verdict: 'FAIL', scope: 'full' }))));
+  cli(['waive', 'Kyle said this record must survive even after many failures']); t('a new record survives even with hundreds of old FAILs', reviews().some(e => /even after many failures/.test(e.note || ''))); }
 
 // --- a damaged review log stops everything and is never overwritten ---
 { const f = path.join(work, '.git', 'meadow-reviews.json'); const good = fs.readFileSync(f, 'utf8'); fs.writeFileSync(f, '{ not json');

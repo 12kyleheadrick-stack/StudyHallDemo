@@ -124,9 +124,9 @@ function addReview(r, entry) {
   try {
     const list = readReviews(r);
     list.push(entry);
-    // Trim old entries, but never a FAIL: it must keep blocking its commit however many reviews follow.
-    let excess = list.length - 300;
-    writeJson(r.reviews, excess > 0 ? list.filter(e => e.verdict === 'FAIL' || excess-- <= 0) : list);
+    // Trim old entries, but never a FAIL, and never the newest ones: a FAIL must keep blocking however many reviews follow, and a new PASS must always stay.
+    const recent = list.length - 300; // keep the newest 300 and every older FAIL
+    writeJson(r.reviews, recent > 0 ? list.filter((e, i) => i >= recent || e.verdict === 'FAIL') : list);
   } finally { rmSync(lock, { force: true }); }
 }
 const ago = iso => {
@@ -353,6 +353,12 @@ function gateCheck({ pr, head, files, patch, baseName }) {
   }
   if (!reasons.length) return { ok: true, risky: false, head, message: 'Not a high-risk change, no Codex review required.' };
   if (baseName && baseName !== 'main') return { ok: false, risky: true, head, message: 'MERGE BLOCKED: this high-risk PR targets "' + baseName + '", but reviews are made against main, so they cannot clear it. Ask Kyle.' };
+  if (hit && hit.verdict === 'PASS') {
+    // The review compared against a base. That base must be part of the real main on GitHub, or risky changes already in a stale or forked main were never reviewed.
+    let inMain = false;
+    try { run('git', ['fetch', '-q', 'origin', 'main'], { cwd: r.root, timeout: 30000 }); r.git('merge-base', '--is-ancestor', hit.base, 'origin/main'); inMain = true; } catch { /* not an ancestor, or cannot check */ }
+    if (!inMain) return { ok: false, risky: true, head, message: 'MERGE BLOCKED: the Codex review ' + hit.id + ' compared against a base that is not part of the real main (or main could not be checked). Fetch main, rebase or merge it into the branch, and run the review again.' };
+  }
   if (hit) return { ok: true, risky: true, head, message: 'Codex review ' + hit.id + ' ' + hit.verdict + ' recorded for ' + head.slice(0, 8) + '.' };
   const last = mine.pop();
   return {
