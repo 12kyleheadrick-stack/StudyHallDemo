@@ -6,7 +6,7 @@ fs.readdirSync(path.join(root, 'catalog')).filter(f => /\.js$/.test(f)).sort().f
 // The app's own text-file reader, taken from intake-ui.js so the two can never drift apart.
 const ui = fs.readFileSync(path.join(root, 'intake-ui.js'), 'utf8');
 const cut = (from, to) => { const a = ui.indexOf(from), b = ui.indexOf(to, a); if (a < 0 || b < 0) throw new Error('intake-ui.js changed: ' + from); return ui.slice(a, b); };
-const textToLines = new Function('MAX_LINES', cut('function lineKind(', '/* The free reader') + cut('const longLine', 'function xmlDoc') + 'return textToLines;')(60000);
+const textToLines = new Function('MAX_LINES', 'I', cut('function lineKind(', '/* The free reader') + cut('const longLine', 'function xmlDoc') + 'return textToLines;')(60000, I);
 const { NOISE } = require('./fixtures.js');
 const any = (res, s) => res.some(r => r.test(s));
 

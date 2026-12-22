@@ -8,7 +8,7 @@
   "kbQuestions": 2563,
   "syncPassed": 41,
   "accountsPassed": 80,
-  "intakePassed": 364,
+  "intakePassed": 366,
   "phase4Passed": 39,
   "intakeE2ePassed": 285,
   "linkPassed": 10,
@@ -44,5 +44,5 @@
   "qualityPassed": 351,
   "qualityPrecisionPct": 100,
   "qualityRecallPct": 100,
-  "qualityPlanPassed": 33
+  "qualityPlanPassed": 35
 }

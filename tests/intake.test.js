@@ -1076,5 +1076,22 @@ for(const text of ['The exam will not cover chi-square tests but will cover t te
     is('my anatomy test got moved to 10/19 from 10/12\n- cranial nerves\n- the eye', ['Cranial nerves', 'The eye'], '2026-10-19');
     is('Oct 7: Romeo and Juliet Act 1\nOct 9: Romeo and Juliet Act 2\nOct 14: Sonnets\nOct 16: Test', ['Romeo and Juliet Act 1', 'Romeo and Juliet Act 2', 'Sonnets'], '2026-10-16');
   });
+  const chosen = p => p.items.filter(i => i.include && i.status === 'ok').map(i => i.name); /* `ticked` only looks at typed text */
+  const { textToLines } = require('./quality/score.js'), upload = x => I.buildProposal({ coverage: true, typed: [], typedText: '', sources: [{ name: 'notes.txt', kind: 'file', lines: textToLines(x) }], planName: 'Class', today: T0 });
+  t('Line endings: Windows and old Mac text is read like any other, pasted, typed or from a file', () => {
+    for (const x of ['Not on the exam:\nMitosis\nMeiosis\n\nOsmosis', 'Exam on October 14\nHomework:\nread pages 4-9\nfinish worksheet 4\n\nOsmosis\nEnzymes\nFood webs', 'Hi all,\nThe exam covers:\n- Osmosis\n- Enzymes\n\nThanks,\nMs. Lee']) for (const nl of ['\r\n', '\r']) {
+      const y = x.replace(/\n/g, nl), show = p => JSON.stringify([chosen(p), p.items.filter(i => !i.include).map(i => i.name), p.deadline, p.warnings]); assert.strictEqual(show(typedPlan(y)), show(typedPlan(x)), JSON.stringify(y)); assert.strictEqual(show(upload(y)), show(upload(x)), 'file ' + JSON.stringify(y));
+      assert.deepStrictEqual(I.parseList(y, { coverage: true }), I.parseList(x, { coverage: true })); assert.deepStrictEqual(I.courseInfoEntries ? [...I.courseInfoEntries(y)] : 0, I.courseInfoEntries ? [...I.courseInfoEntries(x)] : 0);
+      const g = z => JSON.stringify(I.buildProposal({ coverage: true, typed: ['Osmosis'], typedText: 'Osmosis', goal: z, planName: 'c', today: T0 }).goal); assert.strictEqual(g(y).replace(/\\r/g, ''), g(x));
+    }
+    const p = typedPlan('Not on the exam:\r\nMitosis\r\nMeiosis\r\n\r\nOsmosis'); assert.deepStrictEqual(ticked(p), ['Osmosis']);
+  });
+  t('Long files: topics after hundreds of lines of rules and reminders still reach the review', () => {
+    const rules = ['Homework is due every Friday.', 'Late work is not accepted.', 'Office hours: Mon 3-4', 'Attendance: required', 'Bring a pencil', 'Grading: Exams 60%'], pre = n => Array.from({ length: n }, (_, i) => rules[i % 6]), remind = n => Array.from({ length: n }, (_, i) => 'Reminder ' + (i + 1) + ': bring your book');
+    for (const T of [['Mitosis', 'Osmosis', 'Zorb folding'], ['Photosynthesis', 'Food webs', 'Genetic drift']]) for (const before of [pre(397), pre(398), pre(399), pre(400), pre(401), pre(1200), remind(400)]) assert.deepStrictEqual(chosen(upload(before.concat(T).join('\n'))), T, before.length + ' ' + T);
+    const far = n => upload(['Exam on October 14 covers chapters 1-4'].concat(pre(n), ['Chapter 1: Mitosis', 'Chapter 2: Osmosis', 'Chapter 3: Food webs', 'Chapter 4: Photosynthesis', 'Chapter 5: Genetic drift', 'Not on the exam:', '- Enzymes']).join('\n')), got = chosen(far(500)); /* what the first page says about the test still counts */
+    assert.deepStrictEqual(got, chosen(far(6))); assert.ok(got.length === 4 && !/drift|Enzymes/.test(got.join()), got.join()); assert.strictEqual(far(500).deadline.date, '2026-10-14');
+    assert.ok(/could not read/.test(upload(Array.from({ length: 500 }, (_, i) => 'x#%&' + i + ' ;;~ 3@@!').join('\n')).warnings.join()));
+  });
 }
 console.log(pass + ' passed, ' + fail + ' failed'); process.exit(fail ? 1 : 0);

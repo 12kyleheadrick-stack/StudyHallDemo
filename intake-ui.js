@@ -44,7 +44,7 @@ function lineKind(t, size, med) {
 /* The free reader uses the first 400 characters of a paragraph. The whole paragraph is kept for Premium. */
 const longLine = (t, h) => t.length > 400 ? { t: t.slice(0, 400), h, full: t.slice(0, 90000) } : { t, h };
 function textToLines(text) {
-  const raw = String(text || '').replace(/\r/g, '').split('\n'); const out = [];
+  const raw = I.oneBreak(text).split('\n'); const out = [];
   raw.forEach((ln, i) => {
     let t = ln.trim(); if (!t) return; let h = 0; const md = t.match(/^(#{1,4})\s+(.*)$/); if (md) { h = Math.min(3, md[1].length); t = md[2].trim(); }
     else { h = lineKind(t, 0, 0); if (!h && t.length < 60 && !/[.,;?!]$/.test(t) && !/^[-*•\d]/.test(t) && t.split(/\s+/).length <= 7 && (i === 0 || !raw[i - 1].trim()) && (i + 1 >= raw.length || !raw[i + 1].trim())) h = 3; }
@@ -170,7 +170,7 @@ async function ocrStart(prog) {
 async function ocrCanvas(w, canvas) {
   const r = await w.recognize(canvas, {}, { blocks: true }); const d = r.data || {}; const rows = [];
   (d.blocks || []).forEach(b => (b.paragraphs || []).forEach(p => (p.lines || []).forEach(l => { const t = String(l.text || '').replace(/\s+/g, ' ').trim(); if (t.length >= 2 && (l.confidence == null || l.confidence >= 30)) rows.push({ t, size: l.bbox ? Math.abs(l.bbox.y1 - l.bbox.y0) : 0 }); })));
-  if (!rows.length && d.text) String(d.text).split(/\n+/).forEach(x => { const t = x.replace(/\s+/g, ' ').trim(); if (t.length >= 2) rows.push({ t, size: 0 }); });
+  if (!rows.length && d.text) I.oneBreak(d.text).split(/\n+/).forEach(x => { const t = x.replace(/\s+/g, ' ').trim(); if (t.length >= 2) rows.push({ t, size: 0 }); });
   const sz = rows.map(x => x.size).filter(Boolean).sort((a, b) => a - b); const med = sz.length ? sz[Math.floor(sz.length / 2)] : 0;
   return rows.map(x => longLine(x.t, lineKind(x.t, x.size, med)));
 }

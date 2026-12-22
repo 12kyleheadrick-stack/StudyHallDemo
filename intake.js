@@ -215,6 +215,8 @@ const BROAD = [
 /* ---------------- Text helpers ---------------- */
 const STOP = new Set('a an and are as at be by for from in into is it of on or the to with your my our their this that these those about over under using use learn study review'.split(' '));
 const cap = s => { s = String(s || ''); return s.charAt(0).toUpperCase() + s.slice(1); };
+/* Windows (\r\n) and old Mac (\r) line endings become \n. Every way in uses this before it looks at lines. */
+const oneBreak = s => String(s == null ? '' : s).replace(/\r\n?/g, '\n');
 const clean1 = s => String(s || '').replace(/\s+/g, ' ').trim();
 function stem(w) { w = w.toLowerCase().replace(/[^a-z0-9]/g, ''); if (w.length > 4) w = w.replace(/(ing|ies|es|s|ed)$/, m => m === 'ies' ? 'y' : ''); return w; }
 function tokens(s) { return clean1(s).split(/[^A-Za-z0-9']+/).map(stem).filter(w => w && !STOP.has(w)); }
@@ -229,7 +231,7 @@ function hash(str) { let h = 5381; const s = String(str); for (let i = 0; i < s.
 /* ---------------- Typed lists ---------------- */
 /* Handles commas, semicolons, line breaks, "1." / "1)" / "a)" numbering, bullets and "Topics: ..." prefixes. */
 function parseList(text, options = {}) {
-  let t = String(text || '').replace(/\r/g, '\n').replace(/[•●◦▪‣⁃∙·]/g, '\n');
+  let t = oneBreak(text).replace(/[•●◦▪‣⁃∙·]/g, '\n');
   t = t.replace(/^\s*(topics?|list|to study|study)\s*:\s*/i, '');
   // Keep list markers in coverage reviews. Look for at least two on the
   // same line, so a separate entry or a four-digit year cannot start a list.
@@ -896,7 +898,7 @@ function courseInfoLine(line, at) {
 }
 /* Returns the typed entries (lower case) that are course information. An entry that is also on a lesson line stays a topic. */
 function courseInfoEntries(text) {
-  const lines = String(text || '').replace(/\r/g, '\n').split(/[\n•●◦▪‣⁃∙·]/).map(clean1).filter(Boolean);
+  const lines = oneBreak(text).split(/[\n•●◦▪‣⁃∙·]/).map(clean1).filter(Boolean);
   const judged = lines.map((l, i) => courseInfoLine(l, i)), info = judged.filter(j => j.info).length;
   const out = new Set(); if (!info || judged.filter(j => j.row || j.info).length < 3) return out;
   const keep = new Set(), key = s => s.toLowerCase(), entries = l => parseList(l, { coverage: true });
@@ -1020,14 +1022,27 @@ function scopeOf(sentence, dated) {
 const DATED_ROW = /^([^:–—]{3,24}?)\s*(?::|\s[-–—])\s*(?=\p{L})/u; /* "Oct 7: Sonnets" is the topic Sonnets */
 const GREETING = /^(?:(?:hi|hello|hey|dear|good (?:morning|afternoon|evening)|greetings|hola|buenos d[ií]as|bonjour|estimad[oa]s|querid[oa]s)\b[^,]{0,40}|(?:class|students|everyone|all|folks|team|families|parents)),?$/i;
 const CLOSING = /^(?:(?:many )?thanks|thank you|thx|(?:all the )?best(?: wishes| of luck)?|(?:(?:kind|warm|best) )?regards|sincerely|respectfully|cheers|warmly|yours(?: truly| sincerely)?|take care|good luck|see you(?: all)?|gracias|(?:un )?saludos?|atentamente|merci|cordialement)(?: (?:so much|very much|again|all|everyone|everybody|class|in advance|soon|then|tomorrow|(?:on )?(?:mon|tues|wednes|thurs|fri)day|in class|studying|yours))*[,!.]*$/i;
-function readOutline(lines, today, total) {
+/* A long file is read as a list too when most of it is rules and reminders: those lines are taken out first, so the topics after them are not cut off.
+   Lines about a test, with a date, or that leave something out stay in. Returns the lines to read and whether that is everything that matters. */
+const LIST_MAX = 400;
+function linesToRead(lines, today) {
+  if (lines.length <= LIST_MAX) return { lines, all: true };
+  const kept = [], had = new Set(), again = l => { const k = clean1(l.t).toLowerCase(); return k !== '' && (had.has(k) || !had.add(k)); }; let at = 0; /* the same rule on every page counts once */
+  for (; at < lines.length && at < 10 * LIST_MAX && kept.length <= LIST_MAX; at += LIST_MAX) {
+    const part = lines.slice(at, at + LIST_MAX), info = new Set(part); readOutline(part, today, lines.length).rows.forEach(r => { if (r.role !== 'info') info.delete(r.line); });
+    const stay = part.filter(l => !info.has(l) || ((EXAM_ANY.test(l.t) || pullDates(l.t, today).dates.length || (/:\s*$/.test(l.t) && /\b(?:not|no|skip|except|ignore|exclud\w*|omit\w*|without|already|know)\b|n['’]t\b/i.test(l.t))) && !again(l)));
+    if (!at && stay.length > part.length / 2) return { lines: lines.slice(0, LIST_MAX), all: false }; kept.push(...stay);
+  }
+  return at >= lines.length && kept.length <= LIST_MAX ? { lines: kept, all: true, cut: true } : { lines: lines.slice(0, LIST_MAX), all: false };
+}
+function readOutline(lines, today, total, cut) {
   const rows = [], dates = [], off = [], scoped = []; let ranges = null, except = [], cols = null, rough = 0, tableRows = 0;
-  const src = lines.map(l => ({ raw: l.t, t: clean1(String(l.t).replace(/^\s*[•●◦▪‣⁃∙·]/, '- ')), h: l.h || 0, gap: !!l.gap })).filter(l => l.t);
+  const src = lines.map(l => ({ line: l, raw: l.t, t: clean1(String(l.t).replace(/^\s*[•●◦▪‣⁃∙·]/, '- ')), h: l.h || 0, gap: !!l.gap })).filter(l => l.t);
   /* text that came out as garbage (a bad scan, a damaged file): most lines have no readable word */
   const junk = src.filter(l => { if (/[^\u0000-\u024f]/.test(l.t.replace(/[\u2000-\u2bff]/g, ''))) return false; const c = l.t.replace(/\s/g, ''); return !(l.t.match(/[A-Za-zÀ-ɏ]{3,}/g) || []).some(w => /[aeiouyà-ɏ]/i.test(w) || w === w.toUpperCase()) || (c.match(/[^A-Za-z0-9À-ɏ]/g) || []).length > c.length * 0.45; });
   const unreadable = src.length >= 3 && junk.length >= src.length * 0.6;
   const styled = src.some(l => l.h); /* a document with headings: a sentence under them is text, not a topic */
-  const push = (role, name, l, x) => { name = clean1(name); if (name) rows.push(Object.assign({ role, name, quote: clean1(l.raw).slice(0, 140) }, x)); };
+  const push = (role, name, l, x) => { name = clean1(name); if (name) rows.push(Object.assign({ role, name, line: l.line, quote: clean1(l.raw).slice(0, 140) }, x)); };
   let label = '', chapter = null, closed = false, under = 0, underBullet = false;
   /* a message: "Hi all," at the top, "Thanks," and a name at the end. Only known greetings and closings count, because what follows a closing is left out; a topic the catalog knows is kept even there. */
   const letter = (t, at) => (at === 0 ? GREETING : at > 1 ? CLOSING : /$^/).test(t);
@@ -1083,6 +1098,8 @@ function readOutline(lines, today, total) {
     });
     if (said) spare.forEach(c => { const x = splitTopics(c); if (x.length >= 3 && !VERBAL.test(c) && !TASK.test(c)) x.filter(n => !TEST_FACT.test(n) && !SELF.test(n)).forEach(n => scoped.push({ name: n, l })); }); /* the list in the next sentence */
     if (said) { rough++; label = ''; if (!scoped.some(s => s.l === l) && !rows.some(r => r.quote === clean1(l.raw).slice(0, 140))) push('info', t, l, { bullet }); return; }
+    /* "Reminder 3: bring your book" */
+    const nudge = /^(?:reminders?|note|nb|important|fyi)\s*#?\d*\s*[:–—-]\s*(.+)$/i.exec(t); if (nudge && TASK.test(nudge[1])) { rough++; return push('info', t, l, { bullet }); }
     /* the title of the sheet */
     if (at === 0 && src.length > 2 && !bullet && (COURSE_TITLE.test(t) || (SHEET_TITLE.test(t) && !NOT_EVENT.test(t) && !/,/.test(t) && !explicitNode(t)))) { rough++; return push('info', t, l); }
     if (/^(?:not|don['’]t)\b/i.test(t) && label === '') { /* falls through as a note */ }
@@ -1126,7 +1143,7 @@ function readOutline(lines, today, total) {
   /* headings with plain lines between them: a document, which the usual reading handles better than a list reading */
   const own = topics.filter(r => !r.table && !r.scoped && !r.bullet), document = own.filter(r => r.h).length >= 2 && own.some(r => !r.h);
   const sure = topics.length >= 2 && !document && (total || src.length) <= 400 && !src.some(l => l.t.length > 600) && !src.map(l => ({ t: pullDates(l.t, today).rest.replace(/\b(?:except|but (?:not|no)|excluding|not including|not on)\b.*$/i, '') })).some(l => EXAM_ANY.test(l.t) && (QUALIFIED.test(l.t) || OTHER_EXAM.test(l.t) || /\b(?:if|unless|when|might|may|possibly|probably|maybe)\b/i.test(l.t))) && (scoped.length > 1 || tableRows > 1 || topics.length >= 2 * notes);
-  const messy = rough > 0 || !!scoped.length || !!off.length || tableRows > 1 || rows.some(r => r.role === 'info');
+  const messy = !!cut || rough > 0 || !!scoped.length || !!off.length || tableRows > 1 || rows.some(r => r.role === 'info');
   /* list: enough lines of its own to be read as a list; onlyInfo: nothing but dates and rules */
   const list = messy && ((sure && new Set(listed.map(x => x.name.toLowerCase())).size >= 3) || (rows.length > 2 && rows.every(r => r.role === 'info')));
   return { rows, topics, sure, scope: !!(scoped.length || off.length || ranges || dates.length), messy, list, unreadable, deadline, past: !ahead.length && days.length ? days.sort().pop() : '', dates: ahead.sort(), noChapters: !!ranges && !topics.length };
@@ -1148,17 +1165,19 @@ function outlineLines(o) {
 let seq = 0; const nid = () => 'i' + (++seq) + Math.random().toString(36).slice(2, 5);
 /* input = {typed:[strings], sources:[{name,kind,lines|error}], goal:'', course:'', subject:'', planName:''} -> {items, mods, goal, notes, warnings} */
 function buildProposal(input) {
+  input = Object.assign({}, input, { goal: input.goal && oneBreak(input.goal), typedText: input.typedText == null ? input.typedText : oneBreak(input.typedText), typed: (input.typed || []).map(oneBreak) });
   const coverage = input.coverage === true;
   const ctxText = [input.course, input.subject, input.planName].filter(Boolean).join(' '); let ctxKind = kindOf(ctxText);
   const level = courseLevel(input.course || '') || courseLevel(input.planName || '');
   const baseCtx = { kind: ctxKind, level, course: clean1(input.course), hscope: histScope(ctxText) };
   const ok = (input.sources || []).filter(s => s.lines && s.lines.length);
   /* what each source looks like as a list; web pages are articles, so they are read the usual way */
-  const outlines = ok.map(s => coverage && !input.ai && s.kind !== 'link' ? readOutline(s.lines.slice(0, 400), input.today, s.lines.length) : null);
-  const typedLines = coverage && input.typedText != null ? String(input.typedText).replace(/\r/g, '\n').replace(/([^\n])[•●◦▪‣⁃∙·]/g, '$1\n').split('\n').flatMap(l => /[\t|(]/.test(l) ? [l] : l.split(';')).map((t, i, all) => ({ t, h: 0, gap: i > 0 && !all[i - 1].trim() })).filter(l => l.t.trim()) : [];
+  const read = ok.map(s => coverage && !input.ai && s.kind !== 'link' ? linesToRead(s.lines, input.today) : null);
+  const outlines = read.map((r, i) => { if (!r) return null; const o = readOutline(r.lines, input.today, r.all ? r.lines.length : ok[i].lines.length, r.cut); if (!r.all) o.list = false; return o; }); /* a list that was not read to its end is not the whole file */
+  const typedLines = coverage && input.typedText != null ? input.typedText.replace(/([^\n])[•●◦▪‣⁃∙·]/g, '$1\n').split('\n').flatMap(l => /[\t|(]/.test(l) ? [l] : l.split(';')).map((t, i, all) => ({ t, h: 0, gap: i > 0 && !all[i - 1].trim() })).filter(l => l.t.trim()) : [];
   const sheet = typedLines.length ? readOutline(typedLines, input.today) : null, asSheet = sheet && (sheet.unreadable || sheet.scope || (sheet.messy && typedLines.length >= 3));
   const analyses = input.ai ? [] : ok.map((s, i) => {
-    const o = outlines[i], go = outline => analyzeLines(o && o.unreadable ? [] : s.lines, s.name, baseCtx, { strictHeads: s.kind === 'link', coverage, outline });
+    const o = outlines[i], go = outline => analyzeLines(o && o.unreadable ? [] : o && read[i].cut ? read[i].lines : s.lines, s.name, baseCtx, { strictHeads: s.kind === 'link', coverage, outline });
     if (o && o.list) return go(o);
     const usual = go(null); return o && o.sure && o.scope && !usual.found.length && !usual.heads.some(h => !h.filtered) ? go(o) : usual; /* a sentence the usual reading got nothing from */
   });
@@ -1430,7 +1449,7 @@ function compareSchedule(topics, schedule, deadline, complete, today) {
   return result;
 }
 
-const API = { compareSchedule, readOutline, addCatalog, addAliases, addExclusions, kindOf, courseLevel, NODES, BY, BROAD, parseList, interpretEntry, parseGoal, analyzeLines, buildProposal, applyDirection, arrange, ancestors, topoSort, prereqWarnings, sameTopic, hash, stripFiller, aliasHits, tokens, suggestSpelling, courseInfoEntries };
+const API = { oneBreak,  compareSchedule, readOutline, addCatalog, addAliases, addExclusions, kindOf, courseLevel, NODES, BY, BROAD, parseList, interpretEntry, parseGoal, analyzeLines, buildProposal, applyDirection, arrange, ancestors, topoSort, prereqWarnings, sameTopic, hash, stripFiller, aliasHits, tokens, suggestSpelling, courseInfoEntries };
 root.StudyHallIntake = API;
 if (typeof module !== 'undefined' && module.exports) module.exports = API;
 })(typeof window !== 'undefined' ? window : globalThis);
