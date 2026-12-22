@@ -106,8 +106,8 @@ const ALWAYS = Number.MAX_SAFE_INTEGER;
 export function claimOf(u) {
   const a = access(u, 0), on = a.state === 'member' || a.state === 'trial', page = u.page; // time 0: whatever has an end has not ended yet
   // Until when a payment may still arrive. A page that was shown counts until Stripe says what became of it; one without a sessionId was never shown.
-  // A subscription that can still be charged counts until Stripe says it ended; a cancelled one until two days after its month, in case renewal was turned on again at the end.
-  const until = f => f.refunded ? 0 : !f.live ? (f.gaveUp ? factsEnd({ ...f, lapsed: true }) : 0) : f.paid && !f.renews ? factsEnd(f) + 2 * DAY : ALWAYS;
+  // A subscription counts for as long as Stripe can still charge it, also when it is cancelled or disputed: only Stripe's word that it ended frees the place.
+  const until = f => f.refunded ? 0 : !f.live ? (f.gaveUp ? factsEnd({ ...f, lapsed: true }) : 0) : ALWAYS;
   const hold = Math.max(page ? (page.sessionId ? ALWAYS : page.expires) : 0, ...(u.closed ? [] : Object.values(u.subs || {}).map(until)));
   if (!on) return hold ? { hold } : null;
   const jobs = Object.values(u.jobs || {}).filter(j => j.at >= a.from), sum = x => x.spent + x.held;

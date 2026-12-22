@@ -226,6 +226,16 @@ test('a stalled first check has a finite outage window', async () => {
   await s.check(() => new Promise(() => {}));
   assert.equal(s.decision().until, start + 7 * day);
 });
+test('news saved by another tab counts at the next decision, without a message between them', async () => {
+  const f = fixture(), one = f.session(), two = f.session();
+  for (const s of [one, two]) { s.accountChanged('a', f.storage); await s.check(async () => renewing); assert.equal(s.decision().open, true); }
+  await one.check(async () => ({ ...ended, now: start + 1000 }));
+  assert.deepEqual(two.decision(), closed('ended'));
+  await one.check(async () => ({ ...renewing, now: start + 2000 }));
+  assert.equal(two.decision().open, true);
+  f.data.set('studyHallDemo_premium_a', JSON.stringify({ answer: { ...ended, at: start }, firstFail: 0 }));
+  assert.equal(two.decision().open, true, 'an older answer never replaces a newer one');
+});
 test('no request when signed out, damaged cache and storage errors are recoverable', async () => {
   const f = fixture(), s = f.session();
   let calls = 0;

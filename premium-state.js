@@ -73,6 +73,7 @@
       readSaved();
     }
     function decision() {
+      if (account) readSaved(); // another tab may have heard that Premium ended, or began again
       return decide({ signedIn: !!account, answer: account?.answer, firstFail: account?.firstFail, now: clock() });
     }
     async function check(fetchStatus) {
