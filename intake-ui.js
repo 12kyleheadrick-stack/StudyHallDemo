@@ -495,11 +495,11 @@ function startReview(choice, approved) {
   if (split) { Object.assign(d, { apart, isEdit: false, id: null, name: apart.to, topics: [], materials: [], topicDays: {}, mods: {} }); name = apart.to; edit = false; }
   const sbj = edit ? state.subjects.find(x => x.id === d.id) : null;
   const existing = sbj ? (sbj.topics || []).map(t => ({ name: t, module: (sbj.topicMeta && sbj.topicMeta[t] && sbj.topicMeta[t].module) || '' })) : [];
-  const p = I.buildProposal({ ai: (choice && choice.ai) || null, coverage: coverageOn(), existing, typed, typedText, sources: good.map(s => ({ name: s.name, kind: s.kind, lines: s.lines })), goal: k.goal, course: k.course, subject: k.subject, planName: name, today: root.todayISO() });
+  const p = I.buildProposal({ ai: (choice && choice.ai) || null, coverage: coverageOn(), existing, typed, typedText, sources: good.map(s => ({ name: s.name, kind: s.kind, lines: s.lines, partial: partly(s) })), goal: k.goal, course: k.course, subject: k.subject, planName: name, today: root.todayISO() });
   if (coverageOn()) {
     for (const src of good) {
       if (src.warning) p.warnings.push(src.name + ' was only partly read. ' + src.warning);
-      else if (/first [0-9]+ of [0-9]+/.test(src.msg)) p.warnings.push(src.name + ' was only partly read. Add the remaining pages separately.');
+      else if (partly(src)) p.warnings.push(src.name + ' was only partly read. Add the remaining pages separately.');
     }
   }
   if (choice && choice.ai) {
@@ -602,6 +602,8 @@ function duplicateSelection(inc) {
   return false;
 }
 
+/* only the start of the file was read, or part of it was unclear */
+const partly = s => !!s.warning || (s.lines || []).length >= MAX_LINES || /first [0-9]+ of [0-9]+/.test(s.msg || '');
 // Schedule a disposable copy without mutating the plan or importing attachments.
 function previewCoverage(rv, inc) {
   const previous = rv.edit && state.subjects.find(s => s.id === draft.id);

@@ -1110,5 +1110,16 @@ for(const text of ['The exam will not cover chi-square tests but will cover t te
     assert.strictEqual(got('Exam October 14. Mitosis, meiosis.'), 'meiosis|mitosis'); assert.strictEqual(got('Exam October 14. Mitosis and meiosis.'), 'meiosis|mitosis'); assert.strictEqual(got('Exam October 14. Photosynthesis.'), 'photosynthesis'); assert.strictEqual(got('Exam October 14. Mitosis, zorb folding.'), 'mitosis|zorb folding');
     for (const x of ['Good luck, everyone.', 'See you there, class.', 'Sleep well, eat breakfast.', 'It is worth a lot, so be ready.', 'We talked about photosynthesis yesterday, I think.', 'Room 204, second floor.', 'I am so nervous, help.']) { assert.strictEqual(got('Exam October 14. ' + x), '', x); assert.strictEqual(typedPlan('Exam October 14. ' + x).deadline.date, '2026-10-14'); }
   });
+  t('Short names like C++ and pH are topics, not a bad scan', () => {
+    for (const l of [['C++', 'C#', 'SQL'], ['R', 'Go', 'Java'], ['SN1', 'SN2', 'E1', 'E2']]) { const p = typedPlan(l.join('\n')); assert.deepStrictEqual(ticked(p), l); assert.ok(!p.warnings.length && !p.empty, p.empty); }
+    assert.ok(/could not read/.test(typedPlan('x#%& ;;~ 3@@!\n~~|| 4$$ ##\n%%% ^^ &&& ((').empty));
+  });
+  t('Very long names in a sheet: the student is told when a name was cut', () => {
+    const long = ['alpha', 'beta'].map(x => 'Zorb: ' + 'folding-of-paper-shapes-'.repeat(6) + x), p = typedPlan('Exam October 14\n' + long.join('\n')); assert.ok(p.warnings.some(w => /120 characters/.test(w)) || long.every(x => ticked(p).includes(x)), JSON.stringify(p.items.map(i => i.name)));
+    assert.ok(!typedPlan('Exam October 14\nZorb: folding\nMitosis').warnings.some(w => /120/.test(w)));
+  });
+  t('A source that was only partly read gives no test date', () => {
+    const p = partial => I.buildProposal({ coverage: true, typed: [], typedText: '', planName: 'Bio', today: T0, sources: [{ name: 'a.pdf', kind: 'file', partial, lines: ['Exam on October 14', 'Mitosis', 'Osmosis', 'Enzymes'].map(x => ({ t: x, h: 0 })) }] }); assert.strictEqual(p(false).deadline.date, '2026-10-14'); assert.strictEqual(p(true).deadline, null);
+  });
 }
 console.log(pass + ' passed, ' + fail + ' failed'); process.exit(fail ? 1 : 0);

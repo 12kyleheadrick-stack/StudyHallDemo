@@ -18,6 +18,10 @@ for (const f of fixtures) for (const route of f.route) {
   if (f.past) line(s.warnings.some(w => /already passed/.test(w)), s.id + ': a passed test date is pointed out', s.warnings.join(' | '));
   if (f.manyDates) line(s.warnings.some(w => /more than one test date/.test(w)), s.id + ': several test dates are listed instead of guessed', s.warnings.join(' | '));
 }
+/* One-line messages, the way teens type: every topic is offered, the date is read, and never fewer topics than before the sheet reader existed. */
+{ const { propose } = require('./quality/score.js');
+  for (const m of require('./quality/oneliners.js')) { const { p, selected, asks } = propose({ text: m.text, today: '2026-10-05' }, 'paste'), names = selected.concat(asks).map(i => i.name), got = m.topics.filter(t => names.some(x => t.test(x))).length, extra = names.filter(x => !m.topics.some(t => t.test(x)));
+    line(got === m.topics.length && got >= m.was && !extra.length && (p.deadline ? p.deadline.date : null) === m.date && (m.topics.length > 0 || /^What is on your test\?/.test(p.empty)), 'message: "' + m.text + '"', got + ' of ' + m.topics.length + ', before ' + m.was + ': ' + names.join(' | ') + ' ' + (p.deadline && p.deadline.date) + ' ' + p.empty); } }
 /* The scorer itself: it must not hide a mistake. */
 const byId = id => fixtures.find(f => f.id === id);
 { const f = fixtures.find(x => x.direction === 'foundations'), real = I.buildProposal, without = v => { I.buildProposal = x => { const p = real(x); p.goal = Object.assign({}, p.goal, { direction: v }); return p; }; try { return score(f, f.route[0]).goalWrong; } finally { I.buildProposal = real; } };
@@ -30,6 +34,8 @@ const byId = id => fixtures.find(f => f.id === id);
   line(score(base, 'paste').precision === 1 && twice.duplicate.length === 1 && Math.abs(twice.precision - 2 / 3) < 1e-9, 'scorer: a topic that is there twice lowers precision', twice.precision + ' ' + twice.duplicate);
   const both = withItems(base, l => { l.find(i => /meiosis/i.test(i.name)).name = 'Mitosis and meiosis'; });
   line(both.duplicate.length === 1 && both.precision < 1 && !both.missing.length, 'scorer: a topic repeated inside a combined one is reported', both.precision + ' ' + both.duplicate);
+  const calc = fixtures.find(f => /Derivative definition - slope of the tangent line/.test(f.text)), named2 = withItems(calc, l => { const d = l.find(i => i.include && /derivative/i.test(i.name)); l.push(Object.assign({}, d, { id: 'again', name: 'Derivative definition – slope of the tangent line' })); });
+  line(named2.duplicate.length === 1 && named2.precision < 1, 'scorer: an allowed name that repeats a required topic is still a repeat', named2.precision + ' ' + named2.duplicate);
   const org = byId('held-org-chem-units'), less = withItems(org, l => l.forEach(i => { i.name = i.name.replace(/ and (?:SN|E)2/i, ''); }));
   line(less.missing.length === 2, 'labels: each mechanism has to be there', less.missing.join());
   const cs = byId('cs-data-structures'), rec = change => withItems(cs, l => { const r = l.find(i => /recursion/i.test(i.name)); l.push(Object.assign({}, r, { id: 'again', name: change(r.name) })); }), extra = change => rec(change).duplicate.length - score(cs, 'paste').duplicate.length;

@@ -529,6 +529,10 @@ const goalFound = 'Create a schedule that teaches me the foundational algebraic 
     await review(q);
     const page = await q.innerText('#app');
     ok('coverage: missing pages and slides are identified by file at review', /Mixed\.pdf was only partly read[^]*?pages 3-10/.test(page) && /Slides\.pptx was only partly read[^]*?slide 2/.test(page),page.slice(0,900));
+    for (const [blank, want] of [[0, 1], [8, 0]]) { /* a test date is offered only from a file that was read to its end */
+      const d = await mk({}, '?flag=coverage:on'); await newPlan(d, 'Dates'); const first = [{ t: 'Exam on December 14, 2099' }, { t: 'Mitosis' }, { t: 'Photosynthesis' }, { t: 'Enzymes' }, ...dense];
+      await upload(d, 'Dates.pdf', F.pdf([first, dense, ...Array.from({ length: blank }, () => [{ t: ' ' }])]), 'application/pdf'); await review(d);
+      ok('coverage: a test date is ' + (want ? 'offered from a whole file' : 'not offered from a file that was only partly read'), await d.locator('.ik-date').count() === want && /only partly read/.test(await d.innerText('#app')) === !want, (await d.innerText('#app')).slice(0, 500)); await d.ctx.close(); }
     const rows = await items(q);
     ok('coverage: Roman letters and hyphens in topic names survive extraction', ['IV medications','Medications','X-rays'].every(t=>rows.some(i=>i.on && i.name===t)),rows.map(i=>i.name));
     await q.ctx.close();
