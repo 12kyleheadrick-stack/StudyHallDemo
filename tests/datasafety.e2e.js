@@ -200,7 +200,9 @@ const PNG = 'data:text/plain;base64,' + Buffer.from('secret essay').toString('ba
     const BK = 'studyHallDemo_backup', srv = fakeFirebase(); await cloud(srv, subj('p1', 'Biology'));
     for (const shared of [false, true]) { const c = await context(srv), p = await tab(c); await signIn(p, shared); await p.waitForFunction(() => state.subjects.length === 1); await p.evaluate(() => bkSet({ made: Date.now() }));
       const r = await p.evaluate(b => ({ line: backupLine(), guest: localStorage.getItem(b), local: Object.keys(localStorage).filter(k => k.startsWith(b)) }), BK);
-      ok((shared ? 'shared computer' : 'account') + ': the backup date never counts as a guest backup' + (shared ? ' and stays out of permanent storage' : ''), !r.guest && !/No record/.test(r.line) && r.local.length === (shared ? 0 : 1), JSON.stringify(r)); await c.close(); }
+      ok((shared ? 'shared computer' : 'account') + ': the backup date never counts as a guest backup' + (shared ? ' and stays out of permanent storage' : ''), !r.guest && !/No record/.test(r.line) && r.local.length === (shared ? 0 : 1), JSON.stringify(r));
+      if (shared) { const left = () => p.evaluate(b => Object.keys(sessionStorage).filter(k => k.startsWith(b)).length, BK), had = await left(); await p.evaluate(() => go('settings')); await p.click('#acctCard button:text-is("Sign out")'); await p.waitForSelector('#acctEmail'); await p.waitForTimeout(400); ok('shared computer: signing out removes the backup date without closing the tab', had === 1 && await left() === 0, had + ' ' + await left()); }
+      await c.close(); }
     // Before the split every date went under the guest key, so an old one may be an account's backup.
     const c = await context(null), p = await tab(c);
     const old = await p.evaluate(b => { const d = 864e5; state.subjects.push({ id: 'p1', name: 'Biology', topics: [], blocks: [], schedule: {} }); localStorage.setItem(b, JSON.stringify({ since: Date.now() - 20 * d, last: Date.now() - d })); state.view = 'dashboard'; render(); return { due: backupDue(), line: backupLine(), text: backupBannerHTML(), kept: !!JSON.parse(localStorage.getItem(b)).last }; }, BK);

@@ -265,6 +265,7 @@
   function signOut(skipSync, message) {
     var done = function () {
       var shared = session && session.shared, uid = session && session.uid;
+      /* Shared computer: every StudyMeadow key in this tab goes, the account's backup date too. */
       var tidy = function () { if (!shared || !uid) return; try { Object.keys(root.sessionStorage).forEach(function (k) { if (/^studyHallDemo_/.test(k)) root.sessionStorage.removeItem(k); }); } catch (e) {} };
       clearSession(); ui = { busy: false, msg: message || 'Signed out.', err: '', choice: null, confirmDelete: false, addGuest: false, confirmSignOut: false };
       host.switchStore(root.localStorage, S.keys.guest, null); tidy(); host.render(); /* tidy last: closing the account's screens must not write anything back */
