@@ -166,11 +166,24 @@ const PNG = 'data:text/plain;base64,' + Buffer.from('secret essay').toString('ba
     }
     ok('the damaged text itself is kept too', (await copyIds(p)).includes('|damaged'));
     await p.evaluate(async () => { for (let i = 1; i < 9; i++) await copyTx('readwrite', st => st.put({ id: 'studyHallDemo_v1|day|x' + i, key: 'studyHallDemo_v1', kind: 'day', day: '2026-01-0' + i, at: Date.now() - i * 3 * 864e5, plans: 1, text: '{"subjects":[]}' })); }); await reload(p);
-    ok('only the last 5 days within 14 days are kept', (await copyIds(p)).split(',').filter(x => x.includes('|day|')).length === 5, await copyIds(p));
+    ok('only the last 5 days are kept', (await copyIds(p)).split(',').filter(x => x.includes('|day|')).length === 5, await copyIds(p));
     await p.evaluate(async () => { doDelete('p1'); }); await reload(p); ok('a plan the student deleted does not come back by itself', await names(p) === '');
+    await p.evaluate(async () => { for (const x of await copiesOf(STORE_KEY)) if (x.day.startsWith('2026-01')) { x.at = Date.now() - 60 * 864e5; await copyTx('readwrite', st => st.put(x)); } }); await reload(p); ok('copies older than 30 days are removed even when there are no plans', !(await copyIds(p)).includes('|x'), await copyIds(p));
     await p.goto(PAGE + '?flag=copyList:on'); await p.waitForSelector('#navSet'); await p.waitForTimeout(400); await p.click('#navSet'); await p.locator('button:text-is("Bring back")').first().click(); await p.waitForFunction(() => state.subjects.length === 1);
     ok('a deleted plan can be brought back from the list in Settings', await names(p) === 'Biology');
     await p.evaluate(() => { document.getElementById('clearChk').checked = true; clearAll(); }); await p.click('#cbOk'); await p.waitForTimeout(500); ok('Clear all data removes the safety copies', await copyIds(p) === '', await copyIds(p)); await reload(p); ok('and nothing comes back afterwards', await names(p) === ''); await c.close();
+  });
+  await part('evil backup', async () => {
+    const c = await seeded(guest()), p = await tab(c); await imp(p, { subjects: [{ id: 'e', name: 'Odd', topics: [null, 'Mitosis', 4], materials: [null], cards: [null], schedule: { '2026-12-22': [null, 5], '2026-12-23': null } }] });
+    await p.evaluate(() => save()); await reload(p); ok('a backup with empty slots inside a plan never stops the app from starting', await names(p) === 'Odd' && await p.evaluate(() => { state.currentSubjectId = 'e'; state.view = 'subject'; render(); return document.getElementById('app').innerText.includes('Odd'); })); await c.close();
+  });
+  await part('unverified', async () => {
+    const srv = fakeFirebase(); srv.users[UID] = { uid: UID, email: 'a@b.co', pw: 'pw-123456', verified: false }; const c = await context(srv), p = await tab(c); await signIn(p); await p.waitForSelector('text=I have verified my email');
+    await p.evaluate(s => { state.subjects.push(s); save(); }, subj('p1', 'Biology')); await reload(p); await p.evaluate(k => localStorage.setItem(k, '{"subj'), KEY); await p.reload(); await p.waitForSelector('#navSet'); const early = await names(p); await p.waitForTimeout(2200);
+    ok('an unverified account has no cloud copy, so its safety copy is used, after the check', early === '' && await names(p) === 'Biology', early + '/' + await names(p));
+    await p.evaluate(k => { const s = JSON.parse(localStorage.getItem('studyHallDemo_session')); s.emailVerified = false; localStorage.setItem('studyHallDemo_session', JSON.stringify(s)); localStorage.setItem(k, '{"subj'); }, KEY); srv.users[UID].verified = true;
+    srv.docs[UID] = { blob: await S.encode({ state: guest(subj('p1', 'Newer from the phone')), meta: { t: 1, s: {} } }), t: '2026-12-14T00:00:00Z' }; await p.reload(); await p.waitForSelector('#navSet'); await p.waitForTimeout(2200);
+    ok('an old safety copy never replaces newer plans in the account', await inCloud(srv) === 'Newer from the phone' && await names(p) === 'Newer from the phone', await inCloud(srv) + '/' + await names(p)); await c.close();
   });
   await part('account copies', async () => {
     const srv = fakeFirebase(); await cloud(srv, subj('p1', 'Biology')); let c = await context(srv), p = await tab(c); await signIn(p, true); await p.waitForFunction(() => state.subjects.length === 1); await reload(p); ok('shared computer: no safety copies', await copyIds(p) === '', await copyIds(p)); await c.close();
