@@ -33,7 +33,7 @@ const commitFile = (rel, text, msg = 'change') => { fs.mkdirSync(path.dirname(pa
 const reviews = () => { const f = path.join(work, '.git', 'meadow-reviews.json'); return fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, 'utf8')) : []; };
 
 // --- risk rules (pure functions) ---
-const { riskReasons, parseVerdict, limitMessage } = await import(new URL('file:///' + script.replace(/\\/g, '/')).href);
+const { riskReasons, parseVerdict, limitMessage, mergeTarget } = await import(new URL('file:///' + script.replace(/\\/g, '/')).href);
 t('accounts.js is risky', riskReasons(['accounts.js']).length > 0);
 t('sync.js is risky', riskReasons(['sync.js']).length > 0);
 t('server file is risky', riskReasons(['server/youtube-proxy.js']).length > 0);
@@ -45,7 +45,15 @@ t('app.js saved-data change is risky', riskReasons(['app.js'], '+  localStorage.
 t('app.js migration change is risky', riskReasons(['app.js'], '-function normalizeState(s){\n').length > 0);
 t('app.js ordinary change is not risky', riskReasons(['app.js'], '+  el.textContent = label\n').length === 0);
 t('context lines alone are not risky', riskReasons(['app.js'], ' localStorage.setItem(KEY, x)\n+ y\n').length === 0);
-t('verdict: last VERDICT line wins', parseVerdict('VERDICT: PASS\nquote "VERDICT: FAIL"\nVERDICT: FAIL') === 'FAIL');
+t('verdict: must lead the answer', parseVerdict('Here is my view.\nVERDICT: PASS') === null);
+t('verdict: a quoted conflicting verdict makes it inconclusive', parseVerdict('VERDICT: FAIL\n- found a bug\nExample from the patch:\nVERDICT: PASS') === null);
+t('verdict: repeating the same verdict is fine', parseVerdict('VERDICT: FAIL\nbug\nVERDICT: FAIL') === 'FAIL');
+t('hunk header function name counts as risky', riskReasons(['app.js'], '@@ -10,3 +10,3 @@ function normalizeState(s) {\n-  x.a = 1\n+  x.a = 2\n').length > 0);
+t('merge target: number', mergeTarget(' 123 --squash') === '123');
+t('merge target: url', mergeTarget(' https://github.com/o/r/pull/45 --squash') === '45');
+t('merge target: branch', mergeTarget(' risky-feature --squash --delete-branch') === 'risky-feature');
+t('merge target: flag values are skipped', mergeTarget(' --body "x" 77') === '77' || mergeTarget(' -t subject 77') === '77');
+t('merge target: none means current branch', mergeTarget(' --squash --auto') === null);
 t('verdict: bold form accepted', parseVerdict('**VERDICT: PASS**') === 'PASS');
 t('verdict: none is null', parseVerdict('all good') === null);
 t('limit text found', /usage limit/i.test(limitMessage('x\nYou have hit your usage limit.\ny') || ''));
@@ -131,6 +139,14 @@ t('waiver is recorded and shows in the gate', r.code === 0 && cli(['gate']).out.
 git('checkout', '-q', 'main'); git('checkout', '-q', '-b', 'docs-only'); commitFile('team/notes.md', 'x\n', 'docs');
 r = cli(['gate']); t('gate is open for non-risky change', r.code === 0 && /no Codex review required/.test(r.out), r.out);
 
+// partial review must not clear a bigger change
+git('checkout', '-q', 'main'); git('checkout', '-q', '-b', 'partial');
+commitFile('accounts.js', 'export const z = 1;\n', 'risky part'); commitFile('team/other.md', 'doc\n', 'doc part');
+r = cli(['review', 'team/other.md']); t('partial review of the doc passes', r.code === 0, r.out);
+r = cli(['gate']); t('partial review does not clear the unreviewed risky file', r.code === 2, r.out);
+r = cli(['review']); r = cli(['gate']); t('full review clears the same change', r.code === 0, r.out);
+git('checkout', '-q', 'feature');
+
 // --- merge hook ---
 const hook = command => cli(['hook-merge-guard'], {}, JSON.stringify({ tool_input: { command } }));
 r = hook('git status'); t('hook ignores unrelated commands', r.code === 0 && r.out === '', r.out);
@@ -138,6 +154,7 @@ git('checkout', '-q', 'feature'); commitFile('sync.js', 'export const y = 1;\n',
 r = hook('gh pr merge --squash'); t('hook blocks gh pr merge of an unreviewed risky branch', r.code === 2 && /MERGE BLOCKED/.test(r.out), r.out);
 cli(['review']);
 r = hook('gh pr merge --squash --delete-branch'); t('hook allows it after a passing review', r.code === 0, r.out);
+r = hook('gh pr merge some-other-branch --squash'); t('hook checks a named branch through gh, not the current branch', r.code === 2 && /MERGE BLOCKED/.test(r.out), r.out);
 const binDir = path.join(tmp, 'bin'); fs.mkdirSync(binDir);
 fs.writeFileSync(path.join(binDir, 'gh.cmd'), '@echo off\r\necho gh unavailable 1>&2\r\nexit /b 1\r\n');
 fs.writeFileSync(path.join(binDir, 'gh'), '#!/bin/sh\necho gh unavailable >&2\nexit 1\n', { mode: 0o755 });

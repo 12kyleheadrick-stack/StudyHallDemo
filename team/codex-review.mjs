@@ -49,15 +49,24 @@ const MAX_PATCH = 90000;
 export function riskReasons(files, patch = '') {
   const reasons = [];
   for (const file of files) if (HIGH_RISK_PATHS.some(rx => rx.test(file))) reasons.push('path: ' + file);
-  const changed = patch.split('\n').filter(l => /^[+-](?![+-])/.test(l)).join('\n');
+  // Changed lines, plus the "@@ ... @@ function name" text git prints for the code around a hunk,
+  // so an edit inside normalizeState is caught even when its name is on an unchanged line.
+  const changed = patch.split('\n').filter(l => /^[+-](?![+-])/.test(l) || /^@@ .*? @@ ./.test(l))
+    .map(l => l.startsWith('@@') ? l.replace(/^@@ .*? @@/, '') : l).join('\n');
   const hit = changed.match(HIGH_RISK_CONTENT);
   if (hit) reasons.push('changes touch "' + hit[0] + '"');
   return reasons;
 }
 
 export function parseVerdict(text) {
-  const all = [...String(text).matchAll(/^\s*\**VERDICT\**\s*[:\-]\s*\**\s*(PASS|FAIL|BLOCKED)\b/gim)];
-  return all.length ? all[all.length - 1][1].toUpperCase() : null;
+  const pattern = /^\s*[*_>`\s]*VERDICT[*_\s]*[:\-]\s*[*_\s]*(PASS|FAIL|BLOCKED)\b/i;
+  const lines = String(text).split('\n').filter(l => l.trim());
+  const first = lines.length ? pattern.exec(lines[0]) : null;
+  if (!first) return null; // the answer must lead with its verdict
+  const verdict = first[1].toUpperCase();
+  // Another, different VERDICT line (for example a quoted example) makes the answer untrustworthy.
+  const conflict = lines.slice(1).some(l => { const m = pattern.exec(l); return m && m[1].toUpperCase() !== verdict; });
+  return conflict ? null : verdict;
 }
 
 export function limitMessage(text) {
@@ -218,6 +227,7 @@ function cmdReview(args) {
   const reasons = riskReasons(names, allPatch);
   const id = 'R-' + sha(head + base + allPatch).slice(0, 6) + '-' + Date.now().toString(36).slice(-4);
   const entryBase = { id, time: now(), base, head, files: names, risk: reasons, mode: context ? 'repo-read-only' : 'diff-only' };
+  // A review of only some files (names were passed) cannot clear a PR that changes other files too.
   console.log('Asking Codex to review ' + names.length + ' file(s), ' + batches.length + ' batch(es), commit ' + head.slice(0, 8) + (context ? ' (can read the repo, read-only)' : ' (diff only)') + '. This usually takes 1 to 4 minutes.');
 
   const ready = (() => { try { return codexReady(); } catch (e) { return e; } })();
@@ -276,14 +286,15 @@ function gateCheck({ pr, head, files, patch }) {
   if (!reasons.length) return { ok: true, message: 'Not a high-risk change, no Codex review required.' };
   // The latest definite answer for this exact commit decides. A later FAIL cancels an earlier PASS.
   const mine = readJson(r.reviews, []).filter(e => e.head === head);
-  const hit = mine.filter(e => ['PASS', 'FAIL', 'WAIVED'].includes(e.verdict)).pop();
+  const covers = e => e.verdict === 'WAIVED' || files.every(f => (e.files || []).includes(f));
+  const hit = mine.filter(e => ['PASS', 'FAIL', 'WAIVED'].includes(e.verdict) && covers(e)).pop();
   if (hit && hit.verdict !== 'FAIL') return { ok: true, message: 'Codex review ' + hit.id + ' ' + hit.verdict + ' recorded for ' + head.slice(0, 8) + '.' };
   const last = mine.pop();
   return {
     ok: false,
     message: 'MERGE BLOCKED: this change is high-risk (' + reasons.slice(0, 3).join('; ') + ') and commit ' + head.slice(0, 8) + ' has no passing Codex review' +
       (last ? ' (last attempt: ' + last.verdict + (last.note ? ', ' + last.note : '') + ')' : '') +
-      '. Run: node team/codex-review.mjs review   (or ask Kyle to waive it, then: node team/codex-review.mjs waive "...")'
+      '. Run: node team/codex-review.mjs review with no file names, so every changed file is covered   (or ask Kyle to waive it, then: node team/codex-review.mjs waive "...")'
   };
 }
 function cmdGate(args) {
@@ -307,16 +318,27 @@ function cmdGate(args) {
   if (!result.ok) throw new Stop(result.message, 2);
 }
 
+// The PR named on a "gh pr merge" line: a number, URL or branch. None means the current branch.
+export function mergeTarget(argText) {
+  const withValue = new Set(['-b', '--body', '-F', '--body-file', '-t', '--subject', '-A', '--author-email', '--match-head-commit', '-R', '--repo']);
+  const tokens = argText.trim().split(/\s+/).filter(Boolean);
+  for (let i = 0; i < tokens.length; i++) {
+    const tok = tokens[i];
+    if (tok.startsWith('-')) { if (withValue.has(tok)) i++; continue; }
+    return tok.replace(/^["']|["']$/g, '').replace(/^.*\/pull\/(\d+).*$/, '$1');
+  }
+  return null;
+}
+
 function cmdHookMergeGuard() {
   let input = {};
   try { input = JSON.parse(readFileSync(0, 'utf8')); } catch { return; }
   const command = (input.tool_input && input.tool_input.command) || '';
   const m = command.match(/\bgh\s+pr\s+merge\b([^|;&\n]*)/);
   if (!m) return;
-  const target = (m[1].match(/(?:^|\s)(\d+|https?:\/\/\S+\/pull\/\d+)(?=\s|$)/) || [])[1];
-  const args = ['gate'];
-  if (target) args.push('--pr', target.replace(/^.*\/pull\//, ''));
-  try { cmdGate(args.slice(1)); } catch (error) {
+  const target = mergeTarget(m[1]);
+  const args = target ? ['--pr', target] : [];
+  try { cmdGate(args); } catch (error) {
     // Fail closed: cannot prove the review exists, so do not merge.
     console.error(error instanceof Stop ? error.message : 'MERGE BLOCKED: could not check for a Codex review (' + error.message.split('\n')[0] + ').');
     process.exit(2);
