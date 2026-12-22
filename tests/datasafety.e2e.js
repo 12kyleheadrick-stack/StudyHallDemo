@@ -253,9 +253,11 @@ const PNG = 'data:text/plain;base64,' + Buffer.from('secret essay').toString('ba
     ok('a made-up backup cannot put markup into the page through its ids or dates', !r.hits.length, r.hits.join()); ok('its homework stays with its plan, and restoring it twice adds nothing', r.plans === 2 && r.tasks === 1 && r.linked === 'true' && r.meta === 'introintro', JSON.stringify(r)); await c.close();
   });
   await part('markup twins', async () => {
-    const c = await seeded(guest()), p = await tab(c); const one = subj("a'b", 'One'), two = subj('a"b', 'Two'), hw = (id, sid, title) => ({ id, sid, title, type: 'Homework', due: '2099-01-01', topics: [], done: false });
-    await imp(p, Object.assign(guest(one, two), { assignments: [hw('h1', "a'b", 'For one'), hw('h2', 'a"b', 'For two')] }));
-    const r = await p.evaluate(() => state.assignments.map(a => a.title + '=' + (state.subjects.find(s => s.id === a.sid) || {}).name).join()); ok('two odd ids in a backup never become one: each plan keeps its own homework', r === 'For one=One,For two=Two', r); await c.close();
+    // Bad ids that look alike once cleaned, and one harmless id that already has the cleaned form of a bad one.
+    const ids = ["a'b", 'a"b', "'_27_", "_27_'", "q'", 'xq_27_'], c = await seeded(guest()), p = await tab(c);
+    const file = Object.assign(guest(...ids.map((id, i) => subj(id, 'Plan' + i))), { assignments: ids.map((sid, i) => ({ id: 'h' + i, sid, title: 'Work' + i, type: 'Homework', due: '2099-01-01', topics: [], done: false })) });
+    await imp(p, file); await imp(p, file);
+    const r = await p.evaluate(() => state.subjects.length + ':' + state.assignments.map(a => a.title + '=' + (state.subjects.find(s => s.id === a.sid) || {}).name).join()); ok('odd ids in a backup never become one: each plan keeps its own homework, also when restored twice', r === '6:' + ids.map((x, i) => 'Work' + i + '=Plan' + i).join(), r); await c.close();
   });
   await part('account switch text', async () => {
     const srv = fakeFirebase(); await cloud(srv, subj('p1', 'Biology')); const c = await context(srv), p = await tab(c); await signIn(p, false); await p.waitForFunction(() => state.subjects.length === 1);
