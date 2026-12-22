@@ -3,19 +3,22 @@
   'use strict';
   const session = root.StudyMeadowPremiumState.createSession();
   const on = () => ['premiumPay', 'aiPlans', 'accounts'].every(name => root.flag(name));
-  const HOUR = 3600000, GAP = 5000, AGAIN = [30000, 120000, 600000]; // spaced retries after a failed check
-  let owner, timer, retry, lastCheck = 0, generation = 0, failures = 0;
+  const HOUR = 3600000, EARLY = 60000, GAP = 5000, AGAIN = [30000, 120000, 600000]; // spaced retries after a failed check
+  let owner, timer, retry, early = 0, lastCheck = 0, generation = 0, failures = 0;
   const changed = () => { root.accessChanged?.(); }; // app.js compares, stops the timer and redraws
   // Looks at the clock at least hourly without using the network, so a corrected device clock is noticed.
   function schedule() {
     clearTimeout(timer);
     const { until } = session.decision();
     if (!until) return;
+    // Ask once shortly before a known end: the student may have paid on another device.
+    const left = until - Date.now(), ask = early !== until && left > 0;
     timer = setTimeout(() => {
+      if (ask && until - Date.now() <= EARLY && session.decision().open) { early = until; schedule(); automatic('ending'); return; }
       changed();
       if (session.decision().open) schedule();
       else automatic('deadline');
-    }, Math.min(HOUR, Math.max(0, until - Date.now())));
+    }, Math.min(HOUR, Math.max(0, ask ? left - EARLY : left)));
   }
   // A flapping connection or an odd end time must not flood the server. The last request is delayed, never dropped.
   function automatic(why) {
@@ -31,9 +34,8 @@
     if (!uid || uid !== owner) return;
     const current = generation;
     lastCheck = Date.now();
-    let answered = false;
 
-    await session.check(async () => {
+    const answered = await session.check(async () => {
       const base = String(root.STUDYHALL_CONFIG?.videoApi || '').replace(/\/+$/, '');
       if (!base) return;
       // Renews an expired sign-in. Rejects when another tab changed the account.
@@ -45,7 +47,6 @@
       const answer = response.ok ? await response.json() : null;
       // active() is false once another tab signed out, switched or deleted this account.
       if (!answer || current !== generation || uid !== accounts.uid() || !accounts.active()) return;
-      answered = true;
       return answer;
     });
     if (current !== generation) return;
@@ -70,7 +71,7 @@
   function accountChanged() {
     if (!on()) return;
     generation++;
-    failures = 0;
+    failures = early = 0;
     clearTimeout(timer);
     clearTimeout(retry);
     owner = restore();
@@ -90,7 +91,7 @@
     const since = Date.now() - lastCheck; // negative when the device clock was set back
     if (!root.document.hidden && on() && (since >= HOUR || since < 0 || session.decision().reason === 'connect' || (failures && !session.decision().open))) automatic('resume');
   });
-  root.StudyHallPay = { on, check, restore, accountChanged, answer: session.answer, endedAt: session.endedAt,
+  root.StudyHallPay = { on, check, again: () => automatic('refused'), restore, accountChanged, answer: session.answer, endedAt: session.endedAt,
     reason: () => session.decision().reason,
     open: () => !on() || session.decision().open };
 })(globalThis);

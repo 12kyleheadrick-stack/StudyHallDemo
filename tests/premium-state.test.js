@@ -280,6 +280,13 @@ test('a new membership clears the old end, and nothing is known when signed out'
   f.advance(9 * day);
   assert.equal(s.endedAt(), start + 8 * day - 1);
 });
+test('a check says whether its answer could be used', async () => {
+  const f = fixture(), s = f.session();
+  s.accountChanged('a', f.storage);
+  assert.equal(await s.check(async () => ({ ...renewing, now: undefined })), false);
+  assert.equal(await s.check(fail), false);
+  assert.equal(await s.check(async () => ended), true);
+});
 test('a damaged or future saved end is ignored', () => {
   for (const endedAt of ['x', -1, start + day]) {
     const f = fixture(), s = f.session();

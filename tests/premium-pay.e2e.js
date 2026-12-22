@@ -106,7 +106,7 @@ async function runAction({ sid, at, run, base }) {
       if (/lookup/.test(u)) return J(200, { users: [{ emailVerified: true }] });
       if (/signInWithPassword/.test(u)) { const id = JSON.parse(q.postData()).email.split('@')[0]; return J(200, { localId: id, idToken: 'tok-' + id, refreshToken: 'rt-' + id, expiresIn: '36000000' }); }
       if (/\/token\?/.test(u)) { const id = /rt-(\w+)/.exec(decodeURIComponent(q.postData()))[1]; return J(200, { id_token: 'tok-' + id, refresh_token: 'rt-' + id, expires_in: '36000000', user_id: id }); }
-      if (q.method() === 'PATCH') c.sent = q.postData();
+      if (q.method() === 'PATCH') { if (c.noSave) return J(503, {}); c.sent = q.postData(); }
       return q.method() === 'GET' ? J(404, {}) : J(200, { updateTime: 't1' }); });
     await p.route(/workers\.dev/, async r => { const q = r.request(), u = new URL(q.url()); if (!c.net) return r.abort(); if (q.method() === 'OPTIONS') return r.fulfill({ status: 204, headers: CORS });
       if (u.pathname === '/premium/status') { c.calls++; const who = (q.headers().authorization || '').replace('Bearer tok-', ''); const now = await p.evaluate(() => Date.now()); const a = await c.reply(now, who); return a ? r.fulfill({ status: 200, headers: CORS, json: a }) : r.fulfill({ status: 500, headers: CORS, json: {} }); }
@@ -282,8 +282,34 @@ async function runAction({ sid, at, run, base }) {
     ok('signed out: Premium access is closed', !(await c.isOpen())); await p.fill('#acctEmail', 'b@example.com'); await p.fill('#acctPw', 'pw-123456'); await p.click('#acctCard button:text-is("Sign in")'); await p.waitForSelector('text=Sync now'); await p.waitForTimeout(200); free(); await p.waitForTimeout(200);
     ok('a late answer for the first account does not open the second', !(await c.isOpen()) && await p.evaluate(() => StudyHallAccounts.uid() === 'b' && StudyHallPay.answer().state === 'ended'), await p.evaluate(() => JSON.stringify(StudyHallPay.answer()))); await c.close();
   });
+  const planSec = (c, name) => c.p.evaluate(n => Object.values(state.subjects.find(x => x.name === n).schedule).flat().reduce((n, a) => n + (a.actualSec || 0), 0), name);
+  const startOn = (c, name) => c.p.evaluate(n => { const s = state.subjects.find(x => x.name === n); startTopicTimer(s.id, s.topics[0]); }, name);
+  const signOutPress = async c => { await c.p.click('#navSet'); await c.p.click('#acctCard button:text-is("Sign out")'); };
+  const inCloud = (c, name) => c.p.evaluate(async ([body, n]) => { const blob = Object.values(JSON.parse(body).fields).map(f => f.stringValue).find(v => /^[jz]:/.test(v || '')), d = await StudyHallSync.decode(blob); return Object.values((d.state || d.s || d).subjects.find(x => x.name === n).schedule).flat().reduce((n, a) => n + (a.actualSec || 0), 0); }, [c.sent || '{"fields":{}}', name]).catch(e => String(e));
+  for (const name of ['Algebra', 'History']) { task(async () => {
+    const c = await open({ shared: true }); c.name = 'shared sign-out that cannot save, ' + name; await startOn(c, name); await c.p.clock.runFor(10 * MIN); c.noSave = true; await signOutPress(c); await c.p.waitForSelector('text=Sign out anyway');
+    const t = await c.p.evaluate(() => ({ running: state.stopwatch.running, toast: document.getElementById('toast').textContent }));
+    ok('a sign-out that did not go through leaves the timer running: ' + name, t.running && !/timer stopped|view only/i.test(t.toast), JSON.stringify(t));
+    await c.p.clock.runFor(5 * MIN); await c.p.evaluate(() => { if (state.stopwatch.running) toggleStopwatch('start'); }); const sec = await planSec(c, name); ok('and its time is counted once: ' + name, sec >= 895 && sec < 925, sec); await c.close();
+  }); }
+  task(async () => {
+    const c = await open({ shared: true }); c.name = 'shared sign-out, free plan'; await startOn(c, 'History'); await c.p.clock.runFor(10 * MIN); await signOutPress(c); await c.p.waitForSelector('#acctEmail'); const sec = await inCloud(c, 'History');
+    ok('shared computer: the time on a free plan reaches the account too', sec >= 595 && sec < 640, sec); await c.close();
+  });
+  task(async () => {
+    const c = await open({ shared: true }); c.name = 'forgotten timer, sign-out keeps failing'; await startOn(c, 'History'); c.net = false; for (let i = 0; i < 20; i++) { await c.p.clock.fastForward(20 * MIN); await c.p.waitForTimeout(30); }
+    const sec = await planSec(c, 'History'), running = await c.p.evaluate(() => state.stopwatch.running); ok('a timer left on for hours still stops after 4 hours when the automatic sign-out cannot finish', !running && sec > 3.9 * 3600 && sec <= 4 * 3600 + 5, running + ' ' + sec); await c.close();
+  });
+  task(async () => {
+    const end = T0 + 30 * MIN, c = await open({ reply: trialTo(end) }); c.name = 'bought before the trial ended'; await start(c); await c.p.clock.runFor(10 * MIN); c.reply = member; const calls = c.calls;
+    for (let i = 0; i < 25; i++) { await c.p.clock.runFor(MIN); await c.p.waitForTimeout(15); } const t = await timed(c); ok('a student who paid elsewhere keeps the timer running past the old trial end', await c.isOpen() && t.running && !/view only/i.test(t.toast), JSON.stringify(t)); ok('and that takes one extra question to the server', c.calls - calls === 1, c.calls - calls); await c.close();
+  });
+  task(async () => {
+    const c = await open(); c.name = 'clock moved back'; await c.p.clock.setSystemTime(T0 - 10 * MIN); await c.p.waitForTimeout(50); const closed = !(await c.isOpen()); await c.p.evaluate(id => toggleTopic(id, 'Quadratic Formula'), c.sid); await c.p.waitForTimeout(100); await c.p.clock.runFor(6000); await c.p.waitForTimeout(200);
+    ok('a member whose clock was corrected is checked again at the first press', closed && await c.isOpen(), closed); await c.close();
+  });
   for (const shared of [false, true]) { task(async () => {
-    const c = await open({ shared }); c.name = 'sign out with the timer on, shared ' + shared; const p = c.p; await start(c); await p.clock.runFor(10 * MIN); await p.click('#navSet'); await p.click('#acctCard button:text-is("Sign out")'); await p.waitForSelector('#acctEmail'); const left = await p.evaluate(() => { const get = s => Object.keys(s).filter(k => /^studyHallDemo_acct_a$/.test(k)).map(k => s.getItem(k))[0] || ''; return { local: get(localStorage), shared: get(sessionStorage) }; });
+    const c = await open({ shared }); c.name = 'sign out with the timer on, shared ' + shared; const p = c.p; await start(c); await p.clock.runFor(10 * MIN); await p.click('#navSet'); await p.click('#acctCard button:text-is("Sign out")'); await p.waitForSelector('#acctEmail'); const said = await p.evaluate(() => document.getElementById('toast').textContent); ok('signing out with Premium active never says the plan is view only, shared ' + shared, !/view only|timer stopped/i.test(said), said); const left = await p.evaluate(() => { const get = s => Object.keys(s).filter(k => /^studyHallDemo_acct_a$/.test(k)).map(k => s.getItem(k))[0] || ''; return { local: get(localStorage), shared: get(sessionStorage) }; });
     const cloud = await p.evaluate(async ([body, id]) => { const blob = Object.values(JSON.parse(body).fields).map(f => f.stringValue).find(v => /^[jz]:/.test(v || '')), d = await StudyHallSync.decode(blob), s = (d.state || d.s || d).subjects.find(x => x.id === id); return Object.values(s.schedule).flat().reduce((n, a) => n + (a.actualSec || 0), 0); }, [c.sent || '{"fields":{}}', c.sid]).catch(e => String(e));
     ok('signing out, shared ' + shared + ': the time on the timer reaches the account', cloud >= 595 && cloud < 640, cloud);
     if (shared) ok('shared computer: signing out with the timer on leaves nothing behind', !left.local && !left.shared, JSON.stringify(left).slice(0, 200));

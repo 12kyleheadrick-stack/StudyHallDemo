@@ -87,8 +87,9 @@
     function decision() {
       return decide({ signedIn: !!account, answer: account?.answer, firstFail: account?.firstFail, now: clock() });
     }
+    // True when a usable answer arrived. An unreadable one counts as a failed check.
     async function check(fetchStatus) {
-      if (!account) return;
+      if (!account) return false;
       const owner = account, request = ++owner.started, previous = owner.answer, startedAt = clock();
       let result, timer;
       try {
@@ -96,7 +97,7 @@
         result = await Promise.race([fetchStatus(), timeout]);
       } catch { /* retain the last known decision */ }
       finally { clearTimeout(timer); }
-      if (owner !== account || request < owner.accepted) return;
+      if (owner !== account || request < owner.accepted) return false;
       // Another tab may have saved a more recent status while we were waiting.
       readSaved();
       const at = clock(), answer = { at };
@@ -109,7 +110,7 @@
       if (valid(answer)) {
         // Only a concurrent reply can supersede this request. A damaged
         // timestamp already in the cache must not defeat every live check.
-        if (account.answer !== previous && account.answer?.now > answer.now) return;
+        if (account.answer !== previous && account.answer?.now > answer.now) return false;
         owner.accepted = request;
         // Access may have ended earlier, at a deadline this device already knew.
         account.endedAt = answer.plansOpen ? 0 : endOf(account, at) || at;
@@ -117,12 +118,13 @@
         account.firstFail = 0;
       } else if (!account.answer && !account.firstFail) {
         account.firstFail = Math.min(at, startedAt + timeoutMs);
-      } else return;
+      } else return false;
       try {
         const raw = JSON.stringify({ answer: account.answer, firstFail: account.firstFail, endedAt: account.endedAt || 0 });
         account.storage.setItem(account.key, raw);
         account.lastRead = raw;
       } catch { /* memory still works when browser storage is full */ }
+      return valid(answer);
     }
     return { accountChanged, check, decision, reload: () => { if (account) readSaved(); },
       endedAt: () => account ? endOf(account, clock()) : 0, answer: () => account?.answer || null };
