@@ -21,6 +21,7 @@ const list = (d, p = '') => fs.readdirSync(d, { withFileTypes: true }).flatMap(e
 fs.writeFileSync(process.env.FAKE_CAPTURE, JSON.stringify({ args: a, input, hasApiKey: !!process.env.OPENAI_API_KEY, envKeys: Object.keys(process.env), cwd: process.cwd(), listing: list(process.cwd()), parentListing: fs.readdirSync(process.cwd() + '/..') }));
 const out = a[a.indexOf('-o') + 1];
 if (mode === 'failthenlimit') { const f = process.env.FAKE_STATE; if (!fs.existsSync(f)) { fs.writeFileSync(f, '1'); fs.writeFileSync(out, 'VERDICT: FAIL\\nbug'); process.exit(0); } console.error('usage limit reached'); process.exit(1); }
+if (mode === 'movehead') { (await import('node:child_process')).spawnSync('git', ['-C', process.env.FAKE_REPO, 'checkout', '-q', 'main']); fs.writeFileSync(out, 'VERDICT: PASS\\nok'); process.exit(0); }
 if (mode === 'limit') { console.error('You have hit your usage limit. Try again at 9:14 PM.'); process.exit(1); }
 if (mode === 'crash') { console.error('boom'); process.exit(7); }
 const text = mode === 'fail' ? 'VERDICT: FAIL\\n- file.js:3 bug' : mode === 'noverdict' ? 'Looks fine to me.' : mode === 'blocked' ? 'VERDICT: BLOCKED\\nNeed more context' : 'VERDICT: PASS\\nNo defects.';
@@ -105,6 +106,11 @@ t('BLOCKED answer exits 4 (not a pass)', r.code === 4, r.out);
 r = cli(['review'], { FAKE_MODE: 'noverdict' });
 t('answer without verdict is inconclusive', r.code === 4 && /inconclusive/i.test(r.out), r.out);
 t('inconclusive is recorded, not passed', reviews().pop().verdict === 'INCONCLUSIVE');
+
+// --- the checkout changing during a review never records a result ---
+{ const before = reviews().length; r = cli(['review'], { FAKE_MODE: 'movehead', FAKE_REPO: work });
+  t('a checkout that moves during the review records nothing', r.code === 4 && /moved/.test(r.out) && reviews().length === before, r.out);
+  git('checkout', '-q', 'feature'); }
 
 // --- limits and outages never pass silently ---
 // an earlier failing batch is kept when a later one cannot finish

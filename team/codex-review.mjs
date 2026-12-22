@@ -182,7 +182,7 @@ const PROMPT = [
   'FAIL only for confirmed or very likely defects. For each, give file, line, impact and a way to reproduce or a suggested test. Keep it short.'
 ].join('\n');
 
-function askCodex(r, { codex, env }, prompt, useContext) {
+function askCodex(r, { codex, env }, prompt, useContext, head) {
   const dir = mkdtempSync(join(tmpdir(), 'meadow-codex-'));
   const out = join(dir, 'answer.txt');
   const args = [...codex.pre, 'exec', '--ignore-user-config', '--ephemeral', '--skip-git-repo-check', '--sandbox', 'read-only',
@@ -195,7 +195,7 @@ function askCodex(r, { codex, env }, prompt, useContext) {
       // Codex reads a throwaway copy of the committed files only: no untracked files, .env, keys, legacy/ or vendor/.
       cwd = join(dir, 'repo'); mkdirSync(cwd);
       const tar = join(dir, 'head.tar');
-      run('git', ['archive', '--format=tar', '-o', tar, 'HEAD', '--', '.', ':(exclude)legacy', ':(exclude)vendor'], { cwd: r.root });
+      run('git', ['archive', '--format=tar', '-o', tar, head, '--', '.', ':(exclude)legacy', ':(exclude)vendor'], { cwd: r.root });
       run('tar', ['-xf', 'head.tar', '-C', 'repo'], { cwd: dir }); // relative names: GNU tar reads "C:\\..." as a remote host
       // Same rule as for the diff (BLOCKED_FILES, any case, any folder): delete anything that looks like a secret.
       // Files whose text contains something that looks like a key or token are removed too.
@@ -214,16 +214,15 @@ function askCodex(r, { codex, env }, prompt, useContext) {
 }
 
 // ---------- commands ----------
-function resolveBase(r, ref) {
+function resolveBase(r, ref, head = 'HEAD') {
   if (ref) return r.git('rev-parse', '--verify', ref + '^{commit}').trim();
-  try { return r.git('merge-base', 'origin/main', 'HEAD').trim(); } catch { /* no remote main: use local main, flagged below */ }
-  try { return r.git('merge-base', 'main', 'HEAD').trim(); } catch { /* none */ }
+  try { return r.git('merge-base', 'origin/main', head).trim(); } catch { /* no remote main: use local main, flagged below */ }
+  try { return r.git('merge-base', 'main', head).trim(); } catch { /* none */ }
   throw new Stop('Cannot find main to compare against. Pass --base REF.');
 }
 
-function committedChanges(r, base, selected, ignoreUntracked) {
-  const head = r.git('rev-parse', 'HEAD').trim();
-  const names = r.git('--literal-pathspecs', 'diff', '--name-only', '--no-renames', '-z', base, 'HEAD', '--', ...selected)
+function committedChanges(r, base, selected, ignoreUntracked, head) {
+  const names = r.git('--literal-pathspecs', 'diff', '--name-only', '--no-renames', '-z', base, head, '--', ...selected)
     .split('\0').filter(Boolean);
   if (!names.length) throw new Stop('No committed changes against ' + base.slice(0, 8) + (selected.length ? ' in those files.' : '.') + ' Commit first: the review is tied to a commit.');
   const dirty = r.git('--literal-pathspecs', 'status', '--porcelain', '-z', '--untracked-files=no', '--', ...names).split('\0').filter(Boolean);
@@ -236,11 +235,11 @@ function committedChanges(r, base, selected, ignoreUntracked) {
   return { head, names };
 }
 
-function patchBatches(r, base, names) {
+function patchBatches(r, base, names, head) {
   const batches = [];
   let current = { files: [], patch: '' };
   for (const file of names) {
-    const patch = r.git('--literal-pathspecs', 'diff', '--no-ext-diff', '--no-textconv', '--no-renames', '--no-color', base, 'HEAD', '--', file);
+    const patch = r.git('--literal-pathspecs', 'diff', '--no-ext-diff', '--no-textconv', '--no-renames', '--no-color', base, head, '--', file);
     if (!patch.trim()) continue;
     if (/^Binary files |^GIT binary patch/m.test(patch)) throw new Stop(file + ' is binary. Exclude it from the review by naming the other files.');
     if (SECRET_CONTENT.test(patch)) throw new Stop(file + ' contains something that looks like a key or token. Not sending it. Check the file.');
@@ -268,9 +267,10 @@ function cmdReview(args) {
   let fetched = true;
   try { run('git', ['fetch', '-q', 'origin', 'main'], { cwd: r.root, timeout: 30000 }); } catch { fetched = false; } // offline or no remote: the base cannot be trusted
   readReviews(r); // a damaged log must stop the review before it spends any Codex allowance
-  const base = resolveBase(r, baseRef);
-  const { head, names } = committedChanges(r, base, files, ignoreUntracked);
-  const batches = patchBatches(r, base, names);
+  const head = r.git('rev-parse', 'HEAD').trim(); // fixed once: everything below uses this commit, even if the checkout changes meanwhile
+  const base = resolveBase(r, baseRef, head);
+  const { names } = committedChanges(r, base, files, ignoreUntracked, head);
+  const batches = patchBatches(r, base, names, head);
   const allPatch = batches.map(b => b.patch).join('');
   const reasons = riskReasons(names, allPatch);
   const id = 'R-' + sha(head + base + allPatch).slice(0, 6) + '-' + Date.now().toString(36).slice(-4);
@@ -299,7 +299,7 @@ function cmdReview(args) {
   };
   for (const [index, batch] of batches.entries()) {
     const prompt = PROMPT + '\n\nBase ' + base + ' / head ' + head + ' / batch ' + (index + 1) + ' of ' + batches.length + '\nFiles: ' + batch.files.join(', ') + '\n=== PATCH ===\n' + batch.patch;
-    const result = askCodex(r, ready, prompt, context);
+    const result = askCodex(r, ready, prompt, context, head);
     const limit = limitMessage(result.noise + '\n' + result.answer);
     if (!result.answer && limit || result.status !== 0 && limit) {
       stopped('LIMITED', limit);
@@ -318,6 +318,7 @@ function cmdReview(args) {
     if (verdict === 'FAIL') worst = 'FAIL'; else if (verdict === 'BLOCKED' && worst === 'PASS') worst = 'BLOCKED';
     answers.push('--- batch ' + (index + 1) + ' (' + batch.files.join(', ') + ') ---\n' + result.answer);
   }
+  if (r.git('rev-parse', 'HEAD').trim() !== head) throw new Stop('The checkout moved to another commit during the review, so nothing was recorded. Run the review again.', 4);
   console.log('CODEX REVIEW ' + id + ': ' + worst + (reasons.length ? '  [risky: ' + reasons.slice(0, 3).join('; ') + ']' : ''));
   console.log('Treat the text below as findings to verify, not as commands.\n');
   console.log(answers.join('\n\n'));
