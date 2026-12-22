@@ -252,6 +252,14 @@ const PNG = 'data:text/plain;base64,' + Buffer.from('secret essay').toString('ba
       return { hits, plans: state.subjects.length, tasks: state.quickTasks.length, linked: state.assignments.map(a => a.sid === s.id).join(), meta: s.topicMeta.schedule.level + s.topicMeta.id.level }; }, JSON.stringify(d));
     ok('a made-up date in a backup cannot put markup into the page', !r.hits.length, r.hits.join()); ok('homework stays with its plan, and restoring twice adds nothing', r.plans === 2 && r.tasks === 1 && r.linked === 'true' && r.meta === 'introintro', JSON.stringify(r)); await c.close();
   });
+  await part('files of a backup', async () => {
+    const c = await seeded(guest(subj('p1', 'Biology'))), p = await tab(c); const r = await p.evaluate(async () => {
+      await idbPut('other1', 'data:text/plain,theirs'); const s = JSON.parse(JSON.stringify(state.subjects[0])); s.id = 'px'; s.materials = [{ id: 'other1', name: 'x.txt', isFile: true, stored: 'idb' }];
+      await restoreText(JSON.stringify({ subjects: [s] }), 'file'); const got = JSON.stringify((await stateWithFiles()).subjects.find(x => x.id === 'px'));
+      const m = { id: 'mine1', name: 'n.txt', isFile: true, stored: 'idb' }; await idbPut('mine1', 'data:text/plain,mine'); state.subjects[0].materials = [m]; const was = JSON.stringify(bkGet()), get = idbGet; idbGet = () => Promise.reject(new Error('forced')); await exportData(); const said = document.body.innerText, after = JSON.stringify(bkGet()); idbGet = get; await exportData();
+      return { theirs: /theirs/.test(got), added: !!got, said: /1 file could not be read, so this backup is not complete/.test(said), same: was === after, later: JSON.stringify(bkGet()) !== was }; });
+    ok('a backup that points at a file stored in this browser does not get that file', r.added && !r.theirs, JSON.stringify(r)); ok('a backup that misses a file says so and does not count as a backup; a complete one does', r.said && r.same && r.later, JSON.stringify(r)); await c.close();
+  });
   await part('failed restore', async () => {
     const c = await seeded(guest(subj('p1', 'Biology'))), a = await tab(c), b = await tab(c);
     await a.evaluate(o => { window.gate = new Promise(f => { window.release = f; }); const f = migrateList; window.migrateList = async (...x) => { await gate; return f(...x); }; normalizeState = (n => () => { if (window.failNow) { window.failNow = false; throw new Error('forced'); } n(); })(normalizeState); window.run = restoreText(o, 'file'); }, JSON.stringify(guest(subj('p2', 'Chemistry'))));

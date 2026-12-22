@@ -129,7 +129,7 @@
     Object.keys(Object.assign({}, W.shape, L.shape)).forEach(function (t) {
       var a = W.shape[t], c = L.shape[t], o = B && B.shape[t];
       if (eq(a, c)) return; use[t] = !(B && eq(a, o)); var listed = topics.indexOf(t) >= 0, mine = has(wt, t);
-      if (listed && mine !== has(lt, t)) use[t] = mine; else if (listed || !B) { if (!a) use[t] = false; else if (!c) use[t] = true; }
+      if (mine !== has(lt, t)) use[t] = listed ? mine : !mine; /* not listed: it stays removed, so only finished work of it is kept */ else if (listed || !B) { if (!a) use[t] = false; else if (!c) use[t] = true; }
     });
     var put = function (e, x) { if (placed[e.id]) return; placed[e.id] = 1; (out[e.d] = out[e.d] || Object.create(null))[e.id] = x; };
     [W, L].forEach(function (S) { S.ids.forEach(function (id) {
@@ -149,10 +149,10 @@
   function topicOf(b) { return String(b.topic == null ? '' : b.topic).replace(/^Vocab: /, ''); }
   function mergeSubject(L, R, B, localWins) {
     var w = localWins ? L : R, l = localWins ? R : L, out = clone(mergeFields(w, l, B));
-    // topics: the winner's list plus, in their place, those only the other side has and did not just keep from base. One that was added is never lost.
-    // A topic removed on the winner's side comes back if the other side studied it meanwhile. Only its finished blocks would not do: the app marks no topic as done that is not in the list, so Today would show it as open work.
-    var wt = w.topics || [], lt = l.topics || [], bt = B && B.topics || [], work = studied(l.schedule, B && B.schedule);
-    out.topics = mergeOrder(wt, lt, bt).filter(function (t) { return wt.indexOf(t) >= 0 || bt.indexOf(t) < 0 || work[t]; });
+    // topics: both lists together, without those one side removed since the common copy. One that was added is never lost.
+    // A removed topic comes back if the other side studied it meanwhile. Only its finished blocks would not do: the app marks no topic as done that is not in the list, so Today would show it as open work.
+    var wt = w.topics || [], lt = l.topics || [], bt = B && B.topics || [], bs = B && B.schedule, work = studied(l.schedule, bs), mine = studied(w.schedule, bs);
+    out.topics = mergeOrder(wt, lt, bt).filter(function (t) { var inW = wt.indexOf(t) >= 0, inL = !Array.isArray(l.topics) || lt.indexOf(t) >= 0; return bt.indexOf(t) < 0 || (inW && inL) || (inW ? mine[t] : work[t]); });
     out.cards = mergeList(B && B.cards, L.cards, R.cards, idOrKey, function (a, b, c) { return mergeFields(localWins ? a : b, localWins ? b : a, c); });
     out.materials = mergeList(B && B.materials, L.materials, R.materials, idOrKey, function (a, b) { return localWins ? a : b; });
     out.vocabGone = Array.from(new Set([].concat(R.vocabGone || [], L.vocabGone || [])));

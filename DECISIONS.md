@@ -584,3 +584,4 @@ Kyle allowed work on saved data as long as it makes the data safer and never lea
 - Flag `copyList` (off until Kyle approves the screenshots): a list in Settings to bring back a plan deleted by mistake.
 - The privacy page also said the video search receives only the topic. It also receives the module, level and plan name, so the text now says that.
 - Rollback: set `safetyCopies` to false (existing copies stay unused), or revert the PR. The stored plans have the same shape as before.
+- 2026-12-22 Saved work, last review round: a topic removed on one device stays removed when another device only edited something else in that plan (it still comes back whole if it was studied there meanwhile), and its unfinished blocks go with it. A backup file that only points at a file stored in this browser does not get that file. A backup in which a file could not be read says so and does not count as a backup. Rollback: revert the PR; the saved format is unchanged.
