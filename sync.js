@@ -159,6 +159,18 @@
     backup: 'studyHallDemo_v1_premerge_backup'
   };
 
+  /* Before 2026-12-22 the base (no v) could be stored without the plans, so an item it names that this device does not have may be lost rather than deleted.
+     Such items are taken out of an old base once: a returned item is better than a lost one. Everything else in it is still a good common ancestor. */
+  function withoutOldDeletions(base, localState) {
+    if (!base || base.v || !base.state) return base;
+    var s = Object.assign({}, base.state);
+    ['subjects', 'quickTasks', 'assignments'].forEach(function (k) {
+      var here = {}; ((localState || {})[k] || []).forEach(function (x) { here[idOrKey(x)] = 1; });
+      if (Array.isArray(s[k])) s[k] = s[k].filter(function (x) { return here[idOrKey(x)]; });
+    });
+    return Object.assign({}, base, { state: s });
+  }
+
   /* Engine. opts: {backend, uid, store (get/set/remove like Storage), now(), deviceId}. Everything is async and never throws into the app: errors become status. */
   function createEngine(opts) {
     var st = { status: 'idle', error: null, rev: 0 };
@@ -182,7 +194,7 @@
     /* One sync round: pull, merge, push. Returns the merged state for the app to adopt. retries covers other devices writing in between. */
     function sync(localState, base, tries) {
       if (base === undefined) base = readAny();
-      tries = tries == null ? 3 : tries; st.status = 'syncing'; pending = null;
+      base = withoutOldDeletions(base, localState); tries = tries == null ? 3 : tries; st.status = 'syncing'; pending = null;
       var local = stamp(localState, base, (base && base.meta) || { t: 0, s: {} }, now());
       return Promise.resolve().then(function () { allowed(); return pull(); }).then(function (r) {
         var merged = r ? merge(base, local, r.env) : local, expect = r ? r.rev : 0;
@@ -194,7 +206,7 @@
         });
       }).then(function (merged) {
         allowed(); /* the base must never run ahead of plans this tab will not keep: missing items would look deleted */
-        pending = { state: merged.state, text: JSON.stringify({ v: 2, state: merged.state, meta: merged.meta }) }; /* v 2: written after the plans; see dropBase in accounts.js */
+        pending = { state: merged.state, text: JSON.stringify({ v: 2, state: merged.state, meta: merged.meta }) }; /* v 2: written after the plans; see withoutOldDeletions */
         if (!opts.manualCommit) commit(merged.state, true);
         st.status = 'ok'; st.error = null; return merged.state;
       }, function (e) {

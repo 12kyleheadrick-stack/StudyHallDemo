@@ -53,18 +53,20 @@ const PNG = 'data:text/plain;base64,' + Buffer.from('secret essay').toString('ba
     await signIn(p); await p.click('text=Add my plans'); await p.waitForSelector('text=Use my account copy only');
     await p.evaluate(() => document.dispatchEvent(new Event('visibilitychange'))); await p.waitForTimeout(400);
     ok('while the student chooses, nothing is combined in the background', await inCloud(srv) === 'Biology,Chemistry', await inCloud(srv));
+    srv.quota = true; await p.click('text=Use my account copy only'); await p.waitForSelector('text=Syncing is paused');
+    ok('"Use my account copy only" without a connection to the account changes nothing and asks again', await names(p) === 'Guest plan' && await p.evaluate(k => localStorage.getItem(k).includes('Guest plan'), KEY) && await p.locator('text=Use my account copy only').count() === 1, await names(p)); srv.quota = false;
     /* the worst case: a base is there all the same */
     await p.evaluate(b => localStorage.setItem('studyHallDemo_acct_u1_base', b), JSON.stringify({ v: 2, state: S.syncable(guest(subj('p1', 'Biology'), subj('p2', 'Chemistry'))), meta: { t: 1, s: {} } }));
     await p.click('text=Use my account copy only'); await p.waitForFunction(() => state.subjects.length === 2, null, { timeout: 4000 }).catch(() => {});
     ok('"Use my account copy only" keeps every plan in the account and shows them', await inCloud(srv) === 'Biology,Chemistry' && await names(p) === 'Biology,Chemistry', await inCloud(srv) + ' / ' + await names(p)); await c.close();
   });
   await part('old base', async () => {
-    const srv = fakeFirebase(); await cloud(srv, subj('p1', 'Biology')); const c = await context(srv); const p = await tab(c); await signIn(p); await p.waitForFunction(() => state.subjects.length === 1); await p.waitForTimeout(300);
-    await p.evaluate(([k, s]) => { const b = JSON.parse(localStorage.getItem(k + '_base')); delete b.v; localStorage.setItem(k + '_base', JSON.stringify(b)); localStorage.setItem(k, s); }, [KEY, JSON.stringify(guest())]);
+    const srv = fakeFirebase(); await cloud(srv, subj('p1', 'Biology'), subj('p2', 'Chemistry')); const c = await context(srv); const p = await tab(c); await signIn(p); await p.waitForFunction(() => state.subjects.length === 2); await p.waitForTimeout(300);
+    await p.evaluate(([k, s]) => { const b = JSON.parse(localStorage.getItem(k + '_base')); delete b.v; localStorage.setItem(k + '_base', JSON.stringify(b)); localStorage.setItem(k, s); }, [KEY, JSON.stringify(guest(subj('p2', 'Chemistry')))]);
     await p.reload(); await p.waitForSelector('#navSet'); await p.waitForTimeout(2200);
-    ok('a browser the old bug already emptied gets its plans back', await inCloud(srv) === 'Biology' && await names(p) === 'Biology', await inCloud(srv));
-    await p.evaluate(() => { doDelete('p1'); }); await p.reload(); await p.waitForSelector('#navSet'); await p.waitForTimeout(2200);
-    ok('deleting the last plan and reloading before it synced still deletes it', await inCloud(srv) === '', await inCloud(srv)); await c.close();
+    ok('a browser that lost a plan to the old bug gets it back', await inCloud(srv) === 'Biology,Chemistry' && await names(p) === 'Biology,Chemistry', await inCloud(srv));
+    await p.evaluate(() => { doDelete('p1'); doDelete('p2'); }); await p.reload(); await p.waitForSelector('#navSet'); await p.waitForTimeout(2200);
+    ok('deleting every plan and reloading before it synced still deletes it', await inCloud(srv) === '', await inCloud(srv)); await c.close();
   });
   await part('full session', async () => {
     const srv = fakeFirebase(); await cloud(srv, subj('p1', 'Biology'), subj('p2', 'Chemistry')); const c = await context(srv);
@@ -98,7 +100,10 @@ const PNG = 'data:text/plain;base64,' + Buffer.from('secret essay').toString('ba
     ok('the file itself is not sent to the account', !srv.docs[UID].blob.includes(Buffer.from('secret essay').toString('base64')));
     await p.reload(); await p.waitForSelector('#navSet'); ok('shared computer: the file survives a reload of the tab', (await own()).length > 0);
     await p.evaluate(() => { vcPut('biology 2|t-biology', [{ id: 'x' }]); STORE.setItem(STORE_KEY + '_corrupt_backup', 'Biology'); });
-    await p.evaluate(() => StudyHallAccounts.act('signOut')); await p.waitForFunction(() => !StudyHallAccounts.active());
+    let answer; await c.route(/workers\.dev/, async r => { await new Promise(go => { answer = go; }); await r.fulfill({ json: { items: [{ id: 'abcdefghijk', title: 'v', channel: 'c', thumb: 'https://i.ytimg.com/vi/abcdefghijk/mqdefault.jpg', durationSec: 60, embeddable: true }] }, headers: { 'access-control-allow-origin': '*' } }); });
+    await p.evaluate(() => { loadVideos('p1', 'T-Biology', true); }); await p.waitForTimeout(200);
+    await p.evaluate(() => StudyHallAccounts.act('signOut')); await p.waitForFunction(() => !StudyHallAccounts.active()); const asked = !!answer; if (answer) answer(); await p.waitForTimeout(300);
+    ok('shared computer: a video search was still running at sign-out', asked);
     const left = await disk(), ses = await p.evaluate(() => Object.keys(sessionStorage).filter(k => /^studyHallDemo_/.test(k)).join());
     ok('shared computer: after sign-out no plan, topic, email or file is left', !/Biology|a@b\.co|rt-u1/.test(left) && left.endsWith('[]') && ses === '', left.slice(0, 200) + ses); await c.close();
   });
@@ -113,10 +118,15 @@ const PNG = 'data:text/plain;base64,' + Buffer.from('secret essay').toString('ba
     const c = await seeded(guest(subj('p1', 'Biology')), { studyHallDemo_videoCache_v1: '{"old":{"at":1}}' });
     await c.addInitScript(() => { IDBFactory.prototype.open = () => { throw new Error('blocked'); }; const set = Storage.prototype.setItem; Storage.prototype.setItem = function (a, b) { if (String(b).length > 20000) throw new DOMException('full', 'QuotaExceededError'); return set.call(this, a, b); }; });
     const p = await tab(c); await attach(p, { name: 'big.txt', mimeType: 'text/plain', buffer: Buffer.alloc(30000, 'x') });
-    const st = await p.evaluate(() => ({ mem: (state.subjects[0].materials[0].dataUrl || '').length, disk: JSON.parse(localStorage.getItem('studyHallDemo_v1')).subjects[0].materials.map(m => m.name + m.dataUrl).join(), cache: localStorage.getItem('studyHallDemo_videoCache_v1'), msg: document.getElementById('toast').textContent, exp: null }));
-    ok('no room for a file: the plan is saved and the file stays usable until the page closes', st.mem > 30000 && st.disk === 'big.txtnull' && /1 attached file will be gone/.test(st.msg), JSON.stringify(st));
+    const st = await p.evaluate(() => ({ mem: (state.subjects[0].materials[0].dataUrl || '').length, disk: JSON.parse(localStorage.getItem('studyHallDemo_v1')).subjects[0].materials.map(m => m.name + m.dataUrl + m.syncedNameOnly).join(), cache: localStorage.getItem('studyHallDemo_videoCache_v1'), msg: document.getElementById('toast').textContent, exp: null }));
+    ok('no room for a file: the plan is saved and the file stays usable until the page closes', st.mem > 30000 && st.disk === 'big.txtnulltrue' && /1 attached file will be gone/.test(st.msg), JSON.stringify(st));
     ok('no room: saved video results are given up before anything of the student', st.cache === null);
     ok('no room for a file: a backup made now still has it', await p.evaluate(async () => (await stateWithFiles()).subjects[0].materials[0].dataUrl.length > 30000)); await c.close();
+  });
+  await part('files wait for the account', async () => {
+    const srv = fakeFirebase(); await cloud(srv, Object.assign(subj('p1', 'Biology'), { materials: [{ id: 'f1', name: 'notes.txt', isFile: true, stored: 'idb' }] })); const c = await context(srv), p = await tab(c); await signIn(p); await p.waitForFunction(() => state.subjects.length === 1); await p.waitForTimeout(300);
+    await p.evaluate(async k => { await idbTx('readwrite', st => st.put({ id: 'f1', dataUrl: 'data:,x', t: 1 })); localStorage.removeItem(k); localStorage.removeItem(k + '_base'); }, KEY); await p.reload(); await p.waitForFunction(() => typeof state !== 'undefined' && state.subjects.length === 1, null, { timeout: 6000 });
+    ok('signed in: old files are not removed while the plans are still coming from the account', (await files(p)).join() === 'f1'); await c.close();
   });
   await part('unused files', async () => {
     const c = await seeded(guest()); const p = await tab(c); const put = (id, days) => p.evaluate(([id, days]) => idbTx('readwrite', st => st.put({ id, dataUrl: 'data:,x', t: Date.now() - days * 864e5 })), [id, days]);
