@@ -31,6 +31,12 @@
     return order;
   }
 
+  /* Both orders in one: w's, unless only l changed the order since b, then l's. */
+  function mergeOrder(w, l, b) {
+    var kept = function (list) { return list.filter(function (i) { return b.indexOf(i) >= 0 && w.indexOf(i) >= 0 && l.indexOf(i) >= 0; }); };
+    return eq(kept(w), kept(b)) && !eq(kept(l), kept(b)) ? placeNew(l.slice(), w) : placeNew(w.slice(), l);
+  }
+
   /* Three-way merge of arrays of items that have an identity. base may be undefined (first sign-in): then it is a plain union.
      Item only on one side: if it was in base, the other side deleted it (kept if this side changed it since); if not in base it is new, keep it. */
   function mergeList(base, local, remote, idOf, both) {
@@ -109,7 +115,7 @@
       r.ids.forEach(function (id) { var e = r.by[id], x = e.b, t = e.t = topicOf(x); (r.shape[t] = r.shape[t] || []).push([id, e.d, x.type, x.part || 0, x.parts || 0, x.sd || 0]); });
       return r;
     };
-    var W = index(w), L = index(l), B = b ? index(b) : null, use = Object.create(null), has = function (list, t) { return !Array.isArray(list) || list.indexOf(t) >= 0; }, frame, out = {}, placed = Object.create(null);
+    var W = index(w), L = index(l), B = b ? index(b) : null, use = Object.create(null), out = {}, placed = Object.create(null), has = function (list, t) { return !Array.isArray(list) || list.indexOf(t) >= 0; };
     /* the copy the app uses was unticked since: that counts, although another copy is still ticked */
     if (B) [W, L].forEach(function (S) { S.ids.forEach(function (id) { var e = S.by[id], o = B.by[id]; if (e.used && !e.used.done && o && (o.used || o.b).done) { e.b.done = false; delete e.b.doneAt; } }); });
     /* undefined: neither side planned it again; true: take the winner's; false: the other side's */
@@ -118,14 +124,18 @@
       if (eq(a, c)) return; use[t] = !(B && eq(a, o)); var listed = topics.indexOf(t) >= 0, mine = has(wt, t);
       if (listed && mine !== has(lt, t)) use[t] = mine; else if (listed || !B) { if (!a) use[t] = false; else if (!c) use[t] = true; }
     });
-    frame = B && eq(W.ids, B.ids) && !eq(L.ids, B.ids) ? [L, W] : [W, L];
-    var put = function (e, x) { if (placed[e.id]) return; placed[e.id] = 1; (out[e.d] = out[e.d] || []).push(x); };
-    frame.forEach(function (S) { S.ids.forEach(function (id) {
+    var put = function (e, x) { if (placed[e.id]) return; placed[e.id] = 1; (out[e.d] = out[e.d] || Object.create(null))[e.id] = x; };
+    [W, L].forEach(function (S) { S.ids.forEach(function (id) {
       var e = S.by[id], a = W.by[id], c = L.by[id], u = use[e.t]; if (S !== (u === false ? L : W)) return;
       put(e, a && c ? mergeBlock(a.b, c.b, B && B.by[id] && B.by[id].b, u === undefined ? null : u ? a.b : c.b) : e.b);
     }); });
     /* finished or timed blocks the chosen side does not have, unless it dropped them knowing they were finished */
     [W, L].forEach(function (S) { S.ids.forEach(function (id) { var e = S.by[id], o = B && B.by[id]; if (!placed[id] && (e.b.done || e.b.actualSec || !noMarks(e.b)) && !(o && o.d === e.d && eq(o.b, e.b))) put(e, e.b); }); });
+    /* the order within a day: like topics, the winner's unless only the other side changed it, and what one side added stays where it was put */
+    Object.keys(out).forEach(function (d) {
+      var day = function (S) { return S ? S.ids.filter(function (id) { return S.by[id].d === d; }) : []; };
+      out[d] = mergeOrder(day(W), day(L), day(B)).filter(function (id) { return out[d][id]; }).map(function (id) { return out[d][id]; });
+    });
     return out;
   }
 
@@ -133,9 +143,8 @@
   function mergeSubject(L, R, B, localWins) {
     var w = localWins ? L : R, l = localWins ? R : L, out = clone(mergeFields(w, l, B));
     // topics: the winner's list plus, in their place, those only the other side has and did not just keep from base. A topic removed on one side can come back; one that was added is never lost.
-    var wt = w.topics || [], lt = l.topics || [], bt = B && B.topics || [], kept = function (list) { return list.filter(function (t) { return bt.indexOf(t) >= 0 && wt.indexOf(t) >= 0 && lt.indexOf(t) >= 0; }); };
-    var reordered = eq(kept(wt), kept(bt)) && !eq(kept(lt), kept(bt)); // only the other side changed the order: then its order
-    out.topics = (reordered ? placeNew(lt.slice(), wt) : placeNew(wt.slice(), lt)).filter(function (t) { return wt.indexOf(t) >= 0 || bt.indexOf(t) < 0; });
+    var wt = w.topics || [], lt = l.topics || [], bt = B && B.topics || [];
+    out.topics = mergeOrder(wt, lt, bt).filter(function (t) { return wt.indexOf(t) >= 0 || bt.indexOf(t) < 0; });
     out.cards = mergeList(B && B.cards, L.cards, R.cards, idOrKey, function (a, b, c) { return mergeFields(localWins ? a : b, localWins ? b : a, c); });
     out.materials = mergeList(B && B.materials, L.materials, R.materials, idOrKey, function (a, b) { return localWins ? a : b; });
     out.vocabGone = Array.from(new Set([].concat(R.vocabGone || [], L.vocabGone || [])));
