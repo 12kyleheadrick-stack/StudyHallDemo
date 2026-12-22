@@ -53,18 +53,20 @@ const PNG = 'data:text/plain;base64,' + Buffer.from('secret essay').toString('ba
     await signIn(p); await p.click('text=Add my plans'); await p.waitForSelector('text=Use my account copy only');
     await p.evaluate(() => document.dispatchEvent(new Event('visibilitychange'))); await p.waitForTimeout(400);
     ok('while the student chooses, nothing is combined in the background', await inCloud(srv) === 'Biology,Chemistry', await inCloud(srv));
+    srv.quota = true; await p.click('text=Use my account copy only'); await p.waitForSelector('text=Syncing is paused');
+    ok('"Use my account copy only" without a connection to the account changes nothing and asks again', await names(p) === 'Guest plan' && await p.evaluate(k => localStorage.getItem(k).includes('Guest plan'), KEY) && await p.locator('text=Use my account copy only').count() === 1, await names(p)); srv.quota = false;
     /* the worst case: a base is there all the same */
     await p.evaluate(b => localStorage.setItem('studyHallDemo_acct_u1_base', b), JSON.stringify({ v: 2, state: S.syncable(guest(subj('p1', 'Biology'), subj('p2', 'Chemistry'))), meta: { t: 1, s: {} } }));
     await p.click('text=Use my account copy only'); await p.waitForFunction(() => state.subjects.length === 2, null, { timeout: 4000 }).catch(() => {});
     ok('"Use my account copy only" keeps every plan in the account and shows them', await inCloud(srv) === 'Biology,Chemistry' && await names(p) === 'Biology,Chemistry', await inCloud(srv) + ' / ' + await names(p)); await c.close();
   });
   await part('old base', async () => {
-    const srv = fakeFirebase(); await cloud(srv, subj('p1', 'Biology')); const c = await context(srv); const p = await tab(c); await signIn(p); await p.waitForFunction(() => state.subjects.length === 1); await p.waitForTimeout(300);
-    await p.evaluate(([k, s]) => { const b = JSON.parse(localStorage.getItem(k + '_base')); delete b.v; localStorage.setItem(k + '_base', JSON.stringify(b)); localStorage.setItem(k, s); }, [KEY, JSON.stringify(guest())]);
+    const srv = fakeFirebase(); await cloud(srv, subj('p1', 'Biology'), subj('p2', 'Chemistry')); const c = await context(srv); const p = await tab(c); await signIn(p); await p.waitForFunction(() => state.subjects.length === 2); await p.waitForTimeout(300);
+    await p.evaluate(([k, s]) => { const b = JSON.parse(localStorage.getItem(k + '_base')); delete b.v; localStorage.setItem(k + '_base', JSON.stringify(b)); localStorage.setItem(k, s); }, [KEY, JSON.stringify(guest(subj('p2', 'Chemistry')))]);
     await p.reload(); await p.waitForSelector('#navSet'); await p.waitForTimeout(2200);
-    ok('a browser the old bug already emptied gets its plans back', await inCloud(srv) === 'Biology' && await names(p) === 'Biology', await inCloud(srv));
-    await p.evaluate(() => { doDelete('p1'); }); await p.reload(); await p.waitForSelector('#navSet'); await p.waitForTimeout(2200);
-    ok('deleting the last plan and reloading before it synced still deletes it', await inCloud(srv) === '', await inCloud(srv)); await c.close();
+    ok('a browser that lost a plan to the old bug gets it back', await inCloud(srv) === 'Biology,Chemistry' && await names(p) === 'Biology,Chemistry', await inCloud(srv));
+    await p.evaluate(() => { doDelete('p1'); doDelete('p2'); }); await p.reload(); await p.waitForSelector('#navSet'); await p.waitForTimeout(2200);
+    ok('deleting every plan and reloading before it synced still deletes it', await inCloud(srv) === '', await inCloud(srv)); await c.close();
   });
   await part('full session', async () => {
     const srv = fakeFirebase(); await cloud(srv, subj('p1', 'Biology'), subj('p2', 'Chemistry')); const c = await context(srv);
