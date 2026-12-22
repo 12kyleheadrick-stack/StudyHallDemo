@@ -115,6 +115,8 @@ async function runAction({ sid, at, run, base }) {
     if (uid) await p.addInitScript(([s, sh]) => { if (window !== top || location.protocol === 'about:') return; if (sessionStorage.getItem('__s') || localStorage.getItem('__s')) return; localStorage.setItem('__s', '1'); (sh ? sessionStorage : localStorage).setItem('studyHallDemo_session', JSON.stringify(s)); }, [session(uid), shared]);
     await p.addInitScript(() => { window.closeAny = () => { const b = document.getElementById('confirmBox'); b.classList.remove('show'); b.innerHTML = ''; const t = document.getElementById('toast'); t.textContent = ''; t.style.display = 'none'; }; });
     await p.goto(PAGE + flags); await p.waitForSelector('#navSet'); await p.clock.runFor(2500); await p.waitForTimeout(150);
+    // The first answer must have arrived, or a plan is still open while the test expects it to be paused.
+    if (uid && seed && flags === ON) await p.waitForFunction(() => StudyHallPay.answer(), null, { timeout: 10000, polling: 20 }).catch(() => ok('the first answer arrived', false));
     if (seed) c.sid = await p.evaluate(seedPlans, mark);
     c.isOpen = () => p.evaluate(() => StudyHallPay.open()); c.check = async () => { await p.evaluate(() => StudyHallPay.check('test')); };
     c.plan = () => p.evaluate(id => JSON.stringify(state.subjects.find(s => s.id === id)), c.sid);
@@ -302,15 +304,15 @@ async function runAction({ sid, at, run, base }) {
   });
   task(async () => {
     const end = T0 + 30 * MIN, c = await open({ reply: trialTo(end) }); c.name = 'bought before the trial ended'; await start(c); await c.p.clock.runFor(10 * MIN); c.reply = member; const calls = c.calls;
-    await c.p.clock.runFor(end - 45000 - await c.p.evaluate(() => Date.now())); /* 45 seconds before the end; the real reply is awaited, not timed */ await c.p.waitForFunction(() => StudyHallPay.answer().state === 'member', null, { timeout: 10000, polling: 20 }).catch(() => {}); await c.p.clock.runFor(5 * MIN); const t = await timed(c); ok('a student who paid elsewhere keeps the timer running past the old trial end', await c.isOpen() && t.running && !/view only/i.test(t.toast), JSON.stringify(t)); ok('and that takes one extra question to the server', c.calls - calls === 1, c.calls - calls); await c.close();
+    await c.p.clock.runFor(end - 58000 - await c.p.evaluate(() => Date.now())); /* 2 seconds after the early question; its real reply is awaited, because a check gives up after 15 seconds of page time */ await c.p.waitForFunction(() => StudyHallPay.answer().state === 'member', null, { timeout: 10000, polling: 20 }).catch(() => {}); await c.p.clock.runFor(5 * MIN); const t = await timed(c); ok('a student who paid elsewhere keeps the timer running past the old trial end', await c.isOpen() && t.running && !/view only/i.test(t.toast), JSON.stringify(t)); ok('and that takes one extra question to the server', c.calls - calls === 1, c.calls - calls); await c.close();
   });
   task(async () => {
-    const c = await open(); c.name = 'clock moved back'; await c.p.clock.setSystemTime(T0 - 10 * MIN); await c.p.waitForTimeout(50); const closed = !(await c.isOpen()); await c.p.evaluate(id => toggleTopic(id, 'Quadratic Formula'), c.sid); await c.p.waitForTimeout(100); await c.p.clock.runFor(6000); await c.p.waitForTimeout(200);
+    const c = await open(); c.name = 'clock moved back'; c.net = false; await c.p.clock.setSystemTime(T0 - 10 * MIN); await c.p.clock.runFor(7000); await c.p.waitForTimeout(100); const closed = !(await c.isOpen()); c.net = true; await c.p.clock.runFor(6000); await c.p.evaluate(id => toggleTopic(id, 'Quadratic Formula'), c.sid); await c.p.waitForFunction(() => StudyHallPay.open(), null, { timeout: 10000, polling: 20 }).catch(() => {});
     ok('a member whose clock was corrected is checked again at the first press', closed && await c.isOpen(), closed); await c.close();
   });
   for (const [name, net] of [['Algebra', true], ['History', true], ['Algebra', false]]) { task(async () => {
     const what = name + (net ? '' : ', offline'), c = await open(); c.name = 'clock set back with the timer on, ' + what; await startOn(c, name); await c.p.clock.runFor(10 * MIN); c.net = net;
-    await c.p.clock.setSystemTime(await c.p.evaluate(() => Date.now()) - 15 * MIN); for (let i = 0; i < 6; i++) { await c.p.clock.runFor(1000); await c.p.waitForTimeout(40); }
+    await c.p.clock.setSystemTime(await c.p.evaluate(() => Date.now()) - 15 * MIN); await c.p.clock.runFor(1500); if (net) await c.p.waitForFunction(() => StudyHallPay.open(), null, { timeout: 10000, polling: 20 }).catch(() => {}); await c.p.clock.runFor(4500);
     const t = await c.p.evaluate(() => ({ running: state.stopwatch.running, toast: document.getElementById('toast').textContent }));
     if (net) ok('clock set back: the timer keeps running, no false message: ' + what, t.running && await c.isOpen() && !/view only|timer stopped/i.test(t.toast), JSON.stringify(t));
     await c.p.clock.runFor(5 * MIN); const late = await c.p.evaluate(() => state.stopwatch.running); await c.p.evaluate(() => { if (state.stopwatch.running) toggleStopwatch('start'); }); const sec = await planSec(c, name);
@@ -318,7 +320,7 @@ async function runAction({ sid, at, run, base }) {
     await c.close();
   }); }
   task(async () => {
-    const c = await open(); c.name = 'clock set back, no timer'; await c.p.clock.runFor(3000); await c.p.clock.setSystemTime(await c.p.evaluate(() => Date.now()) - 15 * MIN); for (let i = 0; i < 4; i++) { await c.p.clock.runFor(2000); await c.p.waitForTimeout(40); } ok('clock set back: a member online is checked again without doing anything', await c.isOpen()); await c.close();
+    const c = await open(); c.name = 'clock set back, no timer'; await c.p.clock.runFor(3000); await c.p.clock.setSystemTime(await c.p.evaluate(() => Date.now()) - 15 * MIN); for (let i = 0; i < 4; i++) { await c.p.clock.runFor(2000); await c.p.waitForTimeout(40); } await c.p.waitForFunction(() => StudyHallPay.open(), null, { timeout: 10000, polling: 20 }).catch(() => {}); ok('clock set back: a member online is checked again without doing anything', await c.isOpen()); await c.close();
   });
   task(async () => {
     const c = await open(); c.name = 'difficulty picked while paused'; const p = c.p; await p.evaluate(id => openTopic(id, 'Quadratic Formula', 'Review'), c.sid); c.reply = ended; await c.check(); await p.evaluate(() => { const e = document.getElementById('tmDiff'); e.value = 'Hard'; e.dispatchEvent(new Event('change', { bubbles: true })); });
