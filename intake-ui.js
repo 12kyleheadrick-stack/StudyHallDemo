@@ -842,8 +842,10 @@ function ikCancel() { IK.rv = null; clearSaved(draft); draft = null; root.go('da
 /* Remembered names: how this student renamed, accepted or kept a typed topic. Stays on this device only (never in plans, backups or accounts, never sent). */
 const NAMES_KEY = 'studyHallDemo_names', NAMES_MAX = 300;
 const nkey = t => String(t || '').toLowerCase().replace(/\s+/g, ' ').replace(/[\s.,;:!?]+$/, '').trim();
-function namesGet() { try { const o = JSON.parse(localStorage.getItem(NAMES_KEY) || '{}'); return o && typeof o === 'object' && !Array.isArray(o) ? o : {}; } catch (e) { return {}; } }
-function nameRemember(orig, rec) { try { const k = nkey(orig); if (!k || k.length > 120) return; const o = namesGet(); delete o[k]; o[k] = rec; const ks = Object.keys(o); while (ks.length > NAMES_MAX) delete o[ks.shift()]; localStorage.setItem(NAMES_KEY, JSON.stringify(o)); } catch (e) { /* storage full or blocked: skip */ } }
+/* On a shared computer the names stay in the tab, like the plans. */
+const noteStore = () => typeof STORE !== 'undefined' && STORE === root.sessionStorage ? STORE : localStorage;
+function namesGet() { try { const o = JSON.parse(noteStore().getItem(NAMES_KEY) || '{}'); return o && typeof o === 'object' && !Array.isArray(o) ? o : {}; } catch (e) { return {}; } }
+function nameRemember(orig, rec) { try { const k = nkey(orig); if (!k || k.length > 120) return; const o = namesGet(); delete o[k]; o[k] = rec; const ks = Object.keys(o); while (ks.length > NAMES_MAX) delete o[ks.shift()]; noteStore().setItem(NAMES_KEY, JSON.stringify(o)); } catch (e) { /* storage full or blocked: skip */ } }
 function namesApply(items) {
   const o = namesGet(); if (!Object.keys(o).length) return;
   items.forEach(it => { if (it.origin !== 'typed' || it.locked || !['ok', 'broad', 'unclear'].includes(it.status)) return; const r = o[nkey(it.orig)]; if (!r || !r.name) return;
@@ -853,7 +855,7 @@ function namesApply(items) {
     it.note = r.k === 'keep' ? 'You chose to keep this as written last time.' : 'You chose this name last time.'; });
 }
 function namesHTML() { const n = Object.keys(namesGet()).length; return '<div class="small" style="margin:8px 0">' + (n ? 'StudyMeadow remembers ' + n + ' topic name' + (n === 1 ? '' : 's') + ' you chose, on this device only.' : 'No topic names remembered yet. When you rename a topic or accept a suggestion, StudyMeadow remembers your choice on this device only.') + (n ? ' <button class="btn-ghost btn-small" onclick="ikForgetNames()">Forget them</button>' : '') + '</div>'; }
-function ikForgetNames() { try { localStorage.removeItem(NAMES_KEY); } catch (e) {} if (root.render) root.render(); }
+function ikForgetNames() { try { noteStore().removeItem(NAMES_KEY); } catch (e) {} if (root.render) root.render(); }
 /* Opt-in, anonymous: names of topics typed by the student that StudyMeadow did not recognise. Never files, links, goals or accounts. */
 const GAPS_KEY = 'studyHallDemo_shareGaps';
 const gapNames = rv => rv.all.filter(i => i.include && i.status === 'ok' && i.origin === 'typed' && !i.locked && !(i.nodeIds && i.nodeIds.length)).map(i => i.name);
