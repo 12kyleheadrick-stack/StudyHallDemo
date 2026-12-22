@@ -1,5 +1,12 @@
 # Decision and knowledge log
 
+## 2026-12-22 · Premium allowances: disputes keep their place, and what counts as a plan
+
+- A member who cancels, has a disputed payment and wins the dispute can turn renewal back on. Their next month's AI money now stays set aside until the paid month ends or the dispute is lost. Before, it could be sold to someone else. The cost: one place fewer during an open dispute.
+- A failed reading from last month that reports late no longer resets this month's count of failed readings.
+- One plan is used per reading that finds topics, also if the draft is discarded. The app now says so before a reading. Refunding discarded drafts was rejected: the AI cost is real, and it would allow unlimited readings.
+- Selling stays off. Rollback: revert the PR. Nothing was deployed and no saved study data is involved.
+
 ## 2026-12-21 · Premium student screens: plan approved, and the mark on Premium plans
 
 - Kyle has not applied for Stripe Managed Payments yet. He chose to build the screens now, with the parts that depend on Stripe last. Plan: `docs/superpowers/plans/2026-12-21-premium-student-screens.md`.

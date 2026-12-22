@@ -8,7 +8,9 @@ export const GRACE_DAYS = 7;                // extra days when a renewal has not
 export const factsEnd = f => !f.paid || f.refunded ? 0 : f.paid.to + (f.renews ? GRACE_DAYS * DAY : 0);
 
 /* Renewal can be turned back on only while a paid month lasts. */
-export const canResume = (f, now) => f.live && !!f.paid && !f.refunded && !f.disputed && now < f.paid.to;
+export const canResume = (f, now) => !f.disputed && mayResume(f, now);
+/* The same, now or after a dispute is won. The ledger keeps room for the next month while this is so. */
+export const mayResume = (f, now) => f.live && !!f.paid && !f.refunded && now < f.paid.to;
 
 /* Looks one subscription up, stops charges that must not happen, then saves the facts. If anything fails nothing is saved, so it can be tried again.
    renew: what the student just asked for (true or false). It is done between the lookup and the saving, so one lookup is enough,

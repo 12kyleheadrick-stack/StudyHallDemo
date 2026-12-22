@@ -7,7 +7,7 @@
 // Money rule: the worst-case price is reserved in one Durable Object before every call. If it does not fit this month's budget, no call is made.
 // Course text is sent to Anthropic, returned to the student and not stored or logged here.
 
-import { factsEnd, canResume, wake } from './membership.js';
+import { factsEnd, mayResume, wake } from './membership.js';
 export { factsEnd };
 export const PLANS_PER_MONTH = 20;          // Kyle, 2026-12-18
 export const MEMBER_CAP = 750000;             // $0.75 of AI per member, per Premium month and per calendar month, in millionths of a dollar (Kyle, 2026-12-19)
@@ -107,7 +107,7 @@ export function claimOf(u) {
   if (!on) return hold ? { hold } : null;
   const jobs = Object.values(u.jobs || {}).filter(j => j.at >= a.from), sum = x => x.spent + x.held;
   return { hold, trial: a.state === 'trial', end: a.end,
-    renewal: a.renews || (!u.closed && Object.values(u.subs || {}).some(f => canResume(f, a.until - 1))) ? a.until : 0, // a cancelled member may resume until the paid month ends
+    renewal: a.renews || (!u.closed && Object.values(u.subs || {}).some(f => mayResume(f, a.until - 1))) ? a.until : 0, // a cancelled member may resume until the paid month ends, also after winning a dispute
     left: a.limit - jobs.filter(j => j.state === 'done').length, running: jobs.filter(j => j.state === 'held').map(j => j.at),
     spent: u.money && u.money.from === a.from ? sum(u.money) : 0, cal: u.cal ? u.cal.key : '', calSpent: u.cal ? sum(u.cal) : 0 };
 }
@@ -261,7 +261,7 @@ export class Ledger {
     const done = x => { x.held = Math.max(0, x.held - a.worst); x.spent += a.cost; };
     if (!a.dev && u.money && (j ? j.from === u.money.from : a.startedAt >= u.money.from)) done(u.money); // a late result belongs to the month it started in
     if (!a.dev && u.cal && u.cal.key === key) done(u.cal);
-    if (a.ok) { if (first) { j.state = 'done'; m.plans++; } } else { m.failed++; u.fails = (u.failMonth === key ? u.fails : 0) + 1; u.failMonth = key; if (first) delete u.jobs[a.id]; }
+    if (a.ok) { if (first) { j.state = 'done'; m.plans++; } } else { m.failed++; if (!(u.failMonth > key)) { u.fails = (u.failMonth === key ? u.fails : 0) + 1; u.failMonth = key; } /* a late failure from last month leaves this month's count alone */ if (first) delete u.jobs[a.id]; }
     await this.save(a.uid, u, [key, m]); return this.honest(this.view(u, a), u, a, await this.money(a, u));
   }
   async op_stats(a) {
