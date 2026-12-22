@@ -485,3 +485,12 @@ Kyle allowed work on saved data as long as it makes the data safer and never lea
 - Plans over the cloud size limit (900,000 characters) now give a clear message instead of "Offline or busy" forever.
 - No stored shape changed and there is no migration, so rollback is reverting the PR.
 - Tests: `tests/datasafety.e2e.js` and three engine tests in `tests/sync.test.js`; they fail on the code before the fix.
+
+## 2026-12-22 - Complete restores and automatic safety copies
+
+- Importing a backup brought back plans and quick tasks only. Assignments and study time were silently left out, which matters for guests moving to studymeadow.app. Import now adds them too. It only adds: nothing already here is changed, and each day keeps the larger study time.
+- Flag `safetyCopies` (on): once a day the saved plans are copied to a separate IndexedDB database (`studyHallDemo_safety`) on the same device. If the saved plans are missing or unreadable at the next start, the newest copy is brought back with a message. Last 5 days of use, at most 14 days, never on a shared computer, never sent. A signed-in verified account uses its cloud copy instead.
+- Trade-off: a deleted plan stays in those copies for up to 14 days. The privacy page says so, and Clear all data and account deletion remove the copies.
+- Flag `copyList` (off until Kyle approves the screenshots): a list in Settings to bring back a plan deleted by mistake.
+- The privacy page also said the video search receives only the topic. It also receives the module, level and plan name, so the text now says that.
+- Rollback: set `safetyCopies` to false (existing copies stay unused), or revert the PR. The stored plans have the same shape as before.

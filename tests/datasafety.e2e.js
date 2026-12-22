@@ -127,6 +127,46 @@ const PNG = 'data:text/plain;base64,' + Buffer.from('secret essay').toString('ba
     ok('Clear all data leaves no copy of the plans behind', !(await p.evaluate(() => JSON.stringify(Object.entries(localStorage)))).includes('Biology'));
     ok('Clear all data removes the files but not those of another account on this device', (await files(p)).join() === 'acct', (await files(p)).join()); await c.close();
   });
+
+  // ---- 3. backups bring everything back, and safety copies rescue lost or damaged plans
+  const full = () => Object.assign(guest(subj('p1', 'Biology')), { quickTasks: [{ id: 'q1', text: 'buy pens', done: false }], assignments: [{ id: 'a1', sid: 'p1', title: 'Essay', due: '2099-01-02', type: 'Homework', topics: [], done: false }], activity: { '2026-12-01': { sec: 3600, q: 4, c: 2 }, '2026-12-02': { sec: 600 } } });
+  const imp = (p, data) => p.evaluate(async j => { state.view = 'settings'; render(); document.getElementById('importChk').checked = true; document.getElementById('importJson').value = j; await importData(); }, JSON.stringify(data));
+  await part('import', async () => {
+    const a = await tab(await seeded(full())), out = await a.evaluate(() => stateWithFiles()); const p = await tab(await context());
+    await imp(p, out); const st = await p.evaluate(() => JSON.parse(localStorage.getItem('studyHallDemo_v1')));
+    ok('a backup brings back plans, tasks, assignments and study time on a new device', st.subjects.length === 1 && st.quickTasks.length === 1 && st.assignments[0].title === 'Essay' && st.activity['2026-12-01'].sec === 3600 && st.activity['2026-12-01'].q === 4, JSON.stringify([st.assignments, st.activity]));
+    await p.evaluate(() => { state.activity['2026-12-01'].sec = 5000; state.activity['2026-12-02'].sec = 60; state.assignments[0].done = true; state.subjects[0].name = 'Renamed'; save(); }); await imp(p, out);
+    const s2 = await p.evaluate(() => JSON.parse(localStorage.getItem('studyHallDemo_v1')));
+    ok('importing again never lowers study time, doubles anything or changes what is here', s2.activity['2026-12-01'].sec === 5000 && s2.activity['2026-12-02'].sec === 600 && s2.assignments.length === 1 && s2.assignments[0].done && s2.subjects.length === 1 && s2.subjects[0].name === 'Renamed', JSON.stringify(s2.activity));
+    await imp(p, { subjects: [null, 5], quickTasks: 'x', assignments: [{ id: 'bad' }, { id: 'b2', title: 'x', due: 'soon' }, 7, { id: 'ok', title: 'No topics', due: '2099-01-03', type: 'Exam' }], activity: { nonsense: { sec: 9 }, '2026-12-03': { sec: 'lots', q: -4 }, '2026-12-04': null, __proto__: { sec: 1 } } });
+    const s3 = await p.evaluate(() => { ['dashboard', 'progress', 'settings'].forEach(v => { state.view = v; render(); }); buildICS(); return JSON.parse(localStorage.getItem('studyHallDemo_v1')); });
+    ok('a broken backup adds only its usable parts', s3.assignments.map(x => x.id).join() === 'a1,ok' && Object.keys(s3.activity).sort().join() === '2026-12-01,2026-12-02', JSON.stringify([s3.assignments, s3.activity])); await a.context().close(); await p.context().close();
+  });
+  const reload = async p => { await p.reload(); await p.waitForSelector('#navSet'); await p.waitForTimeout(500); }, copyIds = p => p.evaluate(async () => (await copyTx('readonly', st => st.getAllKeys())).join());
+  await part('copies', async () => {
+    const c = await seeded(full()), p = await tab(c); await p.waitForTimeout(500); ok('a daily safety copy is made', /^studyHallDemo_v1\|day\|\d{4}-\d\d-\d\d$/.test(await copyIds(p)), await copyIds(p));
+    await p.evaluate(() => idbTx('readwrite', st => st.put({ id: 'f1', dataUrl: 'data:,x', t: 1 })));
+    await p.evaluate(async () => { const x = (await copiesOf(STORE_KEY))[0], d = JSON.parse(x.text); d.subjects[0].materials = [{ id: 'f1', name: 'notes.txt', isFile: true, stored: 'idb' }]; x.text = JSON.stringify(d); await copyTx('readwrite', st => st.put(x)); });
+    for (const [what, bad] of [['damaged', '{"subjects":[{"id"'], ['missing', null]]) {
+      await p.evaluate(b => b === null ? localStorage.removeItem('studyHallDemo_v1') : localStorage.setItem('studyHallDemo_v1', b), bad); await reload(p);
+      const s = await p.evaluate(() => ({ disk: JSON.parse(localStorage.getItem('studyHallDemo_v1') || '{}'), msg: document.getElementById('toast').textContent })), k = await files(p);
+      ok('guest plans ' + what + ': the safety copy brings them back and says so', s.disk.subjects && s.disk.subjects[0].name === 'Biology' && s.disk.activity['2026-12-01'].sec === 3600 && new RegExp(what).test(s.msg), JSON.stringify(s).slice(0, 300));
+      ok('guest plans ' + what + ': their attached file is still there', k.join() === 'f1', k.join());
+    }
+    ok('the damaged text itself is kept too', (await copyIds(p)).includes('|damaged'));
+    await p.evaluate(async () => { for (let i = 1; i < 9; i++) await copyTx('readwrite', st => st.put({ id: 'studyHallDemo_v1|day|x' + i, key: 'studyHallDemo_v1', kind: 'day', day: '2026-01-0' + i, at: Date.now() - i * 3 * 864e5, plans: 1, text: '{"subjects":[]}' })); }); await reload(p);
+    ok('only the last 5 days within 14 days are kept', (await copyIds(p)).split(',').filter(x => x.includes('|day|')).length === 5, await copyIds(p));
+    await p.evaluate(async () => { doDelete('p1'); }); await reload(p); ok('a plan the student deleted does not come back by itself', await names(p) === '');
+    await p.goto(PAGE + '?flag=copyList:on'); await p.waitForSelector('#navSet'); await p.waitForTimeout(400); await p.click('#navSet'); await p.locator('button:text-is("Bring back")').first().click(); await p.waitForFunction(() => state.subjects.length === 1);
+    ok('a deleted plan can be brought back from the list in Settings', await names(p) === 'Biology');
+    await p.evaluate(() => { document.getElementById('clearChk').checked = true; clearAll(); }); await p.click('#cbOk'); await p.waitForTimeout(500); ok('Clear all data removes the safety copies', await copyIds(p) === '', await copyIds(p)); await reload(p); ok('and nothing comes back afterwards', await names(p) === ''); await c.close();
+  });
+  await part('account copies', async () => {
+    const srv = fakeFirebase(); await cloud(srv, subj('p1', 'Biology')); let c = await context(srv), p = await tab(c); await signIn(p, true); await p.waitForFunction(() => state.subjects.length === 1); await reload(p); ok('shared computer: no safety copies', await copyIds(p) === '', await copyIds(p)); await c.close();
+    c = await context(srv); p = await tab(c); await signIn(p); await p.waitForFunction(() => state.subjects.length === 1); await reload(p); const had = await copyIds(p);
+    await p.click('#navSet'); await p.click('text=Delete my account'); await p.click('text=Really delete'); await p.waitForSelector('text=Your account and cloud data were deleted'); await p.waitForTimeout(300);
+    ok('deleting the account removes its safety copies', had.includes(KEY) && !(await copyIds(p)).includes(KEY), had + ' -> ' + await copyIds(p)); await c.close();
+  });
   await browser.close(); server.close();
   ok('no page errors', errs.length === 0, errs.join(' | '));
   console.log(`${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);
