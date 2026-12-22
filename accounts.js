@@ -106,6 +106,7 @@
         }
         /* If this browser could not store the plans (full), the base on disk must stay the old one. Otherwise the next start would find them missing and delete them from the account. */
         if (eng.commit) eng.commit(merged, !host.isSaved || host.isSaved());
+        if (host.synced) host.synced();
       }
       var s = getEngine().status().status; ui.msg = s === 'ok' ? 'Synced just now.' : ''; ui.err = s === 'paused' ? 'Syncing is paused for today (free limit reached). Your plans are safe on this device.' : s === 'toobig' ? 'Your plans are too big to sync. They are safe on this device. Use Export under Data to keep a copy.' : s === 'offline' ? 'Offline or busy. Saved on this device; will retry.' : '';
       host.render(); return merged;
