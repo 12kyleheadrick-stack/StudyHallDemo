@@ -24,11 +24,15 @@
   function requireCurrent(owner) {
     if (!current(owner)) throw new Error('Account changed in another tab');
   }
-  /* Set while an account is being deleted, and kept if only its cloud copy could be removed. Every tab of that account stops syncing, also after a reload. Signing in again clears it. */
+  /* Set while an account is being deleted ('busy' and the time), and kept ('half') if only its cloud copy could be removed. Every tab of that account stops syncing, also after a reload.
+     Signing in again clears it, unless a deletion is running right now. */
   function deletingKey(s) { return 'studyHallDemo_deleting_' + s.uid; }
-  function deleting(s) { try { return !!store(s.shared).getItem(deletingKey(s)); } catch (e) { return false; } }
-  function setDeleting(s, on) { try { if (on) store(s.shared).setItem(deletingKey(s), '1'); else store(s.shared).removeItem(deletingKey(s)); } catch (e) {} }
+  function deleting(s) { try { return store(s.shared).getItem(deletingKey(s)) || ''; } catch (e) { return ''; } }
+  function setDeleting(s, value) { try { if (value) store(s.shared).setItem(deletingKey(s), value); else store(s.shared).removeItem(deletingKey(s)); } catch (e) {} }
+  function deletionRunning(s) { var since = Date.now() - Number(deleting(s).replace('busy ', '')); return since >= 0 && since < 60000; }
   var HALF_DELETED = 'Your cloud copy was removed but the account was not, so syncing is paused. Sign out, sign in again, then delete again.';
+  var NOT_FINISHED = 'Deleting your account did not finish, so syncing is paused. Sign out and sign in again. Then delete it again, or keep using it.';
+  var NO_ROOM = 'Nothing was deleted. This browser has no room to keep your plans after the account is gone. Use Export under Data first, or press the button again to delete the account and its plans.';
   function clearSession() { try { if (current(session)) store(session.shared).removeItem(SESSION_KEY); } catch (e) {} session = null; engine = null; }
 
   function post(url, body, form) {
@@ -96,15 +100,18 @@
   function schedule() { clearTimeout(timer); timer = setTimeout(function () { syncNow(); }, 60000); }
 
   function guestState() { try { var r = root.localStorage.getItem(S.keys.guest); return r ? JSON.parse(r) : null; } catch (e) { return null; } }
-  /* The account's plans plus any guest plans that are not among them. Used when an account is deleted, so nothing on this device disappears. */
-  function keepOnDevice(st) {
-    var g = guestState() || {}, out = Object.assign({}, g, JSON.parse(JSON.stringify(st)));
-    ['subjects', 'quickTasks', 'assignments'].forEach(function (k) {
-      var mine = Array.isArray(st[k]) ? st[k] : [], ids = {}; mine.forEach(function (x) { if (x) ids[x.id] = 1; });
-      if (mine.length || Array.isArray(g[k])) out[k] = mine.concat((Array.isArray(g[k]) ? g[k] : []).filter(function (x) { return x && !ids[x.id]; }));
+  /* What this device keeps after an account is deleted: the account's plans and the guest plans. A plan that is in both and was changed as a guest since it was added to the account is kept twice. */
+  function plansToKeep(st) {
+    var g = guestState() || {}, added = {}, mine = {}, acct = JSON.parse(JSON.stringify(st));
+    try { (JSON.parse(root.localStorage.getItem(S.keys.backup) || '{}').subjects || []).forEach(function (x) { added[x.id] = JSON.stringify(x); }); } catch (e) {}
+    var both = S.merge(null, { state: acct, meta: { t: 1, s: {} } }, { state: g, meta: { t: 0, s: {} } }).state;
+    var out = Object.assign({}, g, acct, both); out.subjects = (acct.subjects || []).slice();
+    out.subjects.forEach(function (x) { mine[x.id] = JSON.stringify(x); });
+    (g.subjects || []).forEach(function (x) {
+      var text = JSON.stringify(x); if (!mine[x.id]) out.subjects.push(x);
+      else if (mine[x.id] !== text && added[x.id] !== text) out.subjects.push(Object.assign({}, x, { id: x.id + '-guest-' + Date.now().toString(36), name: x.name + ' (guest copy)' }));
     });
-    ['activity', 'logged'].forEach(function (k) { if (g[k] || st[k]) out[k] = Object.assign({}, g[k], st[k]); });
-    root.localStorage.setItem(S.keys.guest, JSON.stringify(out));
+    return JSON.stringify(out);
   }
   function acctKey() { return S.keys.account(session.uid); }
 
@@ -174,17 +181,17 @@
     signOut: function () { return signOut(); },
     del: function () {
       if (!ui.confirmDelete) { ui.confirmDelete = true; host.render(); return; }
-      var sess = session, cloudGone = false, drop = sess.shared || ui.dropPlans, before = null, saved = null;
-      /* Save the plans on this device before anything is deleted. If that is impossible, say so and let the student decide. */
+      /* Set the plans aside before anything is deleted, away from the guest plans so nobody else is offered them. If there is no room, say so and let the student decide. */
+      var sess = session, cloudGone = false, drop = sess.shared, KEEP = 'studyHallDemo_v1_keep_' + sess.uid, saved = null, agreed = ui.err === NO_ROOM;
       if (!drop) {
-        try { before = root.localStorage.getItem(S.keys.guest); keepOnDevice(host.getState()); saved = root.localStorage.getItem(S.keys.guest); }
-        catch (e) { ui.dropPlans = true; ui.msg = ''; ui.err = 'Nothing was deleted. This browser has no room to keep your plans after the account is gone. Use Export under Data first, or press the button again to delete the account and its plans.'; host.render(); return; }
+        try { saved = plansToKeep(host.getState()); root.localStorage.setItem(KEEP, saved); }
+        catch (e) { saved = null; if (!agreed) { ui.msg = ''; ui.err = NO_ROOM; host.render(); return; } drop = true; }
       }
-      var undo = function () { try { if (drop || root.localStorage.getItem(S.keys.guest) !== saved) return; /* another tab has changed it since */ if (before === null) root.localStorage.removeItem(S.keys.guest); else root.localStorage.setItem(S.keys.guest, before); } catch (e) {} };
-      ui.confirmDelete = false; ui.dropPlans = false; ui.busy = true; host.render();
+      var forget = function () { try { root.localStorage.removeItem(KEEP); } catch (e) {} };
+      ui.confirmDelete = false; ui.err = ''; ui.busy = true; host.render();
       /* One fresh token, taken before anything is removed, does both steps. A sign-in in another tab must not stop this halfway: that would leave a login without its data. */
       return refresh(true).then(function (t) {
-        setDeleting(sess, true);
+        setDeleting(sess, 'busy ' + Date.now());
         return fetch(docUrl(sess.uid), { method: 'DELETE', headers: { Authorization: 'Bearer ' + t } }).then(function (r) {
           if (!r.ok && r.status !== 404) throw new Error('delete ' + r.status);
           cloudGone = true;
@@ -193,11 +200,19 @@
       })
         .then(function () {
           var kept = typeof root.flag === 'function' && root.flag('aiPlans') ? ' If you used Premium, a small record of it stays for about a year (see the privacy policy).' : '';
-          var msg = 'Your account and cloud data were deleted. ' + (sess.shared ? 'Plans from this shared session were not kept.' : drop ? 'Its plans were not kept on this device.' : 'Plans on this device were kept.') + kept;
-          if (!drop) { try { keepOnDevice(host.getState()); } catch (e) {} } /* edits made while the requests ran; the copy saved at the start stays if this fails */
-          try { store(sess.shared).removeItem(S.keys.account(sess.uid)); store(sess.shared).removeItem(S.keys.base(sess.uid)); } catch (e) {}
-          ui.busy = false; return signOut(true, msg).then(function () { setDeleting(sess, false); });
-        }, function (e) { ui.busy = false; ui.msg = ''; undo(); if (!cloudGone) { setDeleting(sess, false); ui.err = nice(e && e.code) + ' Your account was not deleted.'; } else ui.err = nice(e && e.code) + ' ' + HALF_DELETED; host.render(); });
+          var lost = '', put = function (text) { try { root.localStorage.setItem(S.keys.guest, text); return true; } catch (e) { return false; } };
+          var clear = function () { try { store(sess.shared).removeItem(S.keys.account(sess.uid)); store(sess.shared).removeItem(S.keys.base(sess.uid)); } catch (e) {} };
+          if (!drop) {
+            var latest = plansToKeep(host.getState()); forget(); /* its room is what the guest plans now need */
+            if (!put(latest)) { clear(); if (!put(latest)) { put(saved); lost = ' Changes made while the account was being deleted could not be kept.'; } }
+          }
+          clear();
+          var msg = 'Your account and cloud data were deleted. ' + (sess.shared ? 'Plans from this shared session were not kept.' : drop ? 'Its plans were not kept on this device.' : 'Plans on this device were kept.') + lost + kept;
+          ui.busy = false; return signOut(true, msg).then(function () { setDeleting(sess, ''); });
+        }, function (e) {
+          forget(); ui.busy = false; ui.msg = ''; setDeleting(sess, cloudGone ? 'half' : '');
+          ui.err = nice(e && e.code) + ' ' + (cloudGone ? HALF_DELETED : 'Your account was not deleted.'); host.render();
+        });
     }
   };
   function account(kind, sharedArg, isNew) {
@@ -218,7 +233,7 @@
       if (saved?.uid !== previous?.uid || saved?.loginId !== previous?.loginId || saved?.shared !== previous?.shared) return stop('Your sign-in changed in another tab. Reload before signing in again.');
       session = fromAuth(j, em); session.loginId = Array.from(root.crypto.getRandomValues(new Uint32Array(4))).join('-'); session.shared = !!shared; session.emailVerified = false;
       if (!saveSession()) { session = null; return stop('Could not save your sign-in. Check browser storage and sign in again.'); }
-      setDeleting(session, false); engine = null; lastActive = Date.now();
+      if (!deletionRunning(session)) setDeleting(session, ''); engine = null; lastActive = Date.now();
       var owner = session;
       var go = function () { requireCurrent(owner); return begin().then(function () { ui.busy = false; host.render(); }); };
       if (isNew) return sendEmail().then(go);
@@ -228,7 +243,7 @@
   function signOut(skipSync, message) {
     var done = function () {
       var shared = session && session.shared, uid = session && session.uid;
-      if (shared && uid) { try { root.sessionStorage.removeItem(S.keys.account(uid)); root.sessionStorage.removeItem(S.keys.base(uid)); } catch (e) {} }
+      if (shared && uid) { try { root.sessionStorage.removeItem(S.keys.account(uid)); root.sessionStorage.removeItem(S.keys.base(uid)); setDeleting(session, ''); } catch (e) {} }
       clearSession(); ui = { busy: false, msg: message || 'Signed out.', err: '', choice: null, confirmDelete: false, addGuest: false, confirmSignOut: false };
       host.switchStore(root.localStorage, S.keys.guest, null); host.render();
     };
@@ -237,7 +252,7 @@
     var sess = session;
     return (session.emailVerified ? syncNow({ force: true }) : Promise.resolve(null)).then(function () {
       if (!current(sess)) return;
-      var saved = sess.emailVerified && getEngine().status().status === 'ok';
+      var saved = sess.emailVerified && getEngine().status().status === 'ok' && !deleting(sess);
       /* on a shared computer sign-out deletes the local copy: never do that silently if the latest edits are not in the cloud */
       if (sess.shared && !saved && hasData(host.getState())) { ui.confirmSignOut = true; ui.err = 'Your latest changes are not saved to your account yet. Try Sync now, or sign out anyway and lose them.'; ui.msg = ''; host.render(); return; }
       done();
@@ -302,7 +317,7 @@
     ['click', 'keydown'].forEach(function (t) { document.addEventListener(t, function () { lastActive = Date.now(); }, true); });
     setInterval(function () { if (session && session.shared && Date.now() - lastActive > IDLE_MS) signOut(false, 'Signed out after 30 minutes of no use.'); }, 60000);
     document.addEventListener('visibilitychange', function () { if (session && session.emailVerified && (document.hidden || Date.now() - lastSync > 300000)) syncNow(); });
-    if (session && deleting(session)) ui.err = HALF_DELETED;
+    if (session && deleting(session)) ui.err = deleting(session) === 'half' ? HALF_DELETED : NOT_FINISHED;
     if (session) setTimeout(function () { if (!session) return; lookup().then(function (ok) { if (ok) { return syncNow({ force: true, adoptAlways: !getEngine().baseExists() }); } host.render(); }, function () {}); }, 1200);
     return api;
   }
