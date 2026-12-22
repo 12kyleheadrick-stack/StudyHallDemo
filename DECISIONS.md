@@ -1,11 +1,31 @@
 # Decision and knowledge log
 
+## 2026-12-22 · Premium places: next month's AI money is promised only once
+
+- What: buying and trials now also check next month. Each renewing member and open payment page keeps $0.612 there: 20 plans before a renewal and 20 after it, at the highest price. At $5 a month, 8 members can join instead of 16.
+- Why: with 16 members, 314 of 320 readings after the renewals were refused in a test. A paying student must get what was sold. The budget itself was never passed.
+- Alternative: raise the budget. That costs money, so it stays Kyle's choice. More money opens more places at once.
+- Kyle's warnings come earlier: "soon" at 6 members at $5 instead of 11. The dashboard says when next month is the reason that buying is paused.
+- No saved ledger data changes shape. The `claims` record is made from the saved accounts. Nothing was deployed and selling stays off.
+- Rollback: revert the PR. If it was deployed: `npx wrangler rollback`. After a later new deploy, open the developer dashboard once before selling, which makes `claims` anew.
+
 ## 2026-12-22 · Premium allowances: disputes keep their place, and what counts as a plan
 
 - A member who cancels, has a disputed payment and wins the dispute can turn renewal back on. Their next month's AI money now stays set aside until the paid month ends or the dispute is lost. Before, it could be sold to someone else. The cost: one place fewer during an open dispute.
 - A failed reading from last month that reports late no longer resets this month's count of failed readings.
 - One plan is used per reading that finds topics, also if the draft is discarded. The app now says so before a reading. Refunding discarded drafts was rejected: the AI cost is real, and it would allow unlimited readings.
 - Selling stays off. Rollback: revert the PR. Nothing was deployed and no saved study data is involved.
+
+## 2026-12-22 · Cloudflare hosting prepared, not switched
+
+- What: the site can be published to a files-only Cloudflare Worker, `studymeadow-site`, next to GitHub Pages. One file list (`hosting/stage.js`) feeds both. studymeadow.app still points at GitHub. Steps and undo: `team/HOSTING_MOVE.md`.
+- Why: GitHub Pages does not allow selling, so the move must happen before the first sale. $0 on the Free plan.
+- `html_handling` is "none" plus five rewrites in `_redirects`. Cloudflare's default redirects `/index.html` to `/`, and in a browser test the installed app then did not open offline.
+- Pages and top-level scripts are rechecked on every load; `catalog/`, `icons/` and `vendor/` keep GitHub's ten minutes.
+- `Referrer-Policy` must keep sending the site address, because the Firebase key only accepts requests from it. No CSP header: the scan-reader worker would inherit it.
+- The domain sits in a second config. A normal deploy leaves a connected domain alone, so the GitHub token needs no domain rights.
+- The Codex review rule now also covers `hosting/` and every `wrangler*.toml`, because the publish list moved out of `.github/`.
+- Rollback: revert the PR. GitHub Pages publishes the same files either way. `npx wrangler@4.176.2 delete -c wrangler.site.toml` removes the test copy, only while the domain is not connected.
 
 ## 2026-12-21 · Premium student screens: plan approved, and the mark on Premium plans
 

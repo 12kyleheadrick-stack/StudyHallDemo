@@ -20,6 +20,7 @@ export const cost = (i, o) => Math.ceil((i * IN + o * OUT) * (i > 100000 ? 5 : 1
 export const worstCase = bytes => cost(bytes + OVERHEAD_TOKENS, MAX_TOKENS);
 const READ_PRICE = worstCase(MAX_BYTES); // one read at the highest price
 export const SALE_ROOM = PLANS_PER_MONTH * READ_PRICE; // one new member's plans at the highest price
+export const MONTH_ROOM = 2 * SALE_ROOM; // the most a renewing member's plans can cost in one calendar month: a set before the renewal and one after it
 
 /* ---------- Firebase ID tokens ---------- */
 const JWKS = 'https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com';
@@ -74,16 +75,17 @@ export function access(u, now) {
   const end = Math.min(u.until || 0, last), on = now < end; return { ...none, state: on ? 'trial' : 'ended', from: u.start || 0, until: u.until || 0, end, ...(on ? { limit: TRIAL_PLANS, cap: TRIAL_CAP } : {}) };
 }
 /* Warns Kyle before the AI money runs out. There is no member limit (Kyle, 2026-12-20): the budget is the only stop, and only Kyle raises it. */
-export function budgetLevel({ used, budget, members, salesWanted, committed = 0 }) {
-  const might = members * SALE_ROOM; let level = 'ok', reason = '';
+export function budgetLevel({ used, budget, members, salesWanted, committed = 0, next = 0 }) {
+  const might = members * MONTH_ROOM; let level = 'ok', reason = '';
   if (budget > 0) {
     if (salesWanted && budget - used < SALE_ROOM) [level, reason] = ['now', 'Buying is paused, because less than one new member’s 20 plans of AI money is left this month.'];
     else if (salesWanted && budget - used - committed < SALE_ROOM) [level, reason] = ['now', 'Buying is paused, because the AI money left this month is set aside for plans students already have or are paying for.'];
+    else if (salesWanted && budget - next < MONTH_ROOM) [level, reason] = ['now', 'Buying is paused, because next month’s AI money is set aside for the plans of the members there are now.'];
     else if (used >= budget * MEMBERS_ONLY) [level, reason] = ['now', 'At least 80% of this month’s AI money is used.'];
     else if (used >= budget / 2) [level, reason] = ['soon', 'At least half of this month’s AI money is used.'];
-    else if (might >= budget * 2 / 3) [level, reason] = ['soon', members + ' members could use two-thirds of the AI money or more if they all read 20 long plans.'];
+    else if (might >= budget * 2 / 3) [level, reason] = ['soon', members + ' members could use two-thirds of the AI money or more if they all read 20 long plans before and 20 after their renewal.'];
   }
-  const want = Math.ceil(Math.max(might * 1.5, used * 2, used + committed + SALE_ROOM) / 5e6) * 5; return { level, reason, suggestUsd: level === 'ok' ? 0 : Math.max(want, Math.floor(budget / 1e6) + 5) };
+  const want = Math.ceil(Math.max(might * 1.5, used * 2, used + committed + SALE_ROOM, next + MONTH_ROOM) / 5e6) * 5; return { level, reason, suggestUsd: level === 'ok' ? 0 : Math.max(want, Math.floor(budget / 1e6) + 5) };
 }
 /* Subscriptions to ask Stripe about. One that Stripe could not find is asked about until its paid time is over, in case the answer was wrong. */
 export const toCheck = (f, now) => f.live || (!!f.gone && !!f.paid && now < f.paid.to + 8 * DAY);
@@ -122,6 +124,12 @@ export function claimed(c, t, withPayment = true) {
   return Math.min(plans + (renewsBefore(c, t) ? SALE_ROOM : 0), Math.max(0, MEMBER_CAP - calSpent(c, t))) + (c.trial ? payment : 0);
 }
 const newMonth = () => ({ spent: 0, held: 0, calls: 0, plans: 0, failed: 0, trials: 0 });
+/* What one account may cost in the calendar month after this one, and in any later month while it renews. Selling looks at this too, or members
+   let in today could find next month's money promised twice. */
+export function claimedNext(c, t, withPayment = true) {
+  if (!c) return 0; const payment = withPayment && t.now < c.hold ? MONTH_ROOM : 0; if (!(t.now < c.end)) return payment; if (c.renewal) return MONTH_ROOM;
+  const kept = c.end > t.next ? Math.min(c.left * READ_PRICE, Math.max(0, (c.trial ? TRIAL_CAP : MEMBER_CAP) - c.spent)) : 0; return kept + (c.trial ? payment : 0);
+}
 export class Ledger {
   constructor(store) { this.store = store; this.queue = Promise.resolve(); }
   run(op, a) { const r = this.queue.then(() => this['op_' + op](a)); this.queue = r.catch(() => {}); return r; }
@@ -141,14 +149,15 @@ export class Ledger {
   }
   /* What is left of this month's money, seen from one account.
      free: after everything set aside. sale, trial: whether this account may buy or start a trial; its own open page is its own room.
-     later: 0, or from when this account may buy, because its own limits would refuse some of the 20 new plans this month.
+     Selling also needs next month's money: budgetNext, which is the same amount unless it is given.
+   later: 0, or from when this account may buy, because its own limits would refuse some of the 20 new plans this month.
      extra: what a trial may use. It stays below 80% and leaves alone what is set aside for members and payments. */
   async money(a, u) {
-    const t = moment(a.now), m = await this.month(a.now), mine = u ? claimOf(u) : null, used = m.spent + m.held; let others = 0, paying = 0;
-    for (const [uid, c] of await this.claims()) if (uid !== a.uid) { const n = claimed(c, t); others += n; if (!c.trial || !(t.now < c.end)) paying += n; else if (t.now < c.hold) paying += SALE_ROOM; }
-    const free = a.budget - used - others - claimed(mine, t), sale = !!a.sales && a.budget - used - others - claimed(mine, t, false) >= SALE_ROOM;
+    const t = moment(a.now), m = await this.month(a.now), mine = u ? claimOf(u) : null, used = m.spent + m.held, budgetNext = a.budgetNext === undefined ? a.budget : a.budgetNext; let others = 0, paying = 0, next = claimedNext(mine, t, false);
+    for (const [uid, c] of await this.claims()) if (uid !== a.uid) { const n = claimed(c, t); others += n; next += claimedNext(c, t); if (!c.trial || !(t.now < c.end)) paying += n; else if (t.now < c.hold) paying += SALE_ROOM; }
+    const free = a.budget - used - others - claimed(mine, t), sale = !!a.sales && a.budget - used - others - claimed(mine, t, false) >= SALE_ROOM && budgetNext - next >= MONTH_ROOM;
     const later = u && ((u.failMonth === t.key && u.fails >= FAILS_PER_MONTH) || (u.cal && u.cal.key === t.key && u.cal.spent + u.cal.held + SALE_ROOM > MEMBER_CAP)) ? t.next : 0;
-    return { t, m, mine, used, free, sale, later, trial: sale && a.budget - free + TRIAL_CAP <= a.budget * MEMBERS_ONLY, extra: Math.min(Math.floor(a.budget * MEMBERS_ONLY), a.budget - paying) - used };
+    return { t, m, mine, used, free, sale, later, trial: sale && a.budget - free + TRIAL_CAP <= a.budget * MEMBERS_ONLY && (a.now + TRIAL_DAYS * DAY <= t.next || next + TRIAL_CAP <= budgetNext * MEMBERS_ONLY), extra: Math.min(Math.floor(a.budget * MEMBERS_ONLY), a.budget - paying) - used };
   }
   /* Shows only plans that would be accepted at the highest price. short: why there are fewer than the unused ones. */
   honest(v, u, a, g) {
@@ -265,9 +274,9 @@ export class Ledger {
     await this.save(a.uid, u, [key, m]); return this.honest(this.view(u, a), u, a, await this.money(a, u));
   }
   async op_stats(a) {
-    const months = Object.fromEntries([...(await this.store.list({ prefix: 'month:' }))].slice(-12)), users = await this.store.list({ prefix: 'user:' }); let trials = 0, premium = 0, ever = 0, inGrace = 0, cancelled = 0, twice = 0, committed = 0; const t = moment(a.now);
+    const months = Object.fromEntries([...(await this.store.list({ prefix: 'month:' }))].slice(-12)), users = await this.store.list({ prefix: 'user:' }); let trials = 0, premium = 0, ever = 0, inGrace = 0, cancelled = 0, twice = 0, committed = 0, next = 0; const t = moment(a.now);
     await this.recount(a.now, users); for (const u of users.values()) {
-      const p = access(u, a.now); committed += claimed(claimOf(u), t); if (u.trial) ever++; if (p.state === 'trial') trials++;
+      const p = access(u, a.now), c = claimOf(u); committed += claimed(c, t); next += claimedNext(c, t); if (u.trial) ever++; if (p.state === 'trial') trials++;
       if (p.state === 'member') { premium++; if (a.now >= p.until) inGrace++; if (!p.renews) cancelled++; } if (Object.values(u.subs || {}).filter(f => f.live && f.renews).length > 1) twice++;
     }
     const m = await this.month(a.now), b = (await this.store.get('billing')) || {}, { checked } = (await this.store.get('alarm')) || {}, problems = [];
@@ -277,7 +286,7 @@ export class Ledger {
     if (checked && a.now - checked > 2 * DAY) problems.push('The daily check with Stripe has stopped. It last finished on ' + new Date(checked).toISOString().slice(0, 10) + '.');
     seen('failed_lookup', 7, 'A check with Stripe failed. It is tried again every day.'); seen('gone_subscription', 7, 'Stripe no longer has a subscription. This is normal if a student asked Stripe to erase their data. If it happens to many, check the Stripe key.');
     seen('unknown_subscription', 30, 'Stripe has a subscription that belongs to no account here.'); seen('paid_after_close', 30, 'A deleted account was charged. Refund it in Stripe.');
-    return { months, activeTrials: trials, activePremium: premium, trialsEver: ever, inGrace, cancelled, committed, lastNotice: b.notice ? b.notice.at : 0, problems, ...budgetLevel({ used: m.spent + m.held, budget: a.budget, members: premium, salesWanted: !!a.sales, committed }) };
+    return { months, activeTrials: trials, activePremium: premium, trialsEver: ever, inGrace, cancelled, committed, committedNext: next, lastNotice: b.notice ? b.notice.at : 0, problems, ...budgetLevel({ used: m.spent + m.held, budget: a.budget, members: premium, salesWanted: !!a.sales, committed, next }) };
   }
   /* A year after Premium ends, only the date of the trial is kept, so it cannot be claimed twice. */
   async op_purge(a) { for (const [k, u] of await this.store.list({ prefix: 'user:' })) { const p = access(u, a.now); if (p.state === 'ended' && p.until && a.now - p.until > 365 * DAY && !u.page && !Object.values(u.subs || {}).some(f => f.live)) {

@@ -1,6 +1,6 @@
 // Synthetic only. Run with node qa/allowance-simulation.mjs.
 import assert from 'node:assert/strict';
-import { Ledger, SALE_ROOM, MEMBER_CAP, PLANS_PER_MONTH, cost } from '../server/premium.js';
+import { Ledger, SALE_ROOM, MONTH_ROOM, MEMBER_CAP, PLANS_PER_MONTH, cost } from '../server/premium.js';
 import { Store, memberUser } from '../tests/lib/ledger-store.mjs';
 import { capacity, canRepeat, price } from './allowance-model.mjs';
 
@@ -9,7 +9,7 @@ const budget = 5000000;
 const ledger = new Ledger(new Store());
 const applicants = ['A', 'B'];
 const pages = await Promise.all(applicants.map(uid =>
-  ledger.run('page', { uid, ref: 'page'+uid, now, sales: true, budget: SALE_ROOM })));
+  ledger.run('page', { uid, ref: 'page'+uid, now, sales: true, budget: MONTH_ROOM })));
 console.log('Current ledger pages with room for one:', pages.filter(p => p.ref).length);
 
 // Serialize check and reservation together, as Ledger.run does.

@@ -201,7 +201,7 @@ await t('the daily check restarts by itself, runs before the cleanup, and report
   const told = ms => new Ledger(w.store).run('stats', { now: Date.now() + ms, budget: 1e9, sales: true, ai: true }).then(x => x.problems.some(p => /daily check/i.test(p))); assert.equal(await told(D), false); assert.equal(await told(3 * D), true); });
 
 /* ---------- Room for one new member (T-20261222-sp7i) ---------- */
-const ROOM1 = { AI_MONTHLY_BUDGET_USD: '0.306' }, as = sub => token({ sub });
+const ROOM1 = { AI_MONTHLY_BUDGET_USD: '0.612' }, as = sub => token({ sub });
 await t('two students at once with room for one: one Stripe page, and the other gets it when the first leaves', async () => { const w = await site(ROOM1), b = await as('b'), r = await Promise.all([w.go('checkout'), w.go('checkout', { tok: b })]); assert.deepEqual(r.map(x => x.status).sort(), [200, 503]); assert.equal(w.s.sessions.size, 1);
   const lost = r[0].status === 200 ? b : undefined, won = lost ? undefined : b; assert.equal((await w.go('status', { tok: lost })).j.canBuy, false); assert.equal((await w.go('checkout', { tok: won })).status, 200, 'the same page again'); assert.equal(w.s.sessions.size, 1); await w.go('cancel', { tok: won }); assert.equal((await w.go('checkout', { tok: lost })).status, 200); });
 await t('Stripe’s notice that a page expired gives its room back', async () => { const w = await site(ROOM1); await w.go('checkout'); await later(2 * 36e5, async () => { const b = await as('b'); assert.equal((await w.go('checkout', { tok: b })).j.error, 'sales_paused'); w.s.sessions.get('cs_1').status = 'expired'; await w.notice('checkout.session.expired', { object: 'checkout.session', id: 'cs_1' }); assert.equal((await w.go('checkout', { tok: b })).status, 200); }); });
