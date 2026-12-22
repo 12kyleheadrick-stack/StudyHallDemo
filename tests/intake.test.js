@@ -1041,5 +1041,40 @@ for(const text of ['The exam will not cover chi-square tests but will cover t te
     for (let i = 0; i < 1500; i++) { const x = Array.from({ length: 1 + i % 9 }, () => pick(bits)).join(pick([' ', ' ', ''])); for (const today of [T0, '2028-02-29', '']) { let p; assert.doesNotThrow(() => { p = typedPlan(x, today); }, JSON.stringify(x) + ' on ' + today); if (p.deadline) assert.ok(/^20\d\d-\d\d-\d\d$/.test(p.deadline.date), JSON.stringify(x)); } }
     for (const today of ['nonsense', '2026-99-99', '0000-00-00', null]) { const p = typedPlan('Exam on Friday the 13th\nExam tomorrow\nMitosis\nMeiosis', today); assert.strictEqual(p.deadline, null); assert.ok(ticked(p).includes('Mitosis')); }
   });
+  t('Test date: every way to write a date, input -> exact dates', () => {
+    const d = '2026-10-', table = {
+      'Exam 10/14': [d + 14], 'Exam 10/14/26': [d + 14], 'Exam 10/14/2026': [d + 14], 'Exam 10-14-26': [d + 14], 'Exam 10-14-2026': [d + 14], 'Exam 14.10.26': [d + 14], 'Exam 14.10.2026': [d + 14], 'Exam 2026-10-14': [d + 14], 'Exam 2026/10/14': [d + 14], 'Exam 14/10/2026': [d + 14], 'Exam 1/5/27': ['2027-01-05'],
+      'Exam 10/14/26 at 10:30': [d + 14], 'Exam (10/14/26)': [d + 14], 'Exam 10/14/26, room 204': [d + 14], 'Exam 10/14/26.': [d + 14], 'Exam: Wed 10/14/26': [d + 14], 'Exam 10/14, 10-11 am': [d + 14],
+      'Exam 10/14-16': [d + 14, d + 16], 'Exam 10/14-10/16': [d + 14, d + 16], 'Exam 10/14/26-10/16/26': [d + 14, d + 16], 'Exam 10/14/26 - 10/16/26': [d + 14, d + 16], 'Exam 10/14-10/16/26': [d + 14, d + 16], 'Exam 10/14-16/26': [d + 14, d + 16], 'Exam 10/14/2026 or 10/21/2026': [d + 14, d + 21], 'Exam 10-14-26 to 10-16-26': [d + 14, d + 16],
+      'Exam 14.10.26-16.10.26': [d + 14, d + 16], 'Exam 14.10.2026 \u2013 16.10.2026': [d + 14, d + 16], 'Exam 2026-10-14 to 2026-10-16': [d + 14, d + 16], 'Exam 2026-10-14\u20132026-10-16': [d + 14, d + 16], 'Exam Oct 14-16, 2026': [d + 14, d + 16], 'Exam October 14, 2026': [d + 14],
+      'Exam sections 3.2.1 and 4.1.12': [], 'Exam chapters 10-14': [], 'Exam 3-5 pages': [], 'Exam 2/30/27': [], 'Exam 555-10-1426': [] };
+    Object.keys(table).forEach(x => assert.deepStrictEqual(I.readOutline([{ t: x }, { t: 'Mitosis' }, { t: 'Meiosis' }], T0).dates, table[x], x));
+  });
+  t('Test date: a table row with two dates or a span is not cut down to the first', () => {
+    const row = x => I.readOutline(['Date | Topic', '10/7 | Mitosis', '10/9 | Meiosis', x + ' | Exam 1'].map(l => ({ t: l })), T0).dates; assert.deepStrictEqual(row('10/14/26'), ['2026-10-14']); assert.deepStrictEqual(row('10/14 or 10/21'), ['2026-10-14', '2026-10-21']); assert.deepStrictEqual(row('10/14-10/16'), ['2026-10-14', '2026-10-16']);
+  });
+  t('Lists: a topic with a comma after it is not the end of a message', () => {
+    for (const l of [['Mitosis', 'Osmosis', 'Enzymes', 'Meiosis,', 'Photosynthesis', 'Food webs'], ['Mitosis,', 'Osmosis', 'Enzymes', 'Photosynthesis'], ['Mitosis', 'Osmosis', 'Enzymes', 'Zorb folding,', 'Photosynthesis']]) assert.deepStrictEqual(ticked(typedPlan(l.join('\n'))).map(x => x.replace(/,$/, '')), l.map(x => x.replace(/,$/, '')));
+    for (const [hi, bye, name] of [['Hi all,', 'Thanks,', 'Ms. Lee'], ['Dear students,', 'Best regards,', 'Dr. Okafor'], ['Good morning class,', 'Sincerely,', 'Tom Reyes'], ['Hey everyone,', 'Thank you so much,', 'J. Park']]) assert.deepStrictEqual(ticked(typedPlan([hi, 'The exam covers:', 'Mitosis', 'Osmosis', 'Enzymes', bye, name].join('\n'))), ['Mitosis', 'Osmosis', 'Enzymes'], hi);
+    assert.ok(ticked(typedPlan('Hi all,\nThe exam covers:\nMitosis\nOsmosis\nThanks,\nMs. Lee\nPhotosynthesis')).includes('Photosynthesis'));
+  });
+  t('Hostile messages: what a student pastes is read the way a person would', () => {
+    const is = (x, want, date) => { const p = typedPlan(x); assert.deepStrictEqual(ticked(p).map(n => n.toLowerCase()), want.map(n => n.toLowerCase()), x); if (date !== undefined) assert.strictEqual(p.deadline && p.deadline.date, date, x); };
+    is('Not on the exam:\n- ionic bonding\n\nCovalent bonding\nLewis structures\nVSEPR\nExam 10/20/26', ['Covalent bonding', 'Lewis structures', 'VSEPR'], '2026-10-20');
+    is('Not on the exam:\nionic bonding\npolarity\n\nCovalent bonding\nLewis structures\nVSEPR', ['Covalent bonding', 'Lewis structures', 'VSEPR']);
+    is('Exam on October 14\nHomework:\n- read pages 4-9\nCovalent bonding\nLewis structures\nVSEPR', ['Covalent bonding', 'Lewis structures', 'VSEPR']);
+    is('Quiz Wed 10/14 on sections 2.1-2.3\n2.1 Slope\n2.2 Intercepts\n2.3 Point-slope form\n2.4 Parallel lines', ['2.1 Slope', '2.2 Intercepts', '2.3 Point-slope form'], '2026-10-14');
+    is('my anatomy test got moved from 10/12 to 10/19\n- cranial nerves\n- the eye\n- the ear,\n- reflex arcs\nthx', ['Cranial nerves', 'The eye', 'The ear', 'Reflex arcs'], '2026-10-19');
+    is('Midterm is 11/2 or 11/4 depending on section. Covers supply and demand, elasticity, and market structures. No calculators.', ['Supply and demand', 'Elasticity', 'Market structures'], null);
+    is('Test Friday (Oct 9)! Know: photosynthesis, cellular respiration, ATP\nBring a pencil, notes ok\nGood luck,\nCoach B', ['Photosynthesis', 'Cellular respiration', 'ATP'], '2026-10-09');
+    is('Examen parcial: 15/10/2026\nTemas:\n1. La c\u00e9lula\n2. Fotos\u00edntesis\n3. ADN y ARN\nNo entra: la mitosis', ['1. La c\u00e9lula', '2. Fotos\u00edntesis', '3. ADN y ARN'], '2026-10-15');
+    is('calc quiz tmrw:\n- chain rule\n- implicit differentiation\n- related rates (not on it this time)', ['Chain rule', 'Implicit differentiation'], '2026-10-06');
+    is('Things to do this weekend\nHomework:\nfinish worksheet 4\n\nStudy for bio test monday:\nPunnett squares\nDihybrid crosses\nPedigrees', ['Punnett squares', 'Dihybrid crosses', 'Pedigrees'], '2026-10-12');
+    is('Week of Oct 12-16\nMon: Slope-intercept form\nTue: Standard form\nWed: Systems by graphing\nFri: Test', ['Slope-intercept form', 'Standard form', 'Systems by graphing'], null);
+    is('URGENT!!! chem test 10/9 7:45am. gas laws, molarity, limiting reagents & percent yield', ['Gas laws', 'Molarity', 'Limiting reagents', 'Percent yield'], '2026-10-09');
+    is('Physics midterm covers everything from ch 1-4 except projectile motion\n1 Kinematics\n2 Vectors\n3 Projectile motion\n4 Newton\'s laws', ['1 Kinematics', '2 Vectors', '4 Newton\'s laws'], null);
+    is('my anatomy test got moved to 10/19 from 10/12\n- cranial nerves\n- the eye', ['Cranial nerves', 'The eye'], '2026-10-19');
+    is('Oct 7: Romeo and Juliet Act 1\nOct 9: Romeo and Juliet Act 2\nOct 14: Sonnets\nOct 16: Test', ['Romeo and Juliet Act 1', 'Romeo and Juliet Act 2', 'Sonnets'], '2026-10-16');
+  });
 }
 console.log(pass + ' passed, ' + fail + ' failed'); process.exit(fail ? 1 : 0);

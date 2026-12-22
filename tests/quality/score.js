@@ -24,12 +24,13 @@ function score(fx, route) {
   const topics = fx.topics.map(t => (Array.isArray(t) ? t : [t])), never = fx.never || [], fine = fx.fine || [];
   const covers = name => topics.map((t, i) => (any(t, name) ? i : -1)).filter(i => i >= 0);
   const missing = [], invented = [], duplicate = [], order = []; const first = {}, seen = {};
-  let good = 0;
+  let good = 0; const names = new Set();
   selected.forEach((it, at) => {
     const hit = covers(it.name), bad = any(never, it.name) || (!fx.noiseOk && any(NOISE, it.name)); /* noiseOk: the sheet's own `never` list decides alone */
     if (bad || (!hit.length && !any(fine, it.name) && !(fx.prereqsFine && it.origin === 'prereq'))) { invented.push(it.name); return; }
     const fresh = hit.filter(i => first[i] == null); hit.forEach(i => { if (first[i] == null) { first[i] = at; seen[i] = it.name; } });
-    if (hit.length && !fresh.length && !fx.splits && !any(fine, it.name)) duplicate.push(it.name + ' = ' + seen[hit[0]]); else good++;
+    const same = names.has(it.name.trim().toLowerCase()); names.add(it.name.trim().toLowerCase()); /* `splits` allows parts of a topic, never the same name twice */
+    if (same || (hit.length && !fresh.length && !fx.splits && !any(fine, it.name))) duplicate.push(it.name + ' = ' + (seen[hit[0]] || it.name)); else good++;
   });
   topics.forEach((t, i) => { if (first[i] == null) missing.push(String(t[0]) + (any2(offered, t) ? ' (offered, not selected)' : any2(asks, t) ? ' (asked about)' : '')); });
   if (!fx.orderFree) { let last = -1; topics.forEach((t, i) => { if (first[i] == null) return; if (first[i] < last) order.push(seen[i]); else last = first[i]; }); }

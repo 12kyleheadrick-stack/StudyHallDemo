@@ -12,7 +12,7 @@ const O = n => '2026-10-' + String(n).padStart(2, '0');
   const plan = (n, d = {}) => p.evaluate(([topics, d]) => {
     const s = Object.assign({ id: 'q' + Math.random(), name: 'Calculus', mode: 'deadline', endDate: '', difficulty: 'normal', topics, materials: [], cards: [], schedule: {}, scheduleGoal: 'Learn new topics in order', learnBalance: 'Balanced', vocabBalance: 'Balanced', topicsPerDay: 1 }, d);
     generateSchedule(s); const days = Object.keys(s.schedule).sort().filter(k => s.schedule[k].length);
-    return { note: s.scheduleNote, days, mins: Object.fromEntries(days.map(k => [k, dayMinutes(s.schedule[k])])), order: days.flatMap(k => s.schedule[k].filter(a => a.type === 'Watch').map(baseTopic)), on: Object.fromEntries(days.map(k => [k, s.schedule[k].filter(a => a.type === 'Watch').length])) };
+    return { note: planNote(s), days, mins: Object.fromEntries(days.map(k => [k, dayMinutes(s.schedule[k])])), order: days.flatMap(k => s.schedule[k].filter(a => a.type === 'Watch').map(baseTopic)), on: Object.fromEntries(days.map(k => [k, s.schedule[k].filter(a => a.type === 'Watch').length])) };
   }, [typeof n === 'number' ? T.slice(0, n) : n, d]);
   const hours = (ds, m) => Object.fromEntries(ds.map(d => [O(d), m]));
   const all = n => x => JSON.stringify(x.order) === JSON.stringify(T.slice(0, n));
@@ -62,10 +62,17 @@ const O = n => '2026-10-' + String(n).padStart(2, '0');
 
   check('several plans: the warning is worked out when shown, so it goes away when the other plan is deleted or finished', !!many.shown && !many.gone && !many.finished && !/other plan/.test(many.saved), JSON.stringify(many));
 
+  const both = await p.evaluate(O => { const mk = (id, m) => ({ id, name: id, topics: ['Limits'], endDate: '', cards: [], materials: [], topicsPerDay: 1, mode: 'deadline', scheduleNote: '', schedule: Object.fromEntries(Object.keys(m).map(d => [d, [{ id: id + d, type: 'Practice', topic: 'Limits', durationMin: m[d], done: false }]])) });
+    const a = mk('a', { [O[0]]: 320, [O[1]]: 200 }), b = mk('b', { [O[1]]: 200 }); const note = l => { state.subjects = l; return planNote(a); }; const two = note([a, b]), same = note([a, mk('c', { [O[0]]: 60 })]);
+    const old = Object.assign(mk('d', { [O[0]]: 40 }), { scheduleNote: 'Pace raised to 3 topics per day. Heads up: Oct 5 is the heaviest day, about 6 h of estimated work. Consider fewer topics per day.' }); state.subjects = [old]; const stale = planNote(old), kept = old.scheduleNote;
+    a.schedule[O[0]][0].done = true; const after = note([a]); a.schedule = {}; state.subjects = [a]; a.topics = Array.from({ length: 8 }, (_, i) => 'Topic ' + i); a.topicsPerDay = 8; generateSchedule(a); return { two, same, after, stale, kept, saved: a.scheduleNote, now: planNote(a) }; }, [O(5), O(6)]);
+  check('workload: the plan\'s own heavy day and a day that is too full together are both named', /Oct 5 is the heaviest day/.test(both.two) && /With your other plan, Oct 6 adds up/.test(both.two) && !/other plan/.test(both.same), JSON.stringify(both));
+  check('workload: the heavy day is worked out when shown, never saved, and gone once it is finished; an older saved one is not shown', !/Heads up/.test(both.after + both.saved + both.stale) && /Heads up/.test(both.now) && both.stale === 'Pace raised to 3 topics per day.' && /Heads up/.test(both.kept), JSON.stringify(both));
+
   // ---- work that is already finished is not a heavy day
   const heavy = await p.evaluate(D => { const run = done => { const s = { id: 'hv', name: 'Calculus', topics: ['Limits', 'Continuity', 'Derivatives', 'Chain rule', 'Integrals', 'Related rates', 'Optimization'], endDate: D, schedule: {}, cards: [], materials: [], topicsPerDay: 10, mode: 'deadline' }; state.subjects = [s]; generateSchedule(s);
       Object.values(s.schedule).flat().forEach(a => { if (done && baseTopic(a) !== 'Optimization') { a.done = true; a.doneAt = Date.now(); } }); generateSchedule(s); const all = Object.values(s.schedule).flat();
-      return { note: s.scheduleNote || '', doneMin: dayMinutes(all.filter(a => a.done)), left: dayMinutes(all.filter(a => !a.done)) }; }; return { done: run(true), open: run(false) }; }, O(9));
+      return { note: planNote(s), doneMin: dayMinutes(all.filter(a => a.done)), left: dayMinutes(all.filter(a => !a.done)) }; }; return { done: run(true), open: run(false) }; }, O(9));
   check('workload: five finished hours today do not make the rest of a small plan a heavy day', !/Heads up/.test(heavy.done.note) && heavy.done.doneMin >= 300 && heavy.done.left > 0 && heavy.done.left < 300, JSON.stringify(heavy));
   check('workload: five hours still to do are pointed out', /Heads up/.test(heavy.open.note), JSON.stringify(heavy));
 
@@ -87,6 +94,9 @@ const O = n => '2026-10-' + String(n).padStart(2, '0');
   const box = await offer.locator('button').boundingBox(); check('message: the date button is easy to tap and the page does not scroll sideways', box.height >= 32 && await p.evaluate(() => document.documentElement.scrollWidth - innerWidth <= 1), JSON.stringify(box));
   await offer.locator('button').click();
   check('message: one tap sets the date and the offer goes away', await p.evaluate(() => draft.endDate) === O(9) && await p.locator('.ik-date').count() === 0);
+  const asked = (on, end) => p.evaluate(([on, end]) => { const was = [StudyHallIntakeUI._IK.rv.deadline, draft.endDate]; StudyHallIntakeUI._IK.rv.deadline = on && { date: on, what: '' }; draft.endDate = end; render(); const x = document.querySelector('.ik-date'); const text = x ? x.innerText : ''; [StudyHallIntakeUI._IK.rv.deadline, draft.endDate] = was; render(); return text; }, [on, end]);
+  const y1 = await asked('2027-01-05', ''), y2 = await asked('2026-10-14', '2027-10-14'), y3 = await asked('2026-10-14', '');
+  check('date offer: the year is shown when it is not this year, or when the two dates are in different years', (y1.match(/2027/g) || []).length === 2 && /2026/.test(y2) && /2027/.test(y2) && !/20\d\d/.test(y3), [y1, y2, y3].join(' | '));
   await p.click('#ik-build'); await p.waitForFunction(() => state.subjects.length === 1);
   check('message: the finished plan has the date and ends before it', await p.evaluate(() => state.subjects[0].endDate === '2026-10-09' && Object.keys(state.subjects[0].schedule).every(d => d < '2026-10-08')));
   await review('Office hours: Mon/Wed 2-3 pm, Room 118\nHomework 20%\nParticipation 10%\nFinal exam 40%\nLate work is not accepted.');

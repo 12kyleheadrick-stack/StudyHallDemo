@@ -28,6 +28,8 @@ const byId = id => fixtures.find(f => f.id === id);
   const base = { id: 'x', today: '2026-10-05', text: 'Mitosis\nMeiosis', topics: [/mitosis/i, /meiosis/i], deadline: null };
   const twice = withItems(base, l => l.push(Object.assign({}, l[0], { id: 'again' })));
   line(score(base, 'paste').precision === 1 && twice.duplicate.length === 1 && Math.abs(twice.precision - 2 / 3) < 1e-9, 'scorer: a topic that is there twice lowers precision', twice.precision + ' ' + twice.duplicate);
+  const cs = byId('cs-data-structures'), rec = change => withItems(cs, l => { const r = l.find(i => /recursion/i.test(i.name)); l.push(Object.assign({}, r, { id: 'again', name: change(r.name) })); }), extra = change => rec(change).duplicate.length - score(cs, 'paste').duplicate.length;
+  line(extra(n => n) === 1 && extra(n => n.toUpperCase()) === 1 && extra(n => n + ': base case') === 0, 'scorer: a sheet that splits topics may still not list the same one twice', [extra(n => n), extra(n => n + ': base case')].join());
   const f = byId('held-micro-weekly'), named = (fx) => withItems(fx, l => { l.find(i => /scarcity/i.test(i.name)).name = 'Week 1: Scarcity and opportunity cost'; });
   line(!named(f).invented.length && named(Object.assign({}, f, { noiseOk: false })).invented.length === 1, 'scorer: a sheet may allow a name that is noise elsewhere', named(f).invented.join(' | ')); }
 { /* one topic name may count for two expected topics only when it names both */

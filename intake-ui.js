@@ -48,7 +48,7 @@ function textToLines(text) {
   raw.forEach((ln, i) => {
     let t = ln.trim(); if (!t) return; let h = 0; const md = t.match(/^(#{1,4})\s+(.*)$/); if (md) { h = Math.min(3, md[1].length); t = md[2].trim(); }
     else { h = lineKind(t, 0, 0); if (!h && t.length < 60 && !/[.,;?!]$/.test(t) && !/^[-*•\d]/.test(t) && t.split(/\s+/).length <= 7 && (i === 0 || !raw[i - 1].trim()) && (i + 1 >= raw.length || !raw[i + 1].trim())) h = 3; }
-    out.push(longLine(t, h));
+    const line = longLine(t, h); if (i > 0 && !raw[i - 1].trim()) line.gap = true; out.push(line); /* an empty line ends a list */
   });
   return out.slice(0, MAX_LINES);
 }
@@ -869,11 +869,13 @@ const gapNames = rv => rv.all.filter(i => i.include && i.status === 'ok' && i.or
 const gapsOn = () => { try { return localStorage.getItem(GAPS_KEY) === '1'; } catch (e) { return false; } };
 function ikGaps() { try { localStorage.setItem(GAPS_KEY, gapsOn() ? '0' : '1'); } catch (e) {} }
 /* The date of the test, when the text gives one. The student decides: nothing is set until they tap. */
-const dayText = iso => new Date(iso + 'T12:00:00').toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
+/* the year is shown when it is not this year, or when the date stands next to one in another year */
+const dayText = (iso, other) => new Date(iso + 'T12:00:00').toLocaleDateString(undefined, Object.assign({ weekday: 'short', month: 'short', day: 'numeric' }, yearly(iso, other)));
+const yearly = (iso, other) => (iso.slice(0, 4) !== root.todayISO().slice(0, 4) || (other && other.slice(0, 4) !== iso.slice(0, 4)) ? { year: 'numeric' } : {});
 function foundHTML(rv, inc) {
   const d = (typeof draft !== 'undefined' && draft) || {}, on = rv.deadline && rv.deadline.date;
   return (rv.empty && !inc.length ? '<div class="notice ik-empty" role="alert">' + E(rv.empty) + '</div>' : '')
-    + (on && on >= root.todayISO() && d.endDate !== on ? '<div class="notice ik-date"><b>Is your test on ' + E(dayText(on)) + '?</b> We found this date in your text.' + (d.endDate ? ' Your plan says ' + E(dayText(d.endDate)) + '.' : '') + ' <button class="btn-ghost btn-small" onclick="ikUseDate()">Use ' + E(root.shortDate(on)) + '</button></div>' : '');
+    + (on && on >= root.todayISO() && d.endDate !== on ? '<div class="notice ik-date"><b>Is your test on ' + E(dayText(on, d.endDate)) + '?</b> We found this date in your text.' + (d.endDate ? ' Your plan says ' + E(dayText(d.endDate, on)) + '.' : '') + ' <button class="btn-ghost btn-small" onclick="ikUseDate()">Use ' + E(new Date(on + 'T12:00:00').toLocaleDateString(undefined, Object.assign({ month: 'short', day: 'numeric' }, yearly(on, d.endDate)))) + '</button></div>' : '');
 }
 function ikUseDate() { const rv = R(); if (!rv || !rv.deadline || typeof draft === 'undefined' || !draft) return; draft.endDate = rv.deadline.date; touch(); root.toast('Test date set to ' + dayText(rv.deadline.date) + '.'); const h = document.querySelector('#app h1'); if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); } }
 function gapsHTML(rv) {
