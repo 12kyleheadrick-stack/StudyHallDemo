@@ -19,11 +19,14 @@ One page. Start here when you do not know which doc holds the answer. Every Mark
 - `UX_IMPROVEMENT_ROADMAP.md`: usability ideas and status.
 - `SYSTEM_AUDIT.md`: the 2026-12-12 audit findings.
 - `AI_EVALUATION_STRATEGY.md`: how content quality is checked; before changing the vocabulary or practice library.
+- `PREMIUM_LAUNCH.md`: what Premium is, what is built, Kyle's limits and the steps to turn it on. Before touching Premium or payments.
+- `STRIPE_SETUP.md`: Kyle's steps for setting up Stripe, sandbox first. When working on Stripe settings.
 - `COST_OPTIMIZATION.md`: quotas, limits and recurring-cost risks. Before adding any service or workflow.
 
 ## Testing and QA
 - `SIMULATED_USER_TESTING.md`: hourly simulated students (`simtest/`).
 - `qa/README.md`, `qa/REPORT_TEMPLATE.md`: the repeatable full QA audit and its report format.
+- `qa/GUIDE.md`: notes for checking the Meadow Guide. Before changing or reviewing it.
 - `team/QA_CHECKLIST.md`: what an independent reviewer checks before work counts as done.
 
 ## The AI team
