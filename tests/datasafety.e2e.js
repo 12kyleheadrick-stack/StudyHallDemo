@@ -198,6 +198,12 @@ const PNG = 'data:text/plain;base64,' + Buffer.from('secret essay').toString('ba
     await p.waitForFunction(() => /brought back/.test(document.getElementById('toast').textContent)); ok('a plan comes back without the deleted file, says so, and keeps its links', /without its attached file/.test(await msg()) && await p.evaluate(() => state.subjects[0].materials.map(m => m.id).join()) === 'w1', await msg());
     await p.evaluate(() => { state.subjects.push({ ...state.subjects[0], id: 'new', name: 'New' }); save(); deleteSubject('new'); }); ok('a plan without a copy still says it cannot be undone', /cannot be undone/.test(await p.innerText('#cbMsg'))); await c.close();
   });
+  await part('deleted plan, other account', async () => {
+    const srv = fakeFirebase(); await cloud(srv, subj('p9', 'History')); const c = await seeded(guest(subj('p1', 'Biology'))); await srv.attach(c); const p = await tab(c); await p.waitForTimeout(400); await p.evaluate(() => doDelete('p1')); await p.click('#navSet'); await p.waitForSelector('.copy-row');
+    await p.evaluate(() => { const real = idbKeys; window.idbKeys = async () => { window.__waiting = 1; await new Promise(r => { (window.__held = window.__held || []).push(r); }); return real(); }; }); await p.locator('button:text-is("Bring back")').first().click(); await p.waitForFunction(() => window.__waiting);
+    await signIn(p); await p.waitForFunction(() => state.subjects.some(x => x.name === 'History')); await p.evaluate(() => window.__held.forEach(r => r())); await p.waitForFunction(m => document.getElementById('toast').textContent.includes(m), await p.evaluate(() => OWNER_MSG)); await synced(p);
+    ok('signing in while a deleted plan is being brought back never puts it in the account', await names(p) === 'History' && await inCloud(srv) === 'History', await names(p)); await c.close();
+  });
   await part('backup answers', async () => {
     const c = await seeded(guest(subj('p1', 'Biology'))), p = await tab(c); const msg = () => p.evaluate(() => document.getElementById('toast').textContent);
     await p.evaluate(() => { window.stateWithFiles = () => Promise.reject(new Error('x')); toastSticky('Storage full - test.'); }); await p.locator('#toast button', { hasText: 'Save a backup file' }).click(); await p.waitForTimeout(200);
