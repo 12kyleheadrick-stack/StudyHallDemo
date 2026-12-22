@@ -1,0 +1,249 @@
+// Synthetic server timestamps and storage. No browser, network or credentials.
+const assert = require('node:assert/strict');
+const { decide, createSession } = require('../premium-state.js');
+const day = 86400000, start = Date.UTC(2027, 0, 31, 12);
+const trial = { state: 'trial', plansOpen: true, now: start, at: start, until: start + day, renews: false, graceUntil: 0 };
+const cancelled = { ...trial, state: 'member' };
+const renewing = { ...cancelled, renews: true, graceUntil: start + 8 * day };
+const ended = { ...trial, state: 'ended', plansOpen: false, until: start - day };
+const extra = { ...ended, state: 'extra', plansOpen: true };
+const at = (answer, now, firstFail = 0) => decide({ signedIn: true, answer, firstFail, now });
+const tests = [];
+const test = (name, check) => tests.push({ name, check });
+const closed = reason => ({ open: false, reason, until: 0 });
+test('signed out ignores a paid answer', () => {
+  assert.deepEqual(decide({ signedIn: false, answer: renewing, now: start }), closed('signin'));
+});
+test('a denial overrides the outage window', () => {
+  assert.deepEqual(at(ended, start, start), closed('ended'));
+  assert.deepEqual(at({ ...ended, state: 'none', until: 0 }, start), closed('ended'));
+});
+for (const [name, answer, duration, reason] of [
+  ['trial', trial, 1, 'ended'], ['cancelled', cancelled, 1, 'ended'],
+  ['renewing', renewing, 8, 'connect'], ['sales paused', extra, 7, 'connect'],
+  ['first outage', null, 7, 'connect'], ['corrupt cache', { ...trial, until: 'bad' }, 7, 'connect']
+]) {
+  test(name + ' changes exactly at its deadline', () => {
+    const until = start + duration * day;
+    assert.deepEqual(at(answer, until - 1, start), { open: true, reason: '', until });
+    assert.deepEqual(at(answer, until, start), closed(reason));
+  });
+}
+for (const skew of [-10, 10]) test('device clock skew ' + skew + ' days', () => {
+  const local = start + skew * day, answer = { ...trial, at: local };
+  assert.deepEqual(at(answer, local), { open: true, reason: '', until: local + day });
+  assert.deepEqual(at(answer, local + day), closed('ended'));
+});
+test('failed renewal stays open only for the remaining grace period', () => {
+  const answer = { ...renewing, now: start + 7 * day, failed: true };
+  assert.equal(at(answer, start).until, start + day);
+  assert.deepEqual(at(answer, start + day), closed('connect'));
+});
+test('developer access has no renewal deadline', () => {
+  assert.deepEqual(at({ ...trial, state: 'developer', until: 0 }, start), { open: true, reason: '', until: 0 });
+});
+test('untrusted answers cannot supply arbitrary deadlines', () => {
+  for (const answer of [{}, { ...trial, now: NaN }, { ...trial, at: Infinity },
+    { ...renewing, graceUntil: start + 80 * day }, { ...trial, plansOpen: 'false' }]) {
+    assert.deepEqual(at(answer, start + 7 * day, start), closed('connect'));
+  }
+});
+
+function fixture() {
+  let now = start;
+  const data = new Map();
+  const storage = {
+    getItem: key => data.get(key), setItem: (key, value) => data.set(key, value),
+    removeItem: key => data.delete(key)
+  };
+  const session = () => createSession(() => now);
+  return { data, storage, session, advance: ms => { now += ms; } };
+}
+const fail = async () => { throw new Error('offline'); };
+test('repeated failures across reloads never extend the first outage', async () => {
+  const f = fixture();
+  for (const hours of [0, 24, 144]) {
+    f.advance(hours * 3600000);
+    const s = f.session();
+    s.accountChanged('a', f.storage);
+    await s.check(fail);
+    assert.equal(s.decision().open, hours !== 144);
+  }
+});
+test('a real answer clears first failure and survives subsequent outages', async () => {
+  const f = fixture(), s = f.session();
+  s.accountChanged('a', f.storage);
+  await s.check(fail);
+  await s.check(async () => ended);
+  await s.check(fail);
+  assert.deepEqual(s.decision(), closed('ended'));
+  assert.equal(JSON.parse(f.data.get('studyHallDemo_premium_a')).firstFail, 0);
+  await s.check(async () => renewing);
+  assert.equal(s.decision().open, true);
+});
+test('shared sign-out clears the cache and drops an old reply even after signing back in', async () => {
+  const f = fixture(), s = f.session();
+  s.accountChanged('a', f.storage, true);
+  await s.check(async () => ended);
+  let finish;
+  const pending = s.check(() => new Promise(resolve => { finish = resolve; }));
+  s.accountChanged(null);
+  assert.equal(f.data.size, 0);
+  s.accountChanged('a', f.storage, true);
+  finish(renewing);
+  await pending;
+  assert.equal(s.answer(), null);
+  assert.equal(f.data.size, 0);
+});
+test('account switches isolate replies and restore the personal cache', async () => {
+  const f = fixture(), s = f.session();
+  s.accountChanged('a', f.storage);
+  await s.check(async () => ended);
+  const pending = s.check(async () => renewing);
+  s.accountChanged('b', f.storage);
+  await pending;
+  assert.equal(s.answer(), null);
+  s.accountChanged('a', f.storage);
+  assert.deepEqual(s.decision(), closed('ended'));
+});
+test('an older response cannot overwrite a later check', async () => {
+  const f = fixture(), s = f.session();
+  s.accountChanged('a', f.storage);
+  let finish;
+  const pending = s.check(() => new Promise(resolve => { finish = resolve; }));
+  await s.check(async () => ended);
+  finish(renewing);
+  await pending;
+  assert.deepEqual(s.decision(), closed('ended'));
+});
+test('a failed second check cannot discard a valid first reply', async () => {
+  for (const answer of [renewing, ended]) {
+    const f = fixture(), s = f.session();
+    s.accountChanged('a', f.storage);
+    let finish;
+    const pending = s.check(() => new Promise(resolve => { finish = resolve; }));
+    await s.check(fail);
+    finish(answer);
+    await pending;
+    assert.equal(s.answer()?.state, answer.state);
+  }
+});
+test('a second tab going offline keeps the first tab’s answer or earliest failure', async () => {
+  for (const answer of [renewing, ended, null]) {
+    const f = fixture(), a = f.session(), b = f.session(), reload = f.session();
+    a.accountChanged('a', f.storage);
+    b.accountChanged('a', f.storage);
+    await a.check(async () => answer);
+    f.advance(day);
+    await b.check(fail);
+    reload.accountChanged('a', f.storage);
+    assert.deepEqual(b.decision(), a.decision());
+    assert.deepEqual(reload.decision(), a.decision());
+  }
+});
+test('an older status from another tab cannot replace a newer denial', async () => {
+  const f = fixture(), a = f.session(), b = f.session();
+  a.accountChanged('a', f.storage);
+  b.accountChanged('a', f.storage);
+  let finish;
+  const pending = b.check(() => new Promise(resolve => { finish = resolve; }));
+  await a.check(async () => ({ ...ended, now: start + 1 }));
+  finish(renewing);
+  await pending;
+  assert.deepEqual(b.decision(), closed('ended'));
+});
+test('a damaged future cache cannot permanently override the live server', async () => {
+  const f = fixture(), s = f.session();
+  const answer = { ...ended, now: start + 100 * day };
+  f.data.set('studyHallDemo_premium_a', JSON.stringify({ answer }));
+  s.accountChanged('a', f.storage);
+  await s.check(async () => trial);
+  assert.equal(s.decision().until, start + day);
+});
+test('rolling the clock behind receipt requires a new check instead of extending access', () => {
+  assert.deepEqual(at(trial, start - day), closed('connect'));
+  assert.deepEqual(at(null, start - day, start), closed('connect'));
+});
+test('small clock corrections preserve the original deadline', () => {
+  for (const delta of [1, 119999, 120000, 120001]) {
+    for (const answer of [trial, null]) {
+      const actual = at(answer, start - delta, start);
+      assert.deepEqual(actual, delta <= 120000 ? at(answer, start, start) : closed('connect'));
+    }
+  }
+});
+test('sleeping through a lookup cannot restart a trial deadline', async () => {
+  const f = fixture(), s = f.session();
+  s.accountChanged('a', f.storage);
+  await s.check(async () => trial);
+  await s.check(async () => { f.advance(2 * day); return trial; });
+  assert.deepEqual(s.decision(), closed('ended'));
+});
+test('a failed cache repair cannot bring back a damaged value during this session', async () => {
+  const f = fixture(), s = f.session();
+  f.data.set('studyHallDemo_premium_a', JSON.stringify({ answer: { ...ended, now: start + 100 * day } }));
+  f.storage.setItem = () => { throw new Error('quota'); };
+  s.accountChanged('a', f.storage);
+  await s.check(async () => trial);
+  s.accountChanged('a', f.storage);
+  assert.equal(s.answer().state, 'trial');
+  await s.check(async () => renewing);
+  assert.equal(s.decision().until, start + 8 * day);
+});
+test('a response without the server clock cannot erase a real deadline', async () => {
+  const f = fixture(), s = f.session();
+  s.accountChanged('a', f.storage);
+  const oldServer = async () => ({ ...renewing, now: undefined });
+  await s.check(oldServer);
+  assert.equal(s.decision().until, start + 7 * day);
+  await s.check(async () => trial);
+  await s.check(oldServer);
+  assert.equal(s.decision().until, start + day);
+});
+test('status persistence does not need Object.hasOwn and excludes private fields', async () => {
+  const f = fixture(), s = f.session(), original = Object.hasOwn;
+  s.accountChanged('a', f.storage);
+  try {
+    Object.hasOwn = undefined;
+    await s.check(async () => ({ ...trial, unexpected: 'private' }));
+  } finally { Object.hasOwn = original; }
+  assert.deepEqual(s.answer(), trial);
+  assert.equal(f.data.get('studyHallDemo_premium_a').includes('private'), false);
+});
+test('duplicate auth notifications preserve shared status and in-flight checks', async () => {
+  const f = fixture(), s = f.session();
+  s.accountChanged('a', f.storage, true);
+  await s.check(async () => ended);
+  const next = s.check(async () => trial);
+  s.accountChanged('a', f.storage, true);
+  assert.deepEqual(s.decision(), closed('ended'));
+  await next;
+  assert.equal(s.answer().state, 'trial');
+});
+test('a stalled first check has a finite outage window', async () => {
+  const f = fixture(), s = createSession(() => start, 1);
+  s.accountChanged('a', f.storage);
+  await s.check(() => new Promise(() => {}));
+  assert.equal(s.decision().until, start + 7 * day);
+});
+test('no request when signed out, damaged cache and storage errors are recoverable', async () => {
+  const f = fixture(), s = f.session();
+  let calls = 0;
+  await s.check(async () => { calls++; return trial; });
+  assert.equal(calls, 0);
+  f.data.set('studyHallDemo_premium_a', '{bad');
+  s.accountChanged('a', f.storage);
+  assert.equal(s.answer(), null);
+  f.storage.setItem = () => { throw new Error('quota'); };
+  await s.check(async () => trial);
+  assert.equal(s.decision().until, start + day);
+});
+(async () => {
+  let failed = 0;
+  for (const { name, check } of tests) {
+    try { await check(); console.log('PASS ' + name); }
+    catch (error) { failed++; console.error('FAIL ' + name, error); }
+  }
+  console.log(tests.length - failed + ' passed, ' + failed + ' failed');
+  if (failed) process.exitCode = 1;
+})();

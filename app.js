@@ -5,7 +5,7 @@ window.STUDYHALL_CONFIG=Object.assign({videoApi:((document.querySelector('meta[n
 /* Feature flags (no service, no cost). FLAG_DEFAULTS: name -> true | false | {percent:0-100}. A percent flag is on for that share of browsers,
    by a stable random bucket kept in studyHallDemo_bucket. Overrides for testing and rollback: ?flag=name:on|off in the URL (kept in localStorage
    key studyHallDemo_flags; ?flag=name:default clears it). Not part of saved study data. Unknown flags are off. */
-const FLAG_DEFAULTS={meadowGuide:false,topicFirst:true,meadow:true,meadowBackdrop:true,timeBox:false,studyDays:true,studyCal:true,splitTopics:true,dueNudge:true,pwa:true,design2:true,accounts:true,intake:true,coverage:true,backupReminder:true,design:true,masterylock:true,themes:true,themePicker:true,countdown:false,welcome2:true,persistStorage:true,installHint:false,planFlow:true,detectorNotice:false,billing:false,aiPlans:false,calmReview:true,tabSync:true,spellHint:true,spreadMissed:true};
+const FLAG_DEFAULTS={meadowGuide:false,topicFirst:true,meadow:true,meadowBackdrop:true,timeBox:false,studyDays:true,studyCal:true,splitTopics:true,dueNudge:true,pwa:true,design2:true,accounts:true,intake:true,coverage:true,backupReminder:true,design:true,masterylock:true,themes:true,themePicker:true,countdown:false,welcome2:true,persistStorage:true,installHint:false,planFlow:true,detectorNotice:false,billing:false,aiPlans:false,premiumPay:false,calmReview:true,tabSync:true,spellHint:true,spreadMissed:true};
 let STORE=localStorage,STORE_KEY='studyHallDemo_v1';const ACC=(flag('accounts')&&window.StudyHallAccounts)?window.StudyHallAccounts:null;const MAS=(flag('masterylock')&&window.StudyHallMastery)?window.StudyHallMastery:null;if(ACC){const _s=ACC.storage();if(_s){STORE=_s.store;STORE_KEY=_s.key}}
 function flag(name){try{const qs=new URLSearchParams(location.search).getAll('flag');let o={};try{o=JSON.parse(localStorage.getItem('studyHallDemo_flags')||'{}')||{}}catch(e){o={}}
 if(qs.length){qs.forEach(q=>{const m=/^([\w-]+):(on|off|default)$/.exec(q);if(m){if(m[2]==='default')delete o[m[1]];else o[m[1]]=m[2]==='on'}});localStorage.setItem('studyHallDemo_flags',JSON.stringify(o))}
@@ -448,6 +448,7 @@ function returnTo(origin){
 function closeEditor(){const prev=planOrigin;planOrigin=null;returnTo(prev)}
 function closeSettings(){const prev=settingsOrigin;settingsOrigin=null;returnTo(prev)}
 function go(v){
+  if(v==='settings'&&state.view!=='settings')window.StudyHallPay?.check('settings');
   if(topicFirst()&&v==='settings'){
     if(state.view!=='settings'){
       settingsOrigin=viewOrigin();
@@ -1754,7 +1755,11 @@ function dispatchAction(attr,e){for(let el=e.target;el&&el.nodeType===1;el=el.pa
 document.addEventListener('error',e=>{const t=e.target;if(t&&t.classList&&t.classList.contains('vthumb'))t.style.display='none'},true);
 bindGlobalDrop();
 if(MAS)MAS.init({state:()=>state,save,render:()=>render(),toast,esc,jsq,hx,metaOf,peekMeta,topicBlocks,videoOf,hasPractice,baseTopic,curSubject,topicTop:()=>topicTop,playing:()=>playingVideo,done:topicDone});
-if(ACC)ACC.init({getState:()=>state,esc,render:()=>render(),adopt(m){Object.keys(m).forEach(k=>{state[k]=m[k]});normalizeState();save();render()},switchStore(st,key,local){if(st!==STORE||key!==STORE_KEY){window.StudyHallIntakeUI?.leaveStore();discardEditor()}STORE=st;STORE_KEY=key;try{lastStored=baseText=STORE.getItem(key)}catch(e){}state=local===false?null:(local||load());normalizeState();baseText=baseText||JSON.stringify(state);state.view='settings';try{if(!loadCorrupt)save()}catch(e){}}});
+function membershipChanged(){
+  try{window.StudyHallPay?.accountChanged()}catch(e){console.warn('Membership status could not be read')}
+}
+if(ACC)membershipChanged();
+if(ACC)ACC.init({getState:()=>state,esc,render:()=>render(),adopt(m){Object.keys(m).forEach(k=>{state[k]=m[k]});normalizeState();save();render()},switchStore(st,key,local){if(st!==STORE||key!==STORE_KEY){window.StudyHallIntakeUI?.leaveStore();discardEditor()}STORE=st;STORE_KEY=key;try{lastStored=baseText=STORE.getItem(key)}catch(e){}state=local===false?null:(local||load());normalizeState();baseText=baseText||JSON.stringify(state);state.view='settings';try{if(!loadCorrupt)save()}catch(e){}membershipChanged()}});
 state.view=(ACC&&((ACC.wantsSettings&&ACC.wantsSettings())||(flag('billing')&&window.StudyHallPremium?.returning?.())))?'settings':'dashboard';
 if(!loadCorrupt&&state.subjects.length){try{save()}catch(e){}}
 render();

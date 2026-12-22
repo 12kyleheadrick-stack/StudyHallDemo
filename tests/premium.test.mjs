@@ -3,6 +3,7 @@
 import worker, { PremiumLedger } from '../server/youtube-proxy.js';
 import { Ledger, cleanTopics, orderTopics, addMonths, worstCase, PLANS_PER_MONTH, MEMBER_CAP, MAX_BYTES, verifyToken, _resetKeys, access, TRIAL_CAP, SALE_ROOM, budgetLevel, salesOn } from '../server/premium.js';
 import { Store, memberFacts, memberUser } from './lib/ledger-store.mjs';
+import premiumState from '../premium-state.js';
 import { enc, jwk, sec, token } from './lib/tokens.mjs';
 import { readFileSync } from 'node:fs';
 import assert from 'node:assert';
@@ -104,6 +105,34 @@ await t('the highest possible price of one read is under 2 cents', () => assert.
 const USD = 1e6, SELL = { now: T0, budget: 5 * USD, sales: true }, lvl = (used, members = 0, budget = 5 * USD) => budgetLevel({ used, budget, members, salesWanted: true }).level;
 const spend = (s, n) => s.put('month:2027-01', { spent: n, held: 0, calls: 0, plans: 0, failed: 0, trials: 0 });
 const look = (l, uid, o = {}) => l.run('premium', { uid, ...SELL, ...o });
+await t('the offline clock uses the same server time as the membership check', async () => {
+  const { l } = await member();
+  const now = T0 + D;
+  const status = await look(l, 'a', { now });
+  assert.equal(status.now, now);
+  assert.equal(status.graceUntil, addMonths(T0, 1) + 7 * D);
+});
+await t('browser accepts real membership responses after JSON transport', async () => {
+  const { s, l } = await trial();
+  for (const [state, user, args] of [
+    ['none', null, {}], ['trial', 'a', {}], ['member', memberUser(T0, FEB28), {}],
+    ['member', memberUser(T0, FEB28, { failed: true }), { now: FEB28 + D }],
+    ['member', memberUser(T0, FEB28, { renews: false }), {}],
+    ['ended', memberUser(T0, FEB28, { refunded: true, refundedAt: T0 }), {}],
+    ['ended', 'a', { now: T0 + 7 * D }], ['extra', 'a', { now: T0 + 7 * D, sales: false }],
+    ['developer', null, { dev: true }]
+  ]) {
+    if (user && typeof user === 'object') await s.put('user:m', user);
+    const uid = user === 'a' ? 'a' : user ? 'm' : 'free';
+    const status = JSON.parse(JSON.stringify(await look(l, uid, { now: T0, ...args })));
+    assert.equal(status.state, state);
+    const session = premiumState.createSession(() => T0);
+    session.accountChanged(uid, null);
+    await session.check(async () => status);
+    assert.deepEqual(session.answer(), { ...status, at: T0 });
+    assert.equal(session.decision().open, status.plansOpen);
+  }
+});
 await t('Kyle is warned before the AI money runs out', () => {
   assert.equal(lvl(2.49 * USD), 'ok'); assert.equal(lvl(2.5 * USD), 'soon'); assert.equal(lvl(3.99 * USD), 'soon'); assert.equal(lvl(4 * USD), 'now');
   assert.equal(lvl(0, 10), 'ok'); assert.equal(lvl(0, 11), 'soon', '11 members at the $5 budget'); assert.equal(lvl(0, 11, 10 * USD), 'ok'); assert.equal(lvl(0.7 * USD, 0, USD), 'now', 'buying is paused');
