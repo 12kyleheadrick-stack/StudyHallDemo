@@ -11,9 +11,9 @@ const ok = (name, good, extra = '') => { if (!good) failed++; console.log((good 
   const browser = await chromium.launch({ proxy });
   for (const [label, viewport] of [['phone', { width: 390, height: 844 }], ['desktop', { width: 1280, height: 900 }]]) {
     const ctx = await browser.newContext({ viewport, ignoreHTTPSErrors: !!proxy }), page = await ctx.newPage();
-    const outside = new Set(), errors = [];
+    const outside = new Set(), errors = [], thrown = [];
     ctx.on('request', r => { const h = new URL(r.url()).host; if (h && h !== host) outside.add(h); });
-    page.on('pageerror', e => errors.push(e.message));
+    page.on('pageerror', e => { errors.push(e.message); thrown.push(e.message); });
     page.on('console', m => m.type() === 'error' && errors.push(m.text()));
     const first = await page.goto(base + '/');
     ok(`${label}: the site opens`, first.status() === 200, String(first.status()));
@@ -42,14 +42,18 @@ const ok = (name, good, extra = '') => { if (!good) failed++; console.log((good 
       const shown = await page.goto(base + path).then(() => page.innerText('#app'), e => e.message);
       ok(`${label}: ${path} opens offline with the plan`, shown.includes('Algebra review'), shown.slice(0, 80));
     }
+    await page.waitForTimeout(500);
+    ok(`${label}: no script error while offline`, !thrown.length, thrown.join(' | ')); // failed downloads are normal offline, script errors are not
     await ctx.setOffline(false);
-    ok(`${label}: nothing is requested from another address`, !outside.size, [...outside].join(', '));
-    ok(`${label}: no cookies`, !(await ctx.cookies()).length);
     if (label === 'desktop') for (const [path, status, title] of [['/privacy.html', 200, /privacy/i], ['/terms.html', 200, /terms/i], ['/no-such-page', 404, /not found/i]]) {
       const r = await page.goto(base + path);
       ok(`${path} answers ${status}`, r.status() === status && title.test(await page.title()), r.status() + ' ' + await page.title());
       ok(`${path} has no added script`, !(await page.content()).includes('cloudflareinsights'));
     }
+    await page.waitForTimeout(500);
+    // Last, so the privacy, terms and error pages count too.
+    ok(`${label}: nothing is requested from another address`, !outside.size, [...outside].join(', '));
+    ok(`${label}: no cookies`, !(await ctx.cookies()).length);
     await ctx.close();
   }
   await browser.close();
