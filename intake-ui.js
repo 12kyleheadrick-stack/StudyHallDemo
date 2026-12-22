@@ -898,7 +898,7 @@ function ikBuild() {
   saved.course = (k.course || '').trim().slice(0, 60); saved.subjectArea = (k.subject || '').trim().slice(0, 60);
   saved.goal = { text: rv.goal.text.slice(0, 600), direction: rv.goal.direction, reasons: rv.goal.reasons.slice(0, 4), tweaks: tw.map(t => ({ k: t.k, v: t.v })), at: root.todayISO ? root.todayISO() : '' };
   names.forEach(n => { const x = meta[n]; if (!x) return; const m = root.metaOf(saved, n); m.src = x.src; if (x.why) m.why = x.why; if (x.from.length) m.from = x.from; if (x.nodes.length) m.nodes = x.nodes; });
-  if (files.length && root.handleFiles) root.handleFiles(files, saved.materials);
+  if (files.length && root.handleFiles) root.handleFiles(files, saved.materials, saved.id);
   root.save(); IK.rv = null; clearSaved(d); repaint();
   if (returnToToday && state.view === 'dashboard') {
     const heading = document.querySelector('#app h1');

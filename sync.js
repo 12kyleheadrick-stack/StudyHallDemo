@@ -42,22 +42,35 @@
   }
   var idOrKey = function (x) { return x && (x.id || x.key || JSON.stringify(x)); };
 
-  function mergeBlocks(win, lose) {
-    // Same date, both sides changed: keep the winner's blocks, but never lose a finished block or logged time from the other side.
+  /* Both sides changed the same thing. A field only one side changed since base keeps that change; the winner (w) decides the rest, and everything when there is no base. */
+  function mergeFields(w, l, b) {
+    var out = Object.assign({}, w); if (!isObj(b) || !isObj(l)) return out;
+    Object.keys(Object.assign({}, w, l)).forEach(function (k) { if (eq(w[k], b[k]) && !eq(l[k], b[k])) { if (l[k] === undefined) delete out[k]; else out[k] = l[k]; } });
+    return out;
+  }
+  /* Quick tasks and assignments: done on either side stays done. */
+  function mergeItem(a, b, c, localWins) { var m = mergeFields(localWins ? a : b, localWins ? b : a, c), d = a.done ? a : b.done ? b : null; if (d && !m.done) { m.done = true; if (d.doneAt) m.doneAt = d.doneAt; } return m; }
+
+  function mergeBlocks(win, lose, base, fresh) {
+    // Same date, both sides changed: keep the winner's blocks, but never lose a finished block, logged time or practice answers from the other side, or blocks of a topic only that side has (fresh).
+    var bm = {}; (base || []).forEach(function (b) { if (b && b.id) bm[b.id] = b; });
     var lm = {}; (lose || []).forEach(function (b) { if (b && b.id) lm[b.id] = b; });
     var wm = {}; (win || []).forEach(function (b) { if (b && b.id) wm[b.id] = 1; });
     var out = (win || []).map(function (b) {
-      var o = lm[b && b.id]; if (!o) return b; var m = Object.assign({}, b);
-      if (o.done) m.done = true;
-      if ((o.actualSec || 0) > (m.actualSec || 0)) m.actualSec = o.actualSec;
+      var o = lm[b && b.id]; if (!o) return b; var m = mergeFields(b, o, bm[b.id]), d = b.done ? b : o.done ? o : null;
+      if (d) { m.done = true; if (!m.doneAt && d.doneAt) m.doneAt = d.doneAt; }
+      m.actualSec = Math.max(b.actualSec || 0, o.actualSec || 0); if (!m.actualSec && b.actualSec === undefined) delete m.actualSec;
       return m;
     });
-    (lose || []).forEach(function (b) { if (b && b.id && !wm[b.id] && (b.done || b.actualSec)) out.push(b); });
+    (lose || []).forEach(function (b) { if (b && b.id && !wm[b.id] && (b.done || b.actualSec || fresh[topicOf(b)])) out.push(b); });
     return out;
   }
 
+  function topicOf(b) { return ' ' + String(b.topic == null ? '' : b.topic).replace(/^Vocab: /, ''); }
   function mergeSubject(L, R, B, localWins) {
-    var w = localWins ? L : R, l = localWins ? R : L, out = clone(w);
+    var w = localWins ? L : R, l = localWins ? R : L, out = clone(mergeFields(w, l, B)), fresh = {};
+    // topics: the winner's list plus those only the other side has and did not just keep from base. A topic removed on one side can come back; one that was added is never lost.
+    out.topics = (w.topics || []).slice(); (l.topics || []).forEach(function (t) { if (out.topics.indexOf(t) < 0 && !(B && (B.topics || []).indexOf(t) >= 0)) { out.topics.push(t); fresh[' ' + t] = 1; } });
     // a card changed on both sides: the winner's version
     var wc = {}; (w.cards || []).forEach(function (c) { wc[idOrKey(c)] = c; });
     out.cards = mergeList(B && B.cards, L.cards, R.cards, idOrKey, function (a, b) { return wc[idOrKey(a)] || a; });
@@ -68,11 +81,14 @@
       var a = (L.schedule || {})[d], b = (R.schedule || {})[d], c = B && B.schedule && B.schedule[d];
       if (a === undefined) { sched[d] = b; return; } if (b === undefined) { sched[d] = a; return; }
       if (eq(a, b)) sched[d] = a; else if (c !== undefined && eq(a, c)) sched[d] = b; else if (c !== undefined && eq(b, c)) sched[d] = a;
-      else sched[d] = mergeBlocks(localWins ? a : b, localWins ? b : a);
+      else sched[d] = mergeBlocks(localWins ? a : b, localWins ? b : a, c, fresh);
     });
     out.schedule = sched;
     out.topicMeta = Object.assign({}, l.topicMeta, w.topicMeta);
-    Object.keys(out.topicMeta).forEach(function (t) { var a = (L.topicMeta || {})[t], b = (R.topicMeta || {})[t]; if (a && b && (a.complete || b.complete)) out.topicMeta[t] = Object.assign({}, out.topicMeta[t], { complete: true }); });
+    Object.keys(out.topicMeta).forEach(function (t) {
+      var a = (L.topicMeta || {})[t], b = (R.topicMeta || {})[t]; if (a && b && !eq(a, b)) out.topicMeta[t] = mergeFields(localWins ? a : b, localWins ? b : a, ((B && B.topicMeta) || {})[t]);
+      if (a && b && (a.complete || b.complete)) out.topicMeta[t] = Object.assign({}, out.topicMeta[t], { complete: true });
+    });
     return out;
   }
 
@@ -98,9 +114,9 @@
       return mergeSubject(a, b, c, ((lm.s || {})[a.id] || 0) >= ((rm.s || {})[a.id] || 0));
     });
     out.subjects = keepMarks(out.subjects, L.subjects, R.subjects);
-    var pick = function (a, b) { return a; };
-    out.quickTasks = mergeList(B && B.quickTasks, L.quickTasks || [], R.quickTasks || [], idOrKey, function (a, b) { return a.done ? a : b.done ? b : lm.t >= rm.t ? a : b; });
-    out.assignments = mergeList(B && B.assignments, L.assignments || [], R.assignments || [], idOrKey, function (a, b) { return a.done ? a : b.done ? b : lm.t >= rm.t ? a : b; });
+    var item = function (a, b, c) { return mergeItem(a, b, c, lm.t >= rm.t); };
+    out.quickTasks = mergeList(B && B.quickTasks, L.quickTasks || [], R.quickTasks || [], idOrKey, item);
+    out.assignments = mergeList(B && B.assignments, L.assignments || [], R.assignments || [], idOrKey, item);
     // activity: real time already studied, take the larger value per date and per field, never add.
     var act = {}, ad = new Set(Object.keys(L.activity || {}).concat(Object.keys(R.activity || {})));
     ad.forEach(function (d) {
@@ -127,11 +143,11 @@
     return { state: out, meta: meta };
   }
 
-  /* Updates meta for what changed on this device since the last synced copy (base). */
+  /* Updates meta for what changed on this device since the last synced copy (base). A change is always later than what it was based on, even if another device's clock is ahead or this one was set back. */
   function stamp(state, base, meta, now) {
     var m = { t: (meta && meta.t) || 0, s: Object.assign({}, meta && meta.s) }, cur = syncable(state), B = base && base.state;
-    if (!B || !eq(cur, B)) m.t = now;
-    (cur.subjects || []).forEach(function (s) { var b = B && (B.subjects || []).find(function (x) { return x.id === s.id; }); if (!b || !eq(b, s)) m.s[s.id] = now; });
+    if (!B || !eq(cur, B)) m.t = B ? Math.max(now, m.t + 1) : now;
+    (cur.subjects || []).forEach(function (s) { var b = B && (B.subjects || []).find(function (x) { return x.id === s.id; }); if (!b || !eq(b, s)) m.s[s.id] = b ? Math.max(now, (m.s[s.id] || 0) + 1) : now; });
     return { state: cur, meta: m };
   }
 

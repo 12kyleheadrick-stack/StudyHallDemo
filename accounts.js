@@ -79,6 +79,7 @@
   function deviceId() { try { var d = root.localStorage.getItem('studyHallDemo_device'); if (!d) { d = Math.random().toString(36).slice(2, 10); root.localStorage.setItem('studyHallDemo_device', d); } return d; } catch (e) { return ''; } }
   function getEngine() { var owner = session; if (!engine) engine = S.createEngine({ manualCommit: true, valid: function () { return current(owner) && !deleting(owner); }, backend: backend, uid: session.uid, store: store(session.shared), deviceId: deviceId() }); return engine; }
   var hasData = function (st) { return !!(st && st.subjects && st.subjects.length); };
+  var hasWork = function (st) { return hasData(st) || ['quickTasks', 'assignments'].some(function (k) { return (st[k] || []).length; }) || Object.keys(st.activity || {}).length > 0; };
   var snap = function () { return JSON.stringify(S.syncable(host.getState())); };
 
   /* One sync round. Adopts the merged state only if the student did not change anything while it was running. */
@@ -99,7 +100,8 @@
       if (!current(sess)) return null; /* signed out or switched account while syncing: drop the result, never write it into someone else's storage */
       lastSync = Date.now();
       if (merged) {
-        if (snap() === before) { if (JSON.stringify(S.syncable(merged)) !== before) host.adopt(merged); }
+        opts.clean = snap() === before; /* false: something changed here meanwhile, so the account does not have it yet */
+        if (opts.clean) { if (JSON.stringify(S.syncable(merged)) !== before) host.adopt(merged); }
         else { /* the student changed things while syncing: keep their newer edits on top of what came back; the next sync pushes them */
           var zero = { t: 0, s: {} }, b = { state: beforeSt, meta: zero }, l = S.stamp(host.getState(), b, zero, Date.now());
           host.adopt(S.merge(b, l, { state: S.syncable(merged), meta: zero }).state);
@@ -144,6 +146,7 @@
         else if (!guestChoice) { ui.addGuest = true; ui.busy = false; ui.msg = ''; host.render(); return Promise.resolve(null); }
       }
     }
+    if (host.pauseTimer) host.pauseTimer(key); /* a guest timer left running would count these hours for the guest */
     host.switchStore(st, key, local);
     var owner = session;
     return lookup().then(function (ok) {
@@ -190,7 +193,7 @@
       var em = (document.getElementById('acctEmail') || {}).value || ''; if (!em.trim()) { ui.err = 'Type your email above first.'; host.render(); return; }
       return post(IT + 'accounts:sendOobCode?key=' + encodeURIComponent(cfg.apiKey), { requestType: 'PASSWORD_RESET', email: em.trim() }).then(function () { ui.msg = 'If that email has an account, a reset link is on its way.'; ui.err = ''; host.render(); }, function (e) { if (e && e.code === 'EMAIL_NOT_FOUND') { ui.msg = 'If that email has an account, a reset link is on its way.'; ui.err = ''; host.render(); } else fail(e); });
     },
-    sync: function () { return syncNow({ force: true }); },
+    sync: function () { ui.confirmSignOut = false; return syncNow({ force: true }); },
     addGuest: function () { ui.addGuest = false; ui.busy = true; host.render(); return begin('add').then(function () { ui.busy = false; host.render(); }, fail); },
     skipGuest: function () { ui.addGuest = false; ui.busy = true; host.render(); return begin('skip').then(function () { ui.busy = false; host.render(); }, fail); },
     signOutAnyway: function () { return signOut(true, 'Signed out. Changes that were not saved to your account were discarded.'); },
@@ -271,12 +274,17 @@
     };
     if (!session) return Promise.resolve();
     if (skipSync) { done(); return Promise.resolve(); }
-    var sess = session;
-    return (session.emailVerified ? syncNow({ force: true }) : Promise.resolve(null)).then(function () {
+    var sess = session, tries = 3;
+    if (host.pauseTimer) host.pauseTimer(); /* a running timer is not synced: record its time first */
+    var round = function () {
+      var o = { force: true };
+      return syncNow(o).then(function (m) { return m && !o.clean && current(sess) && --tries > 0 ? round() : !!(m && o.clean); });
+    };
+    return (session.emailVerified ? round() : Promise.resolve(false)).then(function (clean) {
       if (!current(sess)) return;
-      var saved = sess.emailVerified && getEngine().status().status === 'ok' && !deleting(sess);
+      var saved = clean && !deleting(sess), kept = !sess.shared && (!host.isSaved || host.isSaved()); /* kept: this browser stores the latest changes and keeps them */
       /* on a shared computer sign-out deletes the local copy: never do that silently if the latest edits are not in the cloud */
-      if (sess.shared && !saved && hasData(host.getState())) { ui.confirmSignOut = true; ui.err = 'Your latest changes are not saved to your account yet. Try Sync now, or sign out anyway and lose them.'; ui.msg = ''; host.render(); return; }
+      if (!kept && !saved && hasWork(host.getState())) { ui.confirmSignOut = true; ui.err = 'Your latest changes are not saved to your account yet. Try Sync now, or sign out anyway and lose them.'; ui.msg = ''; host.render(); return; }
       done();
     });
   }

@@ -15,7 +15,7 @@ StudyMeadow is a static study planner served from GitHub Pages. There is no buil
 - All checks (what CI runs on every PR): `NODE_PATH=$(npm root -g) node tests/run-all.js index.html`. It runs every suite below and fails if any check fails or any count drops below `tests/baseline.json`.
 - Single suites (Playwright is preinstalled in cloud sessions; elsewhere `npm i -g playwright`). None has a single-test flag; each prints PASS/FAIL lines:
   - `node tests/e2e.js index.html`: main end-to-end suite (desktop, tablet, 390px phone, fake clock).
-  - Feature e2e: `tests/{accounts,intake,ocr,design,design2,mastery,move,premium,datasafety}.e2e.js`.
+  - Feature e2e: `tests/{accounts,intake,ocr,design,design2,mastery,move,premium,datasafety,together}.e2e.js`.
   - Node-only: `tests/{sync,intake,catalog}.test.js`, `tests/{proxy,videos,link,gaps,team,premium,billing}.test.mjs`, `tests/kb-integrity.js index.html` (vocabulary/practice library), `tests/coverage.js` (catalog coverage vs `tests/coverage/*.txt`).
   - `tests/proxy.test.mjs` fails if the CSP in `index.html` differs from the exact expected values.
 - Simulated-student run: `NODE_PATH=$(npm root -g) node simtest/run.js --target index.html --count 6 --out /tmp/simout`.

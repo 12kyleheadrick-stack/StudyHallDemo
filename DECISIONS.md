@@ -1,5 +1,19 @@
 # Decision and knowledge log
 
+## 2026-12-22 · Saved work tested together (launch check C1)
+
+New suite `tests/together.e2e.js`: a guest and two accounts through backups, two tabs, two devices, sign-outs, late replies, a full browser, a changed clock and the timer. It found these, each now fixed:
+
+- Two tabs or devices editing the same plan: the later one overwrote changes only the other had made (name, end date, added topics, notes, practice answers, an assignment's due date). The merge now compares field by field with the last common copy. The same field changed on both sides still takes the newer change.
+- Sign-out: the running timer was not recorded in the account, edits made while the sign-out was saving were lost on a shared computer, and a task or assignment without a plan, or work a full browser could not store, was dropped without asking.
+- Signing out while a file or backup was being read could leave the file on a shared computer or put the plans into the guest plans. A file attached during a sync was reported as added but was lost.
+- A backup too big for the browser stayed in memory, so every later change failed to save. It is now undone and the student is told.
+- A device with a clock far ahead won every later conflict. A timer went negative when the clock was set back.
+
+Chosen: a topic removed on one side while the other side also edited that plan can come back. A returned topic is better than a lost one. With no common copy, topics of both sides are kept.
+Not changed, needs a decision: study time on one day on two devices that had not synced keeps the larger value, not the sum. Adding is only right if the same minutes can never be on both sides, and two tabs share one timer.
+No stored shape changed, no migration. Rollback: revert the commit.
+
 ## 2026-12-21 · Premium student screens: plan approved, and the mark on Premium plans
 
 - Kyle has not applied for Stripe Managed Payments yet. He chose to build the screens now, with the parts that depend on Stripe last. Plan: `docs/superpowers/plans/2026-12-21-premium-student-screens.md`.
