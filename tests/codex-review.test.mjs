@@ -8,6 +8,9 @@ const work = path.join(tmp, 'repo'); fs.mkdirSync(work);
 const capture = path.join(tmp, 'capture.json');
 const now0 = () => new Date().toISOString();
 let mainSha0 = '';
+// The fixture must never touch the developer's repo or inherit their git settings (hooks run this with GIT_DIR etc. set).
+for (const k of ['GIT_DIR', 'GIT_WORK_TREE', 'GIT_INDEX_FILE', 'GIT_OBJECT_DIRECTORY', 'GIT_COMMON_DIR', 'GIT_NAMESPACE', 'GIT_PREFIX']) delete process.env[k];
+fs.writeFileSync(path.join(tmp, 'empty-gitconfig'), ''); process.env.GIT_CONFIG_GLOBAL = path.join(tmp, 'empty-gitconfig'); process.env.GIT_CONFIG_NOSYSTEM = '1'; // no global ignore rules either
 let pass = 0, fail = 0; const t = (name, cond, extra = '') => { if (cond) pass++; else { fail++; console.log('FAIL ' + name + ' ' + extra); } };
 
 // A stand-in for codex.exe. Behaviour comes from FAKE_MODE.
@@ -22,6 +25,7 @@ const list = (d, p = '') => fs.readdirSync(d, { withFileTypes: true }).flatMap(e
 fs.writeFileSync(process.env.FAKE_CAPTURE, JSON.stringify({ args: a, input, hasApiKey: !!process.env.OPENAI_API_KEY, envKeys: Object.keys(process.env), cwd: process.cwd(), listing: list(process.cwd()), parentListing: fs.readdirSync(process.cwd() + '/..') }));
 const out = a[a.indexOf('-o') + 1];
 if (mode === 'failthenlimit') { const f = process.env.FAKE_STATE; if (!fs.existsSync(f)) { fs.writeFileSync(f, '1'); fs.writeFileSync(out, 'VERDICT: FAIL\\nbug'); process.exit(0); } console.error('usage limit reached'); process.exit(1); }
+if (mode === 'failthendelete') { const f = process.env.FAKE_STATE; if (!fs.existsSync(f)) { fs.writeFileSync(f, '1'); fs.rmSync(process.env.FAKE_HEAD_OBJ, { force: true }); fs.writeFileSync(out, 'VERDICT: FAIL\\nbug'); process.exit(0); } }
 if (mode === 'movehead') { (await import('node:child_process')).spawnSync('git', ['-C', process.env.FAKE_REPO, 'checkout', '-q', 'main']); fs.writeFileSync(out, 'VERDICT: PASS\\nok'); process.exit(0); }
 if (mode === 'limit') { console.error('You have hit your usage limit. Try again at 9:14 PM.'); process.exit(1); }
 if (mode === 'crash') { console.error('boom'); process.exit(7); }
@@ -99,7 +103,12 @@ fs.writeFileSync(path.join(work, 'untracked-private.txt'), 'x');
 r = cli(['review', '--context', '--ignore-untracked', 'safe.js']); cap = JSON.parse(fs.readFileSync(capture, 'utf8'));
 t('the unfiltered archive is not left next to the context copy', !cap.listing.some(f => /\.tar$/.test(f)) && !cap.parentListing.some(f => /\.tar$/.test(f)), JSON.stringify(cap.parentListing));
 t('context copy has the code but not legacy, vendor, env files, secrets or untracked files', r.code === 0 && cap.listing.includes('safe.js') && !cap.listing.some(f => /legacy|vendor|\.env|secret|untracked-private|npmrc|id_rsa|\.key|credential|app-config|huge-config/i.test(f)), JSON.stringify(cap.listing));
-fs.rmSync(path.join(work, 'untracked-private.txt')); git('checkout', '-q', 'feature');
+fs.rmSync(path.join(work, 'untracked-private.txt'));
+// a tracked link must not lead the copy to a file outside it
+{ const outside = path.join(tmp, 'outside-secret.txt'); fs.writeFileSync(outside, 'password=hunter2\n'); const blob2 = spawnSync('git', ['hash-object', '-w', '--stdin'], { cwd: work, input: outside, encoding: 'utf8' }).stdout.trim();
+  git('update-index', '--add', '--cacheinfo', '120000,' + blob2 + ',linked-notes.txt'); git('commit', '-qm', 'tracked link'); r = cli(['review', '--context', '--ignore-untracked', 'safe.js']); cap = JSON.parse(fs.readFileSync(capture, 'utf8'));
+  t('a tracked symlink is not copied for Codex', r.code === 0 && !cap.listing.includes('linked-notes.txt'), r.out + JSON.stringify(cap.listing)); git('reset', '-q', '--hard', 'HEAD~1'); }
+git('checkout', '-q', 'feature');
 r = cli(['review'], { FAKE_MODE: 'fail' });
 t('FAIL review exits 1 with findings', r.code === 1 && /VERDICT: FAIL/.test(r.out) && /verify/i.test(r.out), r.out);
 r = cli(['review'], { FAKE_MODE: 'blocked' });
@@ -124,6 +133,12 @@ git('add', '.'); git('commit', '-qm', 'two batches');
 r = cli(['review'], { FAKE_MODE: 'failthenlimit', FAKE_STATE: path.join(tmp, 'batch-state') });
 t('FAIL then LIMITED keeps the FAIL on record', r.code === 3 && reviews().some(e => e.verdict === 'FAIL' && /earlier batch/.test(e.note || '') && /bug/.test(e.findings || '')), r.out);
 t('FAIL then LIMITED still prints the findings that finished', /Findings from the batches that finished/.test(r.out) && /bug/.test(r.out), r.out);
+// a later batch whose copy cannot be made (git archive fails) still keeps the earlier FAIL
+{ const h = git('rev-parse', 'HEAD'); const obj = path.join(work, '.git', 'objects', h.slice(0, 2), h.slice(2));
+  const saved = fs.readFileSync(obj); const before = reviews().length; r = cli(['review', '--context', '--ignore-untracked'], { FAKE_MODE: 'failthendelete', FAKE_STATE: path.join(tmp, 'delete-state'), FAKE_HEAD_OBJ: obj });
+  const added = reviews().slice(before);
+  t('FAIL then a copy error keeps the FAIL and is not a pass', r.code !== 0 && added.some(x => x.verdict === 'FAIL') && !added.some(x => x.verdict === 'PASS'), r.out + JSON.stringify(added.map(x => x.verdict)));
+  fs.mkdirSync(path.dirname(obj), { recursive: true }); fs.writeFileSync(obj, saved); } // put the commit back
 git('reset', '-q', '--hard', 'HEAD~1');
 r = cli(['review'], { FAKE_MODE: 'limit' });
 t('usage limit exits 3 and says nothing was skipped', r.code === 3 && /allowance/i.test(r.out) && /no paid fallback/i.test(r.out), r.out);
