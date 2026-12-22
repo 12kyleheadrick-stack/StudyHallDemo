@@ -466,4 +466,64 @@ Enzymes
 todo: finish lab, text Maya`,
   topics: [/photosynthesis/i, /cellular respiration/i, /enzymes/i], fine: [/light reactions|calvin cycle|chlorophyll|glycolysis|krebs|activation energy|electron transport/i],
   never: [/maya|todo|finish lab/i], deadline: null },
+
+// ---- Fourth set: labelled after all tuning and scored once. Nothing in the reader was changed for these before that first score.
+{ id: 'fresh-micro-lab-email', fresh: true, today: '2027-02-08', route: ['paste', 'file'], course: 'Microbiology',
+  text: `Hey class, quick update. The practical on Feb 19 will include Gram staining, aseptic technique, streak plates and the oxidase test. The lecture exam is a week later. Don't worry about viral assays for now.
+Dr. Osei`,
+  topics: [/gram stain/i, /aseptic/i, /streak plate/i, /oxidase/i], never: [/viral/i, /osei|hey class|week later|practical/i], deadline: '2027-02-19' },
+
+{ id: 'fresh-accounting-outline', fresh: true, today: '2026-10-12', route: ['paste', 'file'], course: 'Financial Accounting',
+  text: `ACCT 2101 Exam 2 topics (10/22)
+Chapter 4: Merchandising operations
+Chapter 5: Inventory (FIFO, LIFO, weighted average)
+Chapter 6: Cash and internal controls
+Chapter 7: Receivables
+Formula sheet provided. Bring a non-graphing calculator`,
+  topics: [/merchandising/i, /inventory/i, /internal control/i, /receivables/i], never: [/formula sheet|calculator|ACCT/i, /^(?:LIFO|weighted average\)?)$/i], deadline: '2026-10-22' },
+
+{ id: 'fresh-german-vocab', fresh: true, today: '2027-01-05', route: ['paste', 'file'], course: 'German 1',
+  text: `Kapitel 4 Test - January 14
+Dativ prepositions
+Modal verbs (können, müssen, wollen)
+Separable prefix verbs
+Essen und Trinken vocab
+Hausaufgaben: S. 88 Nr. 3-5`,
+  topics: [/dativ/i, /modal verbs/i, /separable/i, /essen und trinken/i], never: [/hausaufgaben|kapitel 4/i], deadline: '2027-01-14' },
+
+{ id: 'fresh-linear-algebra-dump', fresh: true, today: '2026-11-16', route: ['paste'], course: 'Linear Algebra',
+  text: `row reduction, vector spaces, eigenvalues/eigenvectors, diagonalization -- test is monday, prof says no proofs`,
+  topics: [/row reduction/i, /vector spaces/i, /eigen/i, /diagonalization/i], never: [/monday|prof says|proofs/i], deadline: '2026-11-23' },
+
+{ id: 'fresh-civics-table', fresh: true, today: '2026-09-08', route: ['paste', 'file'], course: 'Civics',
+  text: `Unit | Dates | Assessment
+Foundations of democracy | Sept 8 - Sept 18 | Quiz
+The three branches | Sept 21 - Oct 2 | Essay
+Elections and voting | Oct 5 - Oct 16 | Project
+Local government | Oct 19 - Oct 30 | Unit test`,
+  topics: [/foundations of democracy/i, /three branches/i, /elections/i, /local government/i], never: [/^quiz|^essay|^project|unit test|^sept|^oct|^dates/i], deadline: null },
+
+{ id: 'fresh-ged-goals', fresh: true, today: '2026-10-05', route: ['paste', 'file'], course: 'GED Math',
+  text: `What I need to work on:
+fractions (always mess these up)
+percent word problems
+reading graphs
+basic algebra
+
+What I'm ok with:
+adding, subtracting, multiplying
+telling time
+
+Test booked for November 21`,
+  topics: [/fractions/i, /percent/i, /graphs/i, /algebra/i], never: [/telling time/i, /what I/i, /booked/i, /^(?:adding|subtracting|multiplying)$/i], deadline: '2026-11-21' },
+
+{ id: 'fresh-photography', fresh: true, today: '2027-03-01', route: ['paste', 'file'], course: 'Digital Photography',
+  text: `Exposure triangle
+Composition - rule of thirds, leading lines
+White balance
+Portfolio due 3/19
+Shooting in manual mode
+RAW vs JPEG
+Camera checkout is at the media desk, Mon-Thu 9-4`,
+  topics: [/exposure triangle/i, /composition/i, /white balance/i, /manual mode/i, /raw vs/i], never: [/portfolio|checkout|media desk/i], deadline: null },
 ] };

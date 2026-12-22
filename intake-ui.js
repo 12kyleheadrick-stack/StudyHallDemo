@@ -495,7 +495,7 @@ function startReview(choice, approved) {
   if (split) { Object.assign(d, { apart, isEdit: false, id: null, name: apart.to, topics: [], materials: [], topicDays: {}, mods: {} }); name = apart.to; edit = false; }
   const sbj = edit ? state.subjects.find(x => x.id === d.id) : null;
   const existing = sbj ? (sbj.topics || []).map(t => ({ name: t, module: (sbj.topicMeta && sbj.topicMeta[t] && sbj.topicMeta[t].module) || '' })) : [];
-  const p = I.buildProposal({ ai: (choice && choice.ai) || null, coverage: coverageOn(), existing, typed, typedText, sources: good.map(s => ({ name: s.name, kind: s.kind, lines: s.lines })), goal: k.goal, course: k.course, subject: k.subject, planName: name });
+  const p = I.buildProposal({ ai: (choice && choice.ai) || null, coverage: coverageOn(), existing, typed, typedText, sources: good.map(s => ({ name: s.name, kind: s.kind, lines: s.lines })), goal: k.goal, course: k.course, subject: k.subject, planName: name, today: root.todayISO() });
   if (coverageOn()) {
     for (const src of good) {
       if (src.warning) p.warnings.push(src.name + ' was only partly read. ' + src.warning);
@@ -513,11 +513,12 @@ function startReview(choice, approved) {
   p.items.forEach(it => { if (it.origin === 'typed' || it.origin === 'interpreted') { const m = (d.mods || {})[it.orig] || (typedSet.has(it.orig) ? pm : ''); if (m) it.modName = m; } });
   /* "Apply it": practice on the real file, when the goal is about completing those problems */
   if (p.goal.applied) good.filter(s => s.kind === 'file').slice(0, 3).forEach(s => p.items.push({ id: 'ap' + uid(), name: ('Apply it: ' + s.name.replace(/\.[a-z0-9]+$/i, '')).slice(0, 70), orig: '', origin: 'applied', status: 'ok', include: true, nodeIds: [], note: 'Practice on the real problems in your file, once the skills above are in place.', conf: 'med', count: 0, from: [{ src: s.name, quote: '' }] }));
-  const rv = { items: p.items, all: p.items, goal: p.goal, ctx: p.ctx, warnings: p.warnings, notes: [], touched: false, depthExtra: 0, edit, srcs: k.sources.map(s => ({ name: s.name, kind: s.kind, status: s.status, msg: s.msg })), failed: bad.length, hasMaterial: good.length > 0, mods: [], map: {}, name, order: (choice && choice.ai && choice.order) || '' };
+  const rv = { items: p.items, all: p.items, goal: p.goal, ctx: p.ctx, warnings: p.warnings, deadline: p.deadline, empty: p.empty, notes: [], touched: false, depthExtra: 0, edit, srcs: k.sources.map(s => ({ name: s.name, kind: s.kind, status: s.status, msg: s.msg })), failed: bad.length, hasMaterial: good.length > 0, mods: [], map: {}, name, order: (choice && choice.ai && choice.order) || '' };
   /* keep what the student typed in order unless something else (material, goal) calls for reordering */
   const reorder = !edit && ((good.length > 0 && !p.sourceOrder) || !!p.goal.text || p.items.some(i => i.auto === 'prereq' && i.include));
   rv.keepTyped = !reorder; rebuildMods(rv, !reorder);
   if (root.planFlow?.()) planInputs.set(d, {topicsInput: el.value, planModule: pm});
+  if (p.empty) { sections().add('aside'); folds.set('fold:aside', true); } else { sections().delete('aside'); folds.delete('fold:aside'); } /* nothing was ticked: show what there is */
   IK.rv = rv; state.view = 'review'; persist(approved); repaint(); window.scrollTo(0, 0);
 }
 function persist(approved) {
@@ -569,12 +570,17 @@ function itemHTML(rv, it, mi, ii, mod) {
     + '<div class="ik-ctl"><button class="btn-ghost btn-small" onclick="ikUp(\'' + it.id + '\')" aria-label="Move ' + E(it.name) + ' up"' + (mi === 0 && ii === 0 ? ' disabled' : '') + '>▲</button><button class="btn-ghost btn-small" onclick="ikDown(\'' + it.id + '\')" aria-label="Move ' + E(it.name) + ' down">▼</button>'
     + '<select class="ik-mv" onchange="ikMoveTo(\'' + it.id + '\',this.value)" aria-label="Module for ' + E(it.name) + '">' + mods + '</select>' + daysHTML(it) + (it.locked ? '' : '<button class="xbtn" onclick="ikRemove(\'' + it.id + '\')" aria-label="Remove ' + E(it.name) + '">×</button>') + '</div></div>';
 }
-const isOptional = i => !i.include && (i.origin === 'prereq' || !!i.skippedWhy);
+/* aside: a line of a pasted sheet that is not a topic (dates, rules, "not on the test") */
+const isOptional = i => !i.include && (i.origin === 'prereq' || !!i.skippedWhy || !!i.aside);
 function optionalHTML(rv) {
-  const rows = rv.all.filter(i => i.status === 'ok' && isOptional(i)); if (!rows.length) return '';
+  const rows = rv.all.filter(i => i.status === 'ok' && isOptional(i) && !i.aside); if (!rows.length) return '';
   const pre = rows.filter(i => i.origin === 'prereq'), skip = rows.filter(i => i.origin !== 'prereq');
   const row = i => '<label class="ik-opt" data-item="' + i.id + '"><input type="checkbox" class="ik-cb" onclick="ikToggle(\'' + i.id + '\')" aria-label="Add ' + E(i.name) + '"> <span><b>' + E(i.name) + '</b><br><span class="small">' + E(i.skippedWhy || i.note) + '</span></span></label>';
   return '<div class="ik-box ik-sugg"><h2 class="ik-h">' + (pre.length ? 'Optional prerequisites StudyMeadow suggests' : 'Left out because of your goal') + '</h2><div class="small">Tick any you want. They are placed in the right spot in your plan.</div>' + pre.map(row).join('') + (skip.length ? (pre.length ? '<div class="small mt"><b>Left out because of your goal</b></div>' : '') + skip.map(row).join('') : '') + '</div>';
+}
+const asides = rv => rv.all.filter(i => i.status === 'ok' && i.aside && isOptional(i));
+function asideHTML(rv) {
+  return asides(rv).map(i => '<label class="ik-opt ik-aside" data-item="' + i.id + '"><input type="checkbox" class="ik-cb" onclick="ikToggle(\'' + i.id + '\')" aria-label="Add ' + E(i.name) + '"> <span><b>' + E(i.name) + '</b><br><span class="small">' + E(i.note) + '</span></span></label>').join('');
 }
 function attentionHTML(rv) {
   const rows = rv.all.filter(i => i.status === 'broad' || i.status === 'unclear' || i.status === 'resource'); if (!rows.length) return '';
@@ -699,15 +705,16 @@ function calmHTML(rv, inc, mods, warns, x) {
       + '<div class="ik-modh mt"><input class="ik-modname" id="ik-m-' + m.id + '" value="' + E(m.name) + '" onchange="ikModName(\'' + m.id + '\',this.value)" aria-label="Module name"><button class="btn-ghost btn-small" onclick="ikModUp(\'' + m.id + '\')" aria-label="Move module up"' + (mi === 0 ? ' disabled' : '') + '>▲</button><button class="btn-ghost btn-small" onclick="ikModDown(\'' + m.id + '\')" aria-label="Move module down"' + (mi === mods.length - 1 ? ' disabled' : '') + '>▼</button></div></details></details>';
   }).join('');
   const pending = coverageOn() && rv.all.some(i => i.status === 'unclear' || i.status === 'broad'), nMod = new Set(inc.map(i => (rv.mods.find(m => m.items.includes(i.id)) || {}).id)).size;
-  const cover = coverageOn() ? previewCoverage(rv, inc) : '', alert = /^<div class="notice"/.test(cover), nOpt = rv.all.filter(i => i.status === 'ok' && isOptional(i)).length;
+  const cover = coverageOn() ? previewCoverage(rv, inc) : '', alert = /^<div class="notice"/.test(cover), nOpt = rv.all.filter(i => i.status === 'ok' && isOptional(i) && !i.aside).length, nAside = asides(rv).length;
   const order = rv.order === 'stated' ? 'In the order your material gives.' : rv.order === 'numbers' ? 'In chapter order, lowest number first.' : '';
   const fold = (key, title, body) => body ? (root.planFlow?.() && !rv.edit ? foldStart(key, title) : '<details class="p4-fold" data-ikfold="fold:' + key + '"' + (folds.get('fold:' + key) ? ' open' : '') + '><summary>' + title + '</summary>') + body + '</details>' : '';
   const x2 = '<div class="ik-goalbox"><div class="small">' + (x.g.text ? 'Your goal: “' + E(x.g.text.slice(0, 220)) + '”' : 'You did not write a goal, so StudyMeadow keeps your topics and only offers prerequisites.') + '</div><div class="ik-dirs" role="group" aria-label="Learning direction">' + x.dirBtn('foundations', 'Build up from the foundations') + x.dirBtn('standard', 'Just my topics') + x.dirBtn('targeted', 'Skip what I know') + x.dirBtn('advanced', 'Advanced, skip the basics') + '</div><div class="small mt"><b>' + E(dirName(x.g.direction)) + '.</b> ' + E(x.g.reasons.join(' ')) + '</div>'
     + (x.tweaks.length ? '<div class="small">Also: ' + x.tweaks.map(t => E(TWEAK_NAME[t.k][t.v] + ' (' + t.why + ')')).join('; ') + '.</div>' : '') + (x.g.direction !== 'foundations' && x.g.direction !== 'advanced' && x.sugg ? '<div class="flex mt"><button class="btn-ghost btn-small" onclick="ikMore()">Show more foundations</button></div>' : '') + '</div>';
   return '<div class="ik-calm"><h1>Review your topics</h1>' + separateNotice(inc) + '<p class="ik-lead">' + (rv.edit ? 'Nothing is changed yet. Check the new topics, then update your plan.' : 'Nothing is scheduled yet. Untick anything you don’t need, then build your schedule.') + (order ? ' <span>' + order + '</span>' : '') + '</p>'
-    + (alert ? cover : '') + (rv.failed ? '<div class="notice" role="alert">' + rv.failed + (rv.failed === 1 ? ' file or link' : ' files or links') + ' could not be read, so ' + (rv.failed === 1 ? 'its' : 'their') + ' topics are not here.' + rv.srcs.filter(s => s.status !== 'ok').map(s => '<br>' + E(s.name) + ' — not read: ' + E(s.msg)).join('') + '</div>' : '') + (rv.warnings || []).map(w => '<div class="notice">' + E(w) + '</div>').join('') + attentionHTML(rv)
+    + foundHTML(rv, inc) + (alert ? cover : '') + (rv.failed ? '<div class="notice" role="alert">' + rv.failed + (rv.failed === 1 ? ' file or link' : ' files or links') + ' could not be read, so ' + (rv.failed === 1 ? 'its' : 'their') + ' topics are not here.' + rv.srcs.filter(s => s.status !== 'ok').map(s => '<br>' + E(s.name) + ' — not read: ' + E(s.msg)).join('') + '</div>' : '') + (rv.warnings || []).map(w => '<div class="notice">' + E(w) + '</div>').join('') + attentionHTML(rv)
     + (warns.length ? '<div class="notice" role="alert"><b>Order check:</b> ' + warns.slice(0, 4).map(w => '“' + E(w.topic) + '” comes before “' + E(w.needs) + '”, which it builds on').join('; ') + '. <button class="btn-ghost btn-small" onclick="ikFixOrder()">Fix the order</button></div>' : '')
     + modHTML + '<div class="flex mt" style="gap:8px;margin-bottom:16px"><button class="btn-ghost btn-small" onclick="ikNewModule()">+ New module</button></div>'
+    + fold('aside', 'Not topics: dates, rules and notes (' + nAside + ')', asideHTML(rv))
     + fold('optional', (rv.all.some(i => i.origin === 'prereq' && isOptional(i)) ? 'Optional prerequisites' : 'Left out because of your goal') + ' (' + nOpt + ')', nOpt ? optionalHTML(rv) : '')
     + fold('preview', 'Schedule preview', alert ? '' : cover) + fold('files', 'Compare with your files', (rv.edit ? '' : comparisonHTML(inc.length)) + x.srcs) + fold('direction', 'Learning direction', x2)
     + (pending ? '<p class="notice">Resolve or remove the topics under Needs your decision before building.</p>' : '') + '<div id="planErr" class="err" role="alert">' + E((typeof draft !== 'undefined' && draft && draft.err) || '') + '</div>'
@@ -731,7 +738,7 @@ function reviewHTML() {
   const compact = root.planFlow?.() && !rv.edit;
   const nIn = inc.length, nMod = new Set(inc.map(i => (rv.mods.find(m => m.items.includes(i.id)) || {}).id)).size;
   return '<h1>Review your topics</h1>' + separateNotice(inc) + '<div class="small" style="margin:-4px 0 12px">' + (rv.edit ? 'Nothing is changed yet. Your existing topics and progress stay as they are; review the new topics below, then update your plan.' : 'Step 2 of 2. Nothing is scheduled yet. Edit, remove, add or reorder anything, then build your schedule.') + '</div>'
-    + (compact ? comparisonHTML(nIn) : '')
+    + foundHTML(rv, inc) + (compact ? comparisonHTML(nIn) : '')
     + (coverageOn() ? previewCoverage(rv, inc) : '')
     + (rv.failed ? '<div class="notice" role="alert">' + rv.failed + ' file or link could not be read, so its topics are not here.' + (coverageOn() ? '' : ' Everything else is.') + '</div>' : '') + (rv.warnings || []).map(w => '<div class="notice">' + E(w) + '</div>').join('')
     + (compact ? foldStart('direction','Learning direction &amp; suggestions') : '')
@@ -740,7 +747,7 @@ function reviewHTML() {
     + '<div class="small mt"><b>' + E(dirName(g.direction)) + '.</b> ' + (g.reasons.length ? E(g.reasons.join(' ')) : '') + '</div>'
     + (tweaks.length ? '<div class="small">Also: ' + tweaks.map(t => E(TWEAK_NAME[t.k][t.v] + ' (' + t.why + ')')).join('; ') + '.</div>' : '')
     + (g.direction !== 'foundations' && g.direction !== 'advanced' && sugg ? '<div class="flex mt"><button class="btn-ghost btn-small" onclick="ikMore()">Show more foundations</button></div>' : '') + (compact ? '</div></details>' + srcs : srcs + '</div>')
-    + attentionHTML(rv) + optionalHTML(rv)
+    + attentionHTML(rv) + optionalHTML(rv) + (asides(rv).length ? '<details class="ik-box"' + (nIn ? '' : ' open') + '><summary>Not topics: dates, rules and notes (' + asides(rv).length + ')</summary>' + asideHTML(rv) + '</details>' : '')
     + (warns.length ? '<div class="notice" role="alert"><b>Order check:</b> ' + warns.slice(0, 4).map(w => '“' + E(w.topic) + '” comes before “' + E(w.needs) + '”, which it builds on').join('; ') + '. <button class="btn-ghost btn-small" onclick="ikFixOrder()">Fix the order</button></div>' : '')
     + modHTML + '<div class="flex mt" style="gap:8px"><button class="btn-ghost btn-small" onclick="ikNewModule()">+ New module</button></div>'
     + (pending ? '<p class="notice">Resolve or remove the topics under Needs your decision before building.</p>' : '')
@@ -861,6 +868,14 @@ const GAPS_KEY = 'studyHallDemo_shareGaps';
 const gapNames = rv => rv.all.filter(i => i.include && i.status === 'ok' && i.origin === 'typed' && !i.locked && !(i.nodeIds && i.nodeIds.length)).map(i => i.name);
 const gapsOn = () => { try { return localStorage.getItem(GAPS_KEY) === '1'; } catch (e) { return false; } };
 function ikGaps() { try { localStorage.setItem(GAPS_KEY, gapsOn() ? '0' : '1'); } catch (e) {} }
+/* The date of the test, when the text gives one. The student decides: nothing is set until they tap. */
+const dayText = iso => new Date(iso + 'T12:00:00').toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
+function foundHTML(rv, inc) {
+  const d = (typeof draft !== 'undefined' && draft) || {}, on = rv.deadline && rv.deadline.date;
+  return (rv.empty && !inc.length ? '<div class="notice ik-empty" role="alert">' + E(rv.empty) + '</div>' : '')
+    + (on && on >= root.todayISO() && d.endDate !== on ? '<div class="notice ik-date"><b>Is your test on ' + E(dayText(on)) + '?</b> We found this date in your text.' + (d.endDate ? ' Your plan says ' + E(dayText(d.endDate)) + '.' : '') + ' <button class="btn-ghost btn-small" onclick="ikUseDate()">Use ' + E(root.shortDate(on)) + '</button></div>' : '');
+}
+function ikUseDate() { const rv = R(); if (!rv || !rv.deadline || typeof draft === 'undefined' || !draft) return; draft.endDate = rv.deadline.date; touch(); root.toast('Test date set to ' + dayText(rv.deadline.date) + '.'); const h = document.querySelector('#app h1'); if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); } }
 function gapsHTML(rv) {
   const n = gapNames(rv).length; if (!n || !linkBase()) return '';
   return '<label class="small ik-gaps" style="display:flex;gap:8px;align-items:flex-start;margin-top:10px"><input type="checkbox" id="ik-gaps" onclick="ikGaps()"' + (gapsOn() ? ' checked' : '') + ' style="margin-top:3px"><span><b>StudyMeadow did not recognise ' + n + ' topic' + (n === 1 ? '' : 's') + ' you typed.</b> Tick this to help us add ' + (n === 1 ? 'it' : 'them') + ' for everyone: we send just the topic name' + (n === 1 ? '' : 's') + ' and nothing else. Only the topic names are sent, never your files, links, goal or account.</span></label><div class="small" style="margin-left:26px"><a href="privacy.html" target="_blank" rel="noopener">How StudyMeadow handles this (privacy policy)</a></div>';
@@ -907,6 +922,6 @@ function ikBuild() {
   }
 }
 
-Object.assign(root, { ikForgetNames, ikGaps, ikAddLink, ikRemoveSource, ikExample, draftIk, ikStartReview: startReview, ikName, ikToggle, ikRemove, ikDays, ikUp, ikDown, ikMoveTo, ikModName, ikModUp, ikModDown, ikNewModule, ikEdit, ikAddTopic, ikEnter, ikDirection, ikMore, ikFixOrder, ikPick, ikUseOptions, ikKeep, ikAccept, ikSpell, ikBack, ikCancel, ikBuild, ikResume, ikDiscard });
+Object.assign(root, { ikForgetNames, ikGaps, ikAddLink, ikRemoveSource, ikExample, draftIk, ikStartReview: startReview, ikName, ikToggle, ikRemove, ikDays, ikUp, ikDown, ikMoveTo, ikModName, ikModUp, ikModDown, ikNewModule, ikEdit, ikAddTopic, ikEnter, ikDirection, ikMore, ikUseDate, ikFixOrder, ikPick, ikUseOptions, ikKeep, ikAccept, ikSpell, ikBack, ikCancel, ikBuild, ikResume, ikDiscard });
 root.StudyHallIntakeUI = { leaveStore, tooLong, coverageHTML, namesHTML, _names: { get: namesGet, key: nkey }, classHTML, materialsHTML, newPlanHTML, reviewHTML, bind, resumeCardHTML, _IK: IK, readFile, readLink, textToLines, addFiles, EXAMPLES, active: () => !!IK.rv };
 })(typeof window !== 'undefined' ? window : globalThis);

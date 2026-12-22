@@ -39,5 +39,9 @@
   "calendarPassed": 40,
   "splitPassed": 70,
   "calculusPassed": 71,
-  "datasafetyPassed": 58
+  "datasafetyPassed": 58,
+  "qualityPassed": 301,
+  "qualityPrecisionPct": 100,
+  "qualityRecallPct": 100,
+  "qualityPlanPassed": 27
 }

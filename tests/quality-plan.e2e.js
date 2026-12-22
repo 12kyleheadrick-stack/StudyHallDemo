@@ -1,0 +1,94 @@
+#!/usr/bin/env node
+// Is the finished plan one a teacher would hand out? Hours, days off, order, review time, deadlines, and what the student is told when it cannot work.
+// Fixed clock: Monday October 5, 2026, 9:00. Synthetic topics only.
+// Run: NODE_PATH=$(npm root -g) node tests/quality-plan.e2e.js [index.html]
+const Q = require('./lib/qa'); const t = Q.counter(); const check = (n, c, d) => t.ok(n, c, d);
+const T = ['Limits', 'Continuity', 'Derivatives', 'Product rule', 'Quotient rule', 'Chain rule', 'Implicit differentiation', 'Related rates', 'Optimization', 'Mean Value Theorem', 'Antiderivatives', 'Integrals', 'Substitution', 'Integration by parts', 'Partial fractions', 'Improper integrals', 'Sequences', 'Series', 'Power series', 'Taylor series'];
+const O = n => '2026-10-' + String(n).padStart(2, '0');
+(async () => {
+  const qa = await Q.start(process.argv[2]);
+  const open = async (opts = {}) => { const p = await qa.newPage('', Q.emptyState(), opts); await p.clock.install({ time: new Date('2026-10-05T09:00:00') }); await p.reload(); await p.waitForFunction(() => typeof state !== 'undefined' && document.querySelector('#app').children.length > 0); return p; };
+  let p = await open();
+  const plan = (n, d = {}) => p.evaluate(([topics, d]) => {
+    const s = Object.assign({ id: 'q' + Math.random(), name: 'Calculus', mode: 'deadline', endDate: '', difficulty: 'normal', topics, materials: [], cards: [], schedule: {}, scheduleGoal: 'Learn new topics in order', learnBalance: 'Balanced', vocabBalance: 'Balanced', topicsPerDay: 1 }, d);
+    generateSchedule(s); const days = Object.keys(s.schedule).sort().filter(k => s.schedule[k].length);
+    return { note: s.scheduleNote, days, mins: Object.fromEntries(days.map(k => [k, dayMinutes(s.schedule[k])])), order: days.flatMap(k => s.schedule[k].filter(a => a.type === 'Watch').map(baseTopic)), on: Object.fromEntries(days.map(k => [k, s.schedule[k].filter(a => a.type === 'Watch').length])) };
+  }, [typeof n === 'number' ? T.slice(0, n) : n, d]);
+  const hours = (ds, m) => Object.fromEntries(ds.map(d => [O(d), m]));
+  const all = n => x => JSON.stringify(x.order) === JSON.stringify(T.slice(0, n));
+
+  // ---- the hours and days the student gave
+  let r = await plan(4, { dayMins: hours([6, 7, 8, 9], 60), endDate: O(12) });
+  check('hours: four topics fit four one-hour days, in order, with nothing over the hours', all(4)(r) && r.days.join() === [6, 7, 8, 9].map(O).join() && Object.values(r.mins).every(m => m <= 66) && !r.note, JSON.stringify(r));
+  r = await plan(8, { dayMins: hours([6, 7, 8, 9], 60), endDate: O(12) });
+  check('hours: too few hours is said with both numbers and what to do', all(8)(r) && /needs about \d+ h/.test(r.note) && /add up to 4 h/.test(r.note) && /Add days or hours/.test(r.note), r.note);
+  check('hours: the picked days themselves are not filled past their hours', [6, 7, 8, 9].every(d => r.mins[O(d)] <= 66), JSON.stringify(r.mins));
+  r = await plan(6, { dayMins: hours([6, 9, 13], 120), endDate: O(16) });
+  check('hours: days left out between picked days stay free', r.days.every(d => [6, 9, 13].map(O).includes(d)) && all(6)(r), JSON.stringify(r));
+  r = await plan(8, { offDays: [0, 6], endDate: O(16) });
+  check('days off: no weekend work, everything done before the due date with the day before it free', all(8)(r) && !r.days.some(d => [0, 6].includes(new Date(d + 'T12:00:00Z').getUTCDay())) && r.days.every(d => d < O(15)), JSON.stringify(r.days));
+
+  // ---- close and impossible deadlines
+  r = await plan(4, { endDate: O(6) });
+  check('test tomorrow: everything new is today, nothing new on the day of the test', r.days.join() === O(5) && all(4)(r) && /no day left to keep free for review/.test(r.note), JSON.stringify(r));
+  r = await plan(20, { endDate: O(6) });
+  check('test tomorrow, far too much: no topic is lost, and the note does not promise that it all gets done', r.order.length === 20 && !/so everything finishes/.test(r.note), r.note);
+  check('test tomorrow, far too much: the note gives the size of it and what to do first', /about \d+ h/.test(r.note) && /High priority/.test(r.note) && /remove topics you already know/i.test(r.note), r.note);
+  r = await plan(20, { endDate: O(9) });
+  check('very full days before a test: the note says so and what to do first', /heaviest day/.test(r.note) && /High priority/.test(r.note), r.note);
+  r = await plan(3, { endDate: O(5) });
+  check('test today: today only', r.days.join() === O(5), JSON.stringify(r.days));
+  r = await plan(3, { endDate: O(1) });
+  check('test date in the past: the note says so and asks for a new date', /already passed/.test(r.note) && /change the date/i.test(r.note) && r.days[0] === O(5), r.note);
+  r = await plan(3, { endDate: O(7), dayMins: hours([8, 9, 10], 60) });
+  check('picked days after the test: the note says to pick earlier days', /fall after/.test(r.note) && /earlier days/i.test(r.note), r.note);
+  r = await plan(3, { endDate: O(30) });
+  check('plenty of time: a normal pace and no warning', all(3)(r) && !r.note && Object.values(r.on).every(n => n === 1), JSON.stringify(r));
+
+  // ---- several plans on the same days
+  const many = await p.evaluate(O6 => { const mk = (id, name, topics, per, end) => { const s = { id, name, topics, endDate: end, schedule: {}, cards: [], materials: [], topicsPerDay: per, mode: 'deadline' }; return s; };
+    const list = a => Array.from({ length: 9 }, (_, i) => a + ' topic ' + (i + 1)); state.subjects = [];
+    const a = mk('pa', 'Biology', list('Bio'), 3, O6[0]), b = mk('pb', 'History', list('Hist'), 3, O6[1]); generateSchedule(a); const alone = a.scheduleNote; state.subjects.push(a); generateSchedule(b); state.subjects.push(b);
+    const day = Object.keys(b.schedule).sort()[0]; const sum = dayMinutes(a.schedule[day]) + dayMinutes(b.schedule[day]); const small = mk('pc', 'Art', ['Mannerism'], 1, ''); state.subjects = []; generateSchedule(small);
+    return { alone, note: b.scheduleNote, a: dayMinutes(a.schedule[day]), sum, small: small.scheduleNote }; }, [O(12), O(13)]);
+  check('several plans: a day that is only too full together is named, with what to do', many.a < 300 && many.sum >= 300 && !/other plan/.test(many.alone) && /With your other plans?, Oct 5 adds up to about/.test(many.note) && /fewer topics|other days/i.test(many.note) && !many.small, JSON.stringify(many));
+
+  // ---- the goal, the date or the list changes halfway
+  const mid = await p.evaluate(([T, O]) => { const s = { id: 'mid', name: 'Calculus', topics: T.slice(0, 6), endDate: O[0], schedule: {}, cards: [], materials: [], topicsPerDay: 1, mode: 'deadline', scheduleGoal: 'Learn new topics in order' }; state.subjects = [s]; generateSchedule(s);
+    const d0 = Object.keys(s.schedule).sort()[0]; s.schedule[d0].forEach(a => { setDone(a, true); a.actualSec = 600; }); const done = JSON.stringify(s.schedule[d0]);
+    s.scheduleGoal = 'Review weak topics first'; s.endDate = O[1]; s.topics.push(T[6]); generateSchedule(s); const days = Object.keys(s.schedule).sort();
+    return { kept: s.schedule[d0].filter(a => a.done).length, was: JSON.parse(done).length, sec: s.schedule[d0].reduce((n, a) => n + (a.actualSec || 0), 0), topics: [...new Set(days.flatMap(d => s.schedule[d].map(baseTopic)))].length, last: days.pop(), first: (() => { const l = Object.keys(s.schedule).sort().flatMap(d => s.schedule[d]).filter(a => !a.done); return l[0].type; })() }; }, [T, [O(16), O(12)]]);
+  check('goal and date changed halfway: finished work and its time stay, the rest is planned again before the new date', mid.kept === mid.was && mid.sec === mid.was * 600 && mid.topics === 7 && mid.last < O(12) && mid.first === 'Review', JSON.stringify(mid));
+
+  // ---- the day kept free is shown as a review day, not as a rest day
+  const rev = await p.evaluate(([T, O]) => { const s = { id: 'rv', name: 'Calculus', topics: T.slice(0, 2), endDate: O[0], schedule: {}, cards: [], materials: [], topicsPerDay: 1, mode: 'deadline' }; state.subjects = [s]; generateSchedule(s); save(); openSubject('rv'); document.getElementById('tab-schedule')?.click(); render();
+    const sec = d => { const e = document.querySelector('.day[data-day="' + d + '"]'); return e ? e.innerText : ''; }; return { review: sec(O[1]), test: sec(O[0]), plain: sec(O[2]) }; }, [T, [O(9), O(8), O(5)]]);
+  check('review day: the schedule shows it by name, and the day of the test', /Review day/.test(rev.review) && /Test or due date/.test(rev.test) && /Limits/.test(rev.plain), JSON.stringify(rev));
+  await p.clock.setFixedTime(new Date('2026-10-08T09:00:00')); await p.reload(); await p.waitForFunction(() => typeof state !== 'undefined');
+  check('review day: Today says to review and for what', await p.evaluate(() => { Object.values(state.subjects[0].schedule).flat().forEach(a => { a.done = true; }); go('dashboard'); render(); return /Review day for Calculus/.test(document.body.innerText) && !/Nothing scheduled for this day/.test(document.body.innerText); }), await p.evaluate(() => document.querySelector('#app').innerText.slice(0, 300)));
+  await p.context().close();
+
+  // ---- from a pasted message to a plan, on a phone, as a student does it
+  p = await open({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+  const review = async text => { await p.evaluate(() => { goAdd(); }); await p.fill('#planName', 'Biology'); await p.fill('#topicsInput', text); await p.getByRole('button', { name: 'Review topics', exact: true }).click(); await p.waitForSelector('#ik-build'); };
+  const ticked = () => p.locator('.ik-mod .ik-item:not(.ik-off) .ik-name').evaluateAll(l => l.map(i => i.value));
+  await review('bio test friday on mitosis and meiosis');
+  check('message: the topics are picked out of the sentence', (await ticked()).join('|').toLowerCase().includes('mitosis') && !(await ticked()).some(x => /friday|test/i.test(x)), (await ticked()).join('|'));
+  const offer = p.locator('.ik-date'); check('message: the test date is offered, not set', /Fri.*Oct 9/.test(await offer.innerText()) && await p.evaluate(() => !draft.endDate), await offer.innerText().catch(() => 'none'));
+  const box = await offer.locator('button').boundingBox(); check('message: the date button is easy to tap and the page does not scroll sideways', box.height >= 32 && await p.evaluate(() => document.documentElement.scrollWidth - innerWidth <= 1), JSON.stringify(box));
+  await offer.locator('button').click();
+  check('message: one tap sets the date and the offer goes away', await p.evaluate(() => draft.endDate) === O(9) && await p.locator('.ik-date').count() === 0);
+  await p.click('#ik-build'); await p.waitForFunction(() => state.subjects.length === 1);
+  check('message: the finished plan has the date and ends before it', await p.evaluate(() => state.subjects[0].endDate === '2026-10-09' && Object.keys(state.subjects[0].schedule).every(d => d < '2026-10-08')));
+  await review('Office hours: Mon/Wed 2-3 pm, Room 118\nHomework 20%\nParticipation 10%\nFinal exam 40%\nLate work is not accepted.');
+  check('no topics: the lines that were read are shown, open and unticked', await p.locator('.ik-aside').first().isVisible() && await p.locator('.ik-aside input:checked').count() === 0);
+  check('no topics: the student is told, and cannot build an empty plan', /nothing is ticked|did not find any study topics/.test(await p.locator('.ik-empty').innerText()) && await p.locator('#ik-build').isDisabled());
+  await p.context().close(); p = await open(); await review('Exam 2 covers chapters 4-7 except 5.3');
+  const chem = require('./quality/fixtures.js').fixtures.find(f => f.id === 'chem-syllabus-weeks').text;
+  check('chapters without titles: the student is asked for them', /which chapters are on the test/.test(await p.locator('#app').innerText()));
+  await p.context().close(); p = await open(); await review(chem);
+  check('syllabus: dates and rules are in a closed list of their own, so the topics are all that is on the screen', (await ticked()).length === 9 && await p.locator('.ik-mod .ik-item').count() === 9 && await p.locator('.ik-aside').count() > 15 && !await p.locator('.ik-aside').first().isVisible(), (await ticked()).join('|'));
+  await p.context().close();
+  check('no console errors', qa.errors.length === 0, qa.errors.slice(0, 2).join(' | '));
+  await qa.stop(); process.exit(t.done());
+})().catch(e => { console.error(e); process.exit(1); });

@@ -62,7 +62,7 @@ const KNOWN = new Set([]); const check = (n, c, d) => { if (!c && KNOWN.has(n)) 
     v = await rd(5, 5); check('review day: one day less raises the pace instead of using the review day, and the note names it', v.per === '{"0":2,"1":2,"2":1}' && /Pace raised to 2/.test(v.note) && v.note.includes(v.free), JSON.stringify(v));
     v = await rd(6, 5, [4]); check('review day: when the day before is a day off, the last study day before it stays free', v.per === '{"0":2,"1":2,"2":2}', JSON.stringify(v));
     v = await rd(3, 2); check('review day: due in two days, everything goes on today', v.per === '{"0":3}' && !noDay.test(v.note), JSON.stringify(v));
-    v = await rd(3, 1); check('review day: due tomorrow, today and tomorrow are used and the note says no review day is left', v.per === '{"0":2,"1":1}' && noDay.test(v.note), JSON.stringify(v));
+    v = await rd(3, 1); check('review day: due tomorrow, everything goes on today, nothing new on the due date, and the note says no review day is left', v.per === '{"0":3}' && noDay.test(v.note), JSON.stringify(v));
     v = await rd(3, 0); check('review day: due today, everything goes on today and the note says no review day is left', v.per === '{"0":3}' && noDay.test(v.note), JSON.stringify(v));
     v = await rd(22, 3); check('review day: more than 10 topics a day uses the review day rather than going past the due date, and says so', v.per === '{"0":10,"1":10,"2":2}' && /too many topics to keep a day free for review/.test(v.note) && !/fall after it/.test(v.note), JSON.stringify(v));
     v = await rd(41, 3); check('review day: topics that cannot fit at all are still said to fall after the due date', v.per === '{"0":10,"1":10,"2":10,"3":10,"4":1}' && /some topics fall after it/.test(v.note), JSON.stringify(v));

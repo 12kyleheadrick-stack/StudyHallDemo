@@ -1,5 +1,16 @@
 # Decision and knowledge log
 
+## 2026-12-22 · Study quality: pasted sheets, test dates and honest notes (launch check C2)
+
+- 40 synthetic class materials with a teacher's answers now run on every PR (`tests/quality.test.js`), with floors for missing and invented topics. The answers were written before the app was run on them. The last seven were scored once before any fix for them: 59% precision and 75% recall. That is the fair guess for a new sheet. The 100% on the full set only guards against going backwards.
+- A pasted sheet is read line by line by shape and place (`readOutline`). Lines that are not topics go in a closed list on the review screen instead of between the topics. Nothing is dropped.
+- A test date in the text is offered with one tap, never set by itself. Several dates or a passed date give a warning.
+- With a test tomorrow, all new topics go on today. Before, half of them landed on the day of the test. This follows Kyle's rule that the due date stays free.
+- Too much work before a test: the note gives the total and says to use High priority and remove known topics. It no longer advises a later date, because a test cannot be moved.
+- The reserved review day is shown as "Review day" instead of "Nothing scheduled" (flag `reviewDay`).
+- Not done: plans do not move each other's topics when a day is too full together. The student is told which day.
+- Rollback: revert the PR. `reviewDay` can be turned off alone. No saved plan changes on load and no new field is saved in a plan.
+
 ## 2026-12-21 · Premium student screens: plan approved, and the mark on Premium plans
 
 - Kyle has not applied for Stripe Managed Payments yet. He chose to build the screens now, with the parts that depend on Stripe last. Plan: `docs/superpowers/plans/2026-12-21-premium-student-screens.md`.
