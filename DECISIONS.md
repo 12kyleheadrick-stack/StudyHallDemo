@@ -1,5 +1,12 @@
 # Decision and knowledge log
 
+## 2026-12-22 · View-only Premium plans (flag `premiumPay`, off)
+
+- A plan made with Premium becomes view only when Premium ends: it can be read, exported and deleted, and nothing else is written to it. Time earned before the end is saved once. Free plans are never affected.
+- A renewing member stays open offline until 7 days after the paid date. A trial or a cancelled membership closes on its known end date. Editing returns when the server confirms Premium.
+- No saved plan is changed or removed by this. The last membership answer is kept beside the plans, per account, and is removed at a shared-computer sign-out.
+- Rollback: leave `premiumPay` false, which opens every plan, or revert the PR.
+
 ## 2026-12-21 · Premium student screens: plan approved, and the mark on Premium plans
 
 - Kyle has not applied for Stripe Managed Payments yet. He chose to build the screens now, with the parts that depend on Stripe last. Plan: `docs/superpowers/plans/2026-12-21-premium-student-screens.md`.

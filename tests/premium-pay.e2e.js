@@ -78,7 +78,7 @@ const ACTIONS = {
   'more vocabulary': { run: "await generateMoreVocab(S.id,'Quadratic Formula')" }
 };
 /* Runs one action on a fresh copy of the saved plans and says whether the plan changed. */
-async function runAction({ sid, at, run, base }) {
+async function runAction({ sid, at, run, base, open }) {
   const AsyncFn = (async () => {}).constructor, wait = ms => new Promise(r => setTimeout(r, ms));
   closeAny(); state = JSON.parse(base); normalizeState(); save(); draft = null; tries = {};
   const names = ['S', 'DROP', 'VID', 'EDIT', 'PIN', 'REVIEW'];
@@ -90,7 +90,7 @@ async function runAction({ sid, at, run, base }) {
   const vid = { id: 'abcdefghijk', title: 'V', channel: 'C', durationSec: 300, thumb: '', embeddable: true };
   const f = new AsyncFn(...names, 'let P,WAS=0;' + (at || '') + ';save();await new Promise(r=>setTimeout(r,20));const B=JSON.stringify(state.subjects.find(x=>x.id===S.id));' + 'window.__before=B;' + run);
   let error = ''; try { await f(s, drop, vid, edit, pin, review); } catch (e) { error = String(e && e.stack || e); }
-  await wait(120); const now = S(), saved = (JSON.parse(STORE.getItem(STORE_KEY)).subjects || []).find(x => x.id === sid);
+  for (let i = 0; i < (open ? 40 : 1) && (!i || JSON.stringify(S()) === window.__before); i++) await wait(120); /* a file takes longer on a busy machine */ const now = S(), saved = (JSON.parse(STORE.getItem(STORE_KEY)).subjects || []).find(x => x.id === sid);
   closeAny();
   return { changed: JSON.stringify(now) !== window.__before, savedChanged: JSON.stringify(saved) !== window.__before, toast: document.getElementById('toast').textContent, error };
 }
@@ -99,7 +99,7 @@ async function runAction({ sid, at, run, base }) {
   await new Promise(r => server.listen(0, '127.0.0.1', r)); const PAGE = 'http://127.0.0.1:' + server.address().port + '/index.html'; const browser = await chromium.launch();
   const open = async ({ flags = ON, reply = member, uid = 'a', width = 1280, seed = true, mark = true, shared = false, ctx } = {}) => {
     const c = { net: true, reply, calls: 0, docs: {} };
-    ctx = ctx || await browser.newContext({ viewport: { width, height: 900 }, serviceWorkers: 'block', timezoneId: 'America/New_York' });
+    const second = !!ctx; ctx = ctx || await browser.newContext({ viewport: { width, height: 900 }, serviceWorkers: 'block', timezoneId: 'America/New_York' });
     const p = c.p = await ctx.newPage(); c.ctx = ctx; p.errs = []; p.on('pageerror', e => p.errs.push(String(e))); p.on('console', m => { if (/Content Security|Unsupported handler/.test(m.text())) p.errs.push(m.text()); });
     await p.route(/youtube|ytimg/, r => r.abort());
     await p.route(/googleapis\.com/, r => { const q = r.request(), u = q.url(); if (!c.net) return r.abort(); if (q.method() === 'OPTIONS') return r.fulfill({ status: 204, headers: CORS });
@@ -112,7 +112,7 @@ async function runAction({ sid, at, run, base }) {
     await p.route(/workers\.dev/, async r => { const q = r.request(), u = new URL(q.url()); if (!c.net) return r.abort(); if (q.method() === 'OPTIONS') return r.fulfill({ status: 204, headers: CORS });
       if (u.pathname === '/premium/status') { c.calls++; const who = (q.headers().authorization || '').replace('Bearer tok-', ''); const now = await p.evaluate(() => Date.now()); const a = await c.reply(now, who); return a ? r.fulfill({ status: 200, headers: CORS, json: a }) : r.fulfill({ status: 500, headers: CORS, json: {} }); }
       return r.fulfill({ status: 200, headers: CORS, json: { items: [{ id: 'zzzzzzzzzzz', title: 'Auto', channel: 'C', durationSec: 600, embeddable: true }], terms: [{ term: 'New term', definition: 'D' }] } }); });
-    await p.clock.install({ time: T0 });
+    if (!second) await p.clock.install({ time: T0 }); /* one clock for all tabs of a context: installing it again would set it back */
     if (uid) await p.addInitScript(([s, sh]) => { if (window !== top || location.protocol === 'about:') return; if (sessionStorage.getItem('__s') || localStorage.getItem('__s')) return; localStorage.setItem('__s', '1'); (sh ? sessionStorage : localStorage).setItem('studyHallDemo_session', JSON.stringify(s)); }, [session(uid), shared]);
     await p.addInitScript(() => { window.closeAny = () => { const b = document.getElementById('confirmBox'); b.classList.remove('show'); b.innerHTML = ''; const t = document.getElementById('toast'); t.textContent = ''; t.style.display = 'none'; }; });
     await p.goto(PAGE + flags); await p.waitForSelector('#navSet'); await p.clock.runFor(2500); await p.waitForTimeout(150);
@@ -135,14 +135,14 @@ async function runAction({ sid, at, run, base }) {
     await c.p.click('#navSet'); await c.p.click('text=Set up Mastery lock'); await c.p.fill('#mlP1', '1234'); await c.p.fill('#mlP2', '1234'); await c.p.click('#mlCard >> text=Turn on'); await c.p.waitForSelector('#mlCode'); await c.p.click('text=I saved it');
     await c.p.evaluate(() => { state.settings.masteryLock.on = false; go('dashboard'); });
     const base = await c.p.evaluate(() => JSON.stringify(state)); const list = Object.entries(ACTIONS);
-    for (const [name, a] of list) { const r = await c.p.evaluate(runAction, { sid: c.sid, ...a, base }); ok('open plan: ' + name + ' works', r.changed && !r.error, JSON.stringify(r)); }
+    for (const [name, a] of list) { const r = await c.p.evaluate(runAction, { sid: c.sid, ...a, base, open: true }); ok('open plan: ' + name + ' works', r.changed && !r.error, JSON.stringify(r)); }
     c.reply = ended; await c.check(); ok('Premium ended: access is closed', !(await c.isOpen()));
     for (const [name, a] of list) {
       const run = await c.p.evaluate(runAction, { sid: c.sid, ...a, base });
       ok('paused plan: ' + name + ' changes nothing', !run.changed && !run.savedChanged && !run.error, JSON.stringify(run));
     }
     c.reply = member; await c.check(); ok('membership back: access is open again', await c.isOpen());
-    for (const name of ['topic checkbox', 'notes', 'edit the plan', 'grade a flashcard', 'timer started from Today', 'choose a file']) { const r = await c.p.evaluate(runAction, { sid: c.sid, ...ACTIONS[name], base }); ok('membership back: ' + name + ' works again', r.changed && !r.error, JSON.stringify(r)); }
+    for (const name of ['topic checkbox', 'notes', 'edit the plan', 'grade a flashcard', 'timer started from Today', 'choose a file']) { const r = await c.p.evaluate(runAction, { sid: c.sid, ...ACTIONS[name], base, open: true }); ok('membership back: ' + name + ' works again', r.changed && !r.error, JSON.stringify(r)); }
     await c.close();
   });
 
@@ -244,8 +244,7 @@ async function runAction({ sid, at, run, base }) {
   });
   task(async () => {
     const end = T0 + 30 * MIN, a = await open({ reply: trialTo(end) }); a.name = 'timer in two tabs'; await start(a); const from = await a.p.evaluate(() => state.stopwatch.lastStart);
-    const b = await open({ ctx: a.ctx, reply: trialTo(end), seed: false }); b.sid = a.sid; const lag = await a.p.evaluate(() => Date.now()) - await b.p.evaluate(() => Date.now()); if (lag > 0) await b.p.clock.runFor(lag);
-    await Promise.all([a.p.clock.runFor(end - T0 + 20000), b.p.clock.runFor(end - T0 + 20000)]); await a.p.waitForTimeout(300); const x = await timed(a), y = await timed(b), want = (end - from) / 1000; ok('timer: two tabs count the last stretch once', near(x.sec, want) && near(y.sec, want) && near(x.day, want) && near(y.day, want), JSON.stringify([x, y, want])); await a.close();
+    const b = await open({ ctx: a.ctx, reply: trialTo(end), seed: false }); b.sid = a.sid; for (let left = end + 20000 - await a.p.evaluate(() => Date.now()); left > 0; left -= 10000) await a.p.clock.runFor(10000); /* small steps: during a long one the tabs drift apart, which real tabs cannot */ await a.p.waitForTimeout(300); const x = await timed(a), y = await timed(b), want = (end - from) / 1000; ok('timer: two tabs count the last stretch once', near(x.sec, want) && near(y.sec, want) && near(x.day, want) && near(y.day, want), JSON.stringify([x, y, want])); await a.close();
   });
 
   /* 5. Work on screen when the plan becomes view only. */
@@ -266,6 +265,32 @@ async function runAction({ sid, at, run, base }) {
     const c = await open(); c.name = 'slow video'; await c.p.evaluate(() => { const f = fetch; window.fetch = (u, o) => /subject=/.test(String(u)) ? new Promise(r => { window.__v = () => f(u, o).then(r); }) : f(u, o); }); await c.p.evaluate(id => { loadVideos(id, 'Quadratic Formula', true); }, c.sid); c.reply = ended; await c.check(); const plan = await c.plan(); await c.p.evaluate(() => __v()); await c.p.waitForTimeout(300); ok('a video search that answers after the pause does not change the plan', await c.plan() === plan); await c.close();
   });
 
+  /* The real end time passes while a student is working. What was done before stays, nothing is written later, not after a reload and not from a second tab. */
+  for (const what of ['practice', 'quiz']) { task(async () => {
+    const end = T0 + 30 * MIN, c = await open({ reply: trialTo(end) }); c.name = 'expiry during a ' + what; const p = c.p, topic = 'Quadratic Formula';
+    const answer = (q, value) => q.evaluate(([id, what, value]) => { const s = state.subjects.find(x => x.id === id);
+      if (what === 'practice') { const a = topicBlocks(s, 'Quadratic Formula').Practice[0].a, i = questionsFor(a, s).findIndex(x => x.kind === 'text'); const e = document.getElementById('qa-' + a.id + '-' + i); if (!e) return 'no question'; e.value = value; checkQ(a.id, i, 'text'); return ''; }
+      const i = quizQs.findIndex(x => x.kind === 'text'), e = document.getElementById('quizAns-' + i); if (e) e.value = value; checkQuiz(i); return ''; }, [c.sid, what, value]);
+    const begin = q => q.evaluate(([id, what]) => { const s = state.subjects.find(x => x.id === id); if (what === 'practice') { openTopic(id, 'Quadratic Formula', 'Practice'); startPractice(topicBlocks(s, 'Quadratic Formula').Practice[0].a.id); } else { openSubject(id); subjectTab = 'quizzes'; render(); startQuiz(s.topics.indexOf('Quadratic Formula')); } }, [c.sid, what]).then(() => q.waitForFunction(() => !Object.values(videoState).some(v => v.status === 'loading'), null, { timeout: 10000, polling: 20 })); // the automatic video also changes an open plan
+    const fresh = await c.plan(); await begin(p); await answer(p, 'first'); const kept = await c.plan(), saved = q => q.evaluate(id => JSON.stringify(JSON.parse(STORE.getItem(STORE_KEY)).subjects.find(x => x.id === id)), c.sid);
+    ok(what + ': an answer before the end is saved', kept !== fresh && await saved(p) === kept);
+    const b = await open({ ctx: c.ctx, reply: trialTo(end), seed: false }); await begin(b.p); const both = await saved(p); // a second tab with the same work open
+    await p.clock.fastForward(end - await p.evaluate(() => Date.now()) + 2000); await wait(c, 3000); ok(what + ': access is closed at the end of the trial', !(await c.isOpen()) && !(await b.isOpen()));
+    for (const q of [p, b.p]) await answer(q, 'late'); await p.waitForTimeout(150); ok(what + ': an answer after the end is not saved, in either tab', await saved(p) === both, (await saved(p)).slice(0, 200));
+    await p.reload(); await p.waitForSelector('#navSet'); await wait(c, 3000); await begin(p); await answer(p, 'after a reload'); ok(what + ': and not after a reload; the earlier work is still there', await saved(p) === both && await p.evaluate(id => planPaused(state.subjects.find(x => x.id === id)), c.sid));
+    c.reply = member; await c.check(); await begin(p); if (what === 'practice') await p.evaluate(id => newSet(topicBlocks(state.subjects.find(x => x.id === id), 'Quadratic Formula').Practice[0].a.id), c.sid); await answer(p, 'paid again'); ok(what + ': it works again once Premium is confirmed', await c.isOpen() && await saved(p) !== both); await c.close();
+  }); }
+  task(async () => { // the exact end of the extra days, with the network gone since the last answer
+    const paid = T0 + DAY, c = await open({ reply: now => ({ now, state: 'member', plansOpen: true, until: paid, graceUntil: paid + 7 * DAY, renews: true }) }); c.name = 'exactly 7 days'; c.net = false; const p = c.p, to = async t => { await p.clock.fastForward(t - await p.evaluate(() => Date.now())); };
+    await to(paid + 7 * DAY - 60000); const before = await p.evaluate(id => { toggleTopic(id, 'Quadratic Formula'); return topicDone(state.subjects.find(x => x.id === id), 'Quadratic Formula'); }, c.sid); await to(paid + 7 * DAY + 1000); const plan = await c.plan(); await p.evaluate(id => toggleTopic(id, 'Quadratic Formula'), c.sid);
+    ok('offline: a renewing member can work until 7 days after the paid date, and not a second longer', before && !(await c.isOpen()) && await c.plan() === plan, before); await c.close();
+  });
+  task(async () => { // the daily safety copy (flag safetyCopies) and a view-only plan
+    const c = await open({ uid: null }); c.name = 'safety copy'; const p = c.p, again = async () => { await p.reload(); await p.waitForSelector('#navSet'); await wait(c, 1500); await p.waitForTimeout(300); }; await again(); const plan = await c.plan(); await p.waitForFunction(async () => (await copiesOf(STORE_KEY)).length > 0, null, { timeout: 10000 }).catch(() => {});
+    await p.evaluate(() => { localStorage.setItem('studyHallDemo_v1', '{damaged'); lastStored = '{damaged'; }); await again(); await p.waitForFunction(() => state.subjects.length === 2, null, { timeout: 10000, polling: 50 }).catch(() => {});
+    ok('a view-only plan comes back from its safety copy complete, and is still view only', await c.plan() === plan && await p.evaluate(id => planPaused(state.subjects.find(x => x.id === id)), c.sid), await p.evaluate(() => JSON.stringify(state.subjects).slice(0, 300))); await c.close();
+  });
+
   /* 6. Offline, reload, another tab, another account. */
   task(async () => {
     const end = T0 + 2 * H, c = await open({ reply: trialTo(end) }); c.name = 'offline trial'; c.net = false; await c.p.reload(); await c.p.waitForSelector('#navSet'); await wait(c, 3000); ok('offline: a trial stays open until its end', await c.isOpen());
@@ -273,7 +298,7 @@ async function runAction({ sid, at, run, base }) {
     c.net = true; c.reply = member; await c.p.evaluate(() => window.dispatchEvent(new Event('online'))); await wait(c, 8000); ok('reconnecting with a paid membership opens it again', await c.isOpen()); await c.close();
   });
   task(async () => {
-    const c = await open(); c.name = 'offline member'; c.net = false; await c.p.clock.fastForward(26 * DAY); await wait(c, 3000); ok('offline: a renewing member stays open during the 7 extra days', await c.isOpen()); await c.p.clock.fastForward(DAY + H); await wait(c, 3000); ok('offline: and is asked to connect after them', !(await c.isOpen()) && await c.p.evaluate(id => { document.getElementById('toast').textContent = ''; toggleTopic(id, 'Quadratic Formula'); return /connect/i.test(document.getElementById('toast').textContent); }, c.sid)); await c.close();
+    const c = await open(); c.name = 'offline member'; c.net = false; for (let i = 0; i < 2; i++) await c.p.clock.fastForward(13 * DAY); /* one step may not be over 24.8 days (32-bit) */ await wait(c, 3000); ok('offline: a renewing member stays open during the 7 extra days', await c.isOpen()); await c.p.clock.fastForward(DAY + H); await wait(c, 3000); ok('offline: and is asked to connect after them', !(await c.isOpen()) && await c.p.evaluate(id => { document.getElementById('toast').textContent = ''; toggleTopic(id, 'Quadratic Formula'); return /connect/i.test(document.getElementById('toast').textContent); }, c.sid)); await c.close();
   });
   task(async () => {
     const a = await open(); a.name = 'two tabs'; const b = await open({ ctx: a.ctx, seed: false }); b.sid = a.sid; await b.p.evaluate(id => openTopic(id, 'Quadratic Formula', 'Review'), a.sid); a.reply = ended; b.reply = ended; await a.check(); await b.p.waitForTimeout(300); const calls = b.calls;
@@ -340,6 +365,6 @@ async function runAction({ sid, at, run, base }) {
     await c.close();
   }); }
   /* The sections share nothing (each has its own browser context), so several run at once. */
-  await Promise.all(Array.from({ length: 8 }, async () => { for (let t; (t = tasks.shift());) { try { await t(); } catch (e) { ok('a section stopped early', false, e && e.stack || e); } } }));
+  await Promise.all(Array.from({ length: 8 }, async () => { for (let t; (t = tasks.shift());) { try { await t(); } catch (e) { ok('a section stopped early', false, (/premium-pay\.e2e\.js:\d+:\d+/.exec(e && e.stack || '') || [''])[0] + ' ' + (e && e.message || e)); } } }));
   await browser.close(); server.close(); console.log(pass + ' passed, ' + fail + ' failed'); process.exit(fail ? 1 : 0);
 })().catch(e => { console.error(e); console.log(pass + ' passed, ' + (fail + 1) + ' failed'); process.exit(1); });
