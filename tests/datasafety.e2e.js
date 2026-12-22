@@ -157,7 +157,7 @@ const PNG = 'data:text/plain;base64,' + Buffer.from('secret essay').toString('ba
     const c = await context(), p = await tab(c); await p.evaluate(() => go('settings'));
     const pick = text => p.setInputFiles('#restoreFile', { name: 'study-planner.json', mimeType: 'application/json', buffer: Buffer.from(text) });
     await pick(JSON.stringify(full())); await p.waitForSelector('#cbOk');
-    ok('restore from a file: asks first and says nothing is deleted', /Nothing is deleted/.test(await p.innerText('#confirmBox')) && await names(p) === '');
+    ok('restore from a file: asks first and says what is added, deleted homework too, and that nothing is deleted', /Nothing is deleted/.test(await p.innerText('#confirmBox')) && /homework.*including ones you deleted since.*larger total/s.test(await p.innerText('#confirmBox')) && await names(p) === '');
     await p.click('#cbOk'); await p.waitForFunction(() => state.subjects.length === 1);
     ok('restore from a file: the plans come back and are saved', await p.evaluate(() => JSON.parse(localStorage.getItem('studyHallDemo_v1')).subjects[0].name) === 'Biology' && /1 plan added/.test(await p.innerText('#toast')));
     await pick('not a backup'); await p.waitForTimeout(300);
