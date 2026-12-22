@@ -193,16 +193,18 @@ async function runAction({ sid, at, run, base, open }) {
   /* 4. The timer: earned time is kept up to the end of access, once, and nothing after it. */
   const timed = c => c.p.evaluate(id => { const s = state.subjects.find(x => x.id === id); return { sec: topicBlocks(s, 'Quadratic Formula').Watch[0].a.actualSec || 0, running: state.stopwatch.running, day: (state.activity[todayISO()] || {}).sec || 0, task: state.stopwatch.task, elapsed: state.stopwatch.elapsed, toast: document.getElementById('toast').textContent }; }, c.sid);
   const near = (n, want) => Math.abs(n - want) <= 3;
+  /* Seconds from the start to the end this device knows. An answer that took a while on the way moves that end by the same time, at most the 15 seconds a check may take. */
+  const wanted = async (c, from, end) => { const known = await c.p.evaluate(() => StudyHallPay.endedAt()); ok('the known end is the real one, give or take a slow answer: ' + c.name, known >= end - 1000 && known <= end + 15000, known - end); return (known - from) / 1000; };
   const start = c => c.p.evaluate(id => startTopicTimer(id, 'Quadratic Formula'), c.sid);
   task(async () => {
     const end = T0 + 30 * MIN, c = await open({ reply: trialTo(end) }); c.name = 'timer on screen'; await start(c); const from = await c.p.evaluate(() => state.stopwatch.lastStart); await c.p.clock.runFor(end - T0 + 20000); await c.p.waitForTimeout(200);
-    const t = await timed(c), want = (end - from) / 1000; ok('timer: stops when the trial ends on screen, with the time earned until then', !t.running && near(t.sec, want) && near(t.day, want), JSON.stringify([t, want])); ok('timer: the student is told', /timer stopped/i.test(t.toast) && /view only/i.test(t.toast), t.toast);
+    const t = await timed(c), want = await wanted(c, from, end); ok('timer: stops when the trial ends on screen, with the time earned until then', !t.running && near(t.sec, want) && near(t.day, want), JSON.stringify([t, want])); ok('timer: the student is told', /timer stopped/i.test(t.toast) && /view only/i.test(t.toast), t.toast);
     await c.p.evaluate(() => { toggleStopwatch('start'); state.stopwatch.lastStart -= 5 * MIN5; }, void 0).catch(() => {}); await c.p.evaluate(() => { if (!state.stopwatch.running) toggleStopwatch('start'); state.stopwatch.lastStart -= 300000; toggleStopwatch('start'); }); const u = await timed(c);
     ok('timer: started again it runs without the plan', near(u.sec, want) && u.day >= t.day + 299 && !u.task, JSON.stringify(u)); await c.close();
   });
   task(async () => {
     const end = T0 + 30 * MIN, c = await open({ reply: trialTo(end) }); c.name = 'timer, page closed'; await start(c); const from = await c.p.evaluate(() => state.stopwatch.lastStart); await c.p.evaluate(() => save());
-    await c.p.goto('about:blank'); await c.p.clock.setSystemTime(end + 3 * H); await c.p.goto(PAGE + ON); await c.p.waitForSelector('#navSet'); await wait(c, 3000); const t = await timed(c), want = (end - from) / 1000;
+    await c.p.goto('about:blank'); await c.p.clock.setSystemTime(end + 3 * H); await c.p.goto(PAGE + ON); await c.p.waitForSelector('#navSet'); await wait(c, 3000); const t = await timed(c), want = await wanted(c, from, end);
     ok('timer: page closed before the trial ended and opened 3 hours later: only time up to the end counts', !t.running && near(t.sec, want) && near(t.day, want), JSON.stringify([t, want])); await c.p.reload(); await c.p.waitForSelector('#navSet'); await wait(c, 3000); ok('timer: another reload does not count it again', near((await timed(c)).sec, want)); await c.close();
   });
   // 6 hours is past the 4-hour forgotten-timer limit, 20 hours is also past the 3 AM reset. Neither may count time after the end.
@@ -214,7 +216,7 @@ async function runAction({ sid, at, run, base, open }) {
   }); }
   task(async () => {
     const end = T0 + 30 * MIN, c = await open({ reply: trialTo(end) }); c.name = 'timer, late press'; await start(c); const from = await c.p.evaluate(() => state.stopwatch.lastStart); await c.p.clock.setSystemTime(end + 5 * MIN);
-    await c.p.evaluate(() => toggleStopwatch('start')); const t = await timed(c), want = (end - from) / 1000; ok('timer: pressing Pause just after the end stops it, and does not start it again', !t.running && near(t.sec, want), JSON.stringify([t, want])); await c.close();
+    await c.p.evaluate(() => toggleStopwatch('start')); const t = await timed(c), want = await wanted(c, from, end); ok('timer: pressing Pause just after the end stops it, and does not start it again', !t.running && near(t.sec, want), JSON.stringify([t, want])); await c.close();
   });
   task(async () => {
     const c = await open(); c.name = 'timer, free plan'; const sec = () => c.p.evaluate(() => { const s = state.subjects.find(x => x.name === 'History'); return Object.values(s.schedule).flat().reduce((n, a) => n + (a.actualSec || 0), 0); });
@@ -232,7 +234,7 @@ async function runAction({ sid, at, run, base, open }) {
     ok('Mastery lock: a video still playing after the pause records nothing', later === seen && plan === await c.plan(), later); await c.close();
   });
   task(async () => {
-    const end = T0 + 30 * MIN, c = await open({ reply: trialTo(end) }); c.name = 'timer, asleep'; await start(c); const from = await c.p.evaluate(() => state.stopwatch.lastStart); await c.p.clock.fastForward(end - T0 + 2 * H); await wait(c, 8000); const t = await timed(c), want = (end - from) / 1000;
+    const end = T0 + 30 * MIN, c = await open({ reply: trialTo(end) }); c.name = 'timer, asleep'; await start(c); const from = await c.p.evaluate(() => state.stopwatch.lastStart); await c.p.clock.fastForward(end - T0 + 2 * H); await wait(c, 8000); const t = await timed(c), want = await wanted(c, from, end);
     ok('timer: a laptop that slept past the end keeps only the time up to it', !t.running && near(t.sec, want), JSON.stringify([t, want])); await c.close();
   });
   task(async () => {
@@ -244,7 +246,7 @@ async function runAction({ sid, at, run, base, open }) {
   });
   task(async () => {
     const end = T0 + 30 * MIN, a = await open({ reply: trialTo(end) }); a.name = 'timer in two tabs'; await start(a); const from = await a.p.evaluate(() => state.stopwatch.lastStart);
-    const b = await open({ ctx: a.ctx, reply: trialTo(end), seed: false }); b.sid = a.sid; for (let left = end + 20000 - await a.p.evaluate(() => Date.now()); left > 0; left -= 10000) await a.p.clock.runFor(10000); /* small steps: during a long one the tabs drift apart, which real tabs cannot */ await a.p.waitForTimeout(300); const x = await timed(a), y = await timed(b), want = (end - from) / 1000; ok('timer: two tabs count the last stretch once', near(x.sec, want) && near(y.sec, want) && near(x.day, want) && near(y.day, want), JSON.stringify([x, y, want])); await a.close();
+    const b = await open({ ctx: a.ctx, reply: trialTo(end), seed: false }); b.sid = a.sid; for (let left = end + 20000 - await a.p.evaluate(() => Date.now()); left > 0; left -= 10000) await a.p.clock.runFor(10000); /* small steps: during a long one the tabs drift apart, which real tabs cannot */ await a.p.waitForTimeout(300); const x = await timed(a), y = await timed(b), want = await wanted(a, from, end); ok('timer: two tabs count the last stretch once', near(x.sec, want) && near(y.sec, want) && near(x.day, want) && near(y.day, want), JSON.stringify([x, y, want])); await a.close();
   });
 
   /* 5. Work on screen when the plan becomes view only. */
