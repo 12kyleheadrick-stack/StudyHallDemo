@@ -33,7 +33,7 @@ const HIGH_RISK_PATHS = [
   /(^|\/)(accounts|sync)\.js$/i,
   /^server\//i,
   /^\.github\//i,
-  /^wrangler[\w.]*\.toml$/i,
+  /^wrangler[^/]*\.toml$/i,
   /^hosting\//i,
   /firestore|firebase/i,
   /payment|premium|stripe|billing|checkout/i,

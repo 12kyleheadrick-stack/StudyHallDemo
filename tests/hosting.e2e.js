@@ -11,7 +11,7 @@ const mark = (d, v) => { for (const f of ['app.js', 'sw.js']) fs.writeFileSync(p
 const build = (v, cloudflare) => { const d = path.join(tmp, 'v' + v); stage(d, cloudflare); mark(d, v); return d; };
 // Behaves like GitHub Pages: / and /index.html without redirects, .html optional, ten minutes of caching.
 async function oldWay(dir) {
-  const srv = http.createServer((q, s) => { let p = decodeURIComponent(q.url.split('?')[0]); if (p.endsWith('/')) p += 'index.html'; let f = path.join(dir, p); if (!fs.existsSync(f) && fs.existsSync(f + '.html')) f += '.html';
+  const srv = http.createServer((q, s) => { let p = decodeURIComponent(q.url.split('?')[0]); if (p.endsWith('/')) p += 'index.html'; let f = path.join(dir, p); if (!f.startsWith(dir + path.sep)) { s.writeHead(404); return s.end(); } if (!fs.existsSync(f) && fs.existsSync(f + '.html')) f += '.html';
     if (!fs.existsSync(f) || fs.statSync(f).isDirectory()) { s.writeHead(404, { 'content-type': 'text/html' }); return s.end('404'); }
     s.writeHead(200, { 'content-type': MIME[path.extname(f)] || 'application/octet-stream', 'cache-control': 'max-age=600' }); fs.createReadStream(f).pipe(s); });
   await new Promise((r, x) => srv.once('error', x).listen(PORT, '127.0.0.1', r)); return async () => { srv.closeAllConnections(); await new Promise(r => srv.close(r)); };
@@ -42,6 +42,7 @@ async function newWay(dir, html = 'none') {
     stop = await oldWay(v1);
     const [c, p] = await open(); await opens(p, '/index.html'); await p.evaluate(s => localStorage.setItem('studyHallDemo_v1', JSON.stringify(s)), Q.fullState()); await p.reload(); await ready(p);
     await p.evaluate(async () => { state.subjects.forEach(s => generateSchedule(s)); save(); await navigator.serviceWorker.ready; }); const before = await plans(p);
+    fs.writeFileSync(path.join(tmp, 'outside.txt'), 'x'); t.ok('the test server stays inside its folder', await new Promise(r => http.get({ port: PORT, host: '127.0.0.1', path: '/..%2foutside.txt' }, x => { x.resume(); r(x.statusCode); })) === 404);
     t.ok('old server: a guest has two scheduled plans and the installed worker', JSON.parse(before).length === 2 && JSON.parse(before).every(x => x[2] > 0) && await version(p) === 1, before);
     await stop(); stop = await newWay(v2);
     t.ok('switch day: the app opens from the new server with files the browser still remembers', await opens(p, '/index.html'));

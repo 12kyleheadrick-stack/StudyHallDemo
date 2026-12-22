@@ -61,6 +61,7 @@ t('server file is risky', riskReasons(['server/youtube-proxy.js']).length > 0);
 t('workflow is risky', riskReasons(['.github/workflows/deploy.yml']).length > 0);
 t('what gets published is risky', riskReasons(['hosting/stage.js']).length > 0);
 t('every wrangler config is risky', riskReasons(['wrangler.site.domain.toml']).length > 0);
+t('also with a hyphen in its name', riskReasons(['wrangler.site-prod.toml']).length > 0);
 t('payment-ish path is risky', riskReasons(['server/premium.js', 'tests/billing.test.mjs']).length > 0);
 t('plain css is not risky', riskReasons(['style.css']).length === 0);
 t('docs are not risky', riskReasons(['team/README.md']).length === 0);
