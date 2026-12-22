@@ -11,6 +11,13 @@
 - Not done: plans do not move each other's topics when a day is too full together. The student is told which day.
 - After the Codex review: finished work no longer counts toward the "heaviest day" note; "except 3-5" and "chapters 3-5 are not on the exam" leave out every chapter in the range; dates from all sources count together, so two different test dates always give a warning and no suggestion.
 - Rollback: revert the PR. `reviewDay` can be turned off alone. No saved plan changes on load and no new field is saved in a plan.
+## 2026-12-22 · studymeadow.app switched to Cloudflare
+
+- Kyle asked for the whole move and signed in to Cloudflare for it. The live site is now the files-only Worker `studymeadow-site`; GitHub Pages stays on as the undo copy.
+- We used a Worker route plus one proxied DNS record, not a "custom domain". The dashboard refuses a custom domain until the GitHub records are deleted. This way nothing is deleted, there was no gap, and undo is one switch.
+- Cloudflare's automatic visitor analytics is turned off, because the privacy policy says we use none. It had only reached the "not found" page and was blocked there.
+- The privacy page now names Cloudflare as the host.
+- Rollback: `team/HOSTING_MOVE.md`, "Undo".
 
 ## 2026-12-22 · Cloudflare hosting prepared, not switched
 
