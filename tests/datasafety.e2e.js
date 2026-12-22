@@ -208,6 +208,23 @@ const PNG = 'data:text/plain;base64,' + Buffer.from('secret essay').toString('ba
     const old = await p.evaluate(b => { const d = 864e5; state.subjects.push({ id: 'p1', name: 'Biology', topics: [], blocks: [], schedule: {} }); localStorage.setItem(b, JSON.stringify({ since: Date.now() - 20 * d, last: Date.now() - d })); state.view = 'dashboard'; render(); return { due: backupDue(), line: backupLine(), text: backupBannerHTML(), kept: !!JSON.parse(localStorage.getItem(b)).last }; }, BK);
     ok('a backup date from before accounts had their own never counts as the guest\'s', old.due && /No record/.test(old.line) && /no record of a backup/.test(old.text) && old.kept, JSON.stringify(old)); await c.close();
   });
+  await part('account switch', async () => {
+    // Each slow step is held, the owner of the open plans changes, then the step goes on.
+    const c = await seeded(guest(subj('p1', 'Biology'))), p = await tab(c);
+    const r = await p.evaluate(async other => {
+      const home = STORE_KEY, wait = ms => new Promise(f => setTimeout(f, ms)), out = {}, msg = () => document.getElementById('toast').textContent, data = JSON.stringify(other);
+      const hold = () => { let go; const p = new Promise(f => { go = f; }); return { p, go }; };
+      const during = async (gate, run) => { const x = run(); await wait(50); STORE_KEY = 'studyHallDemo_v1_u_b'; const before = JSON.stringify(state.subjects); gate.go(); await x; await wait(150); const same = JSON.stringify(state.subjects) === before; const m = msg(), date = localStorage.getItem(BK_KEY + '_' + STORE_KEY), box = document.getElementById('confirmBox').classList.contains('show'); STORE_KEY = home; return { same, m, date, box }; };
+      const swf = stateWithFiles, ml = migrateList; let clicks = 0; const click = HTMLAnchorElement.prototype.click; HTMLAnchorElement.prototype.click = function () { clicks++; };
+      let g = hold(); window.stateWithFiles = async () => { const d = await swf(); await g.p; return d; }; out.save = await during(g, () => exportData()); out.save.clicks = clicks; window.stateWithFiles = swf; HTMLAnchorElement.prototype.click = click;
+      g = hold(); out.read = await during(g, async () => { restoreFile({ files: [{ name: 'b.json', text: async () => { await g.p; return data; } }] }); });
+      g = hold(); window.migrateList = async (...a) => { await g.p; return ml(...a); }; out.add = await during(g, () => restoreText(data, 'file')); window.migrateList = ml;
+      return out;
+    }, guest(subj('p2', 'Chemistry')));
+    ok('signing out while a backup is being made: no file and no date for the next owner', !r.save.clicks && !r.save.date && /cancelled/.test(r.save.m), JSON.stringify(r.save));
+    ok('signing out while a backup file is read: nothing is offered or added', r.read.same && !r.read.box && /cancelled/.test(r.read.m), JSON.stringify(r.read));
+    ok('signing out while a backup is added: the next owner keeps exactly their own plans', r.add.same && /cancelled/.test(r.add.m), JSON.stringify(r.add)); await c.close();
+  });
   await part('backup of a plan that is here', async () => {
     const c = await seeded(guest(subj('p1', 'Biology'))), p = await tab(c); const more = subj('p1', 'Biology'); more.done = {}; await imp(p, guest(more)); const one = await p.evaluate(() => document.getElementById('toast').textContent);
     ok('restoring a plan that is already here says it was kept, not that everything is here', /Nothing was added\. 1 plan was already here and stays as it is now, even if the backup has other progress/.test(one), one);
