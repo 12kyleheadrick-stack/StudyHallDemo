@@ -526,4 +526,68 @@ Shooting in manual mode
 RAW vs JPEG
 Camera checkout is at the media desk, Mon-Thu 9-4`,
   topics: [/exposure triangle/i, /composition/i, /white balance/i, /manual mode/i, /raw vs/i], never: [/portfolio|checkout|media desk/i], deadline: null },
+
+// ---- Fifth set: labelled after the fixes for the fourth, and scored once before any change for it.
+{ id: 'last-astro-coach-text', fresh: true, today: '2027-04-12', route: ['paste'], course: 'Marine Biology',
+  text: `so the marine bio final is may 3 and it's cumulative ugh. coral reefs, mangroves, fish anatomy, ocean zones and whale migration. she said the lab stuff won't be on it`,
+  topics: [/coral reefs/i, /mangroves/i, /fish anatomy/i, /ocean zones/i, /whale migration/i], never: [/lab stuff/i, /cumulative|final|she said/i], deadline: '2027-05-03' },
+
+{ id: 'last-econ-objectives', fresh: true, today: '2027-02-01', route: ['paste', 'file'], course: 'Macroeconomics',
+  text: `Learning objectives for Test 2 (Feb 18)
+By the end of this unit you should be able to:
+1. Define gross domestic product
+2. Distinguish nominal and real GDP
+3. Explain the types of unemployment
+4. Calculate the inflation rate
+5. Describe the business cycle
+Attendance will be taken.`,
+  topics: [/gross domestic product/i, /nominal and real/i, /unemployment/i, /inflation/i, /business cycle/i], never: [/attendance|by the end|learning objectives/i], deadline: '2027-02-18' },
+
+{ id: 'last-dental-hygiene', fresh: true, today: '2026-10-05', route: ['paste', 'file'], course: 'Dental Hygiene',
+  text: `DH 120 Syllabus
+Instructor: R. Patel, RDH
+Wk 1  Infection control
+Wk 2  Tooth numbering systems
+Wk 3  Periodontal probing
+Wk 4  Instrument sharpening
+Wk 5  MIDTERM
+Wk 6  Radiographic safety
+Grading: midterm 40, final 40, clinic 20`,
+  topics: [/infection control/i, /tooth numbering/i, /periodontal probing/i, /instrument sharpening/i, /radiographic safety/i], never: [/patel|midterm|clinic 20|DH 120/i], deadline: null },
+
+{ id: 'last-music-history-notes', fresh: true, today: '2027-03-08', route: ['paste', 'file'], course: 'Music History',
+  text: `Baroque
+- Bach and Handel were both born in 1685
+- basso continuo = bass line + chords
+Classical
+- Haydn wrote 100+ symphonies
+- sonata form has 3 parts
+Romantic
+- Chopin mostly wrote for piano
+- program music tells a story
+
+listening quiz 3/17`,
+  topics: [/baroque/i, /classical/i, /romantic/i], fine: [/basso continuo|sonata form|program music/i], never: [/listening quiz|born in|haydn wrote|chopin mostly/i], deadline: '2027-03-17' },
+
+{ id: 'last-trades-sections', fresh: true, today: '2026-09-14', route: ['paste', 'file'], course: 'Electrical Trades',
+  text: `Quiz Sept 25 covers sections 2.1 to 2.3 and 3.1
+
+2.1 Ohm's law
+2.2 Series circuits
+2.3 Parallel circuits
+2.4 Combination circuits
+3.1 Conductor sizing
+3.2 Conduit bending`,
+  topics: [/ohm/i, /series circuits/i, /parallel circuits/i, /conductor sizing/i], never: [/combination circuits|conduit bending|quiz/i], deadline: '2026-09-25' },
+
+{ id: 'last-latin-mixed', fresh: true, today: '2026-11-02', route: ['paste', 'file'], course: 'Latin 1',
+  text: `To do this week
+- translate lines 1-20
+- turn in permission slip
+Test Friday the 13th
+- first declension nouns
+- present tense of sum
+- ablative of means
+- Roman daily life`,
+  topics: [/first declension/i, /present tense of sum/i, /ablative/i, /roman daily life/i], never: [/translate lines|permission slip|13th/i], deadline: '2026-11-13' },
 ] };

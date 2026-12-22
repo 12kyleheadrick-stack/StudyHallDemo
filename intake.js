@@ -933,6 +933,8 @@ function dateOf(m, today) {
 }
 /* Takes the dates out of a line. "every Friday", "Chapter 4/5" and "next Friday" are not dates that can be trusted. */
 function pullDates(text, today, noWeekday) {
+  /* "Friday the 13th": the coming Friday that is a 13th */
+  if (today) text = text.replace(new RegExp('\\b(' + WD + '),? the (\\d{1,2})(?:st|nd|rd|th)\\b', 'ig'), (a, w, d) => { const k = w.toLowerCase(), want = DOW[k] != null ? DOW[k] : DOW[k.slice(0, 3)]; for (let i = 0; i < 62; i++) { const x = addDaysISO(today, i); if (+x.slice(8) === +d && new Date(x + 'T00:00:00Z').getUTCDay() === want) return +x.slice(5, 7) + '/' + +d + '/' + x.slice(0, 4); } return 'the ' + d + 'th'; });
   const dates = []; const rest = text.replace(DATE_RE, (...a) => {
     const at = a[a.length - 2], before = text.slice(0, at); if (/(?:\bevery|\beach|\bnext|\blast|\bch(?:apters?|\.)?|\bunits?|\bsections?|\blessons?|\bpages?|\bpp?\.|#)\s*$/i.test(before)) return a[0];
     if (/^\s*[-–]\s*\d/.test(text.slice(at + a[0].length)) || (noWeekday && a[10])) return a[0]; /* a span of days, or a weekday inside a row of the course calendar */
@@ -944,7 +946,7 @@ const TOPIC_CELL = /^(?:topics?|(?:lecture|lesson|class|weekly) topics?|subjects
 const PLAIN_CELL = /^(?:\d{1,3}\.?|weeks? \d+(?: ?[-–] ?\d+)?|wk\.? \d+)$/i;
 const SIDE_CELL = new RegExp('^(?:(?:read|ch(?:apters?|\\.)?|pp?\\.|pages?|sections?|§|hw|homework|labs? (?:report|\\d)|quiz|exam|test|midterm|final|assignment|project|essay|paper)\\b.*|.*\\bdue\\b.*|[\\d., –-]+)$', 'i');
 /* a label over a list, not a topic */
-const LABEL = /^(?:(?:key |main |exam |test |review |study |important |weekly |course |other |more )?(?:topics?|concepts?|terms?|ideas?|skills?|schedule|objectives?|content)(?: (?:covered|included|list|to (?:know|study|review)))?|notes?|class notes|assignments?|homework|to[- ]?do|reminders?|grading|grades|polic(?:y|ies)|readings?|vocabulary|vocab|grammar|gram[aá]tica|vocabulario|also|you (?:should|need to|must) (?:know|study|review)|(?:know|study|review|learn|focus on|be ready for|make sure you know)(?: (?:these|this|the following|all|how to))*(?: (?:for|on) (?:the |this |your )?(?:exam|test|quiz|midterm|final))?|(?:what(?:['’]s| is| will be)|things) (?:covered|included|tested|(?:on|for) (?:the |this )?(?:exam|test|quiz|midterm|final))|on (?:the |this )?(?:exam|test|quiz|midterm|final)|will be (?:covered|tested)|what to (?:know|study|review)|days?|dates?|weeks?)$/i;
+const LABEL = /^(?:(?:key |main |exam |test |review |study |important |weekly |course |other |more )?(?:topics?|concepts?|terms?|ideas?|skills?|schedule|objectives?|content)(?: (?:covered|included|list|to (?:know|study|review)))?|notes?|class notes|assignments?|homework|to[- ]?do(?: (?:list|today|this week))?|reminders?|grading|grades|polic(?:y|ies)|readings?|vocabulary|vocab|grammar|gram[aá]tica|vocabulario|also|you (?:should|need to|must) (?:know|study|review)|(?:know|study|review|learn|focus on|be ready for|make sure you know)(?: (?:these|this|the following|all|how to))*(?: (?:for|on) (?:the |this |your )?(?:exam|test|quiz|midterm|final))?|(?:what(?:['’]s| is| will be)|things) (?:covered|included|tested|(?:on|for) (?:the |this )?(?:exam|test|quiz|midterm|final))|on (?:the |this )?(?:exam|test|quiz|midterm|final)|will be (?:covered|tested)|what to (?:know|study|review)|days?|dates?|weeks?)$/i;
 const TASK = /^(?:e-?mail (?!marketing|etiquette)|ask (?:the |my |your |mr|ms|dr|prof|[A-Z])|buy (?!in\b|side)|bring|print (?:out|the|this|slides|notes)|submit|turn in|hand in|pick up|remind (?:me|\w+ to)|(?:text|call) (?:me|him|her|them|mom|dad)\b|don['’]?t forget|remember to|read (?:ch|sec|pages?|pp?\b|the|§|\d)|finish (?:the|my|hw|homework|reading)|complete (?:the |your |all )?(?:hw|homework|worksheet|reading|problems?)|do (?:problems?|exercises?|hw|homework|the)|see (?:you|me)|good luck|(?:hi|hello|hey)(?:[,!]| (?:everyone|everybody|all|class|guys|there|students))|dear |thanks|thank you|please|no (?:makeups?|make-ups?|phones?|calculators?|class|school|talking|late)|(?:phones?|calculators?|laptops?|notes|note ?cards?) (?:must|should|are|is|will|away|off|not|allowed)\b|late (?:work|homework)|practice (?:on |problems?\b|with |tests?\b|exams?\b|quiz)|slides? (?:are|is|will|on|in|posted)\b|hw\b|homework|hausaufgaben|tarea\b|deberes|devoirs|compiti|p\. ?\d|pp\. ?\d|(?:name|period|date|class|score|format) ?:|snow day|fall break|spring break|holidays?$|syllabus\b|review(?: day| session| week)?[.!]?$|labs? (?:report )?\d|office hours?)/i;
 const SHEET_TITLE = /\b(?:study guide|review(?: sheet| guide| packet)?|notes|syllabus|blueprint|outline|schedule|info|sheet|checklist|week of .*|lecture(?: \S+)?)\s*(?:\(.*\))?$|\b(?:until|before|for) (?:the |our |my )?(?:exam|test|quiz|midterm|final)\b|\b(?:exam|test|quiz|midterm|final)s?(?: ?#?\d+)?(?: (?:topics|info|review.*|material))?\s*[!:]*$/i;
 const TEST_FACT = /^(?:multiple[- ]choice|short answers?|essays?|true or false|(?:mon|tues|wednes|thurs|fri|satur|sun)day|in class|online|in person|remote|take[- ]home|cumulative|(?:open|closed)[- ](?:book|notes?)|(?:no|one|two|\d+) (?:page|sheet|side|index card|note ?card|calculator|note)s?\b.*|room \S+|\d+ ?(?:questions?|minutes?|mins?|points?|pts|%).*|[\d:]+ ?(?:am|pm)?|(?:unit|chapter|final|midterm)?)$/i;
@@ -1017,7 +1019,7 @@ function readOutline(lines, today, total) {
     if (/:$/.test(t) && /\b(?:already know|(?:i am|i['’]m|im|i feel) (?:ok|okay|good|fine|comfortable|confident)|i know|don['’]t need)\b/i.test(t)) { rough++; label = 'out'; return push('info', t, l); }
     const ruled = colon && NEG.exec(head); if (ruled && !ruled[1] && (EXAM_ANY.test(head) || /\b(?:know|study|cover\w*|need|worry|includ\w*|test\w*)\b/i.test(head))) { rough++; if (colon[2]) splitTopics(colon[2]).forEach(x => { off.push(x); push('out', x, l); }); else { label = 'out'; push('info', t, l); } return; }
     /* sentences: when is the test, what is on it, what is not */
-    const sentences = t.split(/(?<=[.!?])\s+(?=[A-ZÀ-Ý])|(?<=[!?]|\b(?!prof|chap|sect)[a-z]{4,}\.)\s+/); let said = false; const spare = [];
+    const sentences = t.split(/(?<=[.!?])\s+(?=[A-ZÀ-Ý])|(?<=[!?]|\b(?!prof|chap|sect|mrs|etc|sec|vol|fig|approx|incl|jan|feb|mar\.|apr|jun|jul|aug|sep|oct|nov|dec)[a-z]{3,}\.)\s+/); let said = false; const spare = [];
     sentences.forEach(s => {
       const clauses = s.split(/,\s+(?=it['’]?s?\b|we\b|and it\b)/i); clauses.forEach(c => {
         const p = pullDates(c, today, strict.row), event = EXAM_ANY.test(p.rest) && !NOT_EVENT.test(p.rest) && !/\b(?:practice|review session)\b/i.test(p.rest);
@@ -1033,6 +1035,7 @@ function readOutline(lines, today, total) {
         spare.push(c);
       });
     });
+    if (said) spare.forEach(c => { const x = splitTopics(c); if (x.length >= 3 && !VERBAL.test(c) && !TASK.test(c)) x.filter(n => !TEST_FACT.test(n) && !SELF.test(n)).forEach(n => scoped.push({ name: n, l })); }); /* the list in the next sentence */
     if (said) { rough++; label = ''; if (!scoped.some(s => s.l === l) && !rows.some(r => r.quote === clean1(l.raw).slice(0, 140))) push('info', t, l, { bullet }); return; }
     /* the title of the sheet */
     if (at === 0 && src.length > 2 && !bullet && (COURSE_TITLE.test(t) || (SHEET_TITLE.test(t) && !NOT_EVENT.test(t) && !/,/.test(t) && !explicitNode(t)))) { rough++; return push('info', t, l); }
@@ -1041,6 +1044,7 @@ function readOutline(lines, today, total) {
     if (label === 'info' && !l.h && !/:$/.test(t)) return push('info', t, l);
     if (label === 'out' && !l.h && !/:$/.test(t) && t.split(' ').length <= 9) { off.push(t); return push('out', t, l); }
     const barred = /^(?:not|skip|except) (\S.{2,50})$/.exec(t); if (barred && src.some(x => EXAM_ANY.test(x.t))) { off.push(barred[1]); return push('out', barred[1], l); } /* "not conics" */
+    if (strict.row) { const x = t.replace(ROW_START, '').replace(/^[\s:–—-]+/, ''); if (EXAM_ANY.test(x) && !NOT_EVENT.test(x) && x.split(' ').length <= 3 && !/\b(?:of|for|in)\b/i.test(x)) return push('info', t, l); }
     label = ''; const words = t.replace(/\([^)]*\)/g, '').split(/\s+/).length;
     if (!strict.row && (sentences.some(x => TASK.test(x)) || LOGISTICS.test(t) || SELF.test(t) || SELF_NAME.test(t))) { rough++; return push('info', t, l, { bullet }); }
     const n = numberOf(t); if (/[.!?]$/.test(t) && words >= 4 && (styled || VERBAL.test(t) || /^be able to\b/i.test(t))) { return push('note', t, l, { bullet, sentence: true }); }
@@ -1050,14 +1054,15 @@ function readOutline(lines, today, total) {
     push('topic', named, l, { typed: week ? t : '', bullet, h: l.h, n, chapter: n || (chapter ? [chapter[0], 0] : null), open: /:$/.test(t), head: !!ch });
   });
   /* headings: a line followed by bullets, or a chapter line followed by its sections. If most of the bullets are explanations, the heading is the topic. */
-  rows.forEach((r, i) => {
+  let noted = 0, listedUnder = 0; [0, 1].forEach(second => rows.forEach((r, i) => { /* twice: when most headings of a sheet have notes under them, the others do too */
     if (r.role !== 'topic' || r.bullet || r.table) return; let j = i + 1; const kids = [];
     const sub = k => k.bullet || (r.head && !k.head && !k.table && k.role !== 'info' && (!k.n || k.n[1]));
     while (j < rows.length && sub(rows[j])) kids.push(rows[j++]);
     if (kids.length < (r.head || r.open ? 1 : 2) && !(kids.length && kids.every(k => NOTE_MARK.test(k.name)))) return;
     const told = kids.filter(k => k.role === 'note' || NOTE_MARK.test(k.name.replace(/\([^)]*\)/g, ''))).length;
-    if (kids[0].bullet && !r.open && (told >= kids.length / 2 || (told && explicitNode(r.name)))) { rough++; kids.forEach(k => { if (k.role === 'topic') k.role = 'note'; }); } else { r.role = 'group'; if (r.head) rough++; kids.forEach(k => { k.mod = r.name; }); }
-  });
+    const plainHead = kids[0].bullet && !r.open && !r.head, isNotes = told >= kids.length / 2 || (told && explicitNode(r.name)); if (!second) { if (plainHead) isNotes ? noted++ : listedUnder++; return; }
+    if (kids[0].bullet && !r.open && ((plainHead && noted >= 2 && noted > listedUnder) || told >= kids.length / 2 || (told && explicitNode(r.name)))) { rough++; kids.forEach(k => { if (k.role === 'topic') k.role = 'note'; }); } else { r.role = 'group'; if (r.head) rough++; kids.forEach(k => { k.mod = r.name; }); }
+  }));
   /* "What I need to work on:" is a label even when its list has no bullets */
   rows.forEach((r, i) => { if (r.role === 'topic' && r.open && rows.slice(i + 1).some(k => k.role === 'topic')) r.role = 'group'; });
   /* chapters on the test */

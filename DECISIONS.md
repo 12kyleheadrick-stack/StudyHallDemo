@@ -2,7 +2,7 @@
 
 ## 2026-12-22 · Study quality: pasted sheets, test dates and honest notes (launch check C2)
 
-- 40 synthetic class materials with a teacher's answers now run on every PR (`tests/quality.test.js`), with floors for missing and invented topics. The answers were written before the app was run on them. The last seven were scored once before any fix for them: 59% precision and 75% recall. That is the fair guess for a new sheet. The 100% on the full set only guards against going backwards.
+- 46 synthetic class materials with a teacher's answers now run on every PR (`tests/quality.test.js`), with floors for missing and invented topics. The answers were written before the app was run on them. Two sets were scored once before any fix for them. The first got 59% precision and 75% recall (old reader: 51% and 56%). After its general fixes, the second got 90% and 92% (old reader: 54% and 64%). Expect about that on a new sheet. The 100% on the full set only guards against going backwards.
 - A pasted sheet is read line by line by shape and place (`readOutline`). Lines that are not topics go in a closed list on the review screen instead of between the topics. Nothing is dropped.
 - A test date in the text is offered with one tap, never set by itself. Several dates or a passed date give a warning.
 - With a test tomorrow, all new topics go on today. Before, half of them landed on the day of the test. This follows Kyle's rule that the due date stays free.
@@ -10,6 +10,17 @@
 - The reserved review day is shown as "Review day" instead of "Nothing scheduled" (flag `reviewDay`).
 - Not done: plans do not move each other's topics when a day is too full together. The student is told which day.
 - Rollback: revert the PR. `reviewDay` can be turned off alone. No saved plan changes on load and no new field is saved in a plan.
+
+## 2026-12-22 · Cloudflare hosting prepared, not switched
+
+- What: the site can be published to a files-only Cloudflare Worker, `studymeadow-site`, next to GitHub Pages. One file list (`hosting/stage.js`) feeds both. studymeadow.app still points at GitHub. Steps and undo: `team/HOSTING_MOVE.md`.
+- Why: GitHub Pages does not allow selling, so the move must happen before the first sale. $0 on the Free plan.
+- `html_handling` is "none" plus five rewrites in `_redirects`. Cloudflare's default redirects `/index.html` to `/`, and in a browser test the installed app then did not open offline.
+- Pages and top-level scripts are rechecked on every load; `catalog/`, `icons/` and `vendor/` keep GitHub's ten minutes.
+- `Referrer-Policy` must keep sending the site address, because the Firebase key only accepts requests from it. No CSP header: the scan-reader worker would inherit it.
+- The domain sits in a second config. A normal deploy leaves a connected domain alone, so the GitHub token needs no domain rights.
+- The Codex review rule now also covers `hosting/` and every `wrangler*.toml`, because the publish list moved out of `.github/`.
+- Rollback: revert the PR. GitHub Pages publishes the same files either way. `npx wrangler@4.176.2 delete -c wrangler.site.toml` removes the test copy, only while the domain is not connected.
 
 ## 2026-12-21 · Premium student screens: plan approved, and the mark on Premium plans
 

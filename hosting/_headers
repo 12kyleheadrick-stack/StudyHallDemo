@@ -1,0 +1,35 @@
+# Headers for the Cloudflare copy of the site. The Content-Security-Policy stays in each page; do not add one here (it would also reach the scan-reader worker).
+# Referrer-Policy must keep sending the site address: the Firebase key only accepts requests from it, and YouTube players need it.
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  X-Frame-Options: DENY
+
+# Top-level pages and scripts get Cloudflare's default (public, max-age=0, must-revalidate): the browser asks every time and gets a tiny "not changed" answer.
+# no-transform stops Cloudflare from editing pages (hiding email addresses, adding its analytics script).
+/
+  Cache-Control: no-cache, no-transform
+/index
+  Cache-Control: no-cache, no-transform
+/privacy
+  Cache-Control: no-cache, no-transform
+/terms
+  Cache-Control: no-cache, no-transform
+/admin
+  Cache-Control: no-cache, no-transform
+/*.html
+  Cache-Control: no-cache, no-transform
+/sw.js
+  Cache-Control: no-cache
+
+# Big, rarely changed files: ten minutes, the same as GitHub Pages.
+/catalog/*
+  Cache-Control: public, max-age=600
+/icons/*
+  Cache-Control: public, max-age=600
+/vendor/*
+  Cache-Control: public, max-age=600
+
+# Only the test address is hidden from search engines. The real domain never matches this rule.
+https://:worker.:account.workers.dev/*
+  X-Robots-Tag: noindex
