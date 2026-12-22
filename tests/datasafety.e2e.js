@@ -191,7 +191,10 @@ const PNG = 'data:text/plain;base64,' + Buffer.from('secret essay').toString('ba
   await part('backup answers', async () => {
     const c = await seeded(guest(subj('p1', 'Biology'))), p = await tab(c); const msg = () => p.evaluate(() => document.getElementById('toast').textContent);
     await p.evaluate(() => { window.stateWithFiles = () => Promise.reject(new Error('x')); toastSticky('Storage full - test.'); }); await p.locator('#toast button', { hasText: 'Save a backup file' }).click(); await p.waitForTimeout(200);
-    ok('a backup that fails says so, even over the storage-full warning', /Storage full.*Could not make the backup file/s.test(await msg()), await msg()); await c.close();
+    ok('a backup that fails says so, even over the storage-full warning', /Storage full.*Could not make the backup file/s.test(await msg()), await msg());
+    await p.evaluate(() => { toastSticky('Storage full - test.'); go('settings'); }); const file = text => p.setInputFiles('#restoreFile', { name: 'b.json', mimeType: 'application/json', buffer: Buffer.from(text) });
+    await file('no'); await p.waitForTimeout(300); const bad = await msg(); await file(JSON.stringify(guest(subj('p2', 'Chemistry')))); await p.click('#cbOk'); await p.waitForTimeout(500); const good = await msg();
+    ok('a restore says what happened, even over a warning', /Storage full.*Nothing was changed/s.test(bad) && /Storage full.*1 plan added/s.test(good), bad + ' | ' + good); await c.close();
   });
   await part('backup dates', async () => {
     const BK = 'studyHallDemo_backup', srv = fakeFirebase(); await cloud(srv, subj('p1', 'Biology'));
