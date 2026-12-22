@@ -308,6 +308,26 @@ async function runAction({ sid, at, run, base }) {
     const c = await open(); c.name = 'clock moved back'; await c.p.clock.setSystemTime(T0 - 10 * MIN); await c.p.waitForTimeout(50); const closed = !(await c.isOpen()); await c.p.evaluate(id => toggleTopic(id, 'Quadratic Formula'), c.sid); await c.p.waitForTimeout(100); await c.p.clock.runFor(6000); await c.p.waitForTimeout(200);
     ok('a member whose clock was corrected is checked again at the first press', closed && await c.isOpen(), closed); await c.close();
   });
+  for (const [name, net] of [['Algebra', true], ['History', true], ['Algebra', false]]) { task(async () => {
+    const what = name + (net ? '' : ', offline'), c = await open(); c.name = 'clock set back with the timer on, ' + what; await startOn(c, name); await c.p.clock.runFor(10 * MIN); c.net = net;
+    await c.p.clock.setSystemTime(await c.p.evaluate(() => Date.now()) - 15 * MIN); for (let i = 0; i < 6; i++) { await c.p.clock.runFor(1000); await c.p.waitForTimeout(40); }
+    const t = await c.p.evaluate(() => ({ running: state.stopwatch.running, toast: document.getElementById('toast').textContent }));
+    if (net) ok('clock set back: the timer keeps running, no false message: ' + what, t.running && await c.isOpen() && !/view only|timer stopped/i.test(t.toast), JSON.stringify(t));
+    await c.p.clock.runFor(5 * MIN); const late = await c.p.evaluate(() => state.stopwatch.running); await c.p.evaluate(() => { if (state.stopwatch.running) toggleStopwatch('start'); }); const sec = await planSec(c, name);
+    if (net) ok('clock set back: all time is counted once: ' + what, sec >= 900 && sec < 925, sec); else ok('clock set back while offline: the timer stops, and the time earned before it is kept', !late && sec >= 595 && sec < 625, late + ' ' + sec);
+    await c.close();
+  }); }
+  task(async () => {
+    const c = await open(); c.name = 'clock set back, no timer'; await c.p.clock.runFor(3000); await c.p.clock.setSystemTime(await c.p.evaluate(() => Date.now()) - 15 * MIN); for (let i = 0; i < 4; i++) { await c.p.clock.runFor(2000); await c.p.waitForTimeout(40); } ok('clock set back: a member online is checked again without doing anything', await c.isOpen()); await c.close();
+  });
+  task(async () => {
+    const c = await open(); c.name = 'difficulty picked while paused'; const p = c.p; await p.evaluate(id => openTopic(id, 'Quadratic Formula', 'Review'), c.sid); c.reply = ended; await c.check(); await p.evaluate(() => { const e = document.getElementById('tmDiff'); e.value = 'Hard'; e.dispatchEvent(new Event('change', { bubbles: true })); });
+    const held = JSON.parse(await c.plan()).topicMeta['Quadratic Formula'].difficulty; c.reply = member; await c.check(); await p.waitForTimeout(100); ok('a difficulty picked while view only is saved when Premium is back, as the screen shows', !held && await p.inputValue('#tmDiff') === 'Hard' && JSON.parse(await c.plan()).topicMeta['Quadratic Formula'].difficulty === 'Hard'); await c.close();
+  });
+  task(async () => {
+    const c = await open({ shared: true }); c.name = 'shared sign-out after a rollback'; await c.check(); const had = await c.p.evaluate(() => sessionStorage.getItem('studyHallDemo_premium_a') !== null); await c.p.goto(PAGE + '?flag=premiumPay:off'); await c.p.waitForSelector('#navSet'); await wait(c, 3000); await signOutPress(c); await c.p.waitForSelector('#acctEmail');
+    ok('shared computer: the stored membership answer is removed at sign-out even with the flag off', had && await c.p.evaluate(() => sessionStorage.getItem('studyHallDemo_premium_a') === null), had); await c.close();
+  });
   for (const shared of [false, true]) { task(async () => {
     const c = await open({ shared }); c.name = 'sign out with the timer on, shared ' + shared; const p = c.p; await start(c); await p.clock.runFor(10 * MIN); await p.click('#navSet'); await p.click('#acctCard button:text-is("Sign out")'); await p.waitForSelector('#acctEmail'); const said = await p.evaluate(() => document.getElementById('toast').textContent); ok('signing out with Premium active never says the plan is view only, shared ' + shared, !/view only|timer stopped/i.test(said), said); const left = await p.evaluate(() => { const get = s => Object.keys(s).filter(k => /^studyHallDemo_acct_a$/.test(k)).map(k => s.getItem(k))[0] || ''; return { local: get(localStorage), shared: get(sessionStorage) }; });
     const cloud = await p.evaluate(async ([body, id]) => { const blob = Object.values(JSON.parse(body).fields).map(f => f.stringValue).find(v => /^[jz]:/.test(v || '')), d = await StudyHallSync.decode(blob), s = (d.state || d.s || d).subjects.find(x => x.id === id); return Object.values(s.schedule).flat().reduce((n, a) => n + (a.actualSec || 0), 0); }, [c.sent || '{"fields":{}}', c.sid]).catch(e => String(e));

@@ -253,7 +253,7 @@
   function signOut(skipSync, message) {
     var done = function () {
       var shared = session && session.shared, uid = session && session.uid;
-      if (shared && uid) { try { root.sessionStorage.removeItem(S.keys.account(uid)); root.sessionStorage.removeItem(S.keys.base(uid)); setDeleting(session, ''); } catch (e) {} }
+      if (shared && uid) { try { root.sessionStorage.removeItem(S.keys.account(uid)); root.sessionStorage.removeItem(S.keys.base(uid)); root.sessionStorage.removeItem('studyHallDemo_premium_' + uid); setDeleting(session, ''); } catch (e) {} }
       clearSession(); ui = { busy: false, msg: message || 'Signed out.', err: '', choice: null, confirmDelete: false, addGuest: false, confirmSignOut: false };
       host.switchStore(root.localStorage, S.keys.guest, null); host.render();
     };
