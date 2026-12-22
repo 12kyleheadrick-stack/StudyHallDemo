@@ -106,6 +106,7 @@ async function runAction({ sid, at, run, base }) {
       if (/lookup/.test(u)) return J(200, { users: [{ emailVerified: true }] });
       if (/signInWithPassword/.test(u)) { const id = JSON.parse(q.postData()).email.split('@')[0]; return J(200, { localId: id, idToken: 'tok-' + id, refreshToken: 'rt-' + id, expiresIn: '36000000' }); }
       if (/\/token\?/.test(u)) { const id = /rt-(\w+)/.exec(decodeURIComponent(q.postData()))[1]; return J(200, { id_token: 'tok-' + id, refresh_token: 'rt-' + id, expires_in: '36000000', user_id: id }); }
+      if (q.method() === 'PATCH') c.sent = q.postData();
       return q.method() === 'GET' ? J(404, {}) : J(200, { updateTime: 't1' }); });
     await p.route(/workers\.dev/, async r => { const q = r.request(), u = new URL(q.url()); if (!c.net) return r.abort(); if (q.method() === 'OPTIONS') return r.fulfill({ status: 204, headers: CORS });
       if (u.pathname === '/premium/status') { c.calls++; const who = (q.headers().authorization || '').replace('Bearer tok-', ''); const now = await p.evaluate(() => Date.now()); const a = await c.reply(now, who); return a ? r.fulfill({ status: 200, headers: CORS, json: a }) : r.fulfill({ status: 500, headers: CORS, json: {} }); }
@@ -283,6 +284,8 @@ async function runAction({ sid, at, run, base }) {
   });
   for (const shared of [false, true]) { task(async () => {
     const c = await open({ shared }); c.name = 'sign out with the timer on, shared ' + shared; const p = c.p; await start(c); await p.clock.runFor(10 * MIN); await p.click('#navSet'); await p.click('#acctCard button:text-is("Sign out")'); await p.waitForSelector('#acctEmail'); const left = await p.evaluate(() => { const get = s => Object.keys(s).filter(k => /^studyHallDemo_acct_a$/.test(k)).map(k => s.getItem(k))[0] || ''; return { local: get(localStorage), shared: get(sessionStorage) }; });
+    const cloud = await p.evaluate(async ([body, id]) => { const blob = Object.values(JSON.parse(body).fields).map(f => f.stringValue).find(v => /^[jz]:/.test(v || '')), d = await StudyHallSync.decode(blob), s = (d.state || d.s || d).subjects.find(x => x.id === id); return Object.values(s.schedule).flat().reduce((n, a) => n + (a.actualSec || 0), 0); }, [c.sent || '{"fields":{}}', c.sid]).catch(e => String(e));
+    ok('signing out, shared ' + shared + ': the time on the timer reaches the account', cloud >= 595 && cloud < 640, cloud);
     if (shared) ok('shared computer: signing out with the timer on leaves nothing behind', !left.local && !left.shared, JSON.stringify(left).slice(0, 200));
     else { const st = JSON.parse(left.local), s = st.subjects.find(x => x.id === c.sid), sec = Object.values(s.schedule).flat().reduce((n, a) => n + (a.actualSec || 0), 0); ok('signing out stops the timer of a Premium plan and keeps its time', !st.stopwatch.running && sec >= 595 && sec < 640, sec + ' ' + JSON.stringify(st.stopwatch)); }
     await c.close();

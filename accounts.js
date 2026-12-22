@@ -260,6 +260,7 @@
     if (!session) return Promise.resolve();
     if (skipSync) { done(); return Promise.resolve(); }
     var sess = session;
+    if (host.leaving) host.leaving(); /* the last sync must include the time on a Premium plan's timer */
     return (session.emailVerified ? syncNow({ force: true }) : Promise.resolve(null)).then(function () {
       if (!current(sess)) return;
       var saved = sess.emailVerified && getEngine().status().status === 'ok' && !deleting(sess);
