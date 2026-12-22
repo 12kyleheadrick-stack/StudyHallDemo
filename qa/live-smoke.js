@@ -20,6 +20,7 @@ const ok = (name, good, extra = '') => { if (!good) failed++; console.log((good 
     await ctx.addInitScript(() => { const d = Object.getOwnPropertyDescriptor(Document.prototype, 'cookie'); Object.defineProperty(document, 'cookie', { get: () => d.get.call(document), set: v => { window.sawCookie(v); d.set.call(document, v); } }); if (window.cookieStore) window.cookieStore.addEventListener('change', e => e.changed.forEach(c => window.sawCookie(c.name))); });
     ctx.on('response', async r => { const c = await r.headerValue('set-cookie').catch(() => null); if (c) cookies.add(c.split('=')[0]); });
     ctx.on('request', r => { const h = new URL(r.url()).host; if (h && h !== host && h !== VIDEOS) outside.add(h); });
+    page.on('websocket', w => outside.add('websocket ' + new URL(w.url()).host)); // the site uses none
     page.on('pageerror', e => { errors.push(e.message); thrown.push(e.message); });
     page.on('console', m => m.type() === 'error' && errors.push(m.text()));
     const first = await page.goto(base + '/');
