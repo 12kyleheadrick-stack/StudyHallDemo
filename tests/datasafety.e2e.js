@@ -209,21 +209,26 @@ const PNG = 'data:text/plain;base64,' + Buffer.from('secret essay').toString('ba
     ok('a backup date from before accounts had their own never counts as the guest\'s', old.due && /No record/.test(old.line) && /no record of a backup/.test(old.text) && old.kept, JSON.stringify(old)); await c.close();
   });
   await part('account switch', async () => {
-    // Each slow step is held, the owner of the open plans changes, then the step goes on.
-    const c = await seeded(guest(subj('p1', 'Biology'))), p = await tab(c);
-    const r = await p.evaluate(async other => {
-      const home = STORE_KEY, wait = ms => new Promise(f => setTimeout(f, ms)), out = {}, msg = () => document.getElementById('toast').textContent, data = JSON.stringify(other);
-      const hold = () => { let go; const p = new Promise(f => { go = f; }); return { p, go }; };
-      const during = async (gate, run) => { const x = run(); await wait(50); STORE_KEY = 'studyHallDemo_v1_u_b'; const before = JSON.stringify(state.subjects); gate.go(); await x; await wait(150); const same = JSON.stringify(state.subjects) === before; const m = msg(), date = localStorage.getItem(BK_KEY + '_' + STORE_KEY), box = document.getElementById('confirmBox').classList.contains('show'); STORE_KEY = home; return { same, m, date, box }; };
-      const swf = stateWithFiles, ml = migrateList; let clicks = 0; const click = HTMLAnchorElement.prototype.click; HTMLAnchorElement.prototype.click = function () { clicks++; };
-      let g = hold(); window.stateWithFiles = async () => { const d = await swf(); await g.p; return d; }; out.save = await during(g, () => exportData()); out.save.clicks = clicks; window.stateWithFiles = swf; HTMLAnchorElement.prototype.click = click;
-      g = hold(); out.read = await during(g, async () => { restoreFile({ files: [{ name: 'b.json', text: async () => { await g.p; return data; } }] }); });
-      g = hold(); window.migrateList = async (...a) => { await g.p; return ml(...a); }; out.add = await during(g, () => restoreText(data, 'file')); window.migrateList = ml;
-      return out;
-    }, guest(subj('p2', 'Chemistry')));
-    ok('signing out while a backup is being made: no file and no date for the next owner', !r.save.clicks && !r.save.date && /cancelled/.test(r.save.m), JSON.stringify(r.save));
-    ok('signing out while a backup file is read: nothing is offered or added', r.read.same && !r.read.box && /cancelled/.test(r.read.m), JSON.stringify(r.read));
-    ok('signing out while a backup is added: the next owner keeps exactly their own plans', r.add.same && /cancelled/.test(r.add.m), JSON.stringify(r.add)); await c.close();
+    // Signed in, one slow step is held, the student really signs out (the guest plans of this browser open), then the step goes on.
+    const srv = fakeFirebase(); await cloud(srv, subj('p1', 'Biology')); const other = JSON.stringify(guest(subj('p2', 'Chemistry')));
+    const during = async (hold, start) => {
+      const c = await context(srv), p = await tab(c); await signIn(p, false); await p.waitForFunction(() => state.subjects.length === 1);
+      await p.evaluate(g => { localStorage.setItem('studyHallDemo_v1', g); go('settings'); window.gate = new Promise(f => { window.release = f; }); window.clicks = 0; HTMLAnchorElement.prototype.click = function () { window.clicks++; }; }, JSON.stringify(guest(subj('g1', 'Guest plan'))));
+      await p.evaluate(hold); await p.evaluate(start, other); await p.waitForTimeout(100);
+      await p.click('#acctCard button:text-is("Sign out")'); await p.waitForSelector('#acctEmail');
+      await p.evaluate(() => { const t = document.getElementById('toast'); t.textContent = ''; t.className = ''; t.style.display = 'none'; window.release(); }); await p.waitForTimeout(500);
+      const r = await p.evaluate(b => ({ msg: document.getElementById('toast').textContent, open: state.subjects.map(x => x.name).join(), date: (JSON.parse(localStorage.getItem(b) || '{}')).made || 0, clicks: window.clicks, asks: document.getElementById('confirmBox').classList.contains('show'), copies: copies.length, list: (localStorage.setItem('studyHallDemo_flags', JSON.stringify({ copyList: true })), copiesHTML()) }), 'studyHallDemo_backup');
+      await p.reload(); await p.waitForSelector('#navSet'); r.saved = await p.evaluate(() => JSON.parse(localStorage.getItem('studyHallDemo_v1')).subjects.map(x => x.name).join()); await c.close(); return r;
+    };
+    const own = r => r.open === 'Guest plan' && r.saved === 'Guest plan' && /cancelled/.test(r.msg);
+    const save = await during(() => { const f = stateWithFiles; window.stateWithFiles = async () => { const d = await f(); await gate; return d; }; }, () => { exportData(); });
+    ok('signing out while a backup is being made: no file and no date for the guest', own(save) && !save.clicks && !save.date, JSON.stringify(save));
+    const read = await during(() => {}, o => { restoreFile({ files: [{ name: 'b.json', text: async () => { await gate; return o; } }] }); });
+    ok('signing out while a backup file is read: nothing is offered or added', own(read) && !read.asks, JSON.stringify(read));
+    const add = await during(() => { const f = migrateList; window.migrateList = async (...a) => { await gate; return f(...a); }; }, o => { restoreText(o, 'file'); });
+    ok('signing out while a backup is added: the guest keeps exactly their own plans, also after a reload', own(add), JSON.stringify(add));
+    const list = await during(async () => { await keepCopy(STORE_KEY, JSON.stringify(state), 'day'); state.subjects = []; const f = copiesOf; window.copiesOf = async k => { const r = await f(k); await gate; return r; }; }, () => { startCopies(); });
+    ok('signing out while safety copies are read: the next student never sees the names of the plans', list.copies > 0 && !/Biology/.test(list.list), JSON.stringify(list));
   });
   await part('backup of a plan that is here', async () => {
     const c = await seeded(guest(subj('p1', 'Biology'))), p = await tab(c); const more = subj('p1', 'Biology'); more.done = {}; await imp(p, guest(more)); const one = await p.evaluate(() => document.getElementById('toast').textContent);
