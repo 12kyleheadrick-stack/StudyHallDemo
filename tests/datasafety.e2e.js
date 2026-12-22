@@ -211,11 +211,11 @@ const PNG = 'data:text/plain;base64,' + Buffer.from('secret essay').toString('ba
   await part('account switch', async () => {
     // Signed in, one slow step is held, the student really signs out (the guest plans of this browser open), then the step goes on.
     const srv = fakeFirebase(); await cloud(srv, subj('p1', 'Biology')); const other = JSON.stringify(guest(subj('p2', 'Chemistry')));
-    const during = async (hold, start) => {
+    const during = async (hold, start, back) => {
       const c = await context(srv), p = await tab(c); await signIn(p, false); await p.waitForFunction(() => state.subjects.length === 1);
       await p.evaluate(g => { localStorage.setItem('studyHallDemo_v1', g); go('settings'); window.gate = new Promise(f => { window.release = f; }); window.clicks = 0; HTMLAnchorElement.prototype.click = function () { window.clicks++; }; }, JSON.stringify(guest(subj('g1', 'Guest plan'))));
       await p.evaluate(hold); await p.evaluate(start, other); await p.waitForTimeout(100);
-      await p.click('#acctCard button:text-is("Sign out")'); await p.waitForSelector('#acctEmail');
+      await p.click('#acctCard button:text-is("Sign out")'); await p.waitForSelector('#acctEmail'); if (back) { await signIn(p, false); await p.waitForFunction(() => state.subjects.length === 1 && state.subjects[0].name === 'Biology'); }
       await p.evaluate(() => { const t = document.getElementById('toast'); t.textContent = ''; t.className = ''; t.style.display = 'none'; window.release(); }); await p.waitForTimeout(500);
       const r = await p.evaluate(b => ({ msg: document.getElementById('toast').textContent, open: state.subjects.map(x => x.name).join(), date: (JSON.parse(localStorage.getItem(b) || '{}')).made || 0, clicks: window.clicks, asks: document.getElementById('confirmBox').classList.contains('show'), copies: copies.length, list: (localStorage.setItem('studyHallDemo_flags', JSON.stringify({ copyList: true })), copiesHTML()) }), 'studyHallDemo_backup');
       await p.reload(); await p.waitForSelector('#navSet'); r.saved = await p.evaluate(() => JSON.parse(localStorage.getItem('studyHallDemo_v1')).subjects.map(x => x.name).join()); await c.close(); return r;
@@ -225,6 +225,8 @@ const PNG = 'data:text/plain;base64,' + Buffer.from('secret essay').toString('ba
     ok('signing out while a backup is being made: no file and no date for the guest', own(save) && !save.clicks && !save.date, JSON.stringify(save));
     const read = await during(() => {}, o => { restoreFile({ files: [{ name: 'b.json', text: async () => { await gate; return o; } }] }); });
     ok('signing out while a backup file is read: nothing is offered or added', own(read) && !read.asks, JSON.stringify(read));
+    const again = await during(() => {}, o => { restoreFile({ files: [{ name: 'b.json', text: async () => { await gate; return o; } }] }); }, true);
+    ok('signing out and in again while a file is read still cancels the restore', again.open === 'Biology' && !again.asks && /cancelled/.test(again.msg), JSON.stringify(again));
     const add = await during(() => { const f = migrateList; window.migrateList = async (...a) => { await gate; return f(...a); }; }, o => { restoreText(o, 'file'); });
     ok('signing out while a backup is added: the guest keeps exactly their own plans, also after a reload', own(add), JSON.stringify(add));
     const list = await during(async () => { await keepCopy(STORE_KEY, JSON.stringify(state), 'day'); state.subjects = []; const f = copiesOf; window.copiesOf = async k => { const r = await f(k); await gate; return r; }; }, () => { startCopies(); });
@@ -241,14 +243,14 @@ const PNG = 'data:text/plain;base64,' + Buffer.from('secret essay').toString('ba
     const c = await seeded(guest()), p = await tab(c); await imp(p, guest(subj('p0', 'Real')));
     const r = await p.evaluate(async () => {
       const bad = '"><i class=pwn data-click=clearAll></i>\'', day = todayISO(), hits = [], see = v => { if (document.querySelector('.pwn')) hits.push(v); };
-      const x = { id: 'e' + bad, name: 'Odd', topics: ['Mitosis', 'schedule', 'id'], materials: [{ id: 'm' + bad, name: 'n.txt', url: 'https://example.com/' }], cards: [{ id: 'c' + bad, front: 'a', back: 'b', topic: 'Mitosis' }], endDate: '2099-01-30', difficulty: 'Moderate', mode: 'topics',
+      const x = { id: 'e' + bad, name: 'Odd', topics: ['Mitosis', 'schedule', 'id'], materials: [{ id: 'm' + bad, name: 'n.txt', url: 'https://example.com/' }], cards: [{ id: 'c' + bad, front: 'a', back: 'b', topic: 'Mitosis' }], endDate: '2099-01-30' + bad, difficulty: 'Moderate', mode: 'deadline',
         topicMeta: { schedule: { level: 'intro' }, id: { level: 'intro' } }, schedule: { [day]: [{ id: 'b' + bad, topic: 'Mitosis', type: 'Watch', durationMin: 20 }], ['2026-01-01' + bad]: [{ id: 'b2', topic: 'Mitosis', type: 'Practice', durationMin: 20 }] } };
       const file = () => JSON.stringify({ subjects: [x], quickTasks: [{ id: 'q' + bad, text: 'T', done: false }], assignments: [{ id: 'a' + bad, sid: x.id, title: 'Essay', type: 'Homework', due: day, topics: [], done: false }] });
       await restoreText(file(), 'file'); await restoreText(file(), 'file'); const s = state.subjects.find(y => y.name === 'Odd');
-      ['dashboard', 'settings', 'progress', 'flash'].forEach(v => { go(v); see(v); }); state.currentSubjectId = s.id; ['schedule', 'topics', 'cards', 'materials', 'assignments'].forEach(t => { subjectTab = t; state.view = 'subject'; render(); see(t); }); openTopic(s.id, 'Mitosis'); see('topic');
+      ['dashboard', 'settings', 'progress', 'flash'].forEach(v => { go(v); see(v); }); state.currentSubjectId = s.id; ['schedule', 'topics', 'cards', 'materials', 'assignments'].forEach(t => { subjectTab = t; state.view = 'subject'; render(); see(t); }); openTopic(s.id, 'Mitosis'); see('topic'); goEdit(s.id); see('edit'); editPace(s.id); see('pace');
       return { hits, plans: state.subjects.length, tasks: state.quickTasks.length, linked: state.assignments.map(a => a.sid === s.id).join(), meta: s.topicMeta.schedule.level + s.topicMeta.id.level };
     });
-    ok('a made-up backup cannot put markup into the page through its ids', !r.hits.length, r.hits.join()); ok('its homework stays with its plan, and restoring it twice adds nothing', r.plans === 2 && r.tasks === 1 && r.linked === 'true' && r.meta === 'introintro', JSON.stringify(r)); await c.close();
+    ok('a made-up backup cannot put markup into the page through its ids or dates', !r.hits.length, r.hits.join()); ok('its homework stays with its plan, and restoring it twice adds nothing', r.plans === 2 && r.tasks === 1 && r.linked === 'true' && r.meta === 'introintro', JSON.stringify(r)); await c.close();
   });
   await part('evil backup', async () => {
     const c = await seeded(guest()), p = await tab(c); await imp(p, { subjects: [{ id: 'e', name: 'Odd', topics: [null, 'Mitosis', 4], materials: [null], cards: [null], schedule: { '2026-12-22': [null, 5], '2026-12-23': null } }] });
