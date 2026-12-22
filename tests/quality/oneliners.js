@@ -45,6 +45,12 @@ module.exports = [
   { text: 'bio test fri: mitosis; meiosis; cytokinesis', was: 2, topics: [/^mitosis$/i, /^meiosis$/i, /^cytokinesis$/i], date: '2026-10-09' },
   { text: 'physics: forces, friction test friday', was: 0, topics: [/^forces$/i, /^friction$/i], date: '2026-10-09' },
   { text: 'mitosis quiz friday', was: 0, topics: [/^mitosis$/i], date: '2026-10-09' },
+  { text: "calc test friday - derivatives, limits, L'Hopital's rule", was: 2, topics: [/^derivatives$/i, /^limits$/i, /^l'hopital's rule$/i], date: '2026-10-09' },
+  { text: 'physics test Oct 14 - F=ma, KE = 1/2mv^2, momentum', was: 2, topics: [/^f=ma$/i, /^ke = 1\/2mv\^2$/i, /^momentum$/i], date: '2026-10-14' },
+  { text: 'apush test tmrw - Cold War, 9/11, War on Terror', was: 2, topics: [/^cold war$/i, /^9\/11$/, /^war on terror$/i], date: '2026-10-06' },
+  { text: 'english quiz on A Raisin in the Sun, irony, tone', was: 2, topics: [/^a raisin in the sun$/i, /^irony$/i, /^tone$/i], date: null },
+  { text: 'stats test friday - z-scores, t-tests, chi square, p-values', was: 3, topics: [/^z-scores$/i, /^t-tests$/i, /^chi square$/i, /^p-values$/i], date: '2026-10-09' },
+  { text: 'cs quiz friday - C, C++, SQL', was: 2, topics: [/^c$/i, /^c\+\+$/i, /^sql$/i], date: '2026-10-09' },
   /* nothing to plan: the app has to ask for the topics */
   { text: 'bio test friday', was: 0, topics: [], date: '2026-10-09' }, { text: 'quiz tmrw', was: 0, topics: [], date: '2026-10-06' }, { text: 'test on friday!!', was: 0, topics: [], date: '2026-10-09' }, { text: 'chem exam 10/14, bring a calculator', was: 0, topics: [], date: '2026-10-14' }, { text: 'help i have a math final on dec 11', was: 0, topics: [], date: '2026-12-11' }, { text: 'midterm next week', was: 0, topics: [], date: null }
 ];
