@@ -26,6 +26,10 @@ module.exports = [
   })),
   ...[['title', 'Exam cancelled\nJanuary 29, 2027'], ['after', 'Biology exam\nJanuary 29, 2027\nCancelled'], ['ok', 'Biology exam\nJanuary 29, 2027']].map(([k, top]) => (
     { id: 'review-called-off-' + k, today: '2027-01-06', route: ['paste', 'file'], course: 'Biology', prereqsFine: true, splits: true, orderFree: true, text: top + '\nMitosis\nMeiosis\nOsmosis', topics: [/mitosis/i, /meiosis/i, /osmosis/i], fine: [/membrane transport/i], never: [/cancel/i, /january|2027/i], deadline: k === 'ok' ? '2027-01-29' : null })),
+  ...['DNA is not on the exam.', 'You will not be tested on DNA.'].map((out, k) => ({ id: 'review-left-out-short-' + k, today: '2027-01-06', route: ['file'], course: 'Biology', prereqsFine: true, text: 'Biology 101 Syllabus\n' + RULES + '\n' + lines(8, i => 'Lab rule ' + (i + 1) + ' applies to everyone who works in the room.') + '\nWeek\tTopic\nWeek 1\tCell theory\nWeek 2\tDNA\nWeek 3\tMeiosis\nWeek 4\tPhotosynthesis\nWeek 5\tFood webs\n' + out,
+    topics: [/cell theory/i, /meiosis/i, /photosynthesis/i, /food webs/i], never: [/^DNA/i], deadline: null })),
+  ...['Week 3\tExam cancelled (January 29, 2027)', 'Jan 29\tExam 1 postponed', 'Jan 29\tExam 1\tcancelled'].map((row, k) => ({ id: 'review-called-off-row-' + k, today: '2027-01-06', route: ['paste', 'file'], course: 'Biology', prereqsFine: true, text: 'Week\tTopic\tNotes\nWeek 1\tMitosis\nWeek 2\tMeiosis\n' + row + '\nWeek 4\tPhotosynthesis\nWeek 5\tFood webs',
+    topics: [/mitosis/i, /meiosis/i, /photosynthesis/i, /food webs/i], never: [/exam/i], deadline: null })),
   /* a long syllabus keeps every row of its schedule, and the lists that say what a test covers */
   ...[
     ['short-names', 'Jan 11\tCell membranes\nJan 13\tDNA\nJan 15\tRNA\nJan 18\tProtein synthesis\nJan 20\tPCR\nJan 22\tEvolution\nJan 25\tATP', ['Cell membranes', 'DNA', 'RNA', 'Protein synthesis', 'PCR', 'Evolution', 'ATP']],
