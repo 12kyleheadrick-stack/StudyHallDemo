@@ -61,6 +61,7 @@ t('workflow is risky', riskReasons(['.github/workflows/deploy.yml']).length > 0)
 t('payment-ish path is risky', riskReasons(['server/premium.js', 'tests/billing.test.mjs']).length > 0);
 t('plain css is not risky', riskReasons(['style.css']).length === 0);
 t('docs are not risky', riskReasons(['team/README.md']).length === 0);
+t('premium entitlement change is risky', riskReasons(['app.js'], '+  return user.isPremium\n').length > 0);
 t('app.js saved-data change is risky', riskReasons(['app.js'], '+  localStorage.setItem(KEY, x)\n').length > 0);
 t('app.js migration change is risky', riskReasons(['app.js'], '-function normalizeState(s){\n').length > 0);
 t('app.js ordinary change is not risky', riskReasons(['app.js'], '+  el.textContent = label\n').length === 0);
@@ -322,6 +323,14 @@ fs.rmSync(lockFile, { force: true });
   await Promise.all(runs);
   const f = path.join(work, '.git', 'meadow-handoff.json'); const cp = JSON.parse(fs.readFileSync(f, 'utf8'));
   t('concurrent save and touch leave one whole, valid checkpoint with a task', /^Task S\d$/.test(cp.task) && !fs.existsSync(f + '.lock'), JSON.stringify(cp)); fs.rmSync(f, { force: true }); }
+
+// --- a second checkout shares the same records and checkpoint ---
+{ const wt = path.join(tmp, 'second-checkout'); git('worktree', 'add', '-q', '--detach', wt, 'HEAD');
+  const inWt = (...args) => { const p = spawnSync(process.execPath, [script, ...args], { cwd: wt, env: env(), encoding: 'utf8' }); return { code: p.status, out: (p.stdout || '') + (p.stderr || '') }; };
+  const w = inWt('save', 'Task from second checkout', 'p', 'n'); const here = cli(['status', '--brief']);
+  t('a checkpoint saved in a second checkout is seen from the first', w.code === 0 && /second checkout/.test(here.out), w.out + here.out);
+  inWt('waive', 'Kyle said this is a second checkout record, ignore it'); t('a record made in a second checkout is in the shared review log', reviews().some(e => /second checkout record/.test(e.note || '')));
+  fs.rmSync(path.join(work, '.git', 'meadow-handoff.json'), { force: true }); git('worktree', 'remove', '--force', wt); }
 
 // --- several worktrees recording at the same time ---
 const before = reviews().length;

@@ -41,7 +41,7 @@ const HIGH_RISK_PATHS = [
   /^\.claude\/(settings|hooks)/i
 ];
 // Lines added or removed in these places can change saved student data, sign-in or money.
-const HIGH_RISK_CONTENT = /normalizeState|migrateTopics|studyHallDemo_v1|localStorage\.(setItem|removeItem|clear)|Content-Security-Policy|idToken|Authorization|stripe|firebase|signInWith|deleteAccount/i;
+const HIGH_RISK_CONTENT = /normalizeState|migrateTopics|studyHallDemo_v1|localStorage\.(setItem|removeItem|clear)|Content-Security-Policy|idToken|Authorization|stripe|firebase|signInWith|deleteAccount|isPremium|premium|entitlement|subscription|billing/i;
 const BLOCKED_FILES = /(^|\/)\.env|\.dev\.vars|\.npmrc|id_rsa|secret|credential|\.pem$|\.key$|\.pfx$|\.p12$|^legacy\//i;
 const SECRET_CONTENT = /BEGIN [A-Z ]*PRIVATE KEY|\bsk-[A-Za-z0-9_-]{20,}|\b(?:sk|rk)_(?:live|test)_[A-Za-z0-9]{10,}|\bwhsec_[A-Za-z0-9]{10,}|\bghp_[A-Za-z0-9]{20,}|\bgithub_pat_[A-Za-z0-9_]{20,}/;
 const LIMIT_TEXT = /usage limit|rate.?limit|quota|limit (?:has been )?reached|too many requests|\b429\b|try again (?:in|at|after)|upgrade your plan|credits? (?:are|is) (?:exhausted|required)/i;
@@ -330,6 +330,7 @@ function cmdReview(args) {
       stopped('INCONCLUSIVE', 'no usable VERDICT line');
       throw new Stop('REVIEW NOT DONE: Codex answered without a VERDICT line, so it counts as inconclusive.\n' + result.answer, 4);
     }
+    if (verdict === 'FAIL' && worst !== 'FAIL') addReview(r, { ...entryBase, verdict: 'FAIL', scope: 'partial', note: 'batch ' + (index + 1) + ' of ' + batches.length + ' failed; review still running', findings: result.answer.slice(0, 8000) }); // on record at once, in case this process is killed before the end
     if (verdict === 'FAIL') worst = 'FAIL'; else if (verdict === 'BLOCKED' && worst === 'PASS') worst = 'BLOCKED';
     answers.push('--- batch ' + (index + 1) + ' (' + batch.files.join(', ') + ') ---\n' + result.answer);
   }
