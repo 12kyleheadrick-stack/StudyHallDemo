@@ -44,8 +44,8 @@ const HIGH_RISK_PATHS = [
 const HIGH_RISK_CONTENT = /normalizeState|migrateTopics|studyHallDemo_v1|localStorage\.(setItem|removeItem|clear)|Content-Security-Policy|idToken|Authorization|stripe|firebase|signInWith|deleteAccount|isPremium|premium|entitlement|subscription|billing/i;
 // Instruction files in the repository would let the change under review steer its own reviewer.
 const AGENT_FILES = /(^|\/)(AGENTS|CLAUDE|GEMINI)\.md$|(^|\/)\.(claude|codex|cursor|agents|github\/copilot)(\/|$)/i;
-const BLOCKED_FILES = /(^|\/)\.env|\.dev\.vars|\.npmrc|\.netrc|_netrc|id_rsa|secret|credential|\.pem$|\.key$|\.pfx$|\.p12$|^legacy\//i;
-const SECRET_CONTENT = /BEGIN [A-Z ]*PRIVATE KEY|\bsk-[A-Za-z0-9_-]{20,}|\b(?:sk|rk)_(?:live|test)_[A-Za-z0-9]{10,}|\bwhsec_[A-Za-z0-9]{10,}|\bgh[pousr]_[A-Za-z0-9]{20,}|\bgithub_pat_[A-Za-z0-9_]{20,}/;
+const BLOCKED_FILES = /(^|\/)\.env|\.dev\.vars|\.npmrc|\.netrc|_netrc|auth\.json|tokens?\.json|\.git-credentials|\.aws\/|\.ssh\/|id_rsa|secret|credential|\.pem$|\.key$|\.pfx$|\.p12$|^legacy\//i;
+const SECRET_CONTENT = /BEGIN [A-Z ]*PRIVATE KEY|\bsk-[A-Za-z0-9_-]{20,}|\b(?:sk|rk)_(?:live|test)_[A-Za-z0-9]{10,}|\bBearer\s+[A-Za-z0-9._~+\/=-]{30,}|\b(?:refresh|access)_token"?\s*[:=]\s*"?[A-Za-z0-9._~+\/=-]{20,}|\bwhsec_[A-Za-z0-9]{10,}|\bgh[pousr]_[A-Za-z0-9]{20,}|\bgithub_pat_[A-Za-z0-9_]{20,}/;
 const LIMIT_TEXT = /usage limit|rate.?limit|quota|limit (?:has been )?reached|too many requests|\b429\b|try again (?:in|at|after)|upgrade your plan|credits? (?:are|is) (?:exhausted|required)/i;
 const MAX_PATCH = 90000;
 
@@ -97,7 +97,8 @@ function readReviews(r) {
   if (!existsSync(r.reviews)) return [];
   try {
     const list = JSON.parse(readFileSync(r.reviews, 'utf8'));
-    if (Array.isArray(list)) return list;
+    // every record must be a whole one: a half-written FAIL must not quietly bring an older PASS back
+    if (Array.isArray(list) && list.every(e => e && typeof e === 'object' && typeof e.verdict === 'string' && typeof e.head === 'string')) return list;
   } catch { /* fall through */ }
   throw new Stop('The review log (' + r.reviews + ') is damaged, so no review result can be trusted. It was left untouched. Ask Kyle; do not merge risky changes until it is restored.', 4);
 }

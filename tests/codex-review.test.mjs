@@ -9,7 +9,7 @@ const capture = path.join(tmp, 'capture.json');
 const now0 = () => new Date().toISOString();
 let mainSha0 = '';
 // The fixture must never touch the developer's repo or inherit their git settings (hooks run this with GIT_DIR etc. set).
-for (const k of ['GIT_DIR', 'GIT_WORK_TREE', 'GIT_INDEX_FILE', 'GIT_OBJECT_DIRECTORY', 'GIT_COMMON_DIR', 'GIT_NAMESPACE', 'GIT_PREFIX']) delete process.env[k];
+for (const k of ['GIT_TEMPLATE_DIR', 'GIT_DIR', 'GIT_WORK_TREE', 'GIT_INDEX_FILE', 'GIT_OBJECT_DIRECTORY', 'GIT_COMMON_DIR', 'GIT_NAMESPACE', 'GIT_PREFIX']) delete process.env[k];
 for (const k of Object.keys(process.env)) if (/^GIT_CONFIG_(COUNT|PARAMETERS|KEY_|VALUE_)/.test(k)) delete process.env[k]; // inherited git settings could turn on a developer's hooks
 fs.writeFileSync(path.join(tmp, 'empty-gitconfig'), ''); process.env.GIT_CONFIG_GLOBAL = path.join(tmp, 'empty-gitconfig'); process.env.GIT_CONFIG_NOSYSTEM = '1'; // no global ignore rules either
 let pass = 0, fail = 0; const t = (name, cond, extra = '') => { if (cond) pass++; else { fail++; console.log('FAIL ' + name + ' ' + extra); } };
@@ -100,7 +100,7 @@ t('--context keeps the shell tool but stays read-only', !cap.args.includes('shel
 t('--context runs in a copy, not the working repo', path.resolve(cap.cwd) !== path.resolve(work) && cap.listing.includes('README.md') && cap.listing.includes('qa/demo.js'));
 t('tokens never reach Codex', !cap.envKeys.some(k => /TOKEN|OPENAI|MEADOW/i.test(k)) && cap.envKeys.some(k => /^PATH$/i.test(k)));
 
-git('checkout', '-q', '-b', 'ctx'); commitFile('worker/.dev.vars', 'X=1\n', 'dev vars'); r = cli(['review', 'worker/.dev.vars']); t('.dev.vars is never sent', r.code === 2 && /Not sending/.test(r.out), r.out); for (const f of ['legacy/old.js', 'vendor/lib.js', '.env.local', 'notes/secret-plan.txt', '.npmrc', 'home/.netrc', 'deploy/id_rsa', 'deploy.KEY', 'big/huge-config.js', 'MyCredentials.json', 'Secret-Notes.txt', 'secrets/prod.txt', 'safe.js']) commitFile(f, 'x\n', 'add ' + f);
+git('checkout', '-q', '-b', 'ctx'); commitFile('worker/.dev.vars', 'X=1\n', 'dev vars'); r = cli(['review', 'worker/.dev.vars']); t('.dev.vars is never sent', r.code === 2 && /Not sending/.test(r.out), r.out); for (const f of ['config/auth.json', 'legacy/old.js', 'vendor/lib.js', '.env.local', 'notes/secret-plan.txt', '.npmrc', 'home/.netrc', 'deploy/id_rsa', 'deploy.KEY', 'big/huge-config.js', 'MyCredentials.json', 'Secret-Notes.txt', 'secrets/prod.txt', 'safe.js']) commitFile(f, 'x\n', 'add ' + f);
 fs.mkdirSync(path.join(work, 'big'), { recursive: true }); fs.writeFileSync(path.join(work, 'big/huge-config.js'), 'q'.repeat(2100000)); git('add', '.'); git('commit', '-qm', 'huge file');
 commitFile('config/app-config.js', 'export const k = "ghs_' + 'A'.repeat(30) + '";\n', 'config with a token');
 fs.writeFileSync(path.join(work, 'untracked-private.txt'), 'x');
@@ -108,6 +108,10 @@ r = cli(['review', '--context', '--ignore-untracked', 'safe.js']); cap = JSON.pa
 t('the unfiltered archive is not left next to the context copy', !cap.listing.some(f => /\.tar$/.test(f)) && !cap.parentListing.some(f => /\.tar$/.test(f)), JSON.stringify(cap.parentListing));
 t('context copy has the code but not legacy, vendor, env files, secrets or untracked files', r.code === 0 && cap.listing.includes('safe.js') && !cap.listing.some(f => /legacy|vendor|\.env|secret|untracked-private|npmrc|id_rsa|\.key|credential|app-config|huge-config/i.test(f)), JSON.stringify(cap.listing));
 fs.rmSync(path.join(work, 'untracked-private.txt'));
+// bearer and refresh tokens inside ordinary-looking files are caught by content
+{ commitFile('lib/session-notes.js', 'const h = { Authorization: "Bearer ' + 'abcdefghijklmnopqrstuvwxyz0123456789' + '" };\n', 'bearer'); r = cli(['review', '--context', 'lib/session-notes.js']); t('a bearer token in an ordinary file is not sent', r.code === 2 && /key or token/.test(r.out), r.out); git('reset', '-q', '--hard', 'HEAD~1'); }
+// a damaged record in the review log blocks instead of quietly restoring an older PASS
+{ const f = path.join(work, '.git', 'meadow-reviews.json'); const keep = fs.readFileSync(f, 'utf8'); const list = JSON.parse(keep); fs.writeFileSync(f, JSON.stringify([...list, { head: list[0] ? list[0].head : 'x' }])); r = cli(['status', '--brief']); const g = cli(['gate', '--head', git('rev-parse', 'HEAD'), '--files', 'sync.js']); t('a log record without a verdict makes the gate refuse', g.code !== 0 && /damaged/.test(g.out), g.out); fs.writeFileSync(f, keep); }
 // binary attachments are not given to Codex
 { fs.writeFileSync(path.join(work, 'scan.pdf'), Buffer.from([0x25, 0x50, 0x44, 0x46, 0, 1, 2, 3])); git('add', '-f', 'scan.pdf'); git('commit', '-qm', 'binary'); r = cli(['review', '--context', '--ignore-untracked', 'safe.js']); cap = JSON.parse(fs.readFileSync(capture, 'utf8'));
   t('a tracked binary file is not given to Codex', r.code === 0 && !cap.listing.includes('scan.pdf') && cap.listing.includes('safe.js'), r.out + JSON.stringify(cap.listing)); git('reset', '-q', '--hard', 'HEAD~1'); }
