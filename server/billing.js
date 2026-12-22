@@ -44,7 +44,10 @@ export async function handleBilling(req, env, cors, { fetchFn = fetch, clock = D
     // Never sell twice: first ask Stripe what became of the last page and of every subscription that could still be charged. If Stripe cannot say, there is no sale.
     if (page && page.sessionId) { if (page.expires <= now) await stripe.closePage(page.sessionId); rec = await pageNews(uid, stripe, page); }
     for (const { subId } of open(rec)) await syncSub(led, stripe, { uid, subId, now });
-    const p = await led('page', { uid, now, ref: crypto.randomUUID(), ...money }); if (p.error) return p.from ? json({ error: p.error, from: p.from }, CODES[p.error]) : fail(p.error); // from: when this student can buy if (p.url) return json({ url: p.url });
+    const p = await led('page', { uid, now, ref: crypto.randomUUID(), ...money });
+    // from: when this student can buy
+    if (p.error) return p.from ? json({ error: p.error, from: p.from }, CODES[p.error]) : fail(p.error);
+    if (p.url) return json({ url: p.url });
     const c = await stripe.createPage({ ref: p.ref, expires: p.expires, site: origin }); if (!stripeUrl(c.url)) return json({ error: 'upstream' }, 502);
     if (!(await led('pageSaved', { uid, ref: p.ref, ...c })).saved) { await stripe.closePage(c.sessionId); return json({ error: 'upstream' }, 502); } return json({ url: c.url });
   }

@@ -7,7 +7,7 @@
 // Money rule: the worst-case price is reserved in one Durable Object before every call. If it does not fit this month's budget, no call is made.
 // Course text is sent to Anthropic, returned to the student and not stored or logged here.
 
-import { factsEnd, wake } from './membership.js';
+import { factsEnd, canResume, wake } from './membership.js';
 export { factsEnd };
 export const PLANS_PER_MONTH = 20;          // Kyle, 2026-12-18
 export const MEMBER_CAP = 750000;             // $0.75 of AI per member, per Premium month and per calendar month, in millionths of a dollar (Kyle, 2026-12-19)
@@ -107,7 +107,8 @@ export function claimOf(u) {
   if (!on) return hold ? { hold } : null;
   const jobs = Object.values(u.jobs || {}).filter(j => j.at >= a.from), sum = x => x.spent + x.held;
   return { hold, trial: a.state === 'trial', end: a.end,
-    renewal: a.renews ? a.until : 0, left: a.limit - jobs.filter(j => j.state === 'done').length, running: jobs.filter(j => j.state === 'held').map(j => j.at),
+    renewal: a.renews || (!u.closed && Object.values(u.subs || {}).some(f => canResume(f, a.until - 1))) ? a.until : 0, // a cancelled member may resume until the paid month ends
+    left: a.limit - jobs.filter(j => j.state === 'done').length, running: jobs.filter(j => j.state === 'held').map(j => j.at),
     spent: u.money && u.money.from === a.from ? sum(u.money) : 0, cal: u.cal ? u.cal.key : '', calSpent: u.cal ? sum(u.cal) : 0 };
 }
 const moment = now => ({ now, key: monthKey(now), next: nextMonth(now) });
@@ -170,7 +171,7 @@ export class Ledger {
   async op_premium(a) {
     const u = await this.user(a.uid), g = await this.money(a, u), p = access(u, a.now), v = this.honest(this.view(u, a), u, a, g), open = g.sale, paid = Object.values((u && u.subs) || {}).some(f => f.paid), gone = !!(u && u.closed);
     // A trial that ended while nobody can buy stays open, so a student is never locked out with no way to pay.
-    const state = a.dev ? 'developer' : p.state === 'ended' && !paid && !open ? 'extra' : p.state;
+    const state = a.dev ? 'developer' : p.state === 'ended' && !paid && (!open || g.later) ? 'extra' : p.state;
     return { now: a.now, state, plansOpen: ['developer', 'member', 'trial', 'extra'].includes(state), until: p.until, graceUntil: p.renews ? p.end : 0, renews: p.renews, failed: p.failed, processing: p.processing,
       limit: v.limit, used: v.used, remaining: v.remaining, ...(v.short ? { short: v.short } : {}), resets: v.resets || 0, trialAvailable: !a.dev && p.state === 'none' && !p.processing && g.trial && !gone, canBuy: !a.dev && open && !g.later && !gone && p.state !== 'member' && !p.processing };
   }
@@ -223,7 +224,7 @@ export class Ledger {
   }
   async op_reserve(a) {
     const u = (await this.user(a.uid)) || { jobs: {} }, g = await this.money(a, u), { m, t, mine } = g, v = this.view(u, a);
-    if (v.tier === 'free') return { error: 'premium_required', trialAvailable: v.trialAvailable && (a.sales === undefined || g.trial) };
+    if (v.tier === 'free') return { error: 'premium_required', trialAvailable: v.trialAvailable && !u.closed && (a.sales === undefined || g.trial) };
     for (const [k, j] of Object.entries(u.jobs)) if (a.now - j.at > 62 * DAY) delete u.jobs[k];
     const day = Math.floor(a.now / DAY), calls = u.day === day ? u.calls : 0, old = u.jobs[a.id];
     if (calls >= CALLS_PER_DAY) return { error: 'too_many' };
