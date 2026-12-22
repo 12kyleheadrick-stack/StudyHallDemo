@@ -19,6 +19,13 @@ Built December 18, 2026. The Worker with the ledger was deployed with AI off on 
 - **Warnings to Kyle:** the dashboard, and a daily check (`.github/workflows/premium-check.yml`) that opens a GitHub issue. "Soon" at half of the month's AI money or 11 members at $5. "Now" at 80%. Buying pauses by itself when less than $0.31 is left.
 - **To raise the AI budget (needs Kyle's yes to the amount):** change `AI_MONTHLY_BUDGET_USD` in `wrangler.toml` and the test that checks it, add credit in the Anthropic account, then deploy.
 
+### When Premium ends (built, flag `premiumPay` off)
+- Only plans made with Premium become view only. They can still be read, exported, imported and deleted. Free plans always work. Nothing saved is removed or changed, and editing returns when the server confirms Premium.
+- Offline: a renewing member keeps working until 7 days after the paid date. A trial or cancelled membership ends on its known date.
+- It works only while `premiumPay`, `aiPlans` and `accounts` are all on.
+- **Order to turn it on:** 1) deploy the Worker, so `/premium/status` sends the server time `now`. 2) Check that a signed-in account gets it. 3) Turn `premiumPay` on, after `aiPlans` and Kyle's yes.
+- **Undo:** set `premiumPay` to false first. Only then roll the Worker back, because without `now` the app cannot read the answer and closes plans after 7 days.
+
 ### Test server
 - `wrangler.test.toml` is a separate copy of the Worker, `studymeadow-test`, with its own ledger and the Stripe sandbox price. Nothing on it reaches the live server.
 - Its `ANTHROPIC_API_KEY` is a made-up value, so it cannot spend AI money. Sandbox keys go only here, always with `-c wrangler.test.toml`.
