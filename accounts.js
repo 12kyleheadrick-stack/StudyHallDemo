@@ -36,7 +36,7 @@
   function deletionRunning(s) { var since = Date.now() - Number(deleting(s).replace('busy ', '')); return since >= 0 && since < 60000; }
   var HALF_DELETED = 'Your cloud copy was removed but the account was not, so syncing is paused. Sign out, sign in again, then delete again.';
   var NOT_FINISHED = 'Deleting your account did not finish, so syncing is paused. Sign out and sign in again. Then delete it again, or keep using it.';
-  var NO_ROOM = 'Nothing was deleted. This browser has no room to keep your plans after the account is gone. Use Export under Data first, or press the button again to delete the account and its plans.';
+  var NO_ROOM = 'Nothing was deleted. This browser has no room to keep your plans after the account is gone. Tap "Save a backup file" in Settings first, or press the button again to delete the account and its plans.';
   function clearSession() { try { if (current(session)) store(session.shared).removeItem(SESSION_KEY); } catch (e) {} session = null; engine = null; }
 
   function post(url, body, form) {

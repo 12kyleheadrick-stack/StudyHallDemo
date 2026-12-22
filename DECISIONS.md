@@ -1,5 +1,10 @@
 # Decision and knowledge log
 
+## 2026-12-22 · Backup in plain words
+- What: the Settings "Data" card is now "Back up your plans": "Save a backup file", "Restore from a backup file" (a file chooser with a confirm), pasting text tucked away. No "JSON/export/import" wording for students. File name and format unchanged; restoring still only adds. The flag `copyList` list now shows only deleted plans, by name (flag still off).
+- Why: a 14-year-old could not tell what Export, Prepare import or Import JSON did.
+- Rollback: revert this commit (wording and one new restore button; no saved-data change).
+
 ## 2026-12-21 · Premium student screens: plan approved, and the mark on Premium plans
 
 - Kyle has not applied for Stripe Managed Payments yet. He chose to build the screens now, with the parts that depend on Stripe last. Plan: `docs/superpowers/plans/2026-12-21-premium-student-screens.md`.

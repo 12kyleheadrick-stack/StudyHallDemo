@@ -535,7 +535,7 @@ ok('app has no available-time code left', !/availab/i.test(fs.readFileSync(path.
     ok('backup: "Remind me later" hides it', await bp.locator('text=Back up your plans').count() === 0);
     await bp.evaluate(d => { localStorage.setItem('studyHallDemo_backup', JSON.stringify({ since: Date.now() - 20 * d, last: Date.now() - 9 * d, snoozeUntil: Date.now() - 1 })); render(); }, D);
     ok('backup: after the snooze it returns and says how old the last backup is', /9 days ago/.test(await bp.locator('[aria-label="Backup reminder"]').innerText()));
-    const dl = bp.waitForEvent('download'); await bp.click('text=Download backup'); await dl; await sleep(200);
+    const dl = bp.waitForEvent('download'); await bp.click('text=Save a backup file'); await dl; await sleep(200);
     ok('backup: downloading clears the reminder and records the date', await bp.locator('text=Back up your plans').count() === 0 && await bp.evaluate(() => Date.now() - JSON.parse(localStorage.getItem('studyHallDemo_backup')).last < 10000));
     await bp.evaluate(() => { window.__moveNoticeTest = true; render(); });
     ok('move notice: shows on the old address with plans', await bp.locator('[aria-label="Moving notice"]').count() === 1);

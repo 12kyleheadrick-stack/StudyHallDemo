@@ -28,7 +28,7 @@ Only to run the service: sign you in, keep your plans in sync across your device
 We keep your data until you delete your account. **Delete my account** in the app removes your sign-in and your cloud study data. Accounts unused for 24 months are deleted. [Reviewer: confirm retention period.] Your guest-mode data on a device stays on that device until you clear it. On a shared computer, choose "This is a shared computer" when signing in: nothing is kept on the device after you sign out.
 
 ## 7. Your choices and rights
-You can download your data (Export in the app), correct it in the app, and delete it. Email the contact above for anything you cannot do in the app. [Reviewer: add any rights required where we expect users, e.g. state laws.]
+You can download your data ("Save a backup file" in Settings), correct it in the app, and delete it. Email the contact above for anything you cannot do in the app. [Reviewer: add any rights required where we expect users, e.g. state laws.]
 
 ## 8. Security
 Passwords are handled by Google. Data in transit uses HTTPS. Database rules let a signed-in user read and write only their own record. No system is perfectly secure; tell us if you find a problem.
@@ -40,7 +40,7 @@ StudyMeadow is not directed to children under 13. If a school wants to use it, c
 If this policy changes in a way that matters, we will say so in the app before it takes effect.
 
 ## Terms of use (short form)
-- Free, provided as is, without promises of availability; we may change or stop the service. Keep your own copy of anything important (use Export).
+- Free, provided as is, without promises of availability; we may change or stop the service. Keep your own copy of anything important (use "Save a backup file" in Settings).
 - Do not misuse the service, try to access other people's data, or overload it.
 - You are responsible for keeping your password safe. We may suspend accounts that abuse the service.
 - Study suggestions, vocabulary and practice questions are aids, not a guarantee of grades or accuracy.

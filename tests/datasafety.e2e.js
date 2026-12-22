@@ -153,6 +153,17 @@ const PNG = 'data:text/plain;base64,' + Buffer.from('secret essay').toString('ba
     const s3 = await p.evaluate(() => { ['dashboard', 'progress', 'settings'].forEach(v => { state.view = v; render(); }); buildICS(); return JSON.parse(localStorage.getItem('studyHallDemo_v1')); });
     ok('a broken backup adds only its usable parts', s3.assignments.map(x => x.id).join() === 'a1,ok' && Object.keys(s3.activity).sort().join() === '2026-12-01,2026-12-02', JSON.stringify([s3.assignments, s3.activity])); await a.context().close(); await p.context().close();
   });
+  await part('restore from file', async () => {
+    const c = await context(), p = await tab(c); await p.evaluate(() => go('settings'));
+    const pick = text => p.setInputFiles('#restoreFile', { name: 'study-planner.json', mimeType: 'application/json', buffer: Buffer.from(text) });
+    await pick(JSON.stringify(full())); await p.waitForSelector('#cbOk');
+    ok('restore from a file: asks first and says nothing is deleted', /Nothing is deleted/.test(await p.innerText('#confirmBox')) && await names(p) === '');
+    await p.click('#cbOk'); await p.waitForFunction(() => state.subjects.length === 1);
+    ok('restore from a file: the plans come back and are saved', await p.evaluate(() => JSON.parse(localStorage.getItem('studyHallDemo_v1')).subjects[0].name) === 'Biology' && /1 plan added/.test(await p.innerText('#toast')));
+    await pick('not a backup'); await p.waitForTimeout(300);
+    ok('restore from a file: a wrong file changes nothing and says so in plain words', await names(p) === 'Biology' && /not a StudyMeadow backup\. Nothing was changed/.test(await p.innerText('#toast')) && !/JSON|import/i.test(await p.innerText('.backup-card')));
+    await c.close();
+  });
   const reload = async p => { await p.reload(); await p.waitForSelector('#navSet'); await p.waitForTimeout(500); }, copyIds = p => p.evaluate(async () => (await copyTx('readonly', st => st.getAllKeys())).join());
   await part('copies', async () => {
     const c = await seeded(full()), p = await tab(c); await p.waitForTimeout(500); ok('a daily safety copy is made', /^studyHallDemo_v1\|day\|\d{4}-\d\d-\d\d$/.test(await copyIds(p)), await copyIds(p));
