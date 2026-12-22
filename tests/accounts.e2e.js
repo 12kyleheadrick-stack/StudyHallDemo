@@ -319,6 +319,7 @@ const guestState = (name, id = 'g1') => ({ subjects: [subj(id, name)], quickTask
     await P.fill('#acctLink', 'not a link'); await P.click('#acctCard button:text-is("Confirm")'); await P.waitForSelector('text=Paste the whole link');
     ok('a bad paste gets a plain message and verifies nothing', Object.values(srv4.users)[0].verified === false);
     await P.fill('#acctLink', 'https://studyhall-app.firebaseapp.com/__/auth/action?mode=verifyEmail&oobCode=good-lee@example.com&apiKey=x&lang=en'); await P.click('#acctCard button:text-is("Confirm")'); await P.waitForSelector('text=Sync now', { timeout: 15000 });
+    for (let i = 0; i < 100 && !srv4.docs.u1; i++) await P.waitForTimeout(50); // as above: "Sync now" shows before the upload has finished
     ok('pasting the email link verifies the account without opening the link page', Object.values(srv4.users)[0].verified === true && !!srv4.docs.u1);
     ok('no page errors in the paste flow', P.errs.length === 0, P.errs.join(' | ')); }
   const allErrs = [A, B, C, D, E].flatMap(p => p.errs); ok('no page errors during account flows', allErrs.length === 0, allErrs.join(' | '));
