@@ -27,6 +27,7 @@ One page. Start here when you do not know which doc holds the answer. Every Mark
 - `SIMULATED_USER_TESTING.md`: hourly simulated students (`simtest/`).
 - `qa/README.md`, `qa/REPORT_TEMPLATE.md`: the repeatable full QA audit and its report format.
 - `qa/GUIDE.md`: notes for checking the Meadow Guide. Before changing or reviewing it.
+- `team/HOSTING_MOVE.md`: moving the site from GitHub Pages to Cloudflare: switch, checks, undo. Before touching hosting.
 - `team/QA_CHECKLIST.md`: what an independent reviewer checks before work counts as done.
 
 ## The AI team
