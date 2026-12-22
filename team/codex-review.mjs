@@ -42,7 +42,7 @@ const HIGH_RISK_PATHS = [
 ];
 // Lines added or removed in these places can change saved student data, sign-in or money.
 const HIGH_RISK_CONTENT = /normalizeState|migrateTopics|studyHallDemo_v1|localStorage\.(setItem|removeItem|clear)|Content-Security-Policy|idToken|Authorization|stripe|firebase|signInWith|deleteAccount/i;
-const BLOCKED_FILES = /(^|\/)\.env|secret|credential|\.pem$|\.key$|^legacy\//i;
+const BLOCKED_FILES = /(^|\/)\.env|\.dev\.vars|\.npmrc|id_rsa|secret|credential|\.pem$|\.key$|^legacy\//i;
 const SECRET_CONTENT = /BEGIN [A-Z ]*PRIVATE KEY|\bsk-[A-Za-z0-9_-]{20,}|\b(?:sk|rk)_live_[A-Za-z0-9]{10,}|\bwhsec_[A-Za-z0-9]{10,}|\bghp_[A-Za-z0-9]{20,}|\bgithub_pat_[A-Za-z0-9_]{20,}/;
 const LIMIT_TEXT = /usage limit|rate.?limit|quota|limit (?:has been )?reached|too many requests|\b429\b|try again (?:in|at|after)|upgrade your plan|credits? (?:are|is) (?:exhausted|required)/i;
 const MAX_PATCH = 90000;
@@ -111,11 +111,12 @@ function addReview(r, entry) {
       Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 50);
     }
   }
+  if (!held) throw new Stop('Could not record the review result (the log is locked by another process). Nothing was recorded; run the review again.', 4);
   try {
     const list = readJson(r.reviews, []);
     list.push(entry);
     writeJson(r.reviews, list.slice(-100));
-  } finally { if (held) rmSync(lock, { force: true }); }
+  } finally { rmSync(lock, { force: true }); }
 }
 const ago = iso => {
   const m = Math.round((Date.now() - new Date(iso)) / 60000);
@@ -377,7 +378,8 @@ const MERGE_WORDS = /\bgh(?:\.\w+)?\b[^]*\bpr\s+merge\b|\bgh(?:\.\w+)?\b[^]*\bap
 const PLAIN_MERGE = /^gh pr merge (\d{1,7})((?: (?:--squash|--merge|--rebase|--delete-branch|-s|-m|-r|-d))*)(?: --match-head-commit[ =]([0-9a-fA-F]{40}))?((?: (?:--squash|--merge|--rebase|--delete-branch|-s|-m|-r|-d))*)$/;
 export function parseMerge(command) {
   const text = String(command || '').trim();
-  if (!MERGE_WORDS.test(text)) return { merge: false };
+  // Quotes, backslashes and backticks are dropped first, so gh pr "merge" or gh pr me\rge cannot hide the words.
+  if (!MERGE_WORDS.test(text.replace(/["'`\\]/g, ''))) return { merge: false };
   const m = PLAIN_MERGE.exec(text);
   if (!m) return { merge: true, plain: false };
   return { merge: true, plain: true, pr: m[1], pin: (m[3] || '').toLowerCase() };

@@ -88,7 +88,7 @@ t('--context keeps the shell tool but stays read-only', !cap.args.includes('shel
 t('--context runs in a copy, not the working repo', path.resolve(cap.cwd) !== path.resolve(work) && cap.listing.includes('README.md') && cap.listing.includes('qa/demo.js'));
 t('tokens never reach Codex', !cap.envKeys.some(k => /TOKEN|OPENAI/i.test(k)) && cap.envKeys.some(k => /^PATH$/i.test(k)));
 
-git('checkout', '-q', '-b', 'ctx'); for (const f of ['legacy/old.js', 'vendor/lib.js', '.env.local', 'notes/secret-plan.txt', 'safe.js']) commitFile(f, 'x\n', 'add ' + f);
+git('checkout', '-q', '-b', 'ctx'); commitFile('worker/.dev.vars', 'X=1\n', 'dev vars'); r = cli(['review', 'worker/.dev.vars']); t('.dev.vars is never sent', r.code === 2 && /Not sending/.test(r.out), r.out); for (const f of ['legacy/old.js', 'vendor/lib.js', '.env.local', 'notes/secret-plan.txt', 'safe.js']) commitFile(f, 'x\n', 'add ' + f);
 fs.writeFileSync(path.join(work, 'untracked-private.txt'), 'x');
 r = cli(['review', '--context', '--ignore-untracked', 'safe.js']); cap = JSON.parse(fs.readFileSync(capture, 'utf8'));
 t('context copy has the code but not legacy, vendor, env files, secrets or untracked files', r.code === 0 && cap.listing.includes('safe.js') && !cap.listing.some(f => /legacy|vendor|\.env|secret|untracked-private/.test(f)), JSON.stringify(cap.listing));
@@ -200,7 +200,7 @@ const bypass = ["# it's reviewed\ngh pr merge 88 --squash", "cat <<EOF\ndon't\nE
   'echo "$(gh pr merge 88 --squash)"', 'GH pr merge 88 --squash', 'GH.EXE pr merge 88', 'gh.cmd pr merge 88', 'gh pr checkout 88 && gh pr merge --squash',
   'git -C . checkout risky && gh pr merge --squash', 'echo 88 | xargs gh pr merge --squash', 'gh pr merge -sb 77 88', 'gh pr merge 77 -Rowner/other', 'GH_REPO=owner/other gh pr merge 77',
   'cd /c/other && gh pr merge 77 --squash', 'gh api -X PUT repos/o/r/pulls/88/merge', 'gh pr merge 77 --body "--match-head-commit x"', 'gh pr merge 77 --squash; gh pr merge 88 --squash',
-  'gh pr merge 77 --repo owner/other --squash', 'gh pr merge 88 --squash\ngh pr merge 77', 'gh pr merge \\\n88 --squash', 'gh   pr   merge 88'];
+  'gh pr merge 77 --repo owner/other --squash', 'gh pr merge 88 --squash\ngh pr merge 77', 'gh pr merge \\\n88 --squash', 'gh   pr   merge 88', 'gh pr "merge" 88 --squash', "gh 'pr' merge 88", 'gh pr me\\rge 88', 'gh `pr` merge 88'];
 for (const cmd of bypass) { r = guard(cmd, two); t('bypass refused: ' + JSON.stringify(cmd).slice(0, 60), r.code === 2, r.out); }
 // a recorded FAIL blocks even a low-risk PR, and a waiver (Kyle's decision) overrides it
 git('checkout', '-q', 'main'); git('checkout', '-q', '-b', 'cssfail'); const cssHead = commitFile('style.css', 'a{}\n', 'css');
@@ -240,6 +240,13 @@ cli(['review', 'accounts.js'], { FAKE_MODE: 'fail' }); r = cli(['gate']);
 t('a later partial FAIL blocks even after a full PASS', r.code === 2, r.out);
 git('checkout', '-q', 'feature');
 r = cli(['hook-merge-guard'], {}, 'not json'); t('hook fails closed on malformed input', r.code === 2 && /BLOCKED/.test(r.out), r.out);
+
+// --- a held lock never lets a second writer overwrite the log ---
+const lockFile = path.join(work, '.git', 'meadow-reviews.json.lock'); fs.writeFileSync(lockFile, '1');
+const heldBefore = reviews().length;
+r = cli(['waive', 'Kyle said this record must not be written while locked']);
+t('a writer that cannot get the lock fails and writes nothing', r.code !== 0 && /locked/.test(r.out) && reviews().length === heldBefore, r.out);
+fs.rmSync(lockFile, { force: true });
 
 // --- several worktrees recording at the same time ---
 const before = reviews().length;
