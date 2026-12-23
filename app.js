@@ -532,6 +532,10 @@ const TOPIC_INFO=[
 QLIB.forEach((c,i)=>{c.info=TOPIC_INFO[i]||null});
 /* extra generated math practice lives in catalog/qlib-math.js; added after the older entries so those keep priority */
 QLIB.push(...MATH_EXTRA);
+/* "functions of several variables", "function of an angle": what the function is of is math too */
+const MATH_OF=/variable|\bangle|^[a-z]$|^(real|complex) numbers?/i;
+/* words that make "functions" a math topic */
+const MATH_FN=/graph|evaluat|inver|compos|domain|range|notation|relation|intro\w*( to)? functions|basic functions|types? of functions|transform|piecewise|linear|quadratic|cubic|polynom|rational|radical|root|expon|\blogs?\b|logarith|trig|\b(co)?sine?\b|\btan|absolute|periodic|model|parent|famil|zero|limit|deriv|integral(?! protein)|continu|growth|decay|shift|increas|decreas|logistic|chapter \d|variable|average|understanding functions|review|operation|combin|vector|\b[fxy]\b|table|rules?\b|one.to.one|unit \d|even|odd|angle/i;
 const matNode={},matSeen=new Map(); /* caches of nodeMaterial() and materialOf() */
 /* everyday names for existing entries (catalog/kb-aliases.js): each alias row is attached to its entry as e.al = [{p: plan-name pattern, t: whole-topic pattern}] */
 (function(){const rows=(typeof window!=='undefined'&&window.KB_ALIASES)||[];const esc=x=>x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');rows.forEach(r=>{const hits=KB.filter(e=>e.re.test(r[1]));const e=hits.find(h=>h.re.source.toLowerCase()===r[1])||hits.find(h=>h.k!=='math')||hits[0];if(!e)return;(e.al=e.al||[]).push({p:new RegExp(r[0],'i'),t:new RegExp('^(the )?('+r.slice(2).map(x=>esc(x).replace(/ /g,'[ -]')).join('|')+')s?$','i')})})})();
@@ -1070,10 +1074,6 @@ function nodeMaterial(id,deep){if(!deep&&hasOwn(matNode,id))return matNode[id];c
 if(to===0)m={none:true};else if(typeof to==='string'){if(to[0]==='~'){const cat=QLIB.find(c=>c.re.source===to.slice(1));if(cat)m={cat}}else if(to[0]==='='){const e=kbOf(n.kind,to.slice(1));if(e)m={e}}else m=nodeMaterial(to,true)}
 else if(n){const cat=n.kind==='math'?topicCat(n.name,null):null,e=cat?null:kbOf(n.kind,n.name);if(cat)m=mathMaterial(cat,n.name);else if(e)m={e}}
 return deep?m:(matNode[id]=m)}
-/* "functions of several variables", "function of an angle": what the function is of is math too */
-const MATH_OF=/variable|\bangle|^[a-z]$|^(real|complex) numbers?/i;
-/* words that make "functions" a math topic */
-const MATH_FN=/graph|evaluat|inver|compos|domain|range|notation|relation|intro|basic|transform|piecewise|linear|quadratic|cubic|polynom|rational|radical|root|expon|\blogs?\b|logarith|trig|\b(co)?sine?\b|\btan|absolute|periodic|model|parent|famil|zero|limit|deriv|integral(?! protein)|continu|growth|decay|shift|increas|decreas|logistic|chapter \d|variable|average|understand|review|types? of|operation|combin|vector|\b[fxy]\b|table|rules?\b|one.to.one|unit \d|even|odd|angle/i;
 function findMaterial(s,k){const plan=planText(s),pk=subjectKind(s,k),I=window.StudyHallIntake;const al=s&&KB.find(e=>e.al&&e.al.some(a=>a.t.test(k)&&a.p.test(plan)));
 const calc=kindOk(pk,'math')?calcTopic(k,s):null,words=()=>{const e=wordKb(s,k),cat=mathAllowed(s,k)?topicCat(k,s):null;return cat?mathMaterial(cat,k):e?{e}:{}};if(!I)return words();
 const own=((window.PLAN_KINDS||[]).find(x=>x[1].test(plan))||[I.kindOf(plan)])[0],r=I.interpretEntry(k,{kind:own,course:plan}),broad=r.status==='broad';const ids=((r.nodeIds||[]).length?r.nodeIds:(r.options||[]).map(o=>o.id)).filter(id=>I.BY[id]);

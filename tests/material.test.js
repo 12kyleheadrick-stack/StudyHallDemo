@@ -40,8 +40,8 @@ const WANT = [
   ['Finals', 'Modeling with functions', 'model'], ['Finals', 'Cubic functions', 'function'], ['Finals', 'Functions unit 1', 'function'], ['Physics', 'Linear functions', ''], ['Physics', 'Linear models', ''], ['Chemistry', 'Linear models', ''], ['AP Psychology', 'Induction', ''],
   ['Algebra 1', 'Factoring monomials', 'factor'], ['Algebra 1', 'Common monomial factors', 'factor'], ['Algebra 1', 'Factored form of polynomials', 'factor'], ['Algebra 1', 'Graphing quadratics with intercepts', 'quadratic'], ['Algebra 1', 'Intercepts of a graph', 'line equation'], ['Algebra 1', 'Repeating decimals', 'fraction'], ['Computer Science', 'Decimals to binary', 'binary'],
   // fourth review: what the function is OF decides
-  ['Finals', 'Structure and function of the root', '!math'], ['Finals', 'Functions of roots and stems', '!math'], ['Finals', 'Basic functions of the liver', 'digestion'], ['Finals', 'Understanding functions of the brain', 'Neuron'], ['Finals', 'Integral proteins function', 'Active transport'], ['Physics', 'Position as a function of time', '!math'], ['Finals', 'Growth functions', 'growth'], ['Finals', 'Shifts of functions', 'shift'],
-  ['Physics', 'Linear motion', '!Hybrid'], ['Chemistry', 'Linear geometry', 'hybrid'],
+  ['Finals', 'Structure and function of the root', '!math'], ['Finals', 'Functions of roots and stems', '!math'], ['Finals', 'Basic functions of the liver', 'digestion'], ['Finals', 'Understanding functions of the brain', 'Neuron'], ['Finals', 'Integral proteins function', 'Active transport'], ['Physics', 'Position as a function of time', '!math'], ['Finals', 'Growth functions', 'growth'], ['Finals', 'Intro to brain function', 'Neuron'], ['Finals', 'Types of brain functions', 'Neuron'], ['Finals', 'Introduction to functions', 'function'], ['Finals', 'Types of functions', 'function'], ['Finals', 'Shifts of functions', 'shift'],
+  ['Physics', 'Linear motion', '!Hybrid'], ['Algebra 2', 'Nonlinear inequalities', 'quadratic|'], ['Algebra 2', 'Irrational functions', ''], ['My study plan', 'Functions of several variables', 'several variables'], ['Finals', 'Functions of x', 'function'], ['Chemistry', 'Linear geometry', 'hybrid'],
   // a shared word in another subject
   ['AP Psychology', 'The endocrine system', 'gland'], ['AP Psychology', 'Power and obedience', 'Conformity'], ['Criminal Justice', 'The court system', 'Trial court'], ['Finals', 'The solar system', 'planet'], ['Finals', 'Growth mindset', 'mindset'],
   ['Finals', 'Economic growth', 'Real GDP'], ['AP Computer Science A', 'Inheritance', 'Encapsulation'], ['Operating Systems', 'Memory management', 'RAM'], ['Environmental Science', 'Ecosystems and energy flow', 'Producer'],
@@ -87,6 +87,13 @@ const WANT = [
   ok('material of the own subject goes first', r.first.length === 0, r.first.join('; '));
   ok('a topic under its own name gets its own material', r.exact.length === 0, r.exact.length + ': ' + r.exact.join(', '));
   ok('answered practice from before keeps its questions', r.old.math); ok('unanswered practice gets the right subject', r.old.fresh); ok('newly answered practice keeps the right subject', r.old.kept);
+  /* opening the app with these topics already saved: loading looks up every topic before the rest of app.js has run, so anything it needs must be defined first */
+  { const plans = [...new Set(WANT.map(w => w[0]))].map((name, i) => { const topics = [...new Set(WANT.filter(w => w[0] === name).map(w => w[1]).concat(['Functions', 'Linear functions', 'Trig functions', 'Function of the kidney', 'Functions of two variables']))];
+      return { id: 'load' + i, name, topics, cards: [], materials: [], topicMeta: {}, mode: 'topics', difficulty: 'Moderate', endDate: '2099-01-31', schedule: { '2099-01-01': topics.map((t, j) => ({ id: 'l' + i + '_' + j, type: 'Practice', topic: t, durationMin: 20, done: false, practiceSet: 0 })) } }; });
+    const c = await b.newContext(); await c.addInitScript(v => localStorage.setItem('studyHallDemo_v1', v), JSON.stringify({ subjects: plans, quickTasks: [], settings: {}, logged: {} }));
+    const q = await c.newPage(), bad = []; q.on('pageerror', e => bad.push(e.message)); await q.goto('file://' + path.resolve(process.argv[2] || 'index.html'));
+    const seen = await q.evaluate(() => ({ html: document.getElementById('app').innerHTML.length, plans: typeof state === 'undefined' ? 0 : state.subjects.length })).catch(e => ({ html: 0, plans: 0, e: e.message }));
+    ok('the app opens with every one of these topics already saved', !bad.length && seen.html > 500 && seen.plans === plans.length, bad.join(' | ') + ' ' + JSON.stringify(seen)); await c.close(); }
   ok('no page errors', errs.length === 0, errs.join(' | '));
   console.log(`${pass} passed, ${fail} failed`); await b.close(); process.exit(fail ? 1 : 0);
 })();
