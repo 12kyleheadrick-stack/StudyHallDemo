@@ -176,7 +176,7 @@ export class Ledger {
     await Promise.all([this.store.put('user:' + uid, u), ...(changed ? [this.store.put('claims', all)] : []), ...(month || []).length ? [this.store.put(...month)] : []]);
   }
   /* What is left of this month's money, seen from one account.
-     free: after everything set aside. sale, trial: whether this account may buy or start a trial; its own open page is its own room.
+     free: after everything set aside. sale, trial: whether this account may buy or start a trial; for buying, its own open page is its own room. A trial comes on top of that page.
      Selling also needs next month's money: budgetNext, which is the same amount unless it is given.
    later: 0, or from when this account may buy, because its own limits would refuse some of the 20 new plans this month.
      owed: what an account with failed reads must leave alone. Another account's own failed reads are taken off its part first,
@@ -187,7 +187,7 @@ export class Ledger {
     for (const [uid, c] of await this.claims()) if (uid !== a.uid) { const n = claimed(c, t); others += n; next += claimedNext(c, t); const pays = !c.trial || !(t.now < c.end) ? n : paymentRoom(c, t); paying += pays; owed += Math.max(0, pays - (c.cal === t.key && c.wasted || 0)); }
     const free = a.budget - used - others - claimed(mine, t), sale = !!a.sales && a.budget - used - others - claimed(mine, t, false) >= SALE_ROOM && budgetNext - next >= MONTH_ROOM;
     const later = u && ((u.failMonth === t.key && u.fails >= FAILS_PER_MONTH) || (u.cal && u.cal.key === t.key && u.cal.spent + u.cal.held + SALE_ROOM > MEMBER_CAP)) ? t.next : 0;
-    return { t, m, mine, used, free, owed, sale, later, trial: sale && a.budget - free + TRIAL_CAP <= a.budget * MEMBERS_ONLY && (a.now + TRIAL_DAYS * DAY <= t.next || next + TRIAL_CAP <= budgetNext * MEMBERS_ONLY), extra: Math.min(Math.floor(a.budget * MEMBERS_ONLY), a.budget - paying) - used };
+    return { t, m, mine, used, free, owed, sale, later, trial: sale && a.budget - free + TRIAL_CAP <= a.budget * MEMBERS_ONLY && (a.now + TRIAL_DAYS * DAY <= t.next || next - claimedNext(mine, t, false) + claimedNext(mine, t) + TRIAL_CAP <= budgetNext * MEMBERS_ONLY), extra: Math.min(Math.floor(a.budget * MEMBERS_ONLY), a.budget - paying) - used };
   }
   /* Shows only plans that would be accepted at the highest price. short: why there are fewer than the unused ones. */
   honest(v, u, a, g) {
