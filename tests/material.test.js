@@ -173,9 +173,12 @@ const WANT = [
     const seen = await q.evaluate(() => ({ html: document.getElementById('app').innerHTML.length, plans: typeof state === 'undefined' ? 0 : state.subjects.length })).catch(e => ({ html: 0, plans: 0, e: e.message }));
     ok('the app opens with every one of these topics already saved', !bad.length && seen.html > 500 && seen.plans === plans.length, bad.join(' | ') + ' ' + JSON.stringify(seen)); await c.close(); }
   /* standard lesson titles (tests/lesson-titles.json): the material of each was read and approved. A change fails here until someone reads the new match and runs this file with --update. */
-  { const file = path.join(__dirname, 'lesson-titles.json'), saved = JSON.parse(fs.readFileSync(file, 'utf8'));
+  { const file = path.join(__dirname, 'lesson-titles.json'), saved = {}, groups = JSON.parse(fs.readFileSync(file, 'utf8')); /* plans -> material -> titles */
+    Object.entries(groups).forEach(([plans, M]) => Object.entries(M).forEach(([m, titles]) => plans.split(', ').forEach(c => titles.forEach(line => line.split('; ').forEach(t => { (saved[c] = saved[c] || {})[t] = m; })))));
     const now = await p.evaluate(S => Object.fromEntries(Object.entries(S).map(([c, T]) => [c, Object.fromEntries(Object.keys(T).map(t => { const m = materialOf({ id: 'x', name: c, topics: [t] }, t); return [t, m.cat ? 'practice: ' + m.cat.re.source.slice(0, 60) : m.e ? m.e.k + ': ' + m.e.t[0][0] : 'none']; }))])), saved);
-    if (process.argv.includes('--update')) fs.writeFileSync(file, JSON.stringify(now, null, 1) + '\n');
+    if (process.argv.includes('--update')) { const out = {}, plans = Object.keys(now), all = [...new Set(plans.flatMap(c => Object.keys(now[c])))];
+      all.forEach(t => { const by = {}; plans.filter(c => t in now[c]).forEach(c => (by[now[c][t]] = by[now[c][t]] || []).push(c)); Object.entries(by).forEach(([m, cs]) => { const g = out[cs.join(', ')] = out[cs.join(', ')] || {}; (g[m] = g[m] || []).push(t); }); });
+      Object.values(out).forEach(g => Object.keys(g).forEach(m => { const L = []; g[m].forEach(t => { if (L.length && (L[L.length - 1] + '; ' + t).length < 160) L[L.length - 1] += '; ' + t; else L.push(t); }); g[m] = L; })); fs.writeFileSync(file, JSON.stringify(out, null, 1) + '\n'); }
     else Object.keys(saved).forEach(c => { const d = Object.keys(saved[c]).filter(t => saved[c][t] !== now[c][t]); ok(`${Object.keys(saved[c]).length} lesson titles in ${c} keep their approved material`, !d.length, d.map(t => `${t}: ${saved[c][t]} -> ${now[c][t]}`).join('; ')); }); }
   ok('no page errors', errs.length === 0, errs.join(' | '));
   console.log(`${pass} passed, ${fail} failed`); await b.close(); process.exit(fail ? 1 : 0);
