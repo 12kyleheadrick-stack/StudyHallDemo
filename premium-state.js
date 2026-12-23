@@ -51,7 +51,8 @@
         account.lastRead = raw;
         saved = JSON.parse(raw);
       } catch { return; }
-      if (valid(saved?.answer) && (!account.answer || saved.answer.now > account.answer.now)) {
+      // With equal server times the stored one counts, so all tabs end up with the same answer.
+      if (valid(saved?.answer) && (!account.answer || saved.answer.now >= account.answer.now)) {
         account.answer = saved.answer;
         account.firstFail = 0;
       } else if (!account.answer && timestamp(saved?.firstFail)) {

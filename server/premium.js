@@ -117,7 +117,7 @@ export function claimOf(u) {
   const wasted = u.cal && u.cal.wasted;
   return { hold, since, trial: a.state === 'trial', ...(a.lapsed ? { lapsed: true } : {}), ...(wasted ? { wasted } : {}), end: a.end,
     renewal: (a.renews && !a.lapsed) || (!u.closed && Object.values(u.subs || {}).some(f => mayResume(f, a.until - 1))) ? a.until : 0, // a cancelled member may resume until the paid month ends, also after winning a dispute
-    left: a.limit - jobs.filter(j => j.state === 'done').length, running: jobs.filter(j => j.state === 'held').map(j => j.at),
+    left: a.limit - jobs.filter(j => j.state === 'done').length, running: jobs.filter(j => j.state === 'held').map(j => [j.at, j.worst || 0]),
     spent: u.money && u.money.from === a.from ? sum(u.money) : 0, cal: u.cal ? u.cal.key : '', calSpent: u.cal ? sum(u.cal) : 0 };
 }
 const moment = now => ({ now, key: monthKey(now), next: nextMonth(now) });
@@ -130,8 +130,9 @@ const paymentRoom = (c, t) => !(t.now < c.hold) ? 0 : c.since && monthKey(c.sinc
    A trial, and a member whose renewal Stripe gave up on, would buy new plans with it: then it counts as well. */
 export function claimed(c, t, withPayment = true) {
   if (!c) return 0; const payment = withPayment ? paymentRoom(c, t) : 0; if (!(t.now < c.end)) return payment;
-  const left = Math.max(0, c.left - c.running.filter(at => t.now - at < 2 * MIN).length); // the price of a running read is already in the month's held money
-  const plans = Math.min(left * READ_PRICE, Math.max(0, (c.trial ? TRIAL_CAP : MEMBER_CAP) - c.spent));
+  // The price of a running read is already in the month's held money. A short read holds less than the highest price, and if it fails its plan comes back at that price: the difference stays set aside.
+  const held = c.running.reduce((sum, [at, worst]) => sum + (t.now - at < 2 * MIN ? Math.min(worst, READ_PRICE) : 0), 0);
+  const plans = Math.min(Math.max(0, c.left * READ_PRICE - held), Math.max(0, (c.trial ? TRIAL_CAP : MEMBER_CAP) - c.spent));
   return Math.min(plans + (renewsBefore(c, t) ? SALE_ROOM : 0), Math.max(0, MEMBER_CAP - calSpent(c, t))) + (c.trial || c.lapsed ? payment : 0);
 }
 const newMonth = () => ({ spent: 0, held: 0, calls: 0, plans: 0, failed: 0, trials: 0 });
@@ -302,7 +303,7 @@ export class Ledger {
     // Failed reads are free to the student, but not for the others: after one, this account may not touch money that is set aside for other members.
     if (!a.dev && u.cal.wasted > 0 && a.worst > a.budget - g.used - g.owed) return { error: 'budget' };
     if (!a.dev) { u.money.held += a.worst; u.cal.held += a.worst; }
-    if (replay) { old.replays++; old.from = who.from; } else u.jobs[a.id] = { hash: a.hash, state: 'held', at: a.now, replays: 0, from: who.from };
+    if (replay) { old.replays++; old.from = who.from; } else u.jobs[a.id] = { hash: a.hash, state: 'held', at: a.now, worst: a.worst, replays: 0, from: who.from };
     u.day = day; u.calls = calls + 1; m.held += a.worst; m.calls++;
     await this.save(a.uid, u, [key, m]); return { ok: true };
   }
