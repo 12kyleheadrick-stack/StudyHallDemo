@@ -58,8 +58,9 @@
       } else if (!account.answer && timestamp(saved?.firstFail)) {
         account.firstFail = Math.min(account.firstFail || Infinity, saved.firstFail);
       }
-      // Tabs can save at the same moment, and the older answer may land last. The tab that knows better puts its answer back.
-      if (saved && account.answer && !(valid(saved.answer) && saved.answer.now >= account.answer.now)) save();
+      // Tabs can save at the same moment, and the older answer may land last. The tab that knows better puts its answer back,
+      // but only one it got from the server itself: a damaged one it once read here must not come back.
+      if (saved && account.answer && account.answer === account.own && !(valid(saved.answer) && saved.answer.now >= account.answer.now)) save();
     }
     function accountChanged(uid, storage, shared = false) {
       const key = 'studyHallDemo_premium_' + uid;
@@ -115,7 +116,7 @@
         const newer = account.answer !== previous && account.answer?.now - answer.now;
         if (newer > 0 || (newer === 0 && request < owner.accepted)) return;
         owner.accepted = request;
-        account.answer = answer;
+        account.answer = account.own = answer;
         account.firstFail = 0;
       } else if (!account.answer && !account.firstFail) {
         account.firstFail = Math.min(at, startedAt + timeoutMs);

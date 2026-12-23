@@ -288,6 +288,14 @@ test('two tabs saving at the same moment: the tab with the newer answer puts it 
   f.data.delete(key); two.decision();
   assert.equal(f.data.size, 0, 'a removed record stays removed');
 });
+test('a damaged future answer in another tab does not come back over a live one', async () => {
+  const f = fixture(), key = 'studyHallDemo_premium_a', one = f.session(), two = f.session();
+  f.data.set(key, JSON.stringify({ answer: { ...renewing, now: start + 400 * day, until: start + 401 * day, graceUntil: start + 408 * day }, firstFail: 0 }));
+  for (const s of [one, two]) s.accountChanged('a', f.storage);
+  await one.check(async () => ended); two.decision();
+  assert.deepEqual(one.decision(), closed('ended'));
+  assert.equal(JSON.parse(f.data.get(key)).answer.state, 'ended');
+});
 test('no request when signed out, damaged cache and storage errors are recoverable', async () => {
   const f = fixture(), s = f.session();
   let calls = 0;

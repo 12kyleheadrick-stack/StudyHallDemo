@@ -20,7 +20,7 @@ export async function syncSub(led, stripe, { uid, subId, pi, now, renew, again =
   let { uid: who, ticket, watch } = await led('ticket', { uid, subId });
   if (!who) { // first time: the subscription carries the reference of the payment page
     const first = await stripe.refOf(subId); if (first && first.ref) ({ uid: who, ticket } = await led('ticket', { ref: first.ref }));
-    if (!who) { await led(first && first.live ? 'note' : 'solved', { kind: 'unknown_subscription', about: subId, now }); return null; } // it cannot be charged any more: solved. With a changed key refOf throws, so nothing is cleared
+    if (!who) { if (first) await led(first.live ? 'note' : 'solved', { kind: 'unknown_subscription', about: subId, now }); return null; } // solved only when Stripe says it ended. A subscription Stripe cannot find changes nothing: an earlier warning stays
   }
   const got = await stripe.facts(subId, pi, watch), { subs, closed } = await led('subs', { uid: who });
   const old = subs.find(x => x.subId === subId); if (got.gone && !old) return null;
