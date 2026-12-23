@@ -23,6 +23,12 @@ const backend = () => { const db = {}; let calls = 0; return { db, get calls() {
   b.state.quickTasks.push({ id: 'q2', text: 'laptop task', done: false }); b.meta = { t: 6, s: {} };
   let m = S.merge(base, a, b).state;
   ok('merge: change on each device both kept', m.subjects[0].cards.length === 2 && m.quickTasks.length === 2);
+  { // a shared 222 min Watch block: one device lowers it to 90 (load-time cap), the other picks a 20 min video
+    const B = clone(base), blk = x => x.state.subjects[0].schedule['2026-12-14'][0]; blk(B).durationMin = 222; blk(B).video = { id: 'abcdefghijk', title: 'Long', durationSec: 13320 };
+    const X = clone(B), Y = clone(B); blk(X).durationMin = 90; X.meta = { t: 9, s: { s1: 9 } }; blk(Y).video = { id: 'zzzzzzzzzzz', title: 'Short', durationSec: 1200 }; blk(Y).durationMin = 20; Y.meta = { t: 8, s: { s1: 8 } };
+    for (const [p, q] of [[X, Y], [Y, X]]) { const r = S.merge(B, p, q).state.subjects[0].schedule['2026-12-14'][0]; ok('merge: a planned time lowered on one device never overrides a shorter video chosen on the other', r.video.id === 'zzzzzzzzzzz' && r.durationMin === 20, JSON.stringify(r)); }
+    const D = clone(B), E2 = clone(B); blk(D).done = true; blk(D).actualSec = 500; blk(E2).durationMin = 90; const rd = S.merge(B, D, E2).state.subjects[0].schedule['2026-12-14'][0];
+    ok('merge: a finished Watch block keeps its recorded time and is not re-planned', rd.done === true && rd.actualSec === 500); }
   const a2 = clone(base), b2 = clone(base); a2.state.activity['2026-12-13'].sec = 900; b2.state.activity['2026-12-13'].sec = 700;
   ok('merge: logged time takes the larger value, never adds', S.merge(base, a2, b2).state.activity['2026-12-13'].sec === 900);
   const a3 = clone(base), b3 = clone(base); a3.state.subjects[0].schedule['2026-12-14'][0].done = true; a3.meta = { t: 7, s: { s1: 7 } };
