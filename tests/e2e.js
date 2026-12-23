@@ -474,6 +474,12 @@ ok('app has no available-time code left', !/availab/i.test(fs.readFileSync(path.
     q = await lv([L('unknownlen1', 0), L('shortshort1', 20), L('longlonglng', 200)]); ok('first automatic pick: a 20 min video beats one of unknown length and a 200 min lecture', q.id === 'shortshort1' && q.min === 20, JSON.stringify(q));
     q = await lv([L('longlonglng', 200)]); ok('first automatic pick: a lone 200 min lecture is still offered, planned at 90 min', q.id === 'longlonglng' && q.min === 90, JSON.stringify(q));
     q = await lv([L('shortshort1', 20), L('longlonglng', 200)], Object.assign(L('longlonglng', 200), { auto: 1 })); ok('a saved 200 min automatic pick that is still suggested is left alone (nothing swapped for length)', q.id === 'longlonglng' && q.min === 30, JSON.stringify(q));
+    // student picks the long lecture himself (second in the list), then results refresh without it: the choice survives
+    await lv([L('longlonglng', 200), L('shortshort1', 20)]);
+    await page.evaluate(() => { const s = state.subjects[0], st = videoState[vKey(s, 'Mitosis')]; chooseVideo(s.id, 'Mitosis', st.items.findIndex(x => x.id === 'longlonglng')); });
+    vids.length = 0; [L('shortshort1', 20), L('otherother1', 25)].forEach(x => vids.push(x));
+    q = await page.evaluate(async () => { const s = state.subjects[0]; Object.keys(videoState).forEach(x => delete videoState[x]); await loadVideos(s.id, 'Mitosis', true); const n = topicBlocks(s, 'Mitosis').Watch[0].a; return { id: n.video && n.video.id }; });
+    ok('a long lecture the student chose is kept when results refresh without it', q.id === 'longlonglng', JSON.stringify(q));
     vids.length = 0; keep.forEach(x => vids.push(x)); }
   ok('search links use the course name, not the whole plan name', await page.evaluate(() => { const h = decodeURIComponent(searchLinks({ name: 'MAC 2312 Calculus II syllabus' }, 'Partial fractions')); return h.includes('search_query=Partial fractions Calculus II lesson') && decodeURIComponent(searchLinks({ name: 'Exam 2' }, 'Entropy')).includes('search_query=Entropy lesson'); }));
   await page.evaluate(() => { const w = topicBlocks(state.subjects[0], 'Mitosis').Watch[0].a; w.done = false; delete w.video; save(); });
