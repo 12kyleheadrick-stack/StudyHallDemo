@@ -275,6 +275,19 @@ test('news saved by another tab counts at the next decision, without a message b
   f.data.set('studyHallDemo_premium_a', JSON.stringify({ answer: { ...ended, at: start }, firstFail: 0 }));
   assert.equal(two.decision().open, true, 'an older answer never replaces a newer one');
 });
+test('two tabs saving at the same moment: the tab with the newer answer puts it back', async () => {
+  const f = fixture(), key = 'studyHallDemo_premium_a', one = f.session(), two = f.session();
+  for (const s of [one, two]) { s.accountChanged('a', f.storage); await s.check(async () => renewing); }
+  const older = f.data.get(key);
+  await two.check(async () => ({ ...ended, now: start + 1000 }));
+  f.data.set(key, older); // the other tab read before that and saved after it
+  assert.deepEqual(two.decision(), closed('ended'));
+  const fresh = f.session(); fresh.accountChanged('a', f.storage);
+  assert.deepEqual(fresh.decision(), closed('ended'));
+  assert.deepEqual(one.decision(), closed('ended'));
+  f.data.delete(key); two.decision();
+  assert.equal(f.data.size, 0, 'a removed record stays removed');
+});
 test('no request when signed out, damaged cache and storage errors are recoverable', async () => {
   const f = fixture(), s = f.session();
   let calls = 0;

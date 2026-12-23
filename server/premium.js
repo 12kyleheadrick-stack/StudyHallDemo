@@ -90,7 +90,7 @@ export function budgetLevel({ used, budget, members, salesWanted, committed = 0,
   const want = Math.ceil(Math.max(might * 1.5, used * 2, used + committed + SALE_ROOM, next + MONTH_ROOM) / 5e6) * 5; return { level, reason, suggestUsd: level === 'ok' ? 0 : Math.max(want, Math.floor(budget / 1e6) + 5) };
 }
 /* Subscriptions to ask Stripe about. One that Stripe could not find is asked about until its paid time is over, in case the answer was wrong. */
-export const toCheck = (f, now) => f.live || (!!f.gone && !!f.paid && now < f.paid.to + 8 * DAY);
+export const toCheck = (f, now) => f.live || ((!!f.gone || !!f.disputed) && !!f.paid && now < f.paid.to + 8 * DAY);
 const PAGE_MS = 31 * MIN, PAGES_PER_DAY = 10, TRIES_PER_DAY = 60; // Stripe lets a payment page expire after 30 minutes at the earliest
 /* Counts one use of a daily allowance. False when it is used up. */
 const daily = (u, name, now, max) => { const day = Math.floor(now / DAY), c = u[name] && u[name].day === day ? u[name] : { day, n: 0 }; if (c.n >= max) return false; c.n++; u[name] = c; return true; };
@@ -233,11 +233,12 @@ export class Ledger {
     const { looked = [], ...facts } = a.facts, u = (await this.user(a.uid)) || { jobs: {} }, id = facts.subId, old = (u.subs || {})[id], newer = u.ticket > a.ticket, before = (old && old.watch) || [];
     // Two lookups can run side by side. Each one only settles the payments it checked itself, so neither loses a dispute the other found.
     if (old && old.ticket >= a.ticket) {
-      const found = facts.disputed && !old.gone ? (facts.watch || []).filter(x => !before.includes(x)) : []; if (!found.length) return { saved: false, newer };
+      const found = facts.disputed && !old.gone ? (facts.watch || []).filter(x => !before.includes(x) && !(old.looked || []).includes(x)) : []; // a payment the newer lookup checked itself keeps the newer result
+      if (!found.length) return { saved: false, newer };
       u.subs[id] = { ...old, disputed: true, watch: [...before, ...found] }; await this.save(a.uid, u); return { saved: false, newer, missed: true };
     }
     const now = facts.watch || [], kept = facts.gone ? [] : before.filter(x => !looked.includes(x) && !now.includes(x)), missed = kept.length > 0 && !facts.disputed; if (kept.length) { facts.watch = [...kept, ...now]; facts.disputed = true; }
-    u.subs = { ...u.subs, [id]: { ...facts, ticket: a.ticket, ...(facts.refunded ? { refundedAt: (old && old.refundedAt) || a.now } : {}) } };
+    u.subs = { ...u.subs, [id]: { ...facts, looked, ticket: a.ticket, ...(facts.refunded ? { refundedAt: (old && old.refundedAt) || a.now } : {}) } };
     await this.save(a.uid, u); await this.store.put('sub:' + id, a.uid);
     await this.solve([['failed_lookup', id], ['unknown_subscription', id], ...(a.facts.gone ? [] : [['gone_subscription', id]]), ...(u.closed && a.facts.refunded ? [['paid_after_close', id]] : [])]); return { saved: true, newer, missed };
   }
