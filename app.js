@@ -1083,9 +1083,11 @@ if(!ids.length){const w=word();if(!al&&w!==undefined)return wordMat(w);if(al)ret
 /* outside a math plan, "Function of the kidney" is about the kidney, not about algebra */if(own!=='math'&&kind==='math'){let math=false;const of=/\bfunctions? of (?:(?:the|a|an) )?(.+)$/i.exec(k);if(of&&MATH_OF.test(of[1]))math=true;const f=!math&&(of?of[1]:/\bfunctions?\b/i.test(k)&&!MATH_FN.test(k)&&k.replace(/\b((structures?|anatomy|parts) (and|&) )?functions?( (and|&) (structures?|anatomy|parts))?\b/i,' ')||'').replace(/\s+/g,' ').trim();
 if(f&&f!==k){const ri=I.interpretEntry(f,{kind:own,course:plan}),rid=(ri.nodeIds||[])[0],m=findMaterial(s,f);if(rid?I.BY[rid].kind!=='math'&&(of||I.BY[rid].kind!=='physics'):of&&!m.cat&&!(m.e&&m.e.k==='math'))return m;/* "Cost functions", "Membrane function": a function of something else */if(!rid&&!m.cat&&ids[0]==='funcs')return{}}}
 const near=own==='other'||own===kind||((window.NEAR_KINDS||{})[own]||[]).includes(kind),low=k.toLowerCase(),exact=near&&(ids.find(id=>I.BY[id].name.toLowerCase()===low)||(k.length>40&&(I.NODES.find(n=>n.kind===kind&&n.name.toLowerCase()===low)||{}).id));if(exact)return nodeMaterial(exact);
-const w=word();if(w!==undefined)return wordMat(w);if(!near)return{};const w2=word(kind);if(w2!==undefined)return wordMat(w2);
+const w=word();if(w!==undefined)return wordMat(w);if(!near)return{};
+/* a plan with no subject: "properties" or "replication" alone must not choose the subject of "Exponent properties" or "DNA replication" */if(own==='other'&&window.WEAK_WORDS&&!WEAK_WORDS.unless.test(k)){const h=I.aliasHits(k,null).sort((a,b)=>b.len-a.len)[0],a=h&&k.substr(h.at,h.len);if(a&&WEAK_WORDS.re.test(a)){const m=words();if(m.cat||m.e||a.length<k.length)return m}}
+const w2=word(kind);if(w2!==undefined)return wordMat(w2);
 const mine=ids.filter(id=>I.BY[id].kind===kind),same=mine.map(id=>nodeMaterial(id));if(!broad&&hasOwn(window.TOPIC_MATERIAL||{},mine[0]))return same[0];
-const rawCat=kind==='math'?topicCat(k,s):null,raw=kind!=='math'?{e:kbOf(kind,k)}:rawCat?mathMaterial(rawCat,k):{};
+const rawCat=kind==='math'?topicCat(k,s):null;/* "Inverse of a function", "Sine functions": the other word says what the topic is */if(mine[0]==='funcs'&&rawCat)return mathMaterial(rawCat,k);const raw=kind!=='math'?{e:kbOf(kind,k)}:rawCat?mathMaterial(rawCat,k):{};
 if(same.some(m=>(raw.cat&&m.cat===raw.cat)||(raw.e&&m.e===raw.e)))return raw;
 /* the student's whole wording is a library name itself ("Osmosis"), or the name is broad ("Statistics"): the words may decide, inside the right subject */
 const x=raw.cat||raw.e,hit=x&&x.re.exec(k);if(hit&&(broad||hit[0].length>=k.length-1))return raw;
