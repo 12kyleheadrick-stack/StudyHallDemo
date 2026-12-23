@@ -89,7 +89,7 @@
   });
   root.document.addEventListener('visibilitychange', () => {
     const since = Date.now() - lastCheck; // negative when the device clock was set back
-    if (!root.document.hidden && on() && (since >= HOUR || since < 0 || session.decision().reason === 'connect' || (failures && !session.decision().open))) automatic('resume');
+    if (!root.document.hidden && on() && (since >= HOUR || since < 0 || session.decision().reason === 'connect' || (!session.decision().open && (failures || root.anyPaused?.())))) automatic('resume'); // a view-only plan: the student may just have paid somewhere else
   });
   root.StudyHallPay = { on, check, again: () => automatic('refused'), restore, accountChanged, answer: session.answer, endedAt: session.endedAt,
     // When the trial ends (the server's date), during its last two days. Otherwise 0.

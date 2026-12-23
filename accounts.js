@@ -225,8 +225,8 @@
         catch (e) { saved = null; if (!agreed) { ui.msg = ''; ui.err = NO_ROOM; host.render(); return; } drop = true; }
       }
       var forget = function () { try { root.localStorage.removeItem(KEEP); } catch (e) {} };
-      /* Before Premium is sold nobody can have a subscription, so a missing answer changes nothing. After that, nothing is deleted without one. premiumPay counts too: members stay when buying (billing) is closed again. */
-      var sold = typeof root.flag === 'function' && (root.flag('billing') || root.flag('premiumPay')), premium = null, token;
+      /* Before Premium is sold nobody can have a subscription, so a missing answer changes nothing. After that, nothing is deleted without one. premiumSold in app.js remembers that for good: members stay when the flags are turned off again. */
+      var sold = typeof root.flag === 'function' && (!!(root.STUDYHALL_CONFIG || {}).premiumSold || root.flag('billing') || root.flag('premiumPay')), premium = null, token;
       removing = sess; slow = false; noCopy = drop; var mark = ''; var slowly = setTimeout(function () { slow = true; if (removing === sess) host.render(); }, 20000); ui.confirmDelete = ui.confirmSignOut = false; ui.err = ui.msg = ''; ui.busy = true; host.render();
       /* One fresh token, taken before anything is removed, does both steps. A sign-in in another tab must not stop this halfway: that would leave a login without its data. */
       return refresh(true).then(function (t) {

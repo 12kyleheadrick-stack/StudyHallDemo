@@ -164,7 +164,7 @@ async function runAction({ sid, at, run, base, open }) {
     const end = T0 + 3 * DAY, line = 'Your Premium trial ends on January 16.', c = await open({ reply: trialTo(end) }); c.name = 'trial reminder'; const on = () => c.p.evaluate(() => { go('dashboard'); return document.getElementById('app').innerText; });
     ok('no reminder three days before the trial ends', !(await on()).includes('trial ends')); await c.p.clock.fastForward(DAY + 5 * MIN); await c.check(); ok('a reminder during the last two days', (await on()).includes(line)); if (process.env.SHOTS) await c.p.screenshot({ path: path.join(process.env.SHOTS, 'trial-reminder.png') });
     ok('it does not say that plans close while nobody can buy: they stay open then', !/view only/i.test(await on())); c.reply = now => ({ ...trialTo(end)(now), canBuy: true }); await c.check(); ok('and says it when they do', /then become view only/.test(await on()));
-    c.reply = member; await c.check(); ok('no reminder for a member', !(await on()).includes('trial ends')); await c.close();
+    c.reply = member; await c.check(); ok('the reminder goes away by itself when the student pays while the dashboard is open', !(await c.p.innerText('#app')).includes('trial ends')); ok('no reminder for a member', !(await on()).includes('trial ends')); await c.close();
   });
 
   task(async () => {
@@ -175,6 +175,11 @@ async function runAction({ sid, at, run, base, open }) {
     const none = await see(off(now => ({ now, state: 'none', plansOpen: false, until: 0, renews: false, trialAvailable: true }))); ok('an account that never had Premium is not told it ended', /made with Premium/.test(none) && !/ended/.test(none) && /See Premium/.test(none), none.slice(0, 300)); ok('nor when a change is refused', !/ended/.test(await c.p.evaluate(() => pausedText())));
     const bad = await see(off(now => ({ ...ended(now), until: 9e15 }))); ok('a damaged date is left out', /Your Premium ended\./.test(bad) && !/Invalid/.test(bad), bad.slice(0, 300)); await c.close();
   });
+
+  for (const mark of [true, false]) { task(async () => { // paid on another device, a moment after this one heard that Premium ended
+    const c = await open({ reply: ended, mark }); c.name = 'back to the tab ' + mark; await c.check(); let asked = 0; c.p.on('request', r => { if (/premium\/status/.test(r.url()) && r.method() === 'GET') asked++; }); c.reply = member; await wait(c, 10000); const shut = !(await c.isOpen()); await c.p.evaluate(() => { document.dispatchEvent(new Event('visibilitychange')); }); await wait(c, 3000);
+    if (mark) ok('coming back to a tab with a view-only plan asks again at once', shut && await c.isOpen(), String(asked)); else ok('without such a plan it does not ask each time', shut && asked === 0, String(asked)); await c.close();
+  }); }
 
   /* 2. Press every control on every screen of a paused plan. */
   for (const width of [390, 820, 1280]) { task(async () => {
@@ -307,12 +312,12 @@ async function runAction({ sid, at, run, base, open }) {
       if (!document.getElementById('quizAns-' + i)) document.getElementById('app').insertAdjacentHTML('beforeend', '<input id="quizAns-' + i + '"><div id="quizFb-' + i + '"></div>'); // the screen closed the quiz, but a press may already be on its way
       document.getElementById('quizAns-' + i).value = value; checkQuiz(i); return toast.textContent || 'taken'; }, [c.sid, what, value]);
     const begin = q => q.evaluate(([id, what]) => { const s = state.subjects.find(x => x.id === id); if (what === 'practice') { openTopic(id, 'Quadratic Formula', 'Practice'); startPractice(topicBlocks(s, 'Quadratic Formula').Practice[0].a.id); } else { openSubject(id); subjectTab = 'quizzes'; render(); startQuiz(s.topics.indexOf('Quadratic Formula')); } }, [c.sid, what]).then(() => q.waitForFunction(() => !Object.values(videoState).some(v => v.status === 'loading'), null, { timeout: 10000, polling: 20 })); // the automatic video also changes an open plan
-    const fresh = await c.plan(); await begin(p); ok(what + ': the first answer is taken', await answer(p, 'first') === 'taken'); const kept = await c.plan(), saved = q => q.evaluate(id => JSON.stringify(JSON.parse(STORE.getItem(STORE_KEY)).subjects.find(x => x.id === id)), c.sid);
-    ok(what + ': an answer before the end is saved', kept !== fresh && await saved(p) === kept);
+    await begin(p); const fresh = await c.plan(), before = JSON.stringify(JSON.parse(fresh).topicMeta?.[topic]?.missed || {}); ok(what + ': the first answer is taken', await answer(p, 'first') === 'taken'); const kept = await c.plan(), saved = q => q.evaluate(id => JSON.stringify(JSON.parse(STORE.getItem(STORE_KEY)).subjects.find(x => x.id === id)), c.sid);
+    const record = async () => JSON.stringify(JSON.parse(await saved(p)).topicMeta[topic].missed || {}), wrong = await record(); ok(what + ': an answer before the end is saved', kept !== fresh && await saved(p) === kept && wrong !== before && wrong !== '{}', wrong);
     const b = await open({ ctx: c.ctx, reply: trialTo(end), seed: false }); await begin(b.p); const both = await saved(p); // a second tab with the same work open
     await p.clock.fastForward(end - await p.evaluate(() => Date.now()) + 2000); await wait(c, 3000); ok(what + ': access is closed at the end of the trial', !(await c.isOpen()) && !(await b.isOpen()));
     for (const q of [p, b.p]) { const said = await answer(q, 'late'); ok(what + ': a late answer reaches the app and is refused', /^This plan is view only/.test(said), said); } await p.waitForTimeout(150); ok(what + ': an answer after the end is not saved, in either tab', await saved(p) === both, (await saved(p)).slice(0, 200));
-    await p.reload(); await p.waitForSelector('#navSet'); await wait(c, 3000); await begin(p); const said = await answer(p, 'after a reload'); ok(what + ': after a reload it is refused too', (what === 'practice' ? /^This plan is view only/ : /^no question\. This plan is view only/).test(said), said); ok(what + ': and not after a reload; the earlier work is still there', await saved(p) === both && await p.evaluate(id => planPaused(state.subjects.find(x => x.id === id)), c.sid));
+    await p.reload(); await p.waitForSelector('#navSet'); await wait(c, 3000); await begin(p); const said = await answer(p, 'after a reload'); ok(what + ': after a reload it is refused too', (what === 'practice' ? /^This plan is view only/ : /^no question\. This plan is view only/).test(said), said); ok(what + ': and not after a reload; the earlier work is still there', await saved(p) === both && await record() === wrong && await p.evaluate(id => planPaused(state.subjects.find(x => x.id === id)), c.sid));
     c.reply = member; await c.check(); await begin(p); if (what === 'practice') await p.evaluate(id => newSet(topicBlocks(state.subjects.find(x => x.id === id), 'Quadratic Formula').Practice[0].a.id), c.sid); ok(what + ': and the answer is taken', await answer(p, 'paid again') === 'taken'); ok(what + ': it works again once Premium is confirmed', await c.isOpen() && await saved(p) !== both); await c.close();
   }); }
   task(async () => { // the exact end of the extra days, with the network gone since the last answer

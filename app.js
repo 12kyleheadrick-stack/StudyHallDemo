@@ -1,7 +1,7 @@
 /* StudyMeadow built-in knowledge library. Hand-written, offline: vocabulary and review questions for common topics.
    Entry: {k:kind, re:topic regex, mod:default module, desc, t:[term,definition,plain-language explanation,example?,ext?], q:[question,options,answerIndex,why]}
    t[4]=1 marks an extended (harder) term shown for Moderate/Hard difficulty. Add a topic = add an entry. */
-window.STUDYHALL_CONFIG=Object.assign({videoApi:((document.querySelector('meta[name="studyhall-video-api"]')||{}).content||'').trim().replace(/\/+$/,''),vocabApi:''},window.STUDYHALL_CONFIG||{});
+window.STUDYHALL_CONFIG=Object.assign({videoApi:((document.querySelector('meta[name="studyhall-video-api"]')||{}).content||'').trim().replace(/\/+$/,''),vocabApi:'',premiumSold:false/* true from the first day Premium is sold, then never false again: see PREMIUM_LAUNCH.md */},window.STUDYHALL_CONFIG||{});
 /* Feature flags (no service, no cost). FLAG_DEFAULTS: name -> true | false | {percent:0-100}. A percent flag is on for that share of browsers,
    by a stable random bucket kept in studyHallDemo_bucket. Overrides for testing and rollback: ?flag=name:on|off in the URL (kept in localStorage
    key studyHallDemo_flags; ?flag=name:default clears it). Not part of saved study data. Unknown flags are off. */
@@ -578,6 +578,7 @@ function premiumAgain(){window.StudyHallPay.again()}
 /* One line on the dashboard during the last two days of a trial. */
 function trialEndHTML(){const p=window.StudyHallPay,end=p&&p.trialEnds?p.trialEnds():0;return end?'<div class="notice" role="note" style="margin-bottom:var(--s3)">Your Premium trial ends on '+premiumDay(end)+'. '+(p.answer().canBuy?'Plans made with Premium then become view only. ':'')+'Nothing is deleted and nothing is charged.</div>':''}
 function refusePaused(s){if(!planPaused(s))return false;toast(pausedText(),4200);if(window.StudyHallPay.reason()==='connect')window.StudyHallPay.again();return true}
+function anyPaused(){return state.subjects.some(planPaused)}
 function planById(id){return state.subjects.find(x=>x.id===id)}
 /* The timer of a plan that became view only stops at the moment access ended, even when this is noticed later (closed page, sleeping laptop). `leaving`: the account is being signed out, so it stops now. */
 function swPlanEnd(now,leaving){const sw=state.stopwatch;if(!sw.running||!(sw.lastStart>0))return false;const f=swTask();if(!f||!(leaving?premiumPlan(f.s):planPaused(f.s))){swHold=null;return false}const from=swFrom(),pay=window.StudyHallPay,known=pay.endedAt();let end=Math.min(now,known||now);
@@ -587,8 +588,8 @@ if(now-from>SW_LIMIT)end=Math.min(end,from+SW_LIMIT);if(sw.focusEnd)end=Math.min
 /* When the student last did something with the running timer. */
 function swFrom(){const sw=state.stopwatch;return Math.max(sw.lastStart,sw.touch||0)}
 /* Called by premium-pay.js after every check, deadline, account change or answer from another tab. Redraws only when plans opened or closed. */
-let accessOpen=null;
-function accessChanged(){const p=window.StudyHallPay,open=!p.on()||p.open(),was=accessOpen;accessOpen=open;if(swRollover()){rollDay();if(!loadCorrupt)save();renderTimer();sayForgot()}if(was===null||was===open||!state.subjects.some(premiumPlan))return;
+let accessOpen=null,trialNote='';
+function accessChanged(){const p=window.StudyHallPay,open=!p.on()||p.open(),was=accessOpen,note=trialEndHTML(),noted=note===trialNote;accessOpen=open;trialNote=note;if(swRollover()){rollDay();if(!loadCorrupt)save();renderTimer();sayForgot()}if(was===null||was===open||!state.subjects.some(premiumPlan)){if(was!==null&&!noted&&state.view==='dashboard'&&!keepScreen())render();return}/* the trial reminder comes and goes while access stays open */
 /* What was typed or picked on the topic page while the plan was view only is still on screen: save it now that the plan is open. */
 if(open&&state.view==='topic'&&premiumPlan(curSubject())&&[...document.querySelectorAll('#app [id^="tm"]')].some(e=>e.options?[...e.options].some(o=>o.selected&&!o.defaultSelected&&o.value):'defaultValue' in e&&e.value!==e.defaultValue))saveMeta(true);
 if(!keepScreen())render()}
