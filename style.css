@@ -1306,3 +1306,13 @@ html .card.form.p4 .p4-entry>.p4-names{margin-top:7px}
 
 /* Phone polish: very long topic titles stay readable beside the checkbox instead of filling the screen. */
 @media (max-width:480px){html .tc-h h1,html.design2 .tc-h h1{font-size:clamp(20px,5.4vw,22px);line-height:1.25;overflow-wrap:anywhere}}
+
+/* Overdue card rows: name on its own line, then the time and the button, so nothing is squeezed into word-per-line columns on a phone. */
+@media (max-width:560px){
+  .trow2.catch-row{flex-wrap:wrap;row-gap:8px}
+  .trow2.catch-row .grow{flex:1 1 100%}
+  .trow2.catch-row .subj{display:block}
+  .trow2.catch-row .subj-dash{display:none}
+  .trow2.catch-row .est{flex:1 1 auto}
+  .trow2.catch-row .btn-small{margin-left:auto}
+}
