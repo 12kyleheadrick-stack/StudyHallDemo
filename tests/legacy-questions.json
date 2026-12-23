@@ -1,0 +1,108 @@
+{
+ "madeFrom": "5a0b262",
+ "plans": {
+  "Biology": {
+   "Hormones": "v1j6o5",
+   "The endocrine system": "1wbdipx",
+   "Mitosis": "1k57cf9",
+   "Osmosis": "s0nzid",
+   "The cell membrane": "1mriqkl",
+   "Photosynthesis": "13a5zlx",
+   "DNA replication": "17dzjb9",
+   "Natural selection": "ijeh1",
+   "Muscular system": "1go7n1h",
+   "Joints": "pyd2md"
+  },
+  "Psychology and Physiology": {
+   "Hormones": "v1j6o5",
+   "The endocrine system": "1wbdipx",
+   "Neurons": "2xb7id",
+   "Memory": "pyd2md",
+   "Stress": "1njfgyt"
+  },
+  "Anatomy & Physiology": {
+   "Hormones": "v1j6o5",
+   "Endocrine system": "15een0l",
+   "The heart": "105hgh1",
+   "Skeletal system": "1a6pgcl",
+   "Kidney function": "1h3tqit",
+   "Nerve impulses": "pyd2md",
+   "Blood types": "b2f8ed",
+   "Muscle contraction": "y5mhad"
+  },
+  "AP Psychology": {
+   "The endocrine system": "14a22kl",
+   "Sensation and perception": "12txocl",
+   "Classical conditioning": "1f7tht1",
+   "Memory": "m23lxh",
+   "Neurons and neurotransmitters": "5q7zd1"
+  },
+  "Algebra 1": {
+   "Slope": "15vhb7p",
+   "Linear equations": "1e7mkg5",
+   "Systems of equations": "nvbts5",
+   "Factoring polynomials": "1rdjnyd",
+   "Quadratic formula": "mxw4hx",
+   "Exponent rules": "7mwhol",
+   "Inequalities": "1nkttc5",
+   "Word problems": "1jseath",
+   "Functions": "15si951",
+   "Intercepts": "1r99q85",
+   "Factoring monomials": "ryrrb9",
+   "Multiplying polynomials": "60ik4l"
+  },
+  "Algebra 2": {
+   "Logarithms": "uonyed",
+   "Rational expressions": "1wkhd6t",
+   "Complex numbers": "1d8k4zp",
+   "Sequences and series": "1ag146d",
+   "Radical equations": "1ocxszp",
+   "Dividing polynomials": "1yra1l1"
+  },
+  "Calculus 1": {
+   "Partial fractions": "1sax9x2",
+   "Power rule": "14xupt1",
+   "Chain rule": "tzc151",
+   "Limits": "1pkbged",
+   "Integration by parts": "1nzdayt",
+   "Related rates": "1cst37p"
+  },
+  "Chemistry": {
+   "Intermolecular forces": "5uqslh",
+   "Stoichiometry": "ez6kud",
+   "Acids and bases": "o7deh1",
+   "Entropy": "efsq5h",
+   "Half life": "gqveyt"
+  },
+  "Finals": {
+   "Growth mindset": "106t6ud",
+   "Function of the kidney": "pyd2md",
+   "Quadratic formula": "mxw4hx",
+   "Mitosis": "1k57cf9",
+   "World War II": "doobnp",
+   "Hormones": "v1j6o5"
+  },
+  "Statistics": {
+   "Normal distribution": "1jqw8qt",
+   "Sampling distributions": "11gl1qd",
+   "Standard deviation": "1411q11",
+   "Hypothesis testing": "14oiedh"
+  },
+  "Physics": {
+   "Newton's laws": "1hsexc5",
+   "Kinematics": "3nd5vp",
+   "Momentum": "94079",
+   "Waves": "a5cjet"
+  },
+  "World History": {
+   "The French Revolution": "1ercuh1",
+   "The Silk Road": "14e82lh",
+   "World War I": "16shjr9"
+  },
+  "AP Computer Science A": {
+   "Inheritance": "1ozlog5",
+   "Arrays": "1heotvp",
+   "Loops": "1x8x2dh"
+  }
+ }
+}
