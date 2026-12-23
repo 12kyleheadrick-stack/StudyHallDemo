@@ -1303,3 +1303,6 @@ html .card.form.p4 .p4-entry>.p4-names{margin-top:7px}
 /* New plan on a tablet held upright: centre the narrow form so the heading and the card line up. */
 @media(min-width:620px) and (max-width:899px) and (min-height:501px){#app:has(.p4){max-width:592px;margin-inline:auto}}
 .toast-sticky{flex-wrap:wrap}.toast-note{flex-basis:100%;margin-top:6px}
+
+/* Phone polish: very long topic titles stay readable beside the checkbox instead of filling the screen. */
+@media (max-width:480px){html .tc-h h1,html.design2 .tc-h h1{font-size:clamp(20px,5.4vw,22px);line-height:1.25;overflow-wrap:anywhere}}
