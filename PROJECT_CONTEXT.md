@@ -31,7 +31,7 @@ Migrations are in `normalizeState()` / `migrateTopics()` and run on load: a lega
 
 ## 4. Time
 Three different times are kept apart:
-- **Estimated** (`estimateFor`): Watch = real video length when one is chosen, else a default by level; Practice scaled by level and priority; Vocab by term count (rounded up to 5 min, 5 to 30); Review by the review amount. Always shown as "about" or "est.". Topic, module, day and dashboard totals are sums.
+- **Estimated** (`estimateFor`): Watch = real video length when one is chosen (at most 90 min: a longer saved lecture is planned as 90, see `videoWatchMin`), else a default by level; Practice scaled by level and priority; Vocab by term count (rounded up to 5 min, 5 to 30); Review by the review amount. Always shown as "about" or "est.". Topic, module, day and dashboard totals are sums.
 - **Scheduled**: which day a block sits on (`generateSchedule`).
 - **Actual**: the timer's recorded seconds, credited to `activity[date].sec` and to the topic block's `actualSec`.
 
