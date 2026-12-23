@@ -9,7 +9,9 @@
 // Run: NODE_PATH=$(npm root -g) node tests/qlib.test.js [index.html]
 const { chromium } = require('playwright'); const path = require('path');
 // Topics left without generated practice on purpose: they are proofs, drawing tasks or history, which numbers cannot test.
-const SKIP = ['geoproof', 'construct', 'prooftech', 'm_complex', 'm_topology', 'm_history', 'm_testprep', 'mp_proof'];
+const SKIP = ['geoproof', 'construct', 'prooftech', 'm_complex', 'm_topology', 'm_history', 'm_testprep', 'mp_proof',
+  // These once got practice for a different skill (congruent triangles got the Pythagorean theorem, Laplace transforms got two-equation systems). catalog/material.js gives them none until they have their own.
+  'congruence', 'md_triproof', 'md_trianglecenters', 'm_geomdiff', 'invderiv', 'invtrigderiv', 'm_ode2', 'ml_ode2', 'm_laplace', 'ml_laplace', 'm_pde', 'm_limit', 'm_timeseries', 'md_geomdist', 'm_oprs', 'mp_optim'];
 (async () => {
   const b = await chromium.launch(); const p = await b.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
   await p.goto('file://' + path.resolve(process.argv[2] || 'index.html'));
