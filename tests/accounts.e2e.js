@@ -284,7 +284,7 @@ const guestState = (name, id = 'g1') => ({ subjects: [subj(id, name)], quickTask
         ok('membership: ten reconnects against a failing server send at most two requests, then stop', burst >= 1 && burst <= 2 && c.calls - n === burst, burst + ' ' + (c.calls - n)); await c.p.context().close(); })(),
       (async () => { const c = await start({ reply: now => ({ now, state: 'trial', plansOpen: true, until: now + 1, graceUntil: 0, renews: false }) }); const n = c.calls; await c.wait(60000);
         ok('membership: an end time that is always about to pass cannot flood the server', c.calls - n <= 13, String(c.calls - n)); await c.p.context().close(); })(),
-      (async () => { const c = await start(); const had = await c.p.evaluate(() => !!localStorage.getItem('studyHallDemo_premium_a')); await c.p.click('#navSet'); await c.p.click('text=Delete my account'); await c.p.click('text=Really delete'); await c.wait(3000);
+      (async () => { const c = await start(); const had = await c.p.evaluate(() => !!localStorage.getItem('studyHallDemo_premium_a')); await c.p.click('#navSet'); await c.p.click('text=Delete my account'); await c.p.click('text=Really delete'); for (let i = 0; i < 6 && c.fake.users.a; i++) await c.wait(3000); await c.wait(1000); /* the server is asked first whether Premium must stop, for up to 5 seconds */
         ok('membership: deleting the account removes its saved membership', had && !c.fake.users.a && !(await c.p.evaluate(() => localStorage.getItem('studyHallDemo_premium_a'))) && !c.p.errs.length, c.p.errs.join(' | ')); await c.p.context().close(); })()
     ]);
   }
