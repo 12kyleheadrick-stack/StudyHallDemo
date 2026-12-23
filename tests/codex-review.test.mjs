@@ -215,6 +215,10 @@ git('add', '.'); git('commit', '-qm', 'parts');
 r = cli(['review']);
 t('large change is split into batches and still reviewed', r.code === 0 && /2 batch/.test(r.out), r.out);
 git('reset', '-q', '--hard', 'HEAD~1');
+for (const [n, size] of [[1, 60000], [2, 60000], [3, 25000], [4, 25000]]) fs.writeFileSync(path.join(work, 'fill' + n + '.js'), 'z'.repeat(size) + '\n');
+git('add', '.'); git('commit', '-qm', 'fill'); r = cli(['review']);
+t('small files fill the room left beside big ones, and every file is sent', r.code === 0 && /2 batch/.test(r.out) && [1, 2, 3, 4].every(n => JSON.parse(fs.readFileSync(path.join(work, '.git', 'meadow-reviews.json'), 'utf8')).at(-1).files.includes('fill' + n + '.js')), r.out);
+git('reset', '-q', '--hard', 'HEAD~1');
 
 // --- gate: risky changes need a passing review of the exact commit ---
 head = commitFile('accounts.js', 'export const x = 1;\n', 'risky');
