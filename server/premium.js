@@ -89,6 +89,8 @@ export function budgetLevel({ used, budget, members, salesWanted, committed = 0,
   }
   const want = Math.ceil(Math.max(might * 1.5, used * 2, used + committed + SALE_ROOM, next + MONTH_ROOM) / 5e6) * 5; return { level, reason, suggestUsd: level === 'ok' ? 0 : Math.max(want, Math.floor(budget / 1e6) + 5) };
 }
+/* While a payment is disputed the 7 extra days are off, also when one lookup saw the failed renewal and another the dispute. gaveUp keeps the place (stripe.js does the same). */
+const inDispute = ({ lapsed, ...f }) => lapsed ? { ...f, gaveUp: true } : f;
 /* Subscriptions to ask Stripe about. One that Stripe could not find is asked about until its paid time is over, in case the answer was wrong. */
 export const toCheck = (f, now) => f.live || ((!!f.gone || !!f.disputed) && !!f.paid && now < f.paid.to + 8 * DAY);
 const PAGE_MS = 31 * MIN, PAGES_PER_DAY = 10, TRIES_PER_DAY = 60; // Stripe lets a payment page expire after 30 minutes at the earliest
@@ -231,18 +233,20 @@ export class Ledger {
   async op_owner(a) { const uid = (a.subId && await this.store.get('sub:' + a.subId)) || (a.ref && await this.store.get('ref:' + a.ref)); if (!uid) return {}; const u = await this.user(uid); return { uid, page: (u && u.page) || null }; }
   /* Numbers the lookups of one account, so a slow old answer never replaces a newer one. The account can also be found by its subscription or payment page. */
   async op_ticket(a) { const uid = a.uid || (await this.op_owner(a)).uid; if (!uid) return {}; const u = (await this.user(uid)) || { jobs: {} }; u.ticket = (u.ticket || 0) + 1; await this.store.put('user:' + uid, u); const old = (u.subs || {})[a.subId]; return { uid, ticket: u.ticket, ...(old && old.watch ? { watch: old.watch } : {}) }; }
+  /* Which payments the lookups checked, and in which lookup (its ticket) last: {payment: ticket}. The latest 12 are kept. */
   /* newer: another lookup of this account has begun since this one. missed: the record has a dispute that one of two lookups did not know about. */
   async op_facts(a) {
     const { looked = [], ...facts } = a.facts, u = (await this.user(a.uid)) || { jobs: {} }, id = facts.subId, old = (u.subs || {})[id], newer = u.ticket > a.ticket, before = (old && old.watch) || [];
     // Two lookups can run side by side. Each one only settles the payments it checked itself, so neither loses a dispute the other found.
     if (old && old.ticket >= a.ticket) {
-      const found = facts.disputed && !old.gone ? (facts.watch || []).filter(x => !before.includes(x) && !(old.looked || []).includes(x)) : []; // a payment the newer lookup checked itself keeps the newer result
+      const found = facts.disputed && !old.gone ? (facts.watch || []).filter(x => !before.includes(x) && !((old.looked || {})[x] > a.ticket)) : []; // a payment that a newer lookup checked keeps the newer result
       if (!found.length) return { saved: false, newer };
-      u.subs[id] = { ...old, disputed: true, watch: [...before, ...found] }; await this.save(a.uid, u); return { saved: false, newer, missed: true };
+      u.subs[id] = { ...inDispute(old), disputed: true, watch: [...before, ...found] }; await this.save(a.uid, u); return { saved: false, newer, missed: true };
     }
-    const now = facts.watch || [], kept = facts.gone ? [] : before.filter(x => !looked.includes(x) && !now.includes(x)), missed = kept.length > 0 && !facts.disputed; if (kept.length) { facts.watch = [...kept, ...now]; facts.disputed = true; }
+    const now = facts.watch || [], kept = facts.gone ? [] : before.filter(x => !looked.includes(x) && !now.includes(x)), missed = kept.length > 0 && !facts.disputed; if (kept.length) { facts.watch = [...kept, ...now]; facts.disputed = true; Object.assign(facts, inDispute(facts)); if (facts.gaveUp) delete facts.lapsed; }
+    const checked = Object.fromEntries([...Object.entries((old && old.looked) || {}).filter(([x]) => !looked.includes(x)), ...looked.map(x => [x, a.ticket])].slice(-12));
     if (facts.paid && !(old && old.paid)) u.fails = 0; // a new purchase: failed reads from before it, perhaps made while the payment page was open, must not block the plans just paid for. MEMBER_CAP still holds
-    u.subs = { ...u.subs, [id]: { ...facts, looked, ticket: a.ticket, ...(facts.refunded ? { refundedAt: (old && old.refundedAt) || a.now } : {}) } };
+    u.subs = { ...u.subs, [id]: { ...facts, looked: checked, ticket: a.ticket, ...(facts.refunded ? { refundedAt: (old && old.refundedAt) || a.now } : {}) } };
     await this.save(a.uid, u); await this.store.put('sub:' + id, a.uid);
     await this.solve([['failed_lookup', id], ['unknown_subscription', id], ...(a.facts.gone ? [] : [['gone_subscription', id]]), ...(u.closed && a.facts.refunded ? [['paid_after_close', id]] : [])]); return { saved: true, newer, missed };
   }
