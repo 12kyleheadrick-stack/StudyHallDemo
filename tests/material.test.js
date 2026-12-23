@@ -118,7 +118,7 @@ const WANT = [
   ['Algebra 1', 'Chapter 7 Standard deviation', 'standard deviation'],
   ['A&P 1', 'Unit 4: pH', 'Acid'],
   // rows of TOPIC_WORDS must not reach into other topics (found by running every alias of the topic map through them)
-  ['Algebra 2', 'Asymptote of exponential', 'log'], ['Number Theory', 'Chinese remainder theorem', 'number theory'], ['Calculus 2', 'Integrals of rational functions', '!asymptote'], ['Biology', 'Blood type genetics', 'Allele'], ['Biology', 'Cloning vectors', 'PCR'], ['Statistics', 'Generalized linear models', 'scatterplots'],
+  ['Algebra 2', 'Asymptote of exponential', 'log'], ['Number Theory', 'Chinese remainder theorem', 'number theory'], ['Number Theory', 'The Chinese remainder theorem', 'number theory'], ['Calculus 2', 'Integrals of rational functions', '!asymptote'], ['Biology', 'Blood type genetics', 'Allele'], ['Biology', 'Cloning vectors', 'PCR'], ['Statistics', 'Generalized linear models', 'scatterplots'],
   ['Physics', 'Linear motion', '!Hybrid'], ['Algebra 2', 'Nonlinear inequalities', 'quadratic|'], ['Algebra 2', 'Irrational functions', ''], ['Algebra 1', 'Nonlinear functions', 'understanding functions'], ['My study plan', 'Functions of several variables', 'several variables'], ['Finals', 'Functions of x', 'function'], ['Chemistry', 'Linear geometry', 'hybrid'],
   // a shared word in another subject
   ['AP Psychology', 'The endocrine system', 'gland'], ['AP Psychology', 'Power and obedience', 'Conformity'], ['Criminal Justice', 'The court system', 'Trial court'], ['Finals', 'The solar system', 'planet'], ['Finals', 'Growth mindset', 'mindset'],
