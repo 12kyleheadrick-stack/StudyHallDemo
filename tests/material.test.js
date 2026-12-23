@@ -118,7 +118,7 @@ const WANT = [
   ['Algebra 1', 'Chapter 7 Standard deviation', 'standard deviation'],
   ['A&P 1', 'Unit 4: pH', 'Acid'],
   // rows of TOPIC_WORDS must not reach into other topics (found by running every alias of the topic map through them)
-  ['Algebra 2', 'Asymptote of exponential', 'log'], ['Number Theory', 'Chinese remainder theorem', 'number theory'], ['Number Theory', 'The Chinese remainder theorem', 'number theory'], ['Calculus 2', 'Integrals of rational functions', '!asymptote'], ['Biology', 'Blood type genetics', 'Allele'], ['Biology', 'Cloning vectors', 'PCR'], ['Statistics', 'Generalized linear models', 'scatterplots'],
+  ['Algebra 2', 'Asymptote of exponential', 'log'], ['Number Theory', 'Chinese remainder theorem', 'number theory'], ['Number Theory', 'The Chinese remainder theorem', 'number theory'], ['A&P 2', 'Male reproductive system', 'Spermatogenesis'], ['A&P 2', 'Female reproductive system', 'Ovulation'], ['A&P 1', 'Classification of bones', 'Axial skeleton'], ['Geometry', 'Triangle inequality theorem', ''], ['Finals', 'The triangle inequality', ''], ['Anatomy and Physiology', 'Hormones', 'Endocrine gland'], ['Calculus 2', 'Integrals of rational functions', '!asymptote'], ['Biology', 'Blood type genetics', 'Allele'], ['Biology', 'Cloning vectors', 'PCR'], ['Statistics', 'Generalized linear models', 'scatterplots'],
   ['Physics', 'Linear motion', '!Hybrid'], ['Algebra 2', 'Nonlinear inequalities', 'quadratic|'], ['Algebra 2', 'Irrational functions', ''], ['Algebra 1', 'Nonlinear functions', 'understanding functions'], ['My study plan', 'Functions of several variables', 'several variables'], ['Finals', 'Functions of x', 'function'], ['Chemistry', 'Linear geometry', 'hybrid'],
   // a shared word in another subject
   ['AP Psychology', 'The endocrine system', 'gland'], ['AP Psychology', 'Power and obedience', 'Conformity'], ['Criminal Justice', 'The court system', 'Trial court'], ['Finals', 'The solar system', 'planet'], ['Finals', 'Growth mindset', 'mindset'],
@@ -127,6 +127,8 @@ const WANT = [
   ['Corporate Finance', 'Bond valuation', ''], ['Finance', 'Derivatives', ''], ['Sociology', 'The education system', ''], ['Sociology', 'Social systems', ''], ['Nursing', 'Growth charts', ''], ['AP Psychology', 'Growth and development', ''],
   ['Principles of Management', 'Evolution of management thought', ''], ['Economics', 'Poverty and inequality', ''], ['Organic Chemistry', 'Radical reactions', ''], ['Computer Science', 'Data compression', '']
 ];
+const LEGACY = S => Object.fromEntries(Object.entries(S).map(([name, T]) => [name, Object.fromEntries(Object.keys(T).map(topic => { let h = 5381;
+  [undefined, 1].forEach(qv => [0, 1].forEach(practiceSet => { const a = { id: 'old1', topic, practiceSet, correct: { 0: true, 3: true } }; if (qv) a.qv = qv; const x = JSON.stringify(questionsFor(a, { id: 'x', name, topics: [topic], schedule: {} })); for (let i = 0; i < x.length; i++) h = (h * 33 ^ x.charCodeAt(i)) >>> 0; })); return [topic, h.toString(36)]; }))]));
 (async () => {
   const b = await chromium.launch(); const p = await b.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
   await p.goto('file://' + path.resolve(process.argv.slice(2).find(a => a[0] !== '-') || 'index.html'));
@@ -139,7 +141,10 @@ const WANT = [
     Object.entries(TOPIC_MATERIAL).forEach(([id, to]) => { if (!I.BY[id]) out.bad.push('unknown topic ' + id); else if (to !== 0 && dead(nodeMaterial(id))) out.bad.push(id + ' -> ' + to + ' finds nothing'); });
     TOPIC_WORDS.forEach(w => { if (w[2] !== 0 && (w[2][0] === '~' ? !QLIB.some(c => c.re.source === w[2].slice(1)) : !I.BY[w[2]] || dead(nodeMaterial(w[2])))) out.bad.push('words ' + w[1] + ' -> ' + w[2]); });
     /* library entries stay inside the kinds listed for the topic */
-    I.NODES.forEach(n => { const m = nodeMaterial(n.id); if (m.cat && n.kind !== 'math') out.kinds.push(n.id + ' gets generated math'); if (n.kind === 'math' && m.e && m.e.k !== 'math') out.kinds.push(n.id + ' gets ' + m.e.k); });
+    /* these share material with a neighbouring subject on purpose: gas laws, acid-base balance, memory, the Renaissance, presentations */
+    const SHARED = { idealgas: 'chemistry', ph_gaskin: 'chemistry', pd_gaslaw: 'chemistry', fluidbal: 'chemistry', st_mem: 'psychology', st_present: 'english', ar_renaiss: 'history' };
+    I.NODES.forEach(n => { const m = nodeMaterial(n.id); if (m.cat && n.kind !== 'math') out.kinds.push(n.id + ' gets generated math'); if (n.kind === 'math' && m.e && m.e.k !== 'math') out.kinds.push(n.id + ' gets ' + m.e.k);
+      if (m.e && m.e.k !== 'other' && m.e.k !== SHARED[n.id] && !(TOPIC_KINDS[n.kind] || []).includes(m.e.k)) out.kinds.push(n.id + ' (' + n.kind + ') gets ' + m.e.k); });
     /* an entry of the topic's own subject wins over one of a neighbouring subject (Intermolecular forces: chemistry, not Newton's laws) */
     I.NODES.forEach(n => { const own = (TOPIC_KINDS[n.kind] || [])[0], m = nodeMaterial(n.id); if (!(n.id in TOPIC_MATERIAL) && m.e && m.e.k !== own && KB.some(e => e.k === own && e.re.test(n.name))) out.first.push(n.id + ' gets ' + m.e.k + ', not ' + own); });
     /* a topic typed with its full name, in a plan of its own subject, gets exactly that topic's material (calculus full names and the hand-made everyday names of kb-aliases.js go first) */
@@ -165,6 +170,16 @@ const WANT = [
   ok('material of the own subject goes first', r.first.length === 0, r.first.join('; '));
   ok('a topic under its own name gets its own material', r.exact.length === 0, r.exact.length + ': ' + r.exact.join(', '));
   ok('answered practice from before keeps its questions', r.old.math); ok('unanswered practice gets the right subject', r.old.fresh); ok('newly answered practice keeps the right subject', r.old.kept);
+  /* practice answered before this change: tests/legacy-questions.json holds a fingerprint of every question, option and answer (sets 0 and 1, no qv and qv 1) that version 5a0b262 gave.
+     It was made by running this block on that version. Do not refresh it because it fails: that means saved marks now sit on other questions. */
+  { const file = path.join(__dirname, 'legacy-questions.json'), saved = JSON.parse(fs.readFileSync(file, 'utf8')).plans;
+    const now = await p.evaluate(LEGACY, saved);
+    Object.keys(saved).forEach(c => { const bad = Object.keys(saved[c]).filter(t => saved[c][t] !== now[c][t]); ok(`${Object.keys(saved[c]).length} answered practice blocks in ${c} keep all their questions`, !bad.length, bad.join('; ')); }); }
+  /* an empty answer is no answer: the block stays free of a version; a real one stores it */
+  { const v = await p.evaluate(() => { const s = { id: 'emp', name: 'AP Psychology', topics: ['The endocrine system'], cards: [], materials: [], topicMeta: {}, mode: 'topics', difficulty: 'Moderate', endDate: '2099-01-31', schedule: { '2099-01-01': [{ id: 'emp1', type: 'Practice', topic: 'The endocrine system', durationMin: 20, done: false, practiceSet: 0 }] } };
+      state.subjects.push(s); state.currentSubjectId = 'emp'; const a = s.schedule['2099-01-01'][0], q = questionsFor(a, s)[0], box = document.createElement('div'); box.innerHTML = '<span id="qf-emp1-0"></span><input type="radio" name="q-emp1-0" value="' + q.ans + '">'; document.body.append(box);
+      checkQ('emp1', 0, 'mc'); const empty = a.qv; box.querySelector('input').checked = true; checkQ('emp1', 0, 'mc'); box.remove(); state.subjects.pop(); state.currentSubjectId = null; return [empty === undefined, a.qv, !!(a.correct || {})[0]].join(); });
+    ok('an empty answer stores no question version, a real one does', v === 'true,2,true', v); }
   /* opening the app with these topics already saved: loading looks up every topic before the rest of app.js has run, so anything it needs must be defined first */
   { const plans = [...new Set(WANT.map(w => w[0]))].map((name, i) => { const topics = [...new Set(WANT.filter(w => w[0] === name).map(w => w[1]).concat(['Functions', 'Linear functions', 'Trig functions', 'Function of the kidney', 'Functions of two variables']))];
       return { id: 'load' + i, name, topics, cards: [], materials: [], topicMeta: {}, mode: 'topics', difficulty: 'Moderate', endDate: '2099-01-31', schedule: { '2099-01-01': topics.map((t, j) => ({ id: 'l' + i + '_' + j, type: 'Practice', topic: t, durationMin: 20, done: false, practiceSet: 0 })) } }; });

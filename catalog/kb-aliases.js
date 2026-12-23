@@ -14,7 +14,7 @@
     [BIO, 'bacteria and archaea', 'bacteria', 'bacterial structure and growth'],
     [BIO, 'plant diversity and reproduction', 'plants', 'plant biology'],
     [BIO, 'nervous system', 'human body systems', 'body systems', 'the nervous system'],
-    [BIO, 'the endocrine system and hormones', 'hormones', 'the endocrine system', 'endocrine system'],
+    [BIO, 'nervous and endocrine system coordination', 'hormones', 'the endocrine system', 'endocrine system'],
     [CHEM, 'chemical equilibrium', 'equilibrium', 'chemical equilibria'],
     [CHEM, 'oxidation-reduction reactions', 'redox', 'oxidation and reduction', 'redox reactions'],
     [CHEM, 'reaction rates and rate laws', 'kinetics', 'reaction rates', 'chemical kinetics', 'rate laws', 'kinetics: mechanisms and temperature dependence', 'chemical kinetics: rate laws, mechanisms and catalysis'],

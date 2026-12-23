@@ -213,10 +213,7 @@
   "none": [
    "Statistics; Expressions; Equations; Sampling; Number problems; Box method; Sum and difference formulas; Perpendicular bisector; Checking solutions",
    "Properties of equality; Classifying numbers; Data analysis; Data and statistics; Interpreting data; Solving matrix equations; Synthetic substitution; Rates",
-   "Intro to algebra; Algebra basics"
-  ],
-  "practice: ^angle practice$": [
-   "Triangle inequality"
+   "Intro to algebra; Algebra basics; Triangle inequality"
   ],
   "practice: rounding|estimation and number sense": [
    "Rounding to the nearest ten; Rounding numbers"
@@ -346,6 +343,50 @@
    "Hydrostatic pressure"
   ]
  },
+ "A&P 1": {
+  "biology: Anatomical position": [
+   "Anatomical terminology; Abdominal quadrants"
+  ],
+  "biology: Biceps brachii": [
+   "Muscles of the head and neck; Muscles of the arm; Muscles of the leg"
+  ],
+  "biology: Ovulation": [
+   "Male reproductive anatomy; Female reproductive anatomy"
+  ],
+  "biology: Resting potential": [
+   "Membrane potential"
+  ],
+  "biology: Synovial joint": [
+   "Muscles"
+  ],
+  "biology: Neuron": [
+   "Nerves; Somatic nervous system"
+  ],
+  "biology: Cornea": [
+   "Eyes; Vision; The eye"
+  ],
+  "biology: Tympanic membrane": [
+   "Ears; Hearing and balance; The ear"
+  ],
+  "biology: Trachea": [
+   "Breathing"
+  ],
+  "biology: Tumor": [
+   "Skin cancer"
+  ],
+  "biology: Retina": [
+   "Taste; Smell; Taste and smell"
+  ],
+  "biology: Transduction": [
+   "Sensory system"
+  ],
+  "none": [
+   "Muscle power; Lever systems; Hydrostatic pressure"
+  ],
+  "biology: Cerebrum": [
+   "Lobes of the brain"
+  ]
+ },
  "Finals, A&P 1": {
   "none": [
    "Introduction to anatomy and physiology; Pancreas; Diabetes; Electrolytes; Fluid balance; Water balance; Fluids and electrolytes; Body fluids; Surface anatomy",
@@ -391,7 +432,7 @@
    "Bones; Bone tissue; Bone tissue and structure; Axial skeleton; Appendicular skeleton; Skull bones; Vertebral column; Bone growth and remodeling",
    "Skeletal system; Osteoblasts; Osteoclasts; Bone remodeling; Long bones; Bones of the skull; Bones of the hand; Bones of the foot; Ribs; Bone structure",
    "Bone anatomy; Bone markings; Bone formation; Bone development; Bone cells; Bone growth; Types of bones; Cranial bones; Facial bones; Skull; Vertebrae",
-   "Thoracic cage; Upper limb bones; Lower limb bones; Skeletal system overview"
+   "Thoracic cage; Upper limb bones; Lower limb bones; Skeletal system overview; Bone classification"
   ],
   "biology: Synovial joint": [
    "Joints; Types of joints; Muscle contraction; Sliding filament theory; Neuromuscular junction; Muscle fiber types; Muscular system; Cardiac muscle",
@@ -524,58 +565,11 @@
   "biology: Transduction": [
    "Sensory receptors"
   ],
-  "biology: Taxonomy": [
-   "Bone classification"
-  ],
   "chemistry: Colligative property": [
    "Osmotic pressure"
   ],
   "biology: Electrolyte": [
    "Hyponatremia"
-  ]
- },
- "A&P 1": {
-  "biology: Anatomical position": [
-   "Anatomical terminology; Abdominal quadrants"
-  ],
-  "biology: Biceps brachii": [
-   "Muscles of the head and neck; Muscles of the arm; Muscles of the leg"
-  ],
-  "biology: Ovulation": [
-   "Male reproductive anatomy; Female reproductive anatomy"
-  ],
-  "none": [
-   "Muscle power; Lever systems; Hydrostatic pressure"
-  ],
-  "biology: Resting potential": [
-   "Membrane potential"
-  ],
-  "biology: Synovial joint": [
-   "Muscles"
-  ],
-  "biology: Neuron": [
-   "Nerves; Somatic nervous system"
-  ],
-  "biology: Cornea": [
-   "Eyes; Vision; The eye"
-  ],
-  "biology: Tympanic membrane": [
-   "Ears; Hearing and balance; The ear"
-  ],
-  "biology: Trachea": [
-   "Breathing"
-  ],
-  "biology: Tumor": [
-   "Skin cancer"
-  ],
-  "biology: Retina": [
-   "Taste; Smell; Taste and smell"
-  ],
-  "biology: Cerebrum": [
-   "Lobes of the brain"
-  ],
-  "biology: Transduction": [
-   "Sensory system"
   ]
  }
 }
