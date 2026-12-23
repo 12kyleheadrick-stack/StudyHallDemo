@@ -222,10 +222,11 @@ let pass = 0, fail = 0; const ok = (n, c, d) => { if (c) { pass++; console.log('
   ok('a normal 15 minute video still sets exactly 15 min', r === 15);
   r = await p.evaluate(v => { const s = state.subjects[0], a = topicBlocks(s, 'Trigonometric substitution').Watch[0].a; return a.video.durationSec; }, 0);
   ok('the video keeps its real length (only the planned time is capped)', r === 13320);
-  // already saved plan: a long unwatched video comes down once on load; watched blocks and recorded time stay
-  r = await p.evaluate(() => { const s = state.subjects[0], w = topicBlocks(s, 'Trigonometric substitution').Watch[0].a, q = topicBlocks(s, 'Partial fractions').Watch[0].a; w.durationMin = 222; q.durationMin = 222; q.done = true; q.actualSec = 777; q.video = { id: 'abcdefghijk', title: 'x', channel: 'y', durationSec: 13320 }; normalizeState(); return { w: w.durationMin, again: (normalizeState(), w.durationMin), qd: q.durationMin, qa: q.actualSec }; });
-  ok('saved plan with a 222 min Watch block: planned time drops to 90 once, and again is a no-op', r.w === 90 && r.again === 90, JSON.stringify(r));
-  ok('finished blocks and recorded time are never touched by that fix', r.qd === 222 && r.qa === 777, JSON.stringify(r));
+  // already saved plan: a long unwatched video counts as 90 min wherever time is shown, the saved number is not rewritten
+  r = await p.evaluate(() => { const s = state.subjects[0], w = topicBlocks(s, 'Trigonometric substitution').Watch[0].a, q = topicBlocks(s, 'Partial fractions').Watch[0].a; w.durationMin = 222; q.durationMin = 222; q.done = true; q.actualSec = 777; q.video = { id: 'abcdefghijk', title: 'x', channel: 'y', durationSec: 13320 }; normalizeState(); const t0 = totalsFor(s).total * 60; w.durationMin = 90; const t1 = totalsFor(s).total * 60; w.durationMin = 222; return { stored: w.durationMin, day: dayMinutes([w]), same: Math.round(t0) === Math.round(t1), qd: q.durationMin, qa: q.actualSec, qday: dayMinutes([q]) }; });
+  ok('saved plan with a 222 min Watch block and a 3 h 42 min video is shown and totalled as 90 min', r.day === 90 && r.same, JSON.stringify(r));
+  ok('the saved 222 is not rewritten (no change to saved data), so sync and old backups see what they always saw', r.stored === 222, JSON.stringify(r));
+  ok('finished blocks and recorded time are shown as they were', r.qd === 222 && r.qa === 777 && r.qday === 222, JSON.stringify(r));
   await p.context().close();
 
   ok('no page errors', errs.length === 0, errs.join(' | '));
