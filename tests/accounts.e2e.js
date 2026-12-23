@@ -29,7 +29,7 @@ const guestState = (name, id = 'g1') => ({ subjects: [subj(id, name)], quickTask
   { const srv = fakeFirebase(); const p = await open(browser, srv, { query: '?flag=accounts:off' }); await p.click('#navSet'); await p.waitForTimeout(300);
     ok('flag off: no account card in Settings', await p.locator('#acctCard').count() === 0);
     ok('flag off: no request to any Firebase host', srv.hits.length === 0); await p.context().close(); }
-  { const t = fs.readFileSync(path.join(path.dirname(indexPath), 'privacy.html'), 'utf8'); ok('privacy page exists with operator and contact', /Kyle Headrick/.test(t) && /studyhall\.helpdesk@gmail\.com/.test(t) && !/\[(CONTACT|DATE|Reviewer)/i.test(t)); ok('privacy page has its own strict CSP and no scripts', /Content-Security-Policy/.test(t) && !/<script/i.test(t));
+  { const t = fs.readFileSync(path.join(path.dirname(indexPath), 'privacy.html'), 'utf8'); ok('privacy page exists with operator and contact', /Kyle Headrick/.test(t) && /studymeadow\.helpdesk@gmail\.com/.test(t) && !/\[(CONTACT|DATE|Reviewer)/i.test(t)); ok('privacy page has its own strict CSP and no scripts', /Content-Security-Policy/.test(t) && !/<script/i.test(t));
     const dep = fs.readFileSync(path.join(path.dirname(indexPath), 'hosting/stage.js'), 'utf8'); ok('deploy copies privacy.html, accounts.js and sync.js', ['privacy.html', 'accounts.js', 'sync.js'].every(f => dep.includes(f))); }
   // 2. sign up, verification, first sync, age gate
   const srv = fakeFirebase();
@@ -37,6 +37,8 @@ const guestState = (name, id = 'g1') => ({ subjects: [subj(id, name)], quickTask
   ok('flag on: account card shows', (await text(A)).includes('Create account'));
   await signUp(A, 'ann@example.com', { age: false }); await A.waitForTimeout(300);
   ok('sign-up form links to the privacy policy', await A.locator('#acctCard a[href="privacy.html"]').count() === 1);
+  ok('sign-up asks about age and the privacy policy, and not to agree to the draft terms', /18 or older and have read the privacy policy/.test(await A.innerText('#acctCard label:has(#acctAge)')) && !/\bagree\b|\bterms\b/i.test(await A.innerText('#acctCard')));
+  ok('messages name the buttons as they are called now, not the old Export', !['app.js', 'accounts.js', 'intake-ui.js', 'privacy.html', 'terms.html'].some(f => /Use Export|Export under|\(Export/.test(fs.readFileSync(path.join(root, f), 'utf8'))));
   ok('age gate: no account without the 18+ box', (await text(A)).includes('18 or older') && Object.keys(srv.users).length === 0);
   await A.check('#acctAge'); await A.click('text=Create account'); await A.waitForSelector('text=Add my plans'); ok('a plan already on the device is only added after the student says so', Object.keys(srv.docs).length === 0); await A.click('text=Add my plans'); await A.waitForSelector('text=We sent you a verification email');
   ok('sign up creates the account and asks for email verification', Object.keys(srv.users).length === 1 && !srv.docs.u1);
@@ -299,7 +301,7 @@ const guestState = (name, id = 'g1') => ({ subjects: [subj(id, name)], quickTask
   await signIn(A, 'ann@example.com'); await A.waitForSelector('text=Sync now'); await A.click('text=Delete my account'); await A.click('text=Really delete'); await A.waitForSelector('text=were deleted'); /* the Settings page also says "deleted" in its backup text */
   ok('delete account removes the cloud copy and the login', !srv.docs.u1 && Object.keys(srv.users).length === 0);
   ok('delete account keeps plans on the device', (await stateOf(A)).subjects.length > 0);
-  // 3. verification link that lands on StudyHall itself (works even if a scanner opens the link first)
+  // 3. verification link that lands on StudyMeadow itself (works even if a scanner opens the link first)
   { const F = open; const srv2 = fakeFirebase(); const V = await F(browser, srv2); await settings(V); await signUp(V, 'vee@example.com'); await V.waitForSelector('text=I have verified my email');
     const url = await V.url(); const V2 = await V.context().newPage(); V2.errs = []; await V2.goto(url.split('?')[0] + '?mode=verifyEmail&oobCode=good-vee@example.com&apiKey=x&lang=en'); await V2.waitForSelector('text=Confirm my email');
     ok('a verification link opens Settings with a confirm button and does not use the code by itself', Object.values(srv2.users)[0].verified === false && !V2.url().includes('oobCode'));
@@ -309,7 +311,7 @@ const guestState = (name, id = 'g1') => ({ subjects: [subj(id, name)], quickTask
     ok('a used link shows a clear message instead of a dead end', (await text(W)).includes('already used or has expired'));
     ok('no page errors in the verification flow', V.errs.length === 0 && V2.errs.length === 0 && W.errs.length === 0, V.errs.concat(V2.errs, W.errs).join(' | ')); }
   { const srv3 = fakeFirebase(); const R = await open(browser, srv3); await settings(R); await signUp(R, 'rae@example.com'); await R.waitForSelector('text=I have verified my email'); await R.click('button:text-is("Sign out")'); await R.waitForSelector('text=Signed out');
-    await R.goto(PAGE + '?mode=resetPassword&oobCode=reset-rae@example.com&apiKey=x'); await R.waitForSelector('#acctNewPw'); ok('a password reset link opens a new-password box in StudyHall', !R.url().includes('oobCode'));
+    await R.goto(PAGE + '?mode=resetPassword&oobCode=reset-rae@example.com&apiKey=x'); await R.waitForSelector('#acctNewPw'); ok('a password reset link opens a new-password box in StudyMeadow', !R.url().includes('oobCode'));
     await R.fill('#acctNewPw', 'new-pass-9'); await R.click('text=Set new password'); await R.waitForSelector('text=Password changed');
     ok('setting a new password changes it on the account', Object.values(srv3.users)[0].pw === 'new-pass-9');
     const R2 = await open(browser, srv3); await R2.goto(PAGE + '?mode=resetPassword&oobCode=reset-rae@example.com'); await R2.waitForSelector('#acctNewPw'); await R2.fill('#acctNewPw', 'again-1234'); await R2.click('text=Set new password'); await R2.waitForSelector('text=already used');

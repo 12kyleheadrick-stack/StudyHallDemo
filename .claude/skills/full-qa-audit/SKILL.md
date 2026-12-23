@@ -1,8 +1,8 @@
 ---
 name: full-qa-audit
-description: Run Kyle's full-stack QA audit (visual, functional, accessibility, security, code) on StudyHall, fix findings, verify, and write the dated report in qa/reports/.
+description: Run Kyle's full-stack QA audit (visual, functional, accessibility, security, code) on StudyMeadow, fix findings, verify, and write the dated report in qa/reports/.
 ---
-# Full QA audit (StudyHall)
+# Full QA audit (StudyMeadow)
 
 Kyle's standard: production quality, not "it runs". Test data only, never real accounts or production data. $0. No new runtime dependencies. Do not weaken or skip a test to get green. If something cannot be tested (live Firebase sign-in, real Worker outage), write it under Limitations; never mark it passed.
 

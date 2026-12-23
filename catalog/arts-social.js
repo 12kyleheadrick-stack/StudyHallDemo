@@ -1,4 +1,4 @@
-/* StudyHall topic catalog: geography, philosophy and ethics, religion, art history and music theory.
+/* StudyMeadow topic catalog: geography, philosophy and ethics, religion, art history and music theory.
    Levels: 1 introductory, 2 standard, 3 advanced / AP, 4 college. For art history the level also follows the time period.
    See intake.js (addCatalog) for the format. */
 (function (root) {

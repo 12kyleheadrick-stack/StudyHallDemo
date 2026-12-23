@@ -1,4 +1,4 @@
-/* StudyHall topic catalog: biology, chemistry and physics depth (finer-grained units, high school and AP style). Levels: 1 introductory, 2 standard, 3 intermediate, 4 advanced. See intake.js (addCatalog) for the format. */
+/* StudyMeadow topic catalog: biology, chemistry and physics depth (finer-grained units, high school and AP style). Levels: 1 introductory, 2 standard, 3 intermediate, 4 advanced. See intake.js (addCatalog) for the format. */
 (function (root) {
 const I = root.StudyHallIntake || require('../intake.js');
 I.addCatalog('biology', `

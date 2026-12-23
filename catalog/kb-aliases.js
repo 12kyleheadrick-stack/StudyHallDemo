@@ -1,4 +1,4 @@
-/* StudyHall: everyday names for topics that already have built-in vocabulary and practice.
+/* StudyMeadow: everyday names for topics that already have built-in vocabulary and practice.
    The library entries match the catalog's own wording ("Variables and data types"), but students type short names ("Variables").
    Each row: [plan-name pattern, sample of the entry to reuse (must match exactly one existing entry), short names...].
    An alias only applies when the plan's name, course or subject area matches the pattern, so "Functions" in a computer science plan

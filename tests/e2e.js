@@ -1,4 +1,4 @@
-// StudyHall end-to-end checks (Playwright, Chromium).
+// StudyMeadow end-to-end checks (Playwright, Chromium).
 // Usage: NODE_PATH=$(npm root -g) node tests/e2e.js [path/to/index.html]
 // Prints PASS/FAIL lines and exits 1 if anything failed.
 const { chromium } = require('playwright'); const fs = require('fs'); const path = require('path'); const os = require('os');

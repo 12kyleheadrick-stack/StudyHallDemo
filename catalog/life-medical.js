@@ -1,4 +1,4 @@
-/* StudyHall topic catalog: life-science and health courses beyond general biology: biochemistry, molecular and cell biology,
+/* StudyMeadow topic catalog: life-science and health courses beyond general biology: biochemistry, molecular and cell biology,
    microbiology, immunology, neuroscience, pharmacology, nursing fundamentals, nutrition and exercise science.
    Kind "biology" (a class name with bio, physiology, neuro, pharmac, nursing, medic, health, nutrition... uses these).
    Levels: 1 introductory, 2 standard, 3 advanced, 4 college upper level. See intake.js (addCatalog) for the format. */

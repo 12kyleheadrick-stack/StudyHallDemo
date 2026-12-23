@@ -1,4 +1,4 @@
-/* StudyHall topic catalog: physics, chemistry, biology (including anatomy) and earth/environmental science.
+/* StudyMeadow topic catalog: physics, chemistry, biology (including anatomy) and earth/environmental science.
    Levels: 1 introductory, 2 standard high school, 3 advanced high school / AP, 4 first-year college, 5 beyond.
    See intake.js (addCatalog) for the line format; tests/catalog.test.js checks ids and prerequisite loops. */
 (function (root) {
