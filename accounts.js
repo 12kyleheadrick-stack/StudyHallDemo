@@ -84,7 +84,7 @@
       .then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { return j && j.nothing === true ? 'none' : j && (j.renews === false || j.ok === true) ? 'stopped' : null; }).catch(function () { return null; })
       .then(function (x) { clearTimeout(t); return x; });
   }
-  var NOT_STOPPED = 'Nothing was deleted. We could not make sure that Premium stops renewing. Try again in a few minutes, or email studyhall.helpdesk@gmail.com.';
+  var NOT_STOPPED = 'Nothing was deleted. We could not make sure that Premium stops renewing. Try again in a few minutes, or email studymeadow.helpdesk@gmail.com.';
   function getEngine() { var owner = session; if (!engine) engine = S.createEngine({ manualCommit: true, valid: function () { return current(owner) && !deleting(owner); }, backend: backend, uid: session.uid, store: store(session.shared), deviceId: deviceId() }); return engine; }
   var hasData = function (st) { return !!(st && st.subjects && st.subjects.length); };
   var hasWork = function (st) { return hasData(st) || ['quickTasks', 'assignments'].some(function (k) { return (st[k] || []).length; }) || Object.keys(st.activity || {}).length > 0; };
