@@ -11,6 +11,7 @@
   const acct = () => root.StudyHallAccounts;
   const day = t => new Date(t).toLocaleDateString(undefined, { month: 'long', day: 'numeric' });
   const SENT = '<p class="small">Premium sends the text of your files to StudyMeadow’s server and to Anthropic, whose AI reads it. Leave out anything private. <a href="privacy.html" target="_blank" rel="noopener">Privacy policy</a></p>';
+  const COUNTS = '<p class="small">One plan is used each time Premium finds topics in your files, even if you do not build the plan.</p>';
   const SORRY = '<p>The free reader can miss topics or pick the wrong ones. We’re sorry about that, and we’re working to improve it. Please check the list before you build your plan.</p>';
 
   async function call(path, body) {
@@ -50,6 +51,7 @@
     too_many: () => 'Too many tries today. Try Premium again tomorrow.',
     too_many_failed: () => 'Premium could not read your files many times this month, so it is paused for your account until next month.',
     member_cap: i => 'Premium has reached its reading limit for your account this month.' + (i.resets < i.until ? ' It starts again on ' + day(i.resets) + '.' : '') + ' This did not use up a plan.',
+    repeat_reserved: () => 'Premium could not repeat this read for free, because that could use up plans you have not used yet. If you have plans left, you can try again and it will use one.',
     budget: () => 'Premium is paused right now. This did not use up a plan.',
     off: () => 'Premium is paused right now. This did not use up a plan.',
     too_long: () => 'These files are too long for Premium. Remove some and try again. This did not use up a plan.',
@@ -93,9 +95,9 @@
         memo.topics = r.topics.map(t => ({ name: t.name, status: t.status, quote: t.quote, unit: t.unit || '', src: from(t.quote) })); memo.order = r.order || '';
         if (me !== live) return; closeNow(); next({ ai: memo.topics, order: memo.order, cut: sent.cut });
         if (r.usage && r.usage.limit) root.toast(r.usage.remaining + ' of ' + r.usage.limit + ' Premium plans left.');
-      } catch (e) { if (e.message === 'conflict') memo.id = 'r' + Date.now() + Math.random().toString(36).slice(2); if (me === live) { if (mine()) failed(e); else moved(); } }
+      } catch (e) { if (e.message === 'conflict' || e.message === 'repeat_reserved') memo.id = 'r' + Date.now() + Math.random().toString(36).slice(2); if (me === live) { if (mine()) failed(e); else moved(); } }
     };
-    const offer = canStart => dialog('Want more accurate topics?', SORRY + '<p><b>Premium reads your files with AI and gives better results.</b> Try 3 plans free for 7 days. No card needed. The trial ends automatically.' + (root.flag('billing') ? ' A separate subscription costs $4.99 USD per month plus applicable tax for up to 20 plans.' : '') + '</p>' + (canStart ? APART + SENT : ''),
+    const offer = canStart => dialog('Want more accurate topics?', SORRY + '<p><b>Premium reads your files with AI and gives better results.</b> Try 3 plans free for 7 days. No card needed. The trial ends automatically.' + (root.flag('billing') ? ' A separate subscription costs $4.99 USD per month plus applicable tax for up to 20 plans.' : '') + '</p>' + (canStart ? COUNTS + APART + SENT : ''),
       [canStart ? { label: 'Start my free trial', keep: true, go: () => read(true) } : { label: 'Get 7 days free', keep: true, go: needAccount }, free, back]);
     const needAccount = () => dialog('Premium needs an account', '<p>Create an account or sign in from Settings, and confirm your email. Accounts are for ages 18 and up.</p><p>Then start your plan again. You will need to add your files again too.</p>', [{ label: 'Open Settings', go: () => root.go('settings') }, free, back]);
     if (!acct().active()) { offer(false); return true; }
@@ -105,8 +107,8 @@
       if (me !== live || !closeNow) return;
       if (!mine()) return moved();
       if (s.tier === 'free') return s.trialAvailable ? offer(true) : dialog('Please check your topics', SORRY + '<p>Premium is unavailable.' + (root.flag('billing') ? ' Check Settings for your options.' : '') + '</p>', [free, back]);
-      if (s.remaining === 0) return failed(Object.assign(new Error('limit'), { info: s }));
-      dialog('Read these files with Premium?', '<p>' + (s.limit ? 'You have <b>' + s.remaining + ' of ' + s.limit + '</b> Premium plans left. This uses one.' : 'Developer account: no plan limit.') + '</p>' + APART + SENT, [{ label: 'Read with Premium', keep: true, go: () => read(false) }, free, back]);
+      if (s.remaining === 0) { const short = s.short || { why: 'limit' }; return failed(Object.assign(new Error(short.why), { info: { ...s, ...short } })); } // short: plans are left, but the money for them is not
+      dialog('Read these files with Premium?', '<p>' + (s.limit ? 'You have <b>' + s.remaining + ' of ' + s.limit + '</b> Premium plans left.' : 'Developer account: no plan limit.') + '</p>' + (s.limit ? COUNTS : '') + APART + SENT, [{ label: 'Read with Premium', keep: true, go: () => read(false) }, free, back]);
     }, e => { if (me === live && closeNow) { if (mine()) failed(e); else moved(); } });
     return true;
   }
@@ -142,9 +144,11 @@
         const add = (label, op) => buttons.push({ label, keep: true, go: () => load(op) });
         let html = '';
         if (s.processing) html += '<p>Payment is processing. Check again shortly.</p>';
-        if (s.failed) html += '<p>A payment failed. Check your payment method in Stripe.</p>';
+        const lapsed = s.state === 'member' && s.renews && s.canManage === false; // Stripe gave up on the renewal, the extra days are still running
+        if (lapsed) html += '<p>Your renewal payment did not go through, so your subscription ended.' + (s.canBuy ? ' Subscribe again to keep Premium.' : '') + '</p>';
+        else if (s.failed) html += '<p>A payment failed. Check your payment method in Stripe.</p>';
         if (trial || s.state === 'trial' || s.state === 'member') {
-          html += '<p>' + (s.state === 'member' ? (s.renews ? 'Renewal is on.' : 'Renewal is off.') : 'Free trial.') +
+          html += '<p>' + (s.state === 'member' ? (s.renews && !lapsed ? 'Renewal is on.' : 'Renewal is off.') : 'Free trial.') +
             ' ' + E(s.remaining) + ' of ' + E(s.limit) + ' plans left until ' + E(day(s.graceUntil && Date.now() >= s.until ? s.graceUntil : s.until)) + '.</p>';
         } else if (!s.processing) html += '<p>' + (s.state === 'extra' ? 'Your trial ended. Existing plans remain available.' : s.state === 'ended' ? 'Premium has ended.' : s.state === 'developer' ? 'Developer account.' : 'No active subscription.') + '</p>';
         if (s.canManage || (s.canManage == null && (s.state === 'member' || s.failed))) {
@@ -167,7 +171,8 @@
         const reasons = new Map([
           ['too_many', 'Daily request limit reached. Try tomorrow or contact support for cancellation.'],
           ['trial_used', 'This account already used its free trial.'],
-          ['sales_paused', 'New purchases and trials are paused.'],
+          ['sales_paused', 'Nobody new can start Premium right now. Nothing was charged. Please try again later.'],
+          ['buy_later', 'You can subscribe again next month. Nothing was charged.'],
           ['ended', 'There is no active subscription to manage.'],
           ['sign_in', 'Please sign in again.'],
           ['processing', 'Payment is still processing. Check again shortly.'],
