@@ -24,10 +24,13 @@ export async function syncSub(led, stripe, { uid, subId, pi, now, renew, again =
   }
   const got = await stripe.facts(subId, pi, watch), { subs, closed } = await led('subs', { uid: who });
   const old = subs.find(x => x.subId === subId); if (got.gone && !old) return null;
-  const { ticket: _, refundedAt: __, ...kept } = old || {}, ended = { live: false, renews: false, failed: false, processing: false };
+  const { ticket: _, refundedAt: __, looked: ___, ...kept } = old || {}, ended = { live: false, renews: false, failed: false, processing: false };
   let f = got.gone ? { ...kept, ...ended, gone: true } : got.facts; if (got.gone && old.live) await led('note', { kind: 'gone_subscription', about: subId, now });
-  // This lookup was slow: a newer one checked the same payments and saw the dispute won. Acting on the old answer would turn renewal off again.
-  if (old && old.ticket > ticket && !old.disputed && got.facts && got.facts.disputed && got.facts.watch.every(x => (old.looked || []).includes(x))) return again ? syncSub(led, stripe, { uid: who, subId, pi, now, renew, again: again - 1 }) : { uid: who, facts: old };
+  // This lookup was slow: newer ones checked the same payments and saw the dispute won. Acting on the old answer would turn renewal off again.
+  if (old && !old.disputed && got.facts && got.facts.disputed && got.facts.watch.every(x => (old.looked || {})[x] > ticket)) {
+    if (again) return syncSub(led, stripe, { uid: who, subId, pi, now, renew, again: again - 1 });
+    if (renew !== undefined) throw new Error('overtaken twice'); return { uid: who, facts: old }; // what the student asked for is never dropped without an error
+  }
   // After the paid time (and any extra days) Stripe must not be able to charge this subscription again.
   let changed = false, action = !f.live ? null : closed || f.refunded || (f.paid ? now >= factsEnd(f) : !f.processing) ? 'end' : f.disputed && f.renews ? (now >= f.paid.to ? 'end' : 'stop_renewing') : null;
   // Past the paid month Stripe is trying to charge the next one, and only ending the subscription stops that.
