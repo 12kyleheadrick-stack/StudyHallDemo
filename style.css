@@ -1306,16 +1306,3 @@ html .card.form.p4 .p4-entry>.p4-names{margin-top:7px}
 
 /* Phone polish: very long topic titles stay readable beside the checkbox instead of filling the screen. */
 @media (max-width:480px){html .tc-h h1,html.design2 .tc-h h1{font-size:clamp(20px,5.4vw,22px);line-height:1.25;overflow-wrap:anywhere}}
-
-/* Plan card with the time left in a block on the left (flag planTimeLeft, default off until Kyle approves screenshots). */
-.plan.plan-tl{display:flex;align-items:stretch;gap:var(--s4)}
-.plan-tl .plan-left{flex:none;width:92px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;border-radius:var(--r);background:color-mix(in srgb,var(--accent-light) 14%,var(--panel));border:1px solid color-mix(in srgb,var(--accent-light) 35%,var(--border));padding:var(--s3) var(--s2);color:var(--text)}
-.plan-tl .plan-left b{font-size:1.25rem;line-height:1.15;font-weight:700;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
-.plan-tl .plan-left span{font-size:.8125rem;color:var(--muted);margin-top:2px;text-transform:uppercase;letter-spacing:.06em}
-.plan-tl .plan-body{flex:1;min-width:0}
-html.design2 .plan-grid .plan.plan-tl{flex-direction:row;padding:var(--s4);overflow:visible}
-html.design2 .plan-grid .plan.plan-tl::before{display:none}
-html.design2 .plan-grid .plan.plan-tl>*{margin-left:0;margin-right:0}
-html.design2 .plan-grid .plan.plan-tl .plan-body>.flex.space{margin-top:0}
-html.design2 .plan-grid .plan.plan-tl .plan-body>.flex.mt{padding-bottom:0}
-@media (max-width:480px){.plan.plan-tl{gap:var(--s3)}.plan-tl .plan-left{width:64px}.plan-tl .plan-left b{font-size:1.05rem}}
