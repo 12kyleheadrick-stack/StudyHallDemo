@@ -241,6 +241,7 @@ export class Ledger {
       u.subs[id] = { ...old, disputed: true, watch: [...before, ...found] }; await this.save(a.uid, u); return { saved: false, newer, missed: true };
     }
     const now = facts.watch || [], kept = facts.gone ? [] : before.filter(x => !looked.includes(x) && !now.includes(x)), missed = kept.length > 0 && !facts.disputed; if (kept.length) { facts.watch = [...kept, ...now]; facts.disputed = true; }
+    if (facts.paid && !(old && old.paid)) u.fails = 0; // a new purchase: failed reads from before it, perhaps made while the payment page was open, must not block the plans just paid for. MEMBER_CAP still holds
     u.subs = { ...u.subs, [id]: { ...facts, looked, ticket: a.ticket, ...(facts.refunded ? { refundedAt: (old && old.refundedAt) || a.now } : {}) } };
     await this.save(a.uid, u); await this.store.put('sub:' + id, a.uid);
     await this.solve([['failed_lookup', id], ['unknown_subscription', id], ...(a.facts.gone ? [] : [['gone_subscription', id]]), ...(u.closed && a.facts.refunded ? [['paid_after_close', id]] : [])]); return { saved: true, newer, missed };
