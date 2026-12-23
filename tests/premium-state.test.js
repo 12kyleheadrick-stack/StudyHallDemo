@@ -145,7 +145,7 @@ test('a second tab going offline keeps the first tab’s answer or earliest fail
     b.accountChanged('a', f.storage);
     await a.check(async () => answer);
     const first = a.decision(), saved = JSON.parse(f.data.get('studyHallDemo_premium_a')); // before the second tab writes anything
-    assert.equal(first.until, answer === null ? start + 7 * day : answer === ended ? 0 : first.until);
+    assert.equal(first.until, answer === null ? start + 7 * day : answer === ended ? 0 : start + 8 * day);
     f.advance(day);
     await b.check(fail);
     reload.accountChanged('a', f.storage);
@@ -153,6 +153,20 @@ test('a second tab going offline keeps the first tab’s answer or earliest fail
     const now = JSON.parse(f.data.get('studyHallDemo_premium_a'));
     assert.deepEqual([now.answer, now.firstFail], [saved.answer, saved.firstFail]);
   }
+});
+test('closing the app before the first answer never starts the offline week again', async () => {
+  const f = fixture();
+  for (let i = 0; i < 16; i++) {
+    const s = f.session();
+    s.accountChanged('a', f.storage);
+    s.check(() => new Promise(() => {})); // closed before the answer or the timeout
+    assert.equal(s.decision().open, i < 14, 'half day ' + i);
+    f.advance(day / 2);
+  }
+  const s = f.session();
+  s.accountChanged('a', f.storage);
+  await s.check(async () => ({ ...renewing, now: start + 8 * day, until: start + 9 * day, graceUntil: start + 16 * day }));
+  assert.equal(s.decision().open, true);
 });
 test('two answers with the same server time: every tab ends up with the one saved last', async () => {
   for (const [one, two] of [[renewing, ended], [ended, renewing]]) {

@@ -110,8 +110,11 @@
     // here: false once the account is gone or changed, so a late result cannot bring its record back.
     async function check(fetchStatus, here = () => true) {
       if (!account) return false;
+      readSaved(); // another tab may already have an answer
       const owner = account, request = ++owner.started, previous = owner.answer, startedAt = clock();
       let result, timer;
+      // The offline week starts with the first try, not when it fails: closing the app before the answer must not start it again each time.
+      if (!account.answer && !account.firstFail) { account.firstFail = startedAt; save(); }
       try {
         const timeout = new Promise(resolve => { timer = setTimeout(resolve, timeoutMs); });
         result = await Promise.race([fetchStatus(), timeout]);
