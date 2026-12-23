@@ -4,7 +4,7 @@
 //  - a list of real student wordings gets the right material, or none, in differently named plans
 //  - practice that was already answered keeps its old questions, so every mark stays with the question it was earned on
 // Run: NODE_PATH=$(npm root -g) node tests/material.test.js [index.html]
-const { chromium } = require('playwright'); const path = require('path');
+const { chromium } = require('playwright'); const path = require('path'); const fs = require('fs');
 // [plan, topic, words the material must contain]. '' = there must be no material.
 const WANT = [
   // algebra
@@ -71,6 +71,23 @@ const WANT = [
   ['Algebra 1', 'Factoring expressions', 'factor'],
   ['Statistics', 'Hypothesis test for a proportion', 'hypothesis'],
   ['Algebra 1', 'Square roots and the Pythagorean theorem', 'pythag'], ['Finals', 'Entropy and the second law', 'Entropy'], ['Finals', "Newton's first and second laws", 'Force'],
+  // seventh review
+  ['Algebra 1', 'Solving quadratics by square roots', 'quadratic|'], ['Algebra 1', 'Solving quadratic equations by taking square roots', 'quadratic|'], ['Algebra 2', 'Solving quadratics by square roots', 'quadratic|'], ['Algebra 2', 'Solving quadratic equations by taking square roots', 'quadratic|'], ['Finals', 'Solving quadratics by square roots', 'quadratic|'], ['Finals', 'Solving quadratic equations by taking square roots', 'quadratic|'],
+  ['Algebra 1', 'Solving equations by factoring', 'factor'], ['Algebra 1', 'Factoring difference of squares', 'factor'], ['Algebra 1', 'Factoring the difference of squares', 'factor'], ['Algebra 1', 'Quadratic equations by factoring', 'factor'], ['Algebra 2', 'Solving equations by factoring', 'factor'], ['Algebra 2', 'Factoring difference of squares', 'factor'], ['Algebra 2', 'Factoring the difference of squares', 'factor'], ['Algebra 2', 'Quadratic equations by factoring', 'factor'], ['Finals', 'Solving equations by factoring', 'factor'], ['Finals', 'Factoring difference of squares', 'factor'], ['Finals', 'Factoring the difference of squares', 'factor'], ['Finals', 'Quadratic equations by factoring', 'factor'],
+  ['Algebra 1', 'Slopes of perpendicular lines', 'parallel and perpendicular'], ['Algebra 1', 'Slopes of parallel and perpendicular lines', 'parallel and perpendicular'], ['Algebra 2', 'Slopes of perpendicular lines', 'parallel and perpendicular'], ['Algebra 2', 'Slopes of parallel and perpendicular lines', 'parallel and perpendicular'], ['Finals', 'Slopes of perpendicular lines', 'parallel and perpendicular'], ['Finals', 'Slopes of parallel and perpendicular lines', 'parallel and perpendicular'],
+  ['A&P 1', 'Fluid, electrolyte and acid-base balance', 'Buffer'], ['A&P 1', 'Buffers in blood', 'Buffer'], ['Finals', 'Fluid, electrolyte and acid-base balance', 'Buffer'], ['Finals', 'Buffers in blood', 'Buffer'],
+  ['A&P 1', 'Electrical conduction of the heart', 'Artery'], ['A&P 1', 'Heart conduction', 'Artery'], ['A&P 1', 'Heart function', 'Artery'], ['A&P 1', 'Cardiovascular system', 'Artery'], ['Finals', 'Electrical conduction of the heart', 'Artery'], ['Finals', 'Heart conduction', 'Artery'], ['Finals', 'Heart function', 'Artery'], ['Finals', 'Cardiovascular system', 'Artery'],
+  ['A&P 1', 'Blood volume', 'Artery'], ['A&P 1', 'Blood volume and pressure', 'Artery'], ['Finals', 'Blood volume', 'Artery'], ['Finals', 'Blood volume and pressure', 'Artery'],
+  ['A&P 1', 'Respiratory volumes', 'Trachea'], ['Finals', 'Respiratory volumes', 'Trachea'],
+  ['Finals', 'Distance and midpoint', 'midpoint'], ['Finals', 'Midpoint and distance', 'midpoint'], ['Finals', 'Triangles', 'midpoint'], ['Finals', 'Solving triangles', 'midpoint'],
+  ['Finals', 'Conics test', 'conic'], ['Finals', 'Unit 3: Conics', 'conic'],
+  ['Finals', 'Order of operations test', 'order of operations'],
+  ['Finals', 'Time series', ''], ['Finals', 'The World Series', ''], ['Finals', 'Love triangles', ''],
+  ['Algebra 1', 'Properties of triangles', 'triangle'],
+  ['Algebra 1', 'DNA replication', ''],
+  ['Algebra 1', 'Area word problems', 'area'],
+  ['Algebra 1', 'Graphing linear systems', 'system'],
+  ['Algebra 1', 'Solving square root equations', 'radical equation'],
   // rows of TOPIC_WORDS must not reach into other topics (found by running every alias of the topic map through them)
   ['Algebra 2', 'Asymptote of exponential', 'log'], ['Number Theory', 'Chinese remainder theorem', 'number theory'], ['Calculus 2', 'Integrals of rational functions', '!asymptote'], ['Biology', 'Blood type genetics', 'Allele'], ['Biology', 'Cloning vectors', 'PCR'], ['Statistics', 'Generalized linear models', 'scatterplots'],
   ['Physics', 'Linear motion', '!Hybrid'], ['Algebra 2', 'Nonlinear inequalities', 'quadratic|'], ['Algebra 2', 'Irrational functions', ''], ['Algebra 1', 'Nonlinear functions', 'understanding functions'], ['My study plan', 'Functions of several variables', 'several variables'], ['Finals', 'Functions of x', 'function'], ['Chemistry', 'Linear geometry', 'hybrid'],
@@ -83,7 +100,7 @@ const WANT = [
 ];
 (async () => {
   const b = await chromium.launch(); const p = await b.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
-  await p.goto('file://' + path.resolve(process.argv[2] || 'index.html'));
+  await p.goto('file://' + path.resolve(process.argv.slice(2).find(a => a[0] !== '-') || 'index.html'));
   let pass = 0, fail = 0; const ok = (n, c, d) => { if (c) pass++; else { fail++; console.log('FAIL ' + n + (d ? '  [' + String(d).slice(0, 400) + ']' : '')); } };
   const got = await p.evaluate(W => W.map(([c, t]) => { const s = { id: 'x', name: c, topics: [t] }, m = materialOf(s, t); return { math: !!m.cat || !!(m.e && m.e.k === 'math'), has: hasPractice(s, t) || !!kbFor(s, t), text: m.cat ? m.cat.re.source : m.e ? m.e.mod + ' ' + m.e.t.map(x => x[0]).join(' ') : '' }; }), WANT);
   WANT.filter(w => w[2][0] === '!').forEach(([c, t, w]) => { const g = got[WANT.findIndex(x => x[0] === c && x[1] === t)]; ok(`${c} / ${t} does not get ${w.slice(1)}`, w === '!math' ? !g.math : !g.text.includes(w.slice(1)), g.text); });
@@ -123,9 +140,14 @@ const WANT = [
   { const plans = [...new Set(WANT.map(w => w[0]))].map((name, i) => { const topics = [...new Set(WANT.filter(w => w[0] === name).map(w => w[1]).concat(['Functions', 'Linear functions', 'Trig functions', 'Function of the kidney', 'Functions of two variables']))];
       return { id: 'load' + i, name, topics, cards: [], materials: [], topicMeta: {}, mode: 'topics', difficulty: 'Moderate', endDate: '2099-01-31', schedule: { '2099-01-01': topics.map((t, j) => ({ id: 'l' + i + '_' + j, type: 'Practice', topic: t, durationMin: 20, done: false, practiceSet: 0 })) } }; });
     const c = await b.newContext(); await c.addInitScript(v => localStorage.setItem('studyHallDemo_v1', v), JSON.stringify({ subjects: plans, quickTasks: [], settings: {}, logged: {} }));
-    const q = await c.newPage(), bad = []; q.on('pageerror', e => bad.push(e.message)); await q.goto('file://' + path.resolve(process.argv[2] || 'index.html'));
+    const q = await c.newPage(), bad = []; q.on('pageerror', e => bad.push(e.message)); await q.goto('file://' + path.resolve(process.argv.slice(2).find(a => a[0] !== '-') || 'index.html'));
     const seen = await q.evaluate(() => ({ html: document.getElementById('app').innerHTML.length, plans: typeof state === 'undefined' ? 0 : state.subjects.length })).catch(e => ({ html: 0, plans: 0, e: e.message }));
     ok('the app opens with every one of these topics already saved', !bad.length && seen.html > 500 && seen.plans === plans.length, bad.join(' | ') + ' ' + JSON.stringify(seen)); await c.close(); }
+  /* standard lesson titles (tests/lesson-titles.json): the material of each was read and approved. A change fails here until someone reads the new match and runs this file with --update. */
+  { const file = path.join(__dirname, 'lesson-titles.json'), saved = JSON.parse(fs.readFileSync(file, 'utf8'));
+    const now = await p.evaluate(S => Object.fromEntries(Object.entries(S).map(([c, T]) => [c, Object.fromEntries(Object.keys(T).map(t => { const m = materialOf({ id: 'x', name: c, topics: [t] }, t); return [t, m.cat ? 'practice: ' + m.cat.re.source.slice(0, 60) : m.e ? m.e.k + ': ' + m.e.t[0][0] : 'none']; }))])), saved);
+    if (process.argv.includes('--update')) fs.writeFileSync(file, JSON.stringify(now, null, 1) + '\n');
+    else Object.keys(saved).forEach(c => { const d = Object.keys(saved[c]).filter(t => saved[c][t] !== now[c][t]); ok(`${Object.keys(saved[c]).length} lesson titles in ${c} keep their approved material`, !d.length, d.map(t => `${t}: ${saved[c][t]} -> ${now[c][t]}`).join('; ')); }); }
   ok('no page errors', errs.length === 0, errs.join(' | '));
   console.log(`${pass} passed, ${fail} failed`); await b.close(); process.exit(fail ? 1 : 0);
 })();
