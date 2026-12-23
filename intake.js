@@ -1060,7 +1060,7 @@ const LEFT_OUT = /n['’]t\b|\b(?:not|no|never|exclud\w*|skip\w*|omit\w*|ignore|
 const OTHER_OFF = /\b(?:homework|labs?|class(?:es)?|lectures?|assignments?|office hours|sessions?|readings?|projects?|essays?|meetings?|trips?|practice)\b[^.;,]{0,25}\b(?:cancel\w*|postponed|called off|no longer)\b/i;
 const callsOff = (t, title) => CALLED_OFF.test(t) && !OTHER_OFF.test(t) && (OFF_ALONE.test(t) || EXAM_ANY.test(t)) && ['quiz', 'midterm', 'final'].every(k => !t.toLowerCase().includes(k) || String(title).toLowerCase().includes(k));
 /* "Final exam", "Midterm:", "Biology Exam 2" name a test. "Exam review session", "Exam policy" and "No exam" do not say when it is */
-const TEST_TITLE = new RegExp('\\b' + EXAM_W + '(?: #?\\d{1,2}[a-z]?)?(?: date)?:?$', 'i'), NOT_TITLE = /^no\b|\b(?:make-?ups?|sessions?|grades?|registration|deadline|polic(?:y|ies)|posted|sign-?ups?|fees?|retakes?|corrections?|practice|sample|mock|old|past)\b/i;
+const TEST_TITLE = new RegExp('\\b' + EXAM_W + '(?: #?\\d{1,2}[a-z]?)?(?: date)?:?$', 'i'), NOT_TITLE = /^no\b|\b(?:make-?ups?|sessions?|grades?|registration|deadline|polic(?:y|ies)|posted|sign-?ups?|fees?|retakes?|corrections?|practice|sample|mock|old|past|prep|tutoring|help)\b|\breviews?(?: (?:day|class|meeting|date|time|in class))?\W*$/i;
 /* A long syllabus is mostly rules. When it has a class schedule (a table with a date or a week in front of each row), the schedule is what the class covers:
    only it is read, with the short lines that say when a test is. Returns null when there is no such table. */
 function scheduleIn(lines, today) {
