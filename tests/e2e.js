@@ -466,6 +466,21 @@ ok('app has no available-time code left', !/availab/i.test(fs.readFileSync(path.
   rp = await reopen({ done: true }); ok('a video already marked watched is never replaced', rp.id === 'zzzzzzzzzzz', JSON.stringify(rp).slice(0, 300));
   rp = await reopen({ auto: 1, old: vids[0] }); ok('Refresh can replace an automatic pick that is no longer suggested', rp.id === 'dQw4w9WgXcQ', JSON.stringify(rp).slice(0, 300));
   mode = 'empty'; rp = await reopen({}); ok('when nothing matches, the old wrong pick is taken away instead of kept', !rp.id && rp.min < 182 && /No good matches/.test(rp.text), JSON.stringify(rp).slice(0, 300));
+  // automatic pick and very long videos (loadVideos itself, through the mocked service)
+  { const keep = vids.slice(); const L = (id, min) => ({ id, title: 'Lecture ' + id, channel: 'Uni', thumb: '', durationSec: min * 60, embeddable: true });
+    const lv = async (list, cur) => { vids.length = 0; list.forEach(x => vids.push(x)); mode = 'ok'; return page.evaluate(async cur => { const s = state.subjects[0], w = topicBlocks(s, 'Mitosis').Watch[0].a; w.done = false; if (cur) w.video = Object.assign({}, cur); else delete w.video; w.durationMin = 30; localStorage.removeItem('studyHallDemo_videoCache_v1'); Object.keys(videoState).forEach(x => delete videoState[x]); save(); await loadVideos(s.id, 'Mitosis', true); const n = topicBlocks(s, 'Mitosis').Watch[0].a; return { id: n.video && n.video.id, min: n.durationMin }; }, cur);
+    };
+    let q = await lv([L('longlonglng', 200), L('shortshort1', 20)]); ok('first automatic pick: a 20 min video beats a 200 min lecture listed first', q.id === 'shortshort1' && q.min === 20, JSON.stringify(q));
+    q = await lv([L('unknownlen1', 0), L('shortshort1', 20), L('longlonglng', 200)]); ok('first automatic pick: a 20 min video beats one of unknown length and a 200 min lecture', q.id === 'shortshort1' && q.min === 20, JSON.stringify(q));
+    q = await lv([L('longlonglng', 200)]); ok('first automatic pick: a lone 200 min lecture is still offered, planned at 90 min', q.id === 'longlonglng' && q.min === 90, JSON.stringify(q));
+    q = await lv([L('shortshort1', 20), L('longlonglng', 200)], Object.assign(L('longlonglng', 200), { auto: 1 })); ok('a saved 200 min automatic pick that is still suggested is left alone (nothing swapped for length)', q.id === 'longlonglng' && q.min === 30, JSON.stringify(q));
+    // student picks the long lecture himself (second in the list), then results refresh without it: the choice survives
+    await lv([L('longlonglng', 200), L('shortshort1', 20)]);
+    await page.evaluate(() => { const s = state.subjects[0], st = videoState[vKey(s, 'Mitosis')]; chooseVideo(s.id, 'Mitosis', st.items.findIndex(x => x.id === 'longlonglng')); });
+    vids.length = 0; [L('shortshort1', 20), L('otherother1', 25)].forEach(x => vids.push(x));
+    q = await page.evaluate(async () => { const s = state.subjects[0]; Object.keys(videoState).forEach(x => delete videoState[x]); await loadVideos(s.id, 'Mitosis', true); const n = topicBlocks(s, 'Mitosis').Watch[0].a; return { id: n.video && n.video.id }; });
+    ok('a long lecture the student chose is kept when results refresh without it', q.id === 'longlonglng', JSON.stringify(q));
+    vids.length = 0; keep.forEach(x => vids.push(x)); }
   ok('search links use the course name, not the whole plan name', await page.evaluate(() => { const h = decodeURIComponent(searchLinks({ name: 'MAC 2312 Calculus II syllabus' }, 'Partial fractions')); return h.includes('search_query=Partial fractions Calculus II lesson') && decodeURIComponent(searchLinks({ name: 'Exam 2' }, 'Entropy')).includes('search_query=Entropy lesson'); }));
   await page.evaluate(() => { const w = topicBlocks(state.subjects[0], 'Mitosis').Watch[0].a; w.done = false; delete w.video; save(); });
   mode = 'err'; await page.evaluate(() => { localStorage.removeItem('studyHallDemo_videoCache_v1'); Object.keys(videoState).forEach(k => delete videoState[k]); state.subjects[0].topics.push('Meiosis'); ensureVocab(state.subjects[0]); generateSchedule(state.subjects[0]); save(); openTopic(state.subjects[0].id, 'Meiosis', 'Watch') }); await sleep(600);

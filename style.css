@@ -1319,3 +1319,12 @@ html.design2 .plan-grid .plan.plan-tl>*{margin-left:0;margin-right:0}
 html.design2 .plan-grid .plan.plan-tl .plan-body>.flex.space{margin-top:0}
 html.design2 .plan-grid .plan.plan-tl .plan-body>.flex.mt{padding-bottom:0}
 @media (max-width:480px){.plan.plan-tl{gap:var(--s3)}.plan-tl .plan-left{width:64px}.plan-tl .plan-left b{font-size:1.05rem}}
+/* Overdue card rows: name on its own line, then the time and the button, so nothing is squeezed into word-per-line columns on a phone. */
+@media (max-width:560px){
+  .trow2.catch-row{flex-wrap:wrap;row-gap:8px}
+  .trow2.catch-row .grow{flex:1 1 100%}
+  .trow2.catch-row .subj{display:block}
+  .trow2.catch-row .subj-dash{display:none}
+  .trow2.catch-row .est{flex:1 1 auto}
+  .trow2.catch-row .btn-small{margin-left:auto}
+}
