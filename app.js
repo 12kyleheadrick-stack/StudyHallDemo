@@ -477,8 +477,8 @@ function learnMinutesFor(v){if(v==='Mostly Videos')return{watch:30,practice:10};
 function vocabMinutesFor(v){if(v==='Mostly Vocab / Practice Problems')return 30;if(v==='More Vocab / Practice Problems')return 20;if(v==='More Concepts / Word Problems')return 10;if(v==='Mostly Concepts / Word Problems')return 5;return 15}
 function vocabMixFor(v){if(v==='Mostly Vocab / Practice Problems')return{drill:4,word:1};if(v==='More Vocab / Practice Problems')return{drill:3,word:2};if(v==='More Concepts / Word Problems')return{drill:2,word:3};if(v==='Mostly Concepts / Word Problems')return{drill:1,word:4};return{drill:2,word:2}}
 function fmtMin(m){m=Math.round(m||0);if(m<60)return m+' min';const h=Math.floor(m/60),r=m%60;return h+' h'+(r?' '+r+' min':'')}
-/* Shown planned time of a block. A Watch block with a saved video over 90 min counts as 90, watched or not, so completing it never changes a total (the saved number is not rewritten: old plans stay as they are and only newly set estimates are capped, see videoWatchMin). */
-function blockMin(a){return a.type==='Watch'&&a.video&&a.video.durationSec>5400&&a.durationMin>90?90:a.durationMin}
+/* Shown planned time of a block. A Watch block planned at more than 90 min (only a long saved video makes one) counts as 90, watched or not, whatever video is attached now, so neither finishing it nor changing its video changes a total (the saved number is not rewritten: old plans stay as they are and only newly set estimates are capped, see videoWatchMin). */
+function blockMin(a){return a.type==='Watch'&&a.durationMin>90?90:a.durationMin}
 function dayMinutes(l){return(l||[]).reduce((n,a)=>n+(blockMin(a)||0),0)}
 function goAdd(){draft={isEdit:false,id:null,name:'',mode:'Exam',endDate:'',difficulty:'Moderate',topics:[],materials:[],scheduleGoal:'Learn new topics in order',reviewAmount:'Moderate',learnBalance:'Balanced',vocabBalance:'Balanced',topicsPerDay:1,offDays:[],dayMins:{},topicDays:{}};planOrigin=topicFirst()?viewOrigin():null;state.view='plan';if(planOrigin)enterForm();else render()}
 /* Daily pace = the plan's existing 'Topics per day' setting. These helpers just open the plan editor on that control. */
