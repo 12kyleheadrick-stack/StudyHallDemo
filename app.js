@@ -395,7 +395,7 @@ function mondayOf(iso){const d=new Date(iso+'T12:00:00');const day=d.getDay();co
 function hexToRgb(hex){hex=hex.replace('#','');return{r:parseInt(hex.slice(0,2),16),g:parseInt(hex.slice(2,4),16),b:parseInt(hex.slice(4,6),16)}}
 function lighten(hex,amt){const c=hexToRgb(hex);const f=v=>Math.max(0,Math.min(255,Math.round(v+amt)));return 'rgb('+f(c.r)+','+f(c.g)+','+f(c.b)+')'}
 function shade(hex,p){const c=hexToRgb(hex);const f=v=>Math.round(v*(1-p));return 'rgb('+f(c.r)+','+f(c.g)+','+f(c.b)+')'}
-function blockTitle(a){return a.type+': '+String(a.topic).replace(/^Vocab: /,'')+' \u00b7 ~'+a.durationMin+' min'}
+function blockTitle(a){return a.type+': '+String(a.topic).replace(/^Vocab: /,'')+' \u00b7 ~'+blockMin(a)+' min'}
 function findBlock(aid,sid){const sb=sid?state.subjects.find(x=>x.id===sid):curSubject();let hit=null;if(sb)Object.values(sb.schedule||{}).forEach(l=>l.forEach(a=>{if(a.id===aid)hit=a}));return{s:sb,a:hit}}
 function normUrl(u){u=String(u||'').trim();if(u&&!/^[a-z][a-z0-9+.-]*:/i.test(u)&&/\./.test(u))u='https://'+u;return u}
 // UI-only return points. Never put a draft, scroll position or focus token in saved plans.
@@ -989,7 +989,7 @@ function refreshStudyTimes(){
   document.getElementById('studyTotal').textContent=times.total
   chart.innerHTML=times.chart
 }
-function renderProgress(){if(!state.subjects.length)return '<h1>Progress</h1><div class="empty"><b>Nothing to show yet</b><div class="small">Create a plan and start the timer. Your topics, streak and time will show up here.</div></div>';const st=streaks();let tDone=0,tAll=0,estDone=0,actSec=0,timed=0;state.subjects.forEach(s=>{(s.topics||[]).forEach(x=>{tAll++;if(topicDone(s,x))tDone++});Object.values(s.schedule||{}).forEach(l=>l.forEach(a=>{if(a.done&&a.actualSec>0){estDone+=a.durationMin;actSec+=a.actualSec;timed++}}))});
+function renderProgress(){if(!state.subjects.length)return '<h1>Progress</h1><div class="empty"><b>Nothing to show yet</b><div class="small">Create a plan and start the timer. Your topics, streak and time will show up here.</div></div>';const st=streaks();let tDone=0,tAll=0,estDone=0,actSec=0,timed=0;state.subjects.forEach(s=>{(s.topics||[]).forEach(x=>{tAll++;if(topicDone(s,x))tDone++});Object.values(s.schedule||{}).forEach(l=>l.forEach(a=>{if(a.done&&a.actualSec>0){estDone+=blockMin(a);actSec+=a.actualSec;timed++}}))});
 const A=state.activity||{};let q=0,c=0;Object.keys(A).forEach(d=>{q+=A[d].q||0;c+=A[d].c||0});
 const times=studyTimes();
 const tile=(n,l)=>'<div class="tile"><div class="big">'+n+'</div><div class="small">'+l+'</div></div>';
@@ -1161,7 +1161,7 @@ const hasEnd=/^\d{4}-\d{2}-\d{2}$/.test(s.endDate||'');const end=(hasEnd&&s.endD
 if(hasEnd&&!end)s.scheduleNote='That date has already passed, so topics are scheduled from today. If you have another test coming up, change the date in Edit plan.';
 const offOn=offDaysOn(s),picks=futurePicks(s).filter(d=>d>=start);
 if(picks.length&&rest.length){const held={},own={},inPlan=a=>(s.topics||[]).includes(baseTopic(a)),fin0=a=>a.done&&inPlan(a)&&(usedT.has(baseTopic(a))||hasOwn(again,baseTopic(a)));picks.forEach(d=>{held[d]=dayMinutes((oldFuture[d]||[]).filter(a=>a.done?d===t0&&fin0(a):usedT.has(baseTopic(a))&&inPlan(a)))});
-const mine=(oldFuture[t0]||[]).filter(fin0);mine.forEach(a=>{const t=baseTopic(a);if(hasOwn(again,t))own[t]=(own[t]||0)+(a.durationMin||0)});
+const mine=(oldFuture[t0]||[]).filter(fin0);mine.forEach(a=>{const t=baseTopic(a);if(hasOwn(again,t))own[t]=(own[t]||0)+(blockMin(a)||0)});
 const r=fillPicked(s,rest,picks,held,picks[0]===t0?dayMinutes(mine):0,alone,own);Object.assign(sched,r.out);const size={need:rest.reduce((n,x)=>n+x.parts.reduce((m,b)=>m+dayMinutes(b),0),0),have:picks.reduce((n,d)=>n+Math.max(0,pickedDays(s).map[d]-(held[d]||0)),0)};rest=r.left;const last=picks[picks.length-1];s.scheduleNote=(s.scheduleNote?[s.scheduleNote]:[]).concat(pickNotes(r.long,new Set(rest.map(x=>x.t)).size,last,end,Object.keys(r.out),size)).join(' ');start=addDays(last,1)}
 const pace=k=>fillPace(s,rest,start,k,busy,alone);
 if(end&&end>=start&&rest.length){const before=s.scheduleNote?s.scheduleNote+' ':'',ld=learnDays(s,start,end),n=ld.days.length,lastL=ld.days[n-1]||end,left=new Set(rest.map(x=>x.t)).size;let slots=rest.reduce((k,x)=>k+x.parts.length,0);ld.days.forEach(d=>{slots+=busy[d]||0});let need=Math.ceil(slots/Math.max(1,n)),late='',noRev=!ld.review;

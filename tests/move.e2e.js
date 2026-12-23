@@ -230,6 +230,8 @@ let pass = 0, fail = 0; const ok = (n, c, d) => { if (c) { pass++; console.log('
   ok('saved plan with a 222 min Watch block and a 3 h 42 min video is shown and totalled as 90 min', r.day === 90 && r.same, JSON.stringify(r));
   ok('the saved 222 is not rewritten (no change to saved data), so sync and old backups see what they always saw', r.stored === 222, JSON.stringify(r));
   ok('completing a long-video block never changes the plan total, and recorded time is untouched', r.qd === 222 && r.qa === 777 && r.qday === 90 && r.before === r.after && Math.round(r.dn) === 90, JSON.stringify(r));
+  r = await p.evaluate(() => { const s = state.subjects[0], q = topicBlocks(s, 'Partial fractions').Watch[0].a; q.durationMin = 222; go('progress'); return { title: blockTitle(q), txt: document.body.innerText }; });
+  ok('block title and Progress page show 90 min (not 222) for a long-video block', /~90 min/.test(r.title) && /estimated 1 h 30 min/.test(r.txt) && !/3 h 42 min/.test(r.txt), r.title + ' | ' + (r.txt.match(/Across[^.]*\./) || [''])[0]);
   // long topic title on a phone (rule restored after the layout change)
   r = await p.evaluate(() => { const s = state.subjects[0], long = 'Pneumonoultramicroscopicsilicovolcanoconiosis-and-other-extremely-long-unbroken-topic-title-for-phones ' + 'word '.repeat(12); s.topics.push(long); generateSchedule(s); save(); openTopic(s.id, long); const h = document.querySelector('.tc-h h1'); return h ? { fs: parseFloat(getComputedStyle(h).fontSize), fits: document.documentElement.scrollWidth <= innerWidth, hasDesign: document.documentElement.className } : null; });
   ok('long topic title on a 390px phone stays within the screen with the smaller heading size', r && r.fs <= 22.5 && r.fits, JSON.stringify(r));
