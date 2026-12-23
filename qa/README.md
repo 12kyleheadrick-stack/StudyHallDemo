@@ -1,6 +1,6 @@
 # QA audit system
 
-A repeatable full audit of StudyHall. Playbook: `.claude/skills/full-qa-audit/SKILL.md` (say "run full-qa-audit"). Reports: `qa/reports/YYYY-MM-DD.md`, format in `qa/REPORT_TEMPLATE.md`.
+A repeatable full audit of StudyMeadow. Playbook: `.claude/skills/full-qa-audit/SKILL.md` (say "run full-qa-audit"). Reports: `qa/reports/YYYY-MM-DD.md`, format in `qa/REPORT_TEMPLATE.md`.
 
 Cheap parts that run on every PR (free): the normal suites, five persona sessions (`tests/personas.e2e.js`: first-time, everyday, impatient, edge-case, mobile), edge-case and failure tests (`tests/edge.e2e.js`), accessibility checks (`tests/a11y.e2e.js`, axe-core, tests only; known problems in `qa/a11y-known.json`), a small sweep smoke test (`tests/qa.e2e.js`) plus accessibility (axe-core, tests only), personas and edge-case tests. The screenshot sweep and the full audit are run on demand or weekly.
 

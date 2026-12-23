@@ -1,4 +1,4 @@
-/* StudyHall topic catalog: mathematics, second batch (college mathematics beyond calculus, probability and mathematical statistics,
+/* StudyMeadow topic catalog: mathematics, second batch (college mathematics beyond calculus, probability and mathematical statistics,
    differential equations in depth, discrete mathematics, and gap-filling topics for middle and high school).
    Levels follow catalog/math.js: 1 pre-algebra ... 5 calculus and beyond. See intake.js (addCatalog) for the format. */
 (function (root) {

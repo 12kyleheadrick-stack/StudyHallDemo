@@ -1,4 +1,4 @@
-/* StudyHall topic catalog: computer science (intro programming through data structures and theory). Levels: 1 first course, 2 intro programming, 3 AP / second course, 4 college.
+/* StudyMeadow topic catalog: computer science (intro programming through data structures and theory). Levels: 1 first course, 2 intro programming, 3 AP / second course, 4 college.
    See intake.js (addCatalog) for the format. Language-specific syntax is not covered: topics are the concepts every language course teaches. */
 (function (root) {
 const I = root.StudyHallIntake || require('../intake.js');

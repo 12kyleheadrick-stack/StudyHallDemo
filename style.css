@@ -1305,7 +1305,7 @@ html .card.form.p4 .p4-entry>.p4-names{margin-top:7px}
 .toast-sticky{flex-wrap:wrap}.toast-note{flex-basis:100%;margin-top:6px}
 
 /* Phone polish: very long topic titles stay readable beside the checkbox instead of filling the screen. */
-@media (max-width:480px){html .tc-h h1,html.design2 .tc-h h1{font-size:clamp(18px,5.4vw,22px);line-height:1.25;overflow-wrap:anywhere}}
+@media (max-width:480px){html .tc-h h1,html.design2 .tc-h h1{font-size:clamp(20px,5.4vw,22px);line-height:1.25;overflow-wrap:anywhere}}
 
 /* Plan card with the time left in a block on the left (flag planTimeLeft, default off until Kyle approves screenshots). */
 .plan.plan-tl{display:flex;align-items:stretch;gap:var(--s4)}

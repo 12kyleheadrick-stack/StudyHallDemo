@@ -1,4 +1,4 @@
-/* StudyHall built-in vocabulary and practice questions: pharmacology and nursing fundamentals. Hand-written; appended to window.KB_EXTRA (format: see kb-vocabulary.js).
+/* StudyMeadow built-in vocabulary and practice questions: pharmacology and nursing fundamentals. Hand-written; appended to window.KB_EXTRA (format: see kb-vocabulary.js).
    General study material at an introductory textbook level, not medical advice. Only well-established textbook facts belong here. */
 (function (root) {
 (root.KB_EXTRA = root.KB_EXTRA || []).push(

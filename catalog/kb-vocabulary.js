@@ -1,4 +1,4 @@
-/* StudyHall built-in vocabulary and practice questions, second set. Hand-written; app.js appends window.KB_EXTRA to KB.
+/* StudyMeadow built-in vocabulary and practice questions, second set. Hand-written; app.js appends window.KB_EXTRA to KB.
    Format as KB in app.js: {k: subject kind, re: matches the topic name, mod: module, desc, t: [term, definition, explanation, null, 1 = extra term], q: [question, options, answer index, why]}.
    Only well-established textbook facts belong here; a topic without an entry simply gets no built-in vocabulary. */
 (function (root) {

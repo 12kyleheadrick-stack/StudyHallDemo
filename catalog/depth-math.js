@@ -1,4 +1,4 @@
-/* StudyHall topic catalog: mathematics depth (finer-grained units from pre-algebra through calculus and statistics). Levels: 1 introductory, 2 standard, 3 intermediate, 4 advanced. See intake.js (addCatalog) for the format. */
+/* StudyMeadow topic catalog: mathematics depth (finer-grained units from pre-algebra through calculus and statistics). Levels: 1 introductory, 2 standard, 3 intermediate, 4 advanced. See intake.js (addCatalog) for the format. */
 (function (root) {
 const I = root.StudyHallIntake || require('../intake.js');
 I.addCatalog('math', `

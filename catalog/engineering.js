@@ -1,4 +1,4 @@
-/* StudyHall topic catalog: introductory engineering courses (statics, dynamics, mechanics of materials, thermodynamics, fluid mechanics,
+/* StudyMeadow topic catalog: introductory engineering courses (statics, dynamics, mechanics of materials, thermodynamics, fluid mechanics,
    circuits, signals, digital logic, control, materials, engineering design and numerical methods).
    Levels: 1 first-year, 2 sophomore, 3 junior, 4 senior. Kind "eng" also reads physics and math topics. See intake.js (addCatalog). */
 (function (root) {

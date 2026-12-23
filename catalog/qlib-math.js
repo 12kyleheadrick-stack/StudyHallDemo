@@ -1,4 +1,4 @@
-/* StudyHall: extra generated practice for math topics that had none (night shift, window 1).
+/* StudyMeadow: extra generated practice for math topics that had none (night shift, window 1).
    Each entry is {re, drill:[...], word:[...]} like QLIB in app.js. Every generator builds the question AND its answer from the same random numbers,
    so nothing is invented text: only arithmetic. Answers are numbers or fractions (the answer check accepts 1/2 or 0.5).
    app.js calls window.QLIB_EXTRA(helpers) once and appends the result AFTER the older QLIB entries, so older matches keep priority.
