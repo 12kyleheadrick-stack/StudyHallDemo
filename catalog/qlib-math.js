@@ -880,7 +880,7 @@
   (r, L) => { const n = ri(r, 3, 12); return { q: 'How many terms does (a + b)^' + n + ' have when it is expanded and like terms are combined?', ans: String(n + 1) }; },
   (r, L) => { const n = ri(r, 4, 9), k = ri(r, 2, n - 2); return { q: 'Evaluate the binomial coefficient C(' + n + ', ' + k + ').', ans: String(Cn(n, k)) }; },
   (r, L) => { const n = ri(r, 3, 5), a = ri(r, 2, 4); return { q: 'What is the coefficient of x^' + (n - 1) + ' in (x + ' + a + ')^' + n + '?', ans: String(n * a) }; },
-  (r, L) => { const n = ri(r, 3, 6); return { q: 'Add up all the numbers in the row 1, ' + n + ', ... , ' + n + ', 1 of Pascal\'s triangle. What is the sum?', ans: String(Math.pow(2, n)) }; }],
+  (r, L) => { const n = ri(r, 3, 6); return { q: 'One row of Pascal\'s triangle has ' + (n + 1) + ' numbers and starts 1, ' + n + '. What is the sum of all numbers in that row?', ans: String(Math.pow(2, n)) }; }],
   word: [(r, L) => { const n = ri(r, 4, 8), k = ri(r, 2, n - 2); return { q: 'In how many ways can you choose ' + k + ' of ' + n + ' books? It is the same number as the x^' + k + ' coefficient of (x + 1)^' + n + '.', ans: String(Cn(n, k)) }; },
     (r, L) => { const a = ri(r, 2, 5); return { q: 'A cube with side x grows by ' + a + ' on every side, so its volume is (x + ' + a + ')^3. What is the coefficient of x^2?', ans: String(3 * a) }; }] },
 { re: /^power rule practice$/, info: { module: 'Calculus', desc: 'The derivative of a power of x.', key: ['d/dx xⁿ = n·xⁿ⁻¹', 'A constant factor stays in front. The derivative of a constant is 0.', 'Write √x as x^(1/2) first.'] }, drill: [
