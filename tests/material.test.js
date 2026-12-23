@@ -33,11 +33,15 @@ const WANT = [
   ['Algebra 1', 'Relations and functions', 'understanding functions'], ['Algebra 1', 'Consecutive integer problems', 'word problem'], ['Algebra 1', 'Parent functions', 'transform'], ['Algebra 2', 'Function families', 'transform'], ['Algebra 2', 'Pascal triangle', 'expansion'], ['Algebra 2', 'Average rate of change', 'slope'], ['Algebra 2', 'Systems in three variables', 'system'], ['Algebra 2', 'Quadratic systems', 'system'],
   ['Algebra 1', 'Two-way frequency tables', 'two-way'], ['Algebra 1', 'Rate problems', 'literal'], ['Algebra 1', 'Mixture problems', 'mixture'], ['Algebra 2', 'Standard deviation', 'standard deviation'], ['Algebra 2', 'Circles', 'equation of a circle'], ['Algebra 1', 'Projectile motion problems', 'quadratic'], ['Algebra 1', 'Graphing using intercepts', 'line equation'],
   ['A&P 1', 'Muscle fibers', 'Sarcomere'], ['A&P 1', 'Nerve fibers', 'Axon'], ['A&P 1', 'Collagen fibers', 'Connective tissue'], ['A&P 1', 'Functions of the skin', 'Epidermis'], ['A&P 1', 'Functions of the kidney', 'Nephron'], ['A&P 1', 'Vision', 'Cornea'], ['A&P 1', 'Hearing and equilibrium', 'Cochlea'], ['A&P 1', 'Smell', 'Olfaction'], ['A&P 2', 'Kidney anatomy', 'Nephron'], ['A&P 2', 'Mechanics of breathing', 'Tidal volume'],
+  ['A&P 2', 'Female reproductive anatomy', 'Ovulation'],
   ['Finals', 'Production functions', ''], ['Finals', 'Cost functions', ''], ['Finals', 'Utility functions', ''], ['Finals', 'Membrane function', ''], ['Finals', 'Functions in programming', ''], ['Finals', 'Induction', ''],
   // third review: "functions" with a math word next to it stays math everywhere
   ['Finals', 'Linear functions', 'line'], ['Finals', 'Rational functions', 'asymptote'], ['Finals', 'Log functions', 'log'], ['My study plan', 'Linear functions', 'line'], ['My study plan', 'Rational functions', 'asymptote'], ['My study plan', 'Log functions', 'log'], ['SAT prep', 'Linear functions', 'line'], ['SAT prep', 'Rational functions', 'asymptote'], ['SAT prep', 'Log functions', 'log'],
   ['Finals', 'Modeling with functions', 'model'], ['Finals', 'Cubic functions', 'function'], ['Finals', 'Functions unit 1', 'function'], ['Physics', 'Linear functions', ''], ['Physics', 'Linear models', ''], ['Chemistry', 'Linear models', ''], ['AP Psychology', 'Induction', ''],
   ['Algebra 1', 'Factoring monomials', 'factor'], ['Algebra 1', 'Common monomial factors', 'factor'], ['Algebra 1', 'Factored form of polynomials', 'factor'], ['Algebra 1', 'Graphing quadratics with intercepts', 'quadratic'], ['Algebra 1', 'Intercepts of a graph', 'line equation'], ['Algebra 1', 'Repeating decimals', 'fraction'], ['Computer Science', 'Decimals to binary', 'binary'],
+  // fourth review: what the function is OF decides
+  ['Finals', 'Structure and function of the root', '!math'], ['Finals', 'Functions of roots and stems', '!math'], ['Finals', 'Basic functions of the liver', 'digestion'], ['Finals', 'Understanding functions of the brain', 'Neuron'], ['Finals', 'Integral proteins function', 'Active transport'], ['Physics', 'Position as a function of time', '!math'], ['Finals', 'Growth functions', 'growth'], ['Finals', 'Shifts of functions', 'shift'],
+  ['Physics', 'Linear motion', '!Hybrid'], ['Chemistry', 'Linear geometry', 'hybrid'],
   // a shared word in another subject
   ['AP Psychology', 'The endocrine system', 'gland'], ['AP Psychology', 'Power and obedience', 'Conformity'], ['Criminal Justice', 'The court system', 'Trial court'], ['Finals', 'The solar system', 'planet'], ['Finals', 'Growth mindset', 'mindset'],
   ['Finals', 'Economic growth', 'Real GDP'], ['AP Computer Science A', 'Inheritance', 'Encapsulation'], ['Operating Systems', 'Memory management', 'RAM'], ['Environmental Science', 'Ecosystems and energy flow', 'Producer'],
@@ -49,9 +53,10 @@ const WANT = [
   const b = await chromium.launch(); const p = await b.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
   await p.goto('file://' + path.resolve(process.argv[2] || 'index.html'));
   let pass = 0, fail = 0; const ok = (n, c, d) => { if (c) pass++; else { fail++; console.log('FAIL ' + n + (d ? '  [' + String(d).slice(0, 400) + ']' : '')); } };
-  const got = await p.evaluate(W => W.map(([c, t]) => { const s = { id: 'x', name: c, topics: [t] }, m = materialOf(s, t); return { has: hasPractice(s, t) || !!kbFor(s, t), text: m.cat ? m.cat.re.source : m.e ? m.e.mod + ' ' + m.e.t.map(x => x[0]).join(' ') : '' }; }), WANT);
-  WANT.forEach(([c, t, w], i) => ok(`${c} / ${t} gets ${w || 'no material'}`, w ? got[i].has && got[i].text.toLowerCase().includes(w.toLowerCase()) : !got[i].has, got[i].text || 'none'));
-  const r = await p.evaluate(() => {
+  const got = await p.evaluate(W => W.map(([c, t]) => { const s = { id: 'x', name: c, topics: [t] }, m = materialOf(s, t); return { math: !!m.cat || !!(m.e && m.e.k === 'math'), has: hasPractice(s, t) || !!kbFor(s, t), text: m.cat ? m.cat.re.source : m.e ? m.e.mod + ' ' + m.e.t.map(x => x[0]).join(' ') : '' }; }), WANT);
+  WANT.filter(w => w[2][0] === '!').forEach(([c, t, w]) => { const g = got[WANT.findIndex(x => x[0] === c && x[1] === t)]; ok(`${c} / ${t} does not get ${w.slice(1)}`, w === '!math' ? !g.math : !g.text.includes(w.slice(1)), g.text); });
+  WANT.filter(w => w[2][0] !== '!').forEach(([c, t, w]) => { const i = WANT.findIndex(x => x[0] === c && x[1] === t); ok(`${c} / ${t} gets ${w || 'no material'}`, w ? got[i].has && got[i].text.toLowerCase().includes(w.toLowerCase()) : !got[i].has, got[i].text || 'none'); });
+  const r = await p.evaluate(W => {
     const I = StudyHallIntake, out = { bad: [], kinds: [], first: [], old: {} }, dead = m => !m || !(m.cat || m.e);
     Object.entries(TOPIC_MATERIAL).forEach(([id, to]) => { if (!I.BY[id]) out.bad.push('unknown topic ' + id); else if (to !== 0 && dead(nodeMaterial(id))) out.bad.push(id + ' -> ' + to + ' finds nothing'); });
     TOPIC_WORDS.forEach(w => { if (w[2] !== 0 && (!I.BY[w[2]] || dead(nodeMaterial(w[2])))) out.bad.push('words ' + w[1] + ' -> ' + w[2]); });
@@ -65,9 +70,18 @@ const WANT = [
     /* marks from before this change: same questions as the word lookup gave, until New set */
     const s = { id: 'x', name: 'AP Psychology', topics: ['The endocrine system'], schedule: {} }, a = { id: 'q1', topic: 'The endocrine system', practiceSet: 0, correct: { 0: true } };
     out.old.math = questionsFor(a, s).map(q => q.tag).includes('Word Problem'); a.correct = {}; out.old.fresh = !questionsFor(a, s).some(q => q.tag === 'Word Problem') && questionsFor(a, s).length === 5;
-    a.correct = { 0: true }; a.qv = 1; out.old.kept = !questionsFor(a, s).some(q => q.tag === 'Word Problem');
+    a.correct = { 0: true }; a.qv = 2; out.old.kept = !questionsFor(a, s).some(q => q.tag === 'Word Problem');
+    /* marks with qv 1 (calculus practice of the version before materialOf) keep the questions of that version, for every math topic and in differently named plans */
+    out.v1 = []; ['Calculus 1', 'Algebra 2', 'Biology', 'Finals'].forEach(name => I.NODES.filter(n => n.kind === 'math').forEach(n => { const s = { id: 'x', name, topics: [n.name], schedule: {} }; if (!mathAllowed(s, n.name)) return; const c = calcTopic(n.name, s); if (!c) return;
+      const want = c.drill, qs = questionsFor({ id: 'q2', topic: n.name, practiceSet: 0, correct: { 0: true }, qv: 1 }, s); const r = rng(n.name + '|q2|0'), off = Math.floor(r() * want.length), first = want[off % want.length](r, rangeFor(levelOf({ topic: n.name }))); if (!qs.length || qs[0].q !== first.q) out.v1.push(name + ' / ' + n.name); }));
+    /* the stored version is the oldest one with the same questions */
+    const store = (name, t) => versionToStore({ id: 'q3', topic: t, practiceSet: 0 }, { id: 'x', name, topics: [t], schedule: {} });
+    out.store = [store('Algebra 1', 'Quadratic formula'), store('Biology', 'Mitosis'), store('Calculus 1', 'Partial fractions'), store('AP Psychology', 'The endocrine system'), store('Algebra 1', 'Factoring monomials'), store('Algebra 1', 'Multiplying polynomials')].join();
+    /* whatever is stored, the questions a student just answered stay on screen */
+    out.moved = []; W.filter(w => w[2] && w[2][0] !== '!').forEach(([name, t]) => { const s = { id: 'x', name, topics: [t], schedule: {} }, a = { id: 'q4', topic: t, practiceSet: 0 }, before = JSON.stringify(questionsFor(a, s)); const v = versionToStore(a, s); if (v) a.qv = v; a.correct = { 0: true }; if (JSON.stringify(questionsFor(a, s)) !== before) out.moved.push(name + ' / ' + t); });
     return out;
-  });
+  }, WANT);
+  ok('calculus practice answered before keeps its questions', r.v1.length === 0, r.v1.join('; ')); ok('the stored version is the oldest with the same questions', r.store === '0,0,1,2,0,2', r.store); ok('answering never changes the questions on screen', r.moved.length === 0, r.moved.join('; '));
   ok('every correction points at a real topic and real material', r.bad.length === 0, r.bad.join('; '));
   ok('no topic gets generated math or a library entry of another subject', r.kinds.length === 0, r.kinds.join('; '));
   ok('material of the own subject goes first', r.first.length === 0, r.first.join('; '));
