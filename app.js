@@ -471,7 +471,7 @@ function go(v){
   }
   state.view=v;save();render()
 }
-function totalsFor(s){let total=0,done=0;Object.values(s.schedule||{}).forEach(l=>l.forEach(a=>{total+=blockMin(a);if(a.done)done+=a.durationMin}));return{total:total/60,done:done/60}}
+function totalsFor(s){let total=0,done=0;Object.values(s.schedule||{}).forEach(l=>l.forEach(a=>{total+=blockMin(a);if(a.done)done+=blockMin(a)}));return{total:total/60,done:done/60}}
 function reviewMinutesFor(v){if(v==='Light')return 5;if(v==='Heavy')return 20;return 10}
 function learnMinutesFor(v){if(v==='Mostly Videos')return{watch:30,practice:10};if(v==='More Videos')return{watch:25,practice:15};if(v==='More Practice')return{watch:15,practice:30};if(v==='Mostly Practice')return{watch:10,practice:40};return{watch:20,practice:20}}
 function vocabMinutesFor(v){if(v==='Mostly Vocab / Practice Problems')return 30;if(v==='More Vocab / Practice Problems')return 20;if(v==='More Concepts / Word Problems')return 10;if(v==='Mostly Concepts / Word Problems')return 5;return 15}
