@@ -144,11 +144,25 @@ test('a second tab going offline keeps the first tab’s answer or earliest fail
     a.accountChanged('a', f.storage);
     b.accountChanged('a', f.storage);
     await a.check(async () => answer);
+    const first = a.decision(), saved = JSON.parse(f.data.get('studyHallDemo_premium_a')); // before the second tab writes anything
+    assert.equal(first.until, answer === null ? start + 7 * day : answer === ended ? 0 : first.until);
     f.advance(day);
     await b.check(fail);
     reload.accountChanged('a', f.storage);
-    assert.deepEqual(b.decision(), a.decision());
-    assert.deepEqual(reload.decision(), a.decision());
+    for (const s of [b, reload, a]) assert.deepEqual(s.decision(), first);
+    const now = JSON.parse(f.data.get('studyHallDemo_premium_a'));
+    assert.deepEqual([now.answer, now.firstFail], [saved.answer, saved.firstFail]);
+  }
+});
+test('two answers with the same server time: every tab ends up with the one saved last', async () => {
+  for (const [one, two] of [[renewing, ended], [ended, renewing]]) {
+    const f = fixture(), a = f.session(), b = f.session();
+    a.accountChanged('a', f.storage);
+    b.accountChanged('a', f.storage);
+    await a.check(async () => one);
+    await b.check(async () => two);
+    assert.equal(b.decision().open, two.plansOpen);
+    assert.deepEqual(a.decision(), b.decision());
   }
 });
 test('an older status from another tab cannot replace a newer denial', async () => {

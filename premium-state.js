@@ -65,11 +65,12 @@
         account.lastRead = raw;
         saved = JSON.parse(raw);
       } catch { return; }
-      if (valid(saved?.answer) && (!account.answer || saved.answer.now > account.answer.now)) {
+      // With equal server times the stored one counts, so all tabs end up with the same answer.
+      if (valid(saved?.answer) && (!account.answer || saved.answer.now >= account.answer.now)) {
+        if (JSON.stringify(saved.answer) !== JSON.stringify(account.answer)) account.seen = 0; // only a new answer forgets the latest time seen
         account.answer = saved.answer;
         account.endedAt = saved.endedAt;
         account.firstFail = 0;
-        account.seen = 0;
       } else if (!account.answer && timestamp(saved?.firstFail)) {
         account.firstFail = Math.min(account.firstFail || Infinity, saved.firstFail);
       }
@@ -98,8 +99,8 @@
     }
     function decision() {
       const now = clock();
+      if (account) readSaved(); // another tab may have heard that Premium ended, or began again
       if (account && timestamp(now) && now > account.seen + MINUTE) {
-        readSaved();
         account.seen = Math.max(account.seen, now);
         if (account.lastRead) save(); // never brings back a record that was removed
       }
@@ -116,7 +117,7 @@
         result = await Promise.race([fetchStatus(), timeout]);
       } catch { /* retain the last known decision */ }
       finally { clearTimeout(timer); }
-      if (owner !== account || request < owner.accepted || !here()) return false;
+      if (owner !== account || !here()) return false;
       // Another tab may have saved a more recent status while we were waiting.
       readSaved();
       const at = clock(), answer = { at };
