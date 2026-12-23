@@ -113,7 +113,7 @@ export function claimOf(u) {
   const may = [...(page ? [[page.sessionId ? ALWAYS : page.expires, page.at, page]] : []), ...(u.closed ? [] : Object.values(u.subs || {}).map(f => [until(f), f.paid ? f.paid.to : f.began || 0, f]))].filter(x => x[0] > 0);
   const sum2 = l => ({ hold: Math.max(0, ...l.map(x => x[0])), since: l.length ? Math.min(...l.map(x => x[1])) : 0 }), { hold, since } = sum2(may);
   // While a membership lasts, its own subscription and the page it was bought on are the membership. Any other payment still counts as one.
-  const own = x => a.by && !a.lapsed && (x === a.by || (x === page && !(a.by.began < page.at - MIN))), other = sum2(may.filter(x => !own(x[2])));
+  const own = x => a.by && !a.lapsed && (x === a.by || (x === page && a.by.began >= page.at - MIN)), other = sum2(may.filter(x => !own(x[2])));
   if (!on) return hold ? { hold, since } : null;
   const jobs = Object.values(u.jobs || {}).filter(j => j.at >= a.from), sum = x => x.spent + x.held;
   const wasted = u.cal && u.cal.wasted;
@@ -135,9 +135,11 @@ const renewalRoom = (c, t) => !renewsBefore(c, t) ? 0 : monthKey(c.renewal) === 
 export function claimed(c, t, withPayment = true) {
   if (!c) return 0; const payment = withPayment ? paymentRoom(c, t) : 0; if (!(t.now < c.end)) return payment;
   // The price of a running read is already in the month's held money. A short read holds less than the highest price, and if it fails its plan comes back at that price: the difference stays set aside.
-  const held = c.running.reduce((sum, [at, worst]) => sum + (t.now - at < 2 * MIN ? Math.min(worst, READ_PRICE) : 0), 0);
+  // One that began before midnight on the last day is held in the old month, so it frees nothing in this one.
+  const held = c.running.reduce((sum, r) => { const [at, worst = 0] = [].concat(r); return sum + (t.now - at < 2 * MIN && monthKey(at) === t.key ? Math.min(worst, READ_PRICE) : 0); }, 0);
   const plans = Math.min(Math.max(0, c.left * READ_PRICE - held), Math.max(0, (c.trial ? TRIAL_CAP : MEMBER_CAP) - c.spent));
-  return Math.min(plans + renewalRoom(c, t) + (withPayment && c.other ? paymentRoom(c.other, t) : 0), Math.max(0, MEMBER_CAP - calSpent(c, t)));
+  const room = renewalRoom(c, t), own = Math.min(plans + room, room === MONTH_ROOM ? MONTH_ROOM : Infinity); // plans left from the old month count against the late one once it is paid
+  return Math.min(own + (withPayment && c.other ? paymentRoom(c.other, t) : 0), Math.max(0, MEMBER_CAP - calSpent(c, t)));
 }
 const newMonth = () => ({ spent: 0, held: 0, calls: 0, plans: 0, failed: 0, trials: 0 });
 /* What one account may cost in the calendar month after this one, and in any later month while it renews. Selling looks at this too, or members

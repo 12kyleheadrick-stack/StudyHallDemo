@@ -73,14 +73,24 @@
       account = { storage, key, shared, answer: null, firstFail: 0, started: 0, accepted: 0 };
       readSaved();
     }
+    function save() {
+      try {
+        const raw = JSON.stringify({ answer: account.answer, firstFail: account.firstFail });
+        account.storage.setItem(account.key, raw);
+        account.lastRead = raw;
+      } catch { /* memory still works when browser storage is full */ }
+    }
     function decision() {
       if (account) readSaved(); // another tab may have heard that Premium ended, or began again
       return decide({ signedIn: !!account, answer: account?.answer, firstFail: account?.firstFail, now: clock() });
     }
     async function check(fetchStatus) {
       if (!account) return;
+      readSaved(); // another tab may already have an answer
       const owner = account, request = ++owner.started, previous = owner.answer, startedAt = clock();
       let result, timer;
+      // The offline week starts with the first try, not when it fails: closing the app before the answer must not start it again each time.
+      if (!account.answer && !account.firstFail) { account.firstFail = startedAt; save(); }
       try {
         const timeout = new Promise(resolve => { timer = setTimeout(resolve, timeoutMs); });
         result = await Promise.race([fetchStatus(), timeout]);
@@ -108,11 +118,7 @@
       } else if (!account.answer && !account.firstFail) {
         account.firstFail = Math.min(at, startedAt + timeoutMs);
       } else return;
-      try {
-        const raw = JSON.stringify({ answer: account.answer, firstFail: account.firstFail });
-        account.storage.setItem(account.key, raw);
-        account.lastRead = raw;
-      } catch { /* memory still works when browser storage is full */ }
+      save();
     }
     return { accountChanged, check, decision, answer: () => account?.answer || null };
   }
