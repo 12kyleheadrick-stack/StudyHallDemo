@@ -150,6 +150,8 @@ const guestState = (name, id = 'g1') => ({ subjects: [subj(id, name)], quickTask
       save();
       return StudyHallAccounts.act('sync');
     });
+    // Browsers share storage between tabs a moment later, not instantly.
+    await p.waitForFunction(() => (localStorage.getItem('studyHallDemo_acct_a') || '').includes('draft-a')).catch(() => {});
     ok('old edits stay in the original local copy only', await p.evaluate(() =>
       localStorage.getItem('studyHallDemo_acct_a')?.includes('draft-a') &&
       !localStorage.getItem('studyHallDemo_acct_b')?.includes('draft-a')) &&
@@ -397,6 +399,7 @@ const guestState = (name, id = 'g1') => ({ subjects: [subj(id, name)], quickTask
     const url = await V.url(); const V2 = await V.context().newPage(); V2.errs = []; await V2.goto(url.split('?')[0] + '?mode=verifyEmail&oobCode=good-vee@example.com&apiKey=x&lang=en'); await V2.waitForSelector('text=Confirm my email');
     ok('a verification link opens Settings with a confirm button and does not use the code by itself', Object.values(srv2.users)[0].verified === false && !V2.url().includes('oobCode'));
     await V2.click('text=Confirm my email'); await V2.waitForSelector('text=Sync now', { timeout: 15000 });
+    for (let i = 0; i < 50 && !srv2.docs.u1; i++) await V2.waitForTimeout(100); // the first sync ends a moment after the button shows
     ok('pressing confirm verifies the email, signs the student in as already, and syncs', Object.values(srv2.users)[0].verified === true && !!srv2.docs.u1);
     const W = await open(browser, srv2); await W.goto(PAGE + '?mode=verifyEmail&oobCode=good-vee@example.com'); await W.waitForSelector('text=Confirm my email'); await W.click('text=Confirm my email'); await W.waitForSelector('text=already used');
     ok('a used link shows a clear message instead of a dead end', (await text(W)).includes('already used or has expired'));
