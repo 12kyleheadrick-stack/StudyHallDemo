@@ -75,6 +75,8 @@
         account.firstFail = Math.min(account.firstFail || Infinity, saved.firstFail);
       }
       if (saved && saved.answer?.now === account.answer?.now && timestamp(saved.seen)) account.seen = Math.max(account.seen, saved.seen);
+      // Tabs can save at the same moment, and the older answer may land last. The tab that knows better puts its answer back.
+      if (saved && account.answer && !(valid(saved.answer) && saved.answer.now >= account.answer.now)) save();
     }
     function accountChanged(uid, storage, shared = false) {
       const key = 'studyHallDemo_premium_' + uid;
