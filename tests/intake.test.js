@@ -1137,6 +1137,11 @@ for(const text of ['The exam will not cover chi-square tests but will cover t te
     assert.strictEqual(typedPlan('The test on October 14 is cancelled. The new date is October 16. Study area, perimeter, and volume.').deadline.date, '2026-10-16');
     for (const text of ['Review your notes, your homework, and the slides before the test.', 'Remember to bring a pencil, a calculator, and your notecard to the exam on Friday.', 'Please review your notes, homework, and chapter 5 for the quiz.']) { assert.deepStrictEqual(ticked(typedPlan(text)), [], text); assert.ok(!ticked(file(text)).length, text); }
   });
+  t('A numbered lesson title is a topic, the name of a sheet is not', () => {
+    const st = x => I.interpretEntry(x, { kind: 'math', course: 'Algebra 1' }).status;
+    for (const x of ['Lesson 3: Order of operations', 'Lesson 6-3: Power of a power', 'Chapter 4: Completing the square', 'Section 5.1 Systems of equations', 'Unit 2 - Rise over run']) assert.notStrictEqual(st(x), 'resource', x);
+    for (const x of ['Lesson 3', 'Chapter 4 test', 'Unit 2 review', 'Lesson 3 homework', 'Chapter 4: Test review', 'Unit 3: Final exam', 'Chapter 5 questions', 'Unit 2 vocabulary', 'Chapter 4 and 5', 'Unit 3 review sheet']) assert.strictEqual(st(x), 'resource', x);
+  });
   t('A source that was only partly read gives no test date', () => {
     const p = partial => I.buildProposal({ coverage: true, typed: [], typedText: '', planName: 'Bio', today: T0, sources: [{ name: 'a.pdf', kind: 'file', partial, lines: ['Exam on October 14', 'Mitosis', 'Osmosis', 'Enzymes'].map(x => ({ t: x, h: 0 })) }] }); assert.strictEqual(p(false).deadline.date, '2026-10-14'); assert.strictEqual(p(true).deadline, null);
   });

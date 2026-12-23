@@ -3,7 +3,7 @@
 // and whether the goal and the test date were read right. The expected answers are in tests/quality/fixtures.js.
 // Run: node tests/quality.test.js [--show]     Prints PASS/FAIL lines, "quality precision P% recall R%" and "N passed, M failed".
 // A fixture fails below its floors. The floors only go up: a change that reads one sheet better may not read another one worse.
-const { score, I } = require('./quality/score.js'); const { fixtures } = require('./quality/fixtures.js');
+const { score, I } = require('./quality/score.js'); const fixtures = [].concat(require('./quality/fixtures.js').fixtures, require('./quality/unseen.js'), require('./quality/unseen2.js'), require('./quality/unseen3.js'), require('./quality/unseen4.js'), require('./quality/unseen5.js'), require('./quality/review309.js'), require('./quality/review303.js'), require('./quality/review303b.js'));
 const FLOOR = { precision: 1, recall: 1 }; /* a fixture may set its own lower floor: { floor: { precision: 0.9, recall: 0.9 } } with the reason next to it */
 const show = process.argv.includes('--show'); let pass = 0, fail = 0, P = 0, R = 0, n = 0;
 const line = (ok, name, why) => { ok ? pass++ : fail++; console.log((ok ? 'PASS ' : 'FAIL ') + name + (ok || !why ? '' : '  [' + why + ']')); };

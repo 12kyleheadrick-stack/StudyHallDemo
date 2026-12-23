@@ -46,6 +46,12 @@ const page2 = ['Unit 4 Waves and Light', 'Reflection and refraction of light', '
   // 3. a photo (png/jpg)
   await p.setInputFiles('#ikfile', { name: 'notes-photo.jpg', mimeType: 'image/jpeg', buffer: s2.jpeg }); await settle();
   const t3 = await p.innerText('#ik-sources'); ok('OCR: a photo of notes (.jpg) is read', /lines read from the picture/.test(t3), t3);
+  // 3b. a photo of a schedule with table borders: the page reader alone skips such a table
+  { const c = await b.newContext({ viewport: { width: 1000, height: 700 }, deviceScaleFactor: 2 }), q = await c.newPage(), row = r => '<tr>' + r.map(x => '<td style="border:1px solid #999;padding:4px 22px 4px 6px">' + x + '</td>').join('') + '</tr>';
+    await q.setContent('<body style="margin:0;background:#fff"><div style="padding:60px;font:15px/24px Arial"><b style="font-size:22px">ENV 120 Environmental Science</b><div>Tentative Schedule, Fall 2026</div><table style="border-collapse:collapse">' + [['Dates', 'Topic', 'Reading'], ['Aug 24-28', 'Ecosystems and energy flow', 'Ch. 1-2'], ['Aug 31-Sep 4', 'Nutrient cycles', 'Ch. 3'], ['Sep 7-11', 'Population ecology', 'Ch. 4 (no class Mon)'], ['Sep 14-18', 'Biodiversity and conservation', 'Ch. 5'], ['Sep 21-25', 'Exam 1 (Sep 25)', 'Ch. 1-5'], ['Sep 28-Oct 2', 'Soil and agriculture', 'Ch. 6']].map(row).join('') + '</table></div>');
+    const photo = await q.screenshot({ type: 'jpeg', quality: 75 }); await c.close();
+    const lines = await p.evaluate(async b64 => (await StudyHallIntakeUI.readFile(new File([Uint8Array.from(atob(b64), x => x.charCodeAt(0))], 'schedule.jpg', { type: 'image/jpeg' }), () => {})).lines.map(l => l.t).join(' / '), photo.toString('base64'));
+    ok('OCR: a photo of a table with borders is read, row by row', /Nutrient cycles/.test(lines) && /Sep 7.{0,6} Population ecology/.test(lines) && /Soil and agriculture/.test(lines), lines); }
   // 4. nothing leaves the browser: only this origin was contacted for OCR files
   ok('OCR: no page errors or blocked requests (CSP allows the reader)', errs.length === 0, errs.join(' ; '));
   console.log('OCR time for 2 scanned pages + setup: ' + secs + ' s');
