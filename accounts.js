@@ -85,7 +85,7 @@
       .then(function (x) { clearTimeout(t); return x; });
   }
   var removing = null; /* the sign-in whose account this tab is deleting right now. Until that ends, nothing else can be done with the account here: a sign-out in between would lose the plans. */
-  var slow = false;
+  var slow = false, noCopy = false, OTHER_TAB = 'This account is already being deleted in another tab. If that tab is closed, try again in a minute.';
   var NOT_STOPPED = 'Nothing was deleted. We could not make sure that Premium stops renewing. Try again in a few minutes, or email studymeadow.helpdesk@gmail.com.';
   function getEngine() { var owner = session; if (!engine) engine = S.createEngine({ manualCommit: true, valid: function () { return current(owner) && !deleting(owner); }, backend: backend, uid: session.uid, store: store(session.shared), deviceId: deviceId() }); return engine; }
   var hasData = function (st) { return !!(st && st.subjects && st.subjects.length); };
@@ -216,6 +216,7 @@
     signOut: function () { return signOut(); },
     del: function () {
       if (removing) return;
+      if (deletionRunning(session)) { ui.confirmDelete = false; ui.msg = ''; ui.err = OTHER_TAB; host.render(); return; }
       if (!ui.confirmDelete) { ui.confirmDelete = true; host.render(); return; }
       /* Set the plans aside before anything is deleted, away from the guest plans so nobody else is offered them. If there is no room, say so and let the student decide. */
       var sess = session, cloudGone = false, drop = sess.shared, KEEP = 'studyHallDemo_v1_keep_' + sess.uid, saved = null, agreed = ui.err === NO_ROOM;
@@ -226,14 +227,15 @@
       var forget = function () { try { root.localStorage.removeItem(KEEP); } catch (e) {} };
       /* Before Premium is sold nobody can have a subscription, so a missing answer changes nothing. After that, nothing is deleted without one. premiumPay counts too: members stay when buying (billing) is closed again. */
       var sold = typeof root.flag === 'function' && (root.flag('billing') || root.flag('premiumPay')), premium = null, token;
-      removing = sess; slow = false; var slowly = setTimeout(function () { slow = true; if (removing === sess) host.render(); }, 20000); ui.confirmDelete = ui.confirmSignOut = false; ui.err = ui.msg = ''; ui.busy = true; host.render();
+      removing = sess; slow = false; noCopy = drop; var mark = ''; var slowly = setTimeout(function () { slow = true; if (removing === sess) host.render(); }, 20000); ui.confirmDelete = ui.confirmSignOut = false; ui.err = ui.msg = ''; ui.busy = true; host.render();
       /* One fresh token, taken before anything is removed, does both steps. A sign-in in another tab must not stop this halfway: that would leave a login without its data. */
       return refresh(true).then(function (t) {
         token = t; return askPremium('cancel', t, sold ? 20000 : 5000);
       }).then(function (answer) {
         var t = token; premium = answer; if (sold && !premium) { var e = new Error('premium'); e.premium = true; throw e; }
         requireCurrent(sess); /* nothing is gone yet: if another tab changed accounts during the question, stop here */
-        setDeleting(sess, 'busy ' + Date.now());
+        if (deletionRunning(sess)) { var other = new Error('other tab'); other.tab = true; throw other; }
+        mark = 'busy ' + Date.now(); setDeleting(sess, mark);
         return fetch(docUrl(sess.uid), { method: 'DELETE', headers: { Authorization: 'Bearer ' + t } }).then(function (r) {
           if (!r.ok && r.status !== 404) throw new Error('delete ' + r.status);
           cloudGone = true;
@@ -257,8 +259,8 @@
           var msg = 'Your account and cloud data were deleted. ' + (sess.shared ? 'Plans from this shared session were not kept.' : drop ? 'Its plans were not kept on this device.' : 'Plans on this device were kept.') + lost + kept;
           ui.busy = false; return signOut(true, msg).then(function () { setDeleting(sess, ''); });
         }, function (e) {
-          var moved = !cloudGone && !current(sess); clearTimeout(slowly); removing = null; forget(); ui.busy = false; ui.msg = ''; setDeleting(sess, cloudGone ? 'half' : '');
-          ui.err = moved ? 'Your sign-in changed in another tab, so this tab stopped deleting the account.' + (premium === 'stopped' ? ' Premium will not renew.' : '') : e && e.premium ? NOT_STOPPED : nice(e && e.code) + ' ' + (cloudGone ? HALF_DELETED : 'Your account was not deleted.') + (premium === 'stopped' ? ' Premium will not renew.' : ''); host.render();
+          var moved = !cloudGone && !current(sess); clearTimeout(slowly); removing = null; if (!(e && e.tab)) forget(); ui.busy = false; ui.msg = ''; if (cloudGone || (mark && deleting(sess) === mark)) setDeleting(sess, cloudGone ? 'half' : ''); /* never the mark of a deletion that runs in another tab */
+          ui.err = e && e.tab ? OTHER_TAB : moved ? 'Your sign-in changed in another tab, so this tab stopped deleting the account.' + (premium === 'stopped' ? ' Premium will not renew.' : '') : e && e.premium ? NOT_STOPPED : nice(e && e.code) + ' ' + (cloudGone ? HALF_DELETED : 'Your account was not deleted.') + (premium === 'stopped' ? ' Premium will not renew.' : ''); host.render();
         });
     }
   };
@@ -323,7 +325,7 @@
     var h = '<div class="card" style="max-width:640px" id="acctCard"><h2>Account and sync</h2>';
     if (!ready()) return h + '<div class="small">Accounts are not configured on this site.</div></div>';
     if (session && !current(session)) return h + (ui.err ? '<p role="alert">' + e(ui.err) + '</p>' : '') + '<p role="alert">Your sign-in changed in another tab. Sync is paused. Save any edits on this device before reloading.</p></div>';
-    if (removing) return h + '<div class="small" role="status">Deleting your account. ' + (slow ? 'This is taking longer than usual. You can reload this page: your plans stay on this device.' : 'Keep this page open.') + '</div><div class="flex mt"><button class="btn btn-small" disabled>Sign out</button><button class="btn btn-small" disabled>Delete my account</button></div></div>';
+    if (removing) return h + '<div class="small" role="status">Deleting your account. ' + (slow ? 'This is taking longer than usual. You can reload this page' + (noCopy ? '.' : ': your plans stay on this device.') : 'Keep this page open.') + '</div><div class="flex mt"><button class="btn btn-small" disabled>Sign out</button><button class="btn btn-small" disabled>Delete my account</button></div></div>';
     if (ui.err) h += '<div class="small" role="alert" style="color:#d33">' + e(ui.err) + '</div>';
     if (ui.msg) h += '<div class="small" role="status">' + e(ui.msg) + '</div>';
     if (ui.resetCode) h += '<div class="panel mt"><b>Choose a new password</b><div class="mt"><label class="label" for="acctNewPw">New password</label><input id="acctNewPw" type="password" autocomplete="new-password" ' + inp + '></div><div class="flex mt"><button class="btn" onclick="acct(\'newPassword\')"' + (ui.busy ? ' disabled' : '') + '>Set new password</button></div></div>';
