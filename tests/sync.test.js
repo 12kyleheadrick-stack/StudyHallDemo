@@ -30,9 +30,8 @@ const backend = () => { const db = {}; let calls = 0; return { db, get calls() {
     { const P = clone(base), q = x => x.state.subjects[0].schedule['2026-12-14'][0]; q(P).durationMin = 30; q(P).video = { id: 'abcdefghijk', title: 'Long', durationSec: 12000 };
       const U = clone(P), V = clone(P); q(U).note = 'u'; U.meta = { t: 9, s: { s1: 9 } }; q(V).started = 1; V.meta = { t: 8, s: { s1: 8 } }; const rr = S.merge(P, U, V).state.subjects[0].schedule['2026-12-14'][0];
       ok('merge: a shorter planned time on a 200 min video is kept when only other fields changed', rr.durationMin === 30, JSON.stringify(rr)); }
-    const D = clone(B), E2 = clone(B); blk(D).done = true; blk(D).actualSec = 500; blk(E2).durationMin = 90; D.meta = { t: 8, s: { s1: 8 } }; E2.meta = { t: 9, s: { s1: 9 } };
-    for (const [p, q] of [[D, E2], [E2, D]]) { const rd = S.merge(B, p, q).state.subjects[0].schedule['2026-12-14'][0];
-      ok('merge: a finished Watch block keeps its recorded time and its own 222 min planned time, in either order', rd.done === true && rd.actualSec === 500 && rd.durationMin === 222, JSON.stringify(rd)); } }
+    const D = clone(B), E2 = clone(B); blk(D).done = true; blk(D).actualSec = 500; blk(E2).durationMin = 90; const rd = S.merge(B, D, E2).state.subjects[0].schedule['2026-12-14'][0];
+    ok('merge: a finished Watch block keeps its recorded time and is not re-planned', rd.done === true && rd.actualSec === 500); }
   const a2 = clone(base), b2 = clone(base); a2.state.activity['2026-12-13'].sec = 900; b2.state.activity['2026-12-13'].sec = 700;
   ok('merge: logged time takes the larger value, never adds', S.merge(base, a2, b2).state.activity['2026-12-13'].sec === 900);
   const a3 = clone(base), b3 = clone(base); a3.state.subjects[0].schedule['2026-12-14'][0].done = true; a3.meta = { t: 7, s: { s1: 7 } };

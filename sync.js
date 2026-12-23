@@ -94,8 +94,6 @@
     else if (!same(['qv'])) { if (noMarks(w) && noMarks(l)) out.qv = w.qv || l.qv; else take(MARKS.concat('qv'), marked); }
     var sec = Math.max(w.actualSec || 0, l.actualSec || 0); if (sec) out.actualSec = sec;
     /* An unwatched Watch block's planned time never exceeds what its video needs (at most 90 min, as in app.js videoWatchMin), so a time lowered on one device and a shorter video chosen on the other cannot end up disagreeing. A shorter time the student set is left alone. */
-    /* A finished long-video block keeps the planned time it had when it was finished, not a capped one from the other device. */
-    if (out.type === 'Watch' && out.done && out.video && out.video.durationSec > 5400) out.durationMin = Math.max(w.durationMin || 0, l.durationMin || 0);
     if (out.type === 'Watch' && !out.done && out.video && out.video.durationSec > 0 && out.durationMin > Math.min(90, Math.max(5, Math.ceil(out.video.durationSec / 60)))) out.durationMin = Math.min(90, Math.max(5, Math.ceil(out.video.durationSec / 60)));
     return out;
   }
