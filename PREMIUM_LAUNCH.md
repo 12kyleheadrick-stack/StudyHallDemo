@@ -23,6 +23,7 @@ Built December 18, 2026. The Worker with the ledger was deployed with AI off on 
 - A sale or a trial may only use AI money that is not promised yet. Set aside for this calendar month: every member's unused plans at the highest price ($0.0153 each), $0.31 for a renewal that falls before the next month (UTC), also after cancelling while the student can still resume, and while a payment is disputed, because the dispute can be won (resuming is never blocked, so its place must not be sold), the unused plans of running trials, and $0.31 for each payment page or slow payment. Two students can no longer both take the last place.
 - A payment page keeps its place until Stripe says it is over. One that Stripe never made lets go after 31 minutes. Refunded and ended memberships let go at once. A deleted account stops being a member after a day, and its place goes with it.
 - A running read that is shorter than the longest keeps the rest of its $0.0153 set aside until it is done, because a failed read gives the plan back.
+- A member in the 7 extra days after a month change sets aside $0.612: the late payment and the next renewal can both fall in this month. A second payment on its way keeps its own room, also while the account is a member. No account ever counts for more than its $0.75 a calendar month.
 - A payment that began in an earlier month and is still unconfirmed sets aside $0.612, not $0.31: paid on January 31, it renews on February 28, so February can hold two sets of plans (December 23, 2026).
 - Trials need everything set aside plus their $0.10 to fit below 80%. A trial or owner read never uses money that is set aside for members.
 - The free repeat of a lost answer waits (`repeat_reserved`) if it could take money or daily calls from plans not used yet, or from the next paid month when that can start this month (also while renewal is off). The app then says that trying again uses a plan.
@@ -34,7 +35,7 @@ Built December 18, 2026. The Worker with the ledger was deployed with AI off on 
 - **Not covered:** failed reads are not set aside. They cost real money and can use up that member's own $0.75 and plans, but not the plans of other members. A lower budget in a later month also breaks the promise, so lower it only while there are few members.
 - **There is no member limit** (Kyle, December 20). The numbers above are only how far the AI money goes at the highest price. When it is all set aside, new students wait until Kyle adds money, and he is warned before that. Members who already pay keep everything. A normal long syllabus costs about $0.003, a fifth of the highest price, so real spending is much lower.
 - One small ledger record, `claims`, holds these figures. It is made by itself from the saved accounts and made anew every day.
-- **After a rollback and a new deploy:** nothing to do. The older Worker does not keep `claims` up to date, so the ledger makes it anew before the first sale or trial after every start. Reading 500 accounts takes about 20 ms on a PC, so status checks do not do this. `node qa/allowance-simulation.mjs` shows the numbers and times.
+- **After a rollback and a new deploy:** nothing to do. The older Worker does not keep `claims` up to date, so the ledger makes it anew before the first sale, trial or reading after every start. Reading 500 accounts takes about 20 ms on a PC, so status checks do not do this. `node qa/allowance-simulation.mjs` shows the numbers and times.
 
 ### Test server
 - `wrangler.test.toml` is a separate copy of the Worker, `studymeadow-test`, with its own ledger and the Stripe sandbox price. Nothing on it reaches the live server.
@@ -52,7 +53,7 @@ Built December 18, 2026. The Worker with the ledger was deployed with AI off on 
 
 ### Stripe settings for later (Kyle enters keys himself, never in chat)
 - Notices to send to `/stripe/webhook`, with API version 2025-03-31.basil or later: `checkout.session.completed`, `checkout.session.expired`, `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`, `invoice.paid`, `invoice.payment_failed`, `charge.refunded`, `charge.dispute.created`, `charge.dispute.updated`, `charge.dispute.closed`.
-- Restricted key. Write: Checkout Sessions, Subscriptions, Customer portal. Read: Invoices, Payment Intents, Charges, Disputes.
+- Restricted key. Write: Checkout Sessions, Subscriptions, Customer portal. Read: Invoices, Payment Intents, Charges, Disputes, Prices.
 - Retries: 1 week, then cancel the subscription.
 - Check in the sandbox: ending a subscription also stops its open and draft invoices; the results above cover the rest.
 - Known gaps for the app part: a subscription Stripe ended early cannot be kept or bought again until its paid month is over (`keep_premium`, then `ended`). Part refunds and refunds of older months are visible in Stripe only.
@@ -61,7 +62,7 @@ Built December 18, 2026. The Worker with the ledger was deployed with AI off on 
 
 ### Fixed before selling (December 22, 2026, not deployed)
 - Every charged deleted account and unknown subscription is listed on the dashboard, not only the latest. An entry goes away when it is solved: a full refund, an ended subscription, or a student found. Both kinds are looked at every day until then, without a limit on number or age. A part refund does not clear one.
-- A subscription that Stripe says it does not have never clears a warning. That is also what a changed Stripe key looks like.
+- "Stripe does not have it" only counts when the key can also see our own price. A key of another Stripe account or mode finds nothing while students are still charged, so then nothing is cleared, freed, cancelled or sold, and the daily check warns Kyle every day.
 - A payment page that Stripe never made no longer blocks the cleanup of a record.
 - An expired page that Stripe does not know gives an error (`processing`), never the old address. After a day the student can start again.
 - Renewal stays off while any payment is disputed or lost, also an older one. Up to 3 disputed payments per subscription are looked at each time.
