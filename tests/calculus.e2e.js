@@ -132,8 +132,8 @@ const PLANS = ['MAC 2312 Calculus II', 'Calculus 1', 'Math'];
 // [plan, topic, description starts, a pattern of the library entry] exactly as on main before this change
 const SAME = [['MAC 2312 Calculus II', 'Limits', 'The value a function approaches', 'limit', 'Limit'], ['Calculus 1', 'Derivatives', 'How fast a function changes', 'difference quotient|derivative|rate of change|slope', 'Derivative'],
   ['MAC 2312 Calculus II', 'Integration by parts', null, 'integration by parts', null], ['MAC 2312 Calculus II', 'Improper integrals', null, 'improper integrals?', null], ['Calculus 1', 'Chain rule', null, 'chain rule', null], ['Calculus 1', 'Related rates', null, 'related rates', null],
-  ['Algebra', 'Rational expressions', 'Work with fractions', 'rational|fraction', null], ['Algebra', 'Adding fractions', 'Work with fractions', 'rational|fraction', null], ['Geometry', 'Volumes', 'Area, perimeter', 'area|volume|surface|perimeter|geometry', null], ['Math', 'Volumes', 'Area, perimeter', 'area|volume|surface|perimeter|geometry', null], ['Pre-Calculus', 'Volumes', 'Area, perimeter', 'area|volume|surface|perimeter|geometry', null],
-  ['Geometry', 'Surface area', 'Area, perimeter', 'area|volume|surface|perimeter|geometry', null], ['Trigonometry', 'Trigonometric functions', 'Relates angles', 'trig|unit circle|\\bsine\\b|cosine|\\bangles?\\b', 'Sine'], ['Algebra', 'Powers and exponents', 'Rules for multiplying', 'exponent|power|radical', 'Exponent'], ['Algebra', 'Logarithms', 'Logarithms undo', '\\blogs?\\b|logarithm|\\bln\\b', 'Logarithm'], ['Algebra', 'Linear equations', 'Lines and where', 'intercept|zeros?\\b|linear', null]];
+  ['Algebra', 'Rational expressions', 'Fractions with polynomials', '^rational expression practice$', null], ['Algebra', 'Adding fractions', 'Work with fractions', 'rational|fraction', null], ['Geometry', 'Volumes', 'Area, perimeter', 'area|volume|surface|perimeter|geometry', null], ['Math', 'Volumes', 'Area, perimeter', 'area|volume|surface|perimeter|geometry', null], ['Pre-Calculus', 'Volumes', 'Area, perimeter', 'area|volume|surface|perimeter|geometry', null],
+  ['Geometry', 'Surface area', 'Area, perimeter', 'area|volume|surface|perimeter|geometry', null], ['Trigonometry', 'Trigonometric functions', 'Relates angles', 'trig|unit circle|\\bsine\\b|cosine|\\bangles?\\b', 'Sine'], ['Algebra', 'Powers and exponents', 'Rules for multiplying', 'exponent|power|radical', 'Exponent'], ['Algebra', 'Logarithms', 'Logarithms undo', '\\blogs?\\b|logarithm|\\bln\\b', 'Logarithm'], ['Algebra', 'Linear equations', null, 'two-step|multi-step equations', null]];
 
 (async () => {
   const b = await chromium.launch(); const ctx = await b.newContext(); const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
@@ -144,7 +144,7 @@ const SAME = [['MAC 2312 Calculus II', 'Limits', 'The value a function approache
   const look = (plan, topic) => p.evaluate(([name, t]) => {
     const s = { id: 'x', name, topics: [t], difficulty: 'Moderate' }; const i = infoFor(t, s), k = kbFor(s, t); const qs = [];
     for (let set = 0; set < 6; set++) qs.push(...questionsFor({ topic: t, id: 'x', practiceSet: set }, s).filter(q => q.kind === 'text').map(q => [q.q, q.ans]));
-    return { desc: i && i.desc, mod: i && i.module, key: i && i.key, qs, vocab: k && k.t[0][0], cat: (c => c && c.re.source)(topicCat(t, s)) };
+    return { desc: i && i.desc, mod: i && i.module, key: i && i.key, qs, vocab: k && k.t[0][0], cat: (c => c && c.re.source)(materialOf(s, t).cat) };
   }, [plan, topic]);
 
   for (const [t, key] of WRONG.concat(ALSO)) {

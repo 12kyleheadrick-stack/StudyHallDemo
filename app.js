@@ -335,6 +335,204 @@ const KB=[
 ].concat((typeof window!=='undefined'&&window.KB_EXTRA)||[]); /* second set of entries lives in catalog/kb-vocabulary.js */
 /* Generated math practice from catalog/qlib-math.js. Built here, not next to QLIB, because kbFor() already needs the calculus entries while saved plans load. */
 const MATH_EXTRA=(()=>{try{return window.QLIB_EXTRA({gcd,fr,ri,sn}).map(c=>Object.assign(c,{info:c.info||null}))}catch(e){return[]}})();
+/* Defined before saved plans load, because loading looks up the material of every topic (materialOf). */
+const QLIB=[
+{re:/factor/,drill:[
+ (r,L)=>{const p=ri(r,1,L),q=ri(r,1,L);return{q:'Factor x^2 + '+(p+q)+'x + '+(p*q)+'. Write it as (x+_)(x+_).',ans:'(x+'+p+')(x+'+q+')',alts:['(x+'+q+')(x+'+p+')']}},
+ (r,L)=>{const n=ri(r,2,L);return{q:'Factor x^2 - '+(n*n)+'.',ans:'(x-'+n+')(x+'+n+')',alts:['(x+'+n+')(x-'+n+')']}},
+ (r,L)=>{const g=ri(r,2,L);let p,q,t=0;do{p=ri(r,2,5);q=ri(r,2,5)}while(gcd(p,q)!==1&&++t<50);if(gcd(p,q)!==1){p=2;q=3}return{q:'What is the greatest common factor of '+(g*p)+' and '+(g*q)+'?',ans:String(g)}},
+ (r,L)=>{const p=ri(r,1,L),q=ri(r,1,L);return{q:'Solve x^2 + '+(p+q)+'x + '+(p*q)+' = 0. Give the smaller solution.',ans:String(-Math.max(p,q))}}],
+ word:[(r,L)=>{const p=ri(r,1,L),q=ri(r,1,L);return{q:'A rectangle has area x^2 + '+(p+q)+'x + '+(p*q)+' and width x + '+p+'. What expression gives its length?',ans:'x+'+q,alts:['q+x'.replace('q',q)]}},
+  (r,L)=>{const p=ri(r,1,L),q=ri(r,1,L),k=ri(r,2,8);return{q:'A patio has area x^2 + '+(p+q)+'x + '+(p*q)+' square feet and one side x + '+p+' feet. If x = '+k+', how long is the other side (feet)?',ans:String(k+q)}}]},
+{re:/\blogs?\b|logarithm|\bln\b/,drill:[
+ (r,L)=>{const b=ri(r,2,5),k=ri(r,2,4);return{q:'Evaluate log_'+b+'('+Math.pow(b,k)+').',ans:String(k)}},
+ (r,L)=>{const k=ri(r,2,L);return{q:'Evaluate ln(e^'+k+').',ans:String(k)}},
+ (r,L)=>{const b=ri(r,2,5),k=ri(r,2,4);return{q:'If log_'+b+'(x) = '+k+', find x.',ans:String(Math.pow(b,k))}},
+ (r,L)=>{const b=ri(r,2,5),m=ri(r,1,4),n=ri(r,1,4);return{q:'Evaluate log_'+b+'('+b+'^'+m+') + log_'+b+'('+b+'^'+n+').',ans:String(m+n)}}],
+ word:[(r,L)=>{const k=ri(r,3,7);return{q:'An investment doubles every year. After how many years does $1 become $'+Math.pow(2,k)+'?',ans:String(k)}},
+  (r,L)=>{const k=ri(r,2,5);return{q:'A culture triples every day. How many days until 1 bacterium becomes '+Math.pow(3,k)+'?',ans:String(k)}}]},
+{re:/exponential|growth|decay|compound/,drill:[
+ (r,L)=>{const a=ri(r,1,5),b=ri(r,2,3),k=ri(r,2,4);return{q:'If f(x) = '+a+' * '+b+'^x, find f('+k+').',ans:String(a*Math.pow(b,k))}},
+ (r,L)=>{return{q:'If f(x) = 2^x, find f(-1). Give a fraction.',ans:'1/2'}},
+ (r,L)=>{const k=ri(r,2,4),m=ri(r,1,6);return{q:'If f(x) = '+(m*Math.pow(2,k))+' * (1/2)^x, find f('+k+').',ans:String(m)}},
+ (r,L)=>{const a=ri(r,2,L),b=ri(r,2,4);return{q:'If f(x) = '+a+' * '+b+'^x, find f(0).',ans:String(a)}}],
+ word:[(r,L)=>{const k=ri(r,2,5),m=ri(r,1,5);return{q:'A substance has '+(m*Math.pow(2,k))+' grams and halves every hour. How many grams remain after '+k+' hours?',ans:String(m)}},
+  (r,L)=>{const p=ri(r,2,L),k=ri(r,2,5);return{q:'A population of '+p+' doubles every year. How large is it after '+k+' years?',ans:String(p*Math.pow(2,k))}}]},
+{re:/exponent|power|radical/,drill:[
+ (r,L)=>{const a=ri(r,2,L),b=ri(r,2,L);return{q:'Simplify x^'+a+' * x^'+b+'. Write as x^n.',ans:'x^'+(a+b)}},
+ (r,L)=>{const a=ri(r,2,5),b=ri(r,2,5);return{q:'Simplify (x^'+a+')^'+b+'. Write as x^n.',ans:'x^'+(a*b)}},
+ (r,L)=>{const b=ri(r,1,5),d=ri(r,1,L),a=b+d;return{q:'Simplify x^'+a+' / x^'+b+'.',ans:d===1?'x':'x^'+d,alts:d===1?['x^1']:[]}},
+ (r,L)=>{const b=ri(r,2,Math.min(L,6)),e=ri(r,2,4);return{q:'Evaluate '+b+'^'+e+'.',ans:String(Math.pow(b,e))}},
+ (r,L)=>{return{q:'Write sqrt(x) as a power of x. What is the exponent?',ans:'1/2'}}],
+ word:[(r,L)=>{const p=ri(r,2,L),k=ri(r,2,5);return{q:'A population of '+p+' bacteria doubles every hour. How many are there after '+k+' hours?',ans:String(p*Math.pow(2,k))}},
+  (r,L)=>{const e=ri(r,2,6);return{q:'A cube has edge length '+e+' cm. Its volume is edge^3. What is the volume (cm^3)?',ans:String(Math.pow(e,3))}}]},
+{re:/trig|unit circle|\bsine\b|cosine|\bangles?\b/,drill:[
+ (r,L)=>{const rows=TRIG.filter(x=>x[0]!=='tan');const t=rows[ri(r,0,rows.length-1)];return{q:'Find '+t[0]+'('+t[1]+'°). Give an exact value such as 1/2 or sqrt(3)/2.',ans:t[2],val:t[3]}},
+ (r,L)=>{const rows=TRIG.filter(x=>x[0]==='tan');const t=rows[ri(r,0,rows.length-1)];return{q:'Find tan('+t[1]+'°). Give an exact value such as 1 or sqrt(3).',ans:t[2],val:t[3]}},
+ (r,L)=>{const d=[30,45,60,90,120,135,150,180][ri(r,0,7)];return{q:'Convert '+d+'° to radians. Give the coefficient of pi as a fraction (for example 1/2).',ans:fr(d,180)}},
+ (r,L)=>{const d=[30,45,60][ri(r,0,2)];return{q:'Evaluate sin^2('+d+'°) + cos^2('+d+'°).',ans:'1'}}],
+ word:[(r,L)=>{const h=2*ri(r,2,10);return{q:'A ladder '+h+' ft long leans on a wall and makes a 30° angle with the ground. How high up the wall does it reach (feet)? (height = length * sin 30°)',ans:String(h/2)}},
+  (r,L)=>{const a=2*ri(r,1,5),b=2*ri(r,1,5);return{q:'A triangle has sides '+a+' and '+b+' with a 30° angle between them. Area = (1/2)(a)(b)sin(30°). Find the area.',ans:String(a*b/4)}}]},
+{re:/domain/,drill:[
+ (r,L)=>{const c=ri(r,1,L)*(L>9&&r()<.5?-1:1);return{q:'f(x) = 1/(x '+sn(c)+'). Which x-value is NOT in the domain?',ans:String(-c)}},
+ (r,L)=>{const a=ri(r,1,L);return{q:'f(x) = sqrt(x - '+a+'). What is the smallest x in the domain?',ans:String(a)}},
+ (r,L)=>{const a=ri(r,1,L);return{q:'f(x) = sqrt('+a+' - x). What is the largest x in the domain?',ans:String(a)}},
+ (r,L)=>{const n=ri(r,2,L);return{q:'f(x) = 1/(x^2 - '+(n*n)+'). Give the positive x-value NOT in the domain.',ans:String(n)}}],
+ word:[(r,L)=>{const a=ri(r,2,L);return{q:'The cost per item is C(n) = 1000/(n - '+a+'). What value of n is not allowed?',ans:String(a)}},
+  (r,L)=>{const a=ri(r,1,L);return{q:'A sensor reads sqrt(t - '+a+') and cannot take the root of a negative number. What is the earliest t it can work?',ans:String(a)}}]},
+{re:/limit/,drill:[
+ (r,L)=>{const a=ri(r,1,5),b=ri(r,2,L),c=ri(r,1,L);return{q:'Find the limit as x approaches '+a+' of ('+b+'x + '+c+').',ans:String(b*a+c)}},
+ (r,L)=>{const a=ri(r,1,L);return{q:'Find the limit as x approaches '+a+' of (x^2 - '+(a*a)+')/(x - '+a+').',ans:String(2*a)}},
+ (r,L)=>{const b=ri(r,1,L);return{q:'Find the limit as x approaches 0 of (x^2 + '+b+'x)/x.',ans:String(b)}},
+ (r,L)=>{const a=ri(r,1,L),c=ri(r,1,L),b=ri(r,1,L),d=ri(r,1,L);return{q:'Find the limit as x approaches infinity of ('+a+'x + '+b+')/('+c+'x + '+d+'). Give a fraction or number.',ans:fr(a,c)}}],
+ word:[(r,L)=>{const a=ri(r,1,L),c=ri(r,1,L),b=ri(r,1,L),d=ri(r,1,L);return{q:'The average cost per item is C(n) = ('+a+'n + '+b+')/('+c+'n + '+d+') dollars. As n grows without bound, what does C(n) approach?',ans:fr(a,c)}},
+  (r,L)=>{const a=ri(r,1,L);return{q:'A signal S(t) = (t^2 - '+(a*a)+')/(t - '+a+') has no value at t = '+a+'. What value does S(t) approach as t approaches '+a+'?',ans:String(2*a)}}]},
+{re:/system|simultaneous/,drill:[
+ (r,L)=>{const x=ri(r,2,L),y=ri(r,1,x-1);return{q:'x + y = '+(x+y)+' and x - y = '+(x-y)+'. Find x.',ans:String(x)}},
+ (r,L)=>{const x=ri(r,2,L),y=ri(r,1,x-1);return{q:'x + y = '+(x+y)+' and x - y = '+(x-y)+'. Find y.',ans:String(y)}},
+ (r,L)=>{const x=ri(r,2,L),y=ri(r,1,L);return{q:'2x + y = '+(2*x+y)+' and x - y = '+(x-y)+'. Find x.',ans:String(x)}},
+ (r,L)=>{const x=ri(r,1,L);return{q:'x + y = '+(3*x)+' and y = 2x. Find x.',ans:String(x)}}],
+ word:[(r,L)=>{const a=ri(r,5,12),c=ri(r,2,a-1),x=ri(r,2,10),y=ri(r,2,10);return{q:'Adult tickets cost $'+a+' and child tickets cost $'+c+'. '+(x+y)+' tickets were sold for $'+(a*x+c*y)+' total. How many adult tickets were sold?',ans:String(x)}},
+  (r,L)=>{const x=ri(r,5,20),y=ri(r,1,x-1);return{q:'Two numbers have sum '+(x+y)+' and difference '+(x-y)+'. What is the larger number?',ans:String(x)}}]},
+{re:/quadratic|completing|polynomial/,drill:[
+ (r,L)=>{const p=ri(r,1,L),q=ri(r,1,L);return{q:'Solve x^2 - '+(p+q)+'x + '+(p*q)+' = 0. Give the larger solution.',ans:String(Math.max(p,q))}},
+ (r,L)=>{const a=ri(r,1,3),b=ri(r,-L,L),c=ri(r,-5,5);return{q:'Find the discriminant b^2 - 4ac of '+a+'x^2 '+sn(b)+'x '+sn(c)+'.',ans:String(b*b-4*a*c)}},
+ (r,L)=>{const a=ri(r,1,3),h=ri(r,1,L);return{q:'Find the x-coordinate of the vertex of y = '+a+'x^2 - '+(2*a*h)+'x + 1.',ans:String(h)}},
+ (r,L)=>{const n=ri(r,2,L);return{q:'Solve x^2 - '+(n*n)+' = 0. Give the positive solution.',ans:String(n)}}],
+ word:[(r,L)=>{const p=ri(r,1,L),q=ri(r,1,L);return{q:'Two numbers have sum '+(p+q)+' and product '+(p*q)+'. What is the larger number?',ans:String(Math.max(p,q))}},
+  (r,L)=>{const w=ri(r,2,L),d=ri(r,1,5);return{q:'A rectangle is '+d+' units longer than it is wide and its area is '+(w*(w+d))+'. What is its width?',ans:String(w)}}]},
+{re:/rational|fraction/,drill:[
+ (r,L)=>{const b=ri(r,2,L),d=ri(r,2,L),a=ri(r,1,b-1),c=ri(r,1,d-1);return{q:'Add: '+a+'/'+b+' + '+c+'/'+d+'. Give a reduced fraction.',ans:fr(a*d+c*b,b*d)}},
+ (r,L)=>{const b=ri(r,2,L),d=ri(r,2,L),a=ri(r,1,b-1),c=ri(r,1,d-1);return{q:'Multiply: ('+a+'/'+b+') * ('+c+'/'+d+'). Give a reduced fraction.',ans:fr(a*c,b*d)}},
+ (r,L)=>{const n=ri(r,2,L);let p,q,t=0;do{p=ri(r,1,6);q=ri(r,2,7)}while((gcd(p,q)!==1||p===q)&&++t<50);if(gcd(p,q)!==1||p===q){p=1;q=3}return{q:'Reduce '+(n*p)+'/'+(n*q)+' to lowest terms.',ans:fr(p,q)}},
+ (r,L)=>{const b=ri(r,2,L),d=ri(r,2,L),a=ri(r,1,b-1),c=ri(r,1,d-1);return{q:'Divide: ('+a+'/'+b+') / ('+c+'/'+d+'). Give a reduced fraction.',ans:fr(a*d,b*c)}}],
+ word:[(r,L)=>{const n=ri(r,2,L),m=ri(r,2,8);return{q:'A recipe uses 1/'+n+' cup of sugar per batch. How many cups for '+m+' batches? Give a reduced fraction or number.',ans:fr(m,n)}},
+  (r,L)=>{const b=ri(r,3,L+2),a=ri(r,1,b-2),c=ri(r,1,b-a-1);return{q:'You drink '+a+'/'+b+' of a liter in the morning and '+c+'/'+b+' of a liter at night. How many liters in total? Give a reduced fraction.',ans:fr(a+c,b)}}]},
+{re:/inequal|absolute|sign chart/,drill:[
+ (r,L)=>{const a=ri(r,1,L),b=ri(r,1,L);return{q:'Solve |x - '+a+'| = '+b+'. Give the larger solution.',ans:String(a+b)}},
+ (r,L)=>{const a=ri(r,2,5),b=ri(r,1,L),x=ri(r,1,L);return{q:'Solve '+a+'x + '+b+' > '+(a*x+b)+'. The answer is x > what number?',ans:String(x)}},
+ (r,L)=>{const n=ri(r,2,L);return{q:'How many integers x satisfy |x| < '+n+'?',ans:String(2*n-1)}},
+ (r,L)=>{const a=ri(r,2,5),x=ri(r,1,L);return{q:'Solve -'+a+'x < -'+(a*x)+'. The answer is x > what number? (the sign flips)',ans:String(x)}}],
+ word:[(r,L)=>{const a=ri(r,60,75),b=ri(r,2,5);return{q:'A thermostat keeps the temperature within '+b+' degrees of '+a+'. What is the highest allowed temperature?',ans:String(a+b)}},
+  (r,L)=>{const p=ri(r,2,9),f=ri(r,1,5),t=ri(r,2,8),M=p*t+f+ri(r,0,p-1);return{q:'You have $'+M+'. Each ticket costs $'+p+' and there is a $'+f+' fee. What is the most tickets you can buy?',ans:String(t)}}]},
+{re:/difference quotient|derivative|rate of change|slope/,drill:[
+ (r,L)=>{const a=ri(r,2,L),b=ri(r,1,L);return{q:'For f(x) = '+a+'x + '+b+', simplify [f(x+h) - f(x)]/h.',ans:String(a)}},
+ (r,L)=>{return{q:'For f(x) = x^2, simplify [f(x+h) - f(x)]/h. Write your answer in terms of x and h.',ans:'2x+h',alts:['h+2x']}},
+ (r,L)=>{const a=ri(r,2,L);return{q:'For f(x) = '+a+'x^2, simplify [f(x+h) - f(x)]/h. Write your answer in terms of x and h.',ans:(2*a)+'x+'+a+'h',alts:[a+'h+'+(2*a)+'x']}},
+ (r,L)=>{const m=ri(r,1,L),dx=ri(r,1,4),x1=ri(r,0,4),y1=ri(r,0,5);return{q:'Find the slope of the line through ('+x1+', '+y1+') and ('+(x1+dx)+', '+(y1+m*dx)+').',ans:String(m)}}],
+ word:[(r,L)=>{const p=ri(r,1,4),q=p+ri(r,1,4);return{q:'A car\'s position is s(t) = t^2 feet. What is its average speed (feet per second) between t = '+p+' and t = '+q+' seconds?',ans:String(p+q)}},
+  (r,L)=>{const c=ri(r,2,L),f=ri(r,10,50);return{q:'Producing n items costs C(n) = '+c+'n + '+f+' dollars. How many extra dollars does each additional item cost?',ans:String(c)}}]},
+{re:/summation|riemann|sigma|series|binomial/,drill:[
+ (r,L)=>{const n=ri(r,3,L+1);return{q:'Evaluate the sum of i for i = 1 to '+n+'.',ans:String(n*(n+1)/2)}},
+ (r,L)=>{const c=ri(r,2,L),n=ri(r,3,L);return{q:'Evaluate the sum of '+c+' for i = 1 to '+n+'.',ans:String(c*n)}},
+ (r,L)=>{const n=ri(r,2,6);return{q:'Evaluate the sum of i^2 for i = 1 to '+n+'.',ans:String(n*(n+1)*(2*n+1)/6)}},
+ (r,L)=>{const N=ri(r,2,6),w=ri(r,1,4),a=ri(r,0,3);return{q:'The interval ['+a+', '+(a+N*w)+'] is split into '+N+' equal subintervals. What is the width of each rectangle in a Riemann sum?',ans:String(w)}}],
+ word:[(r,L)=>{const n=ri(r,4,L+3);return{q:'On day 1 you save $1, on day 2 $2, on day 3 $3, and so on. How much have you saved after '+n+' days?',ans:String(n*(n+1)/2)}},
+  (r,L)=>{const n=ri(r,3,L);return{q:'You run 2 miles on day 1, 4 on day 2, 6 on day 3, and so on. How many miles in total after '+n+' days?',ans:String(n*(n+1))}}]},
+{re:/pythag|distance|triangle|midpoint/,drill:[
+ (r,L)=>{const t=TRIPLES[ri(r,0,4)],k=ri(r,1,L>9?3:2);return{q:'A right triangle has legs '+(t[0]*k)+' and '+(t[1]*k)+'. Find the hypotenuse.',ans:String(t[2]*k)}},
+ (r,L)=>{const t=TRIPLES[ri(r,0,3)],k=ri(r,1,L>9?3:2);return{q:'A right triangle has hypotenuse '+(t[2]*k)+' and one leg '+(t[0]*k)+'. Find the other leg.',ans:String(t[1]*k)}},
+ (r,L)=>{const t=TRIPLES[ri(r,0,4)],k=ri(r,1,2),x=ri(r,0,4),y=ri(r,0,4);return{q:'Find the distance between ('+x+', '+y+') and ('+(x+t[0]*k)+', '+(y+t[1]*k)+').',ans:String(t[2]*k)}},
+ (r,L)=>{const x1=ri(r,0,9),x2=x1+2*ri(r,1,6);return{q:'Find the x-coordinate of the midpoint of ('+x1+', 2) and ('+x2+', 8).',ans:String((x1+x2)/2)}}],
+ word:[(r,L)=>{const t=TRIPLES[ri(r,0,3)],k=ri(r,1,3);return{q:'A ladder reaches a window '+(t[1]*k)+' ft high and its base is '+(t[0]*k)+' ft from the wall. How long is the ladder (feet)?',ans:String(t[2]*k)}},
+  (r,L)=>{const k=ri(r,1,6);return{q:'You walk '+(3*k)+' miles east and then '+(4*k)+' miles north. How far are you from the start in a straight line (miles)?',ans:String(5*k)}}]},
+{re:/area|volume|surface|perimeter|geometry/,drill:[
+ (r,L)=>{const l=ri(r,2,L),w=ri(r,2,L);return{q:'Find the area of a rectangle that is '+l+' by '+w+'.',ans:String(l*w)}},
+ (r,L)=>{const b=2*ri(r,1,L),h=ri(r,2,L);return{q:'Find the area of a triangle with base '+b+' and height '+h+'.',ans:String(b*h/2)}},
+ (r,L)=>{const l=ri(r,2,6),w=ri(r,2,6),h=ri(r,2,6);return{q:'Find the volume of a box that is '+l+' by '+w+' by '+h+'.',ans:String(l*w*h)}},
+ (r,L)=>{const s=ri(r,2,L);return{q:'Find the surface area of a cube with side '+s+'.',ans:String(6*s*s)}},
+ (r,L)=>{const x=ri(r,2,L);return{q:'A circle has radius '+x+'. Its area is a number times pi. What is that number?',ans:String(x*x)}}],
+ word:[(r,L)=>{const l=ri(r,8,14),w=ri(r,6,9),d=ri(r,2,3),e=ri(r,2,3);return{q:'A wall is '+l+' ft by '+w+' ft and has a '+d+' ft by '+e+' ft window. How many square feet need paint?',ans:String(l*w-d*e)}},
+  (r,L)=>{const l=ri(r,2,6),w=ri(r,2,6),h=ri(r,2,6);return{q:'A box is '+l+' ft by '+w+' ft by '+h+' ft. How many 1-foot cubes fit inside?',ans:String(l*w*h)}}]},
+{re:/intercept|zeros?\b|linear/,drill:[
+ (r,L)=>{const a=ri(r,2,L),k=ri(r,1,L);return{q:'Find the x-intercept of y = '+a+'(x - '+k+').',ans:String(k)}},
+ (r,L)=>{const a=ri(r,2,L),b=ri(r,1,L);return{q:'Find the y-intercept of y = '+a+'x + '+b+'.',ans:String(b)}},
+ (r,L)=>{const a=ri(r,2,L),k=ri(r,1,L);return{q:'Find the x-intercept of y = '+a+'x - '+(a*k)+'.',ans:String(k)}},
+ (r,L)=>{const n=ri(r,2,L);return{q:'Give the positive zero of y = x^2 - '+(n*n)+'.',ans:String(n)}}],
+ word:[(r,L)=>{const a=ri(r,2,L),k=ri(r,3,12);return{q:'Profit is P(x) = '+a+'x - '+(a*k)+' dollars for x items sold. How many items break even (P = 0)?',ans:String(k)}},
+  (r,L)=>{const rt=ri(r,2,6),t=ri(r,3,10);return{q:'A tank holds V(t) = '+(rt*t)+' - '+rt+'t liters after t minutes. At what t is the tank empty?',ans:String(t)}}]},
+{re:/compos|decompos|inverse/,drill:[
+ (r,L)=>{const a=ri(r,2,5),b=ri(r,1,L),c=ri(r,2,5),k=ri(r,1,4);return{q:'f(x) = '+a+'x + '+b+' and g(x) = '+c+'x. Find f(g('+k+')).',ans:String(a*c*k+b)}},
+ (r,L)=>{const a=ri(r,2,5),b=ri(r,1,L),c=ri(r,2,5),k=ri(r,1,4);return{q:'f(x) = '+a+'x + '+b+' and g(x) = '+c+'x. Find g(f('+k+')).',ans:String(c*(a*k+b))}},
+ (r,L)=>{const a=ri(r,2,5),b=ri(r,1,L),x=ri(r,1,L);return{q:'f(x) = '+a+'x + '+b+'. Find the inverse value f^-1('+(a*x+b)+').',ans:String(x)}},
+ (r,L)=>{const a=ri(r,1,L),k=ri(r,1,5);return{q:'f(x) = x^2 and g(x) = x + '+a+'. Find f(g('+k+')).',ans:String((k+a)*(k+a))}}],
+ word:[(r,L)=>{const c=5*ri(r,1,20);return{q:'F = (9/5)C + 32. Convert '+c+'°C to Fahrenheit.',ans:String(9*c/5+32)}},
+  (r,L)=>{const c=5*ri(r,1,20);return{q:'F = (9/5)C + 32. If F = '+(9*c/5+32)+', what is C?',ans:String(c)}}]},
+{re:/transform|shift|reflect/,drill:[
+ (r,L)=>{const k=ri(r,1,L);return{q:'The graph of y = f(x) + '+k+' is the graph of y = f(x) moved how many units up?',ans:String(k)}},
+ (r,L)=>{const h=ri(r,1,L);return{q:'The graph of y = f(x - '+h+') is the graph of y = f(x) moved how many units to the right?',ans:String(h)}},
+ (r,L)=>{return{q:'The graph of y = -f(x) is a reflection of y = f(x) over which axis? (x-axis or y-axis)',ans:'x-axis',alts:['x axis','xaxis','the x-axis']}},
+ (r,L)=>{const a=ri(r,1,5),b=ri(r,1,5),k=ri(r,1,L);return{q:'The point ('+a+', '+b+') is on y = f(x). What is the y-coordinate of the matching point on y = f(x) + '+k+'?',ans:String(b+k)}}]},
+{re:/\beven\b|\bodd\b|symmetr/,drill:[
+ (r,L)=>{const n=ri(r,1,6);return{kind:'mc',q:'Is f(x) = x^'+n+' even, odd, or neither?',opts:OEN,ans:n%2===0?0:1}},
+ (r,L)=>{const n=ri(r,1,6),c=ri(r,1,5);return{kind:'mc',q:'Is f(x) = x^'+n+' + '+c+' even, odd, or neither?',opts:OEN,ans:n%2===0?0:2}},
+ (r,L)=>{const n=ri(r,1,6),a=ri(r,2,5);return{kind:'mc',q:'Is f(x) = '+a+'x^'+n+' even, odd, or neither?',opts:OEN,ans:n%2===0?0:1}},
+ (r,L)=>{const ev=r()<.5;return{kind:'mc',q:'A function satisfies '+(ev?'f(-x) = f(x)':'f(-x) = -f(x)')+' for all x. It is:',opts:OEN,ans:ev?0:1}}]},
+{re:/piecewise/,drill:[
+ (r,L)=>{const a=ri(r,1,L),b=ri(r,2,5),k=ri(r,-5,5);return{q:'f(x) = x + '+a+' if x < 0, and f(x) = '+b+'x if x >= 0. Find f('+k+').',ans:String(k<0?k+a:b*k)}},
+ (r,L)=>{const a=ri(r,1,L),k=ri(r,-5,8);return{q:'f(x) = |x - '+a+'|. Find f('+k+').',ans:String(Math.abs(k-a))}},
+ (r,L)=>{const c=ri(r,2,4),a=ri(r,2,4),b=ri(r,1,5),k=ri(r,0,6);return{q:'f(x) = x^2 if x < '+c+', and f(x) = '+a+'x + '+b+' if x >= '+c+'. Find f('+k+').',ans:String(k<c?k*k:a*k+b)}},
+ (r,L)=>{const a=ri(r,2,L),b=ri(r,2,L),k=ri(r,-4,4);return{q:'f(x) = '+a+' if x < 0, and f(x) = '+b+'x + '+a+' if x >= 0. Find f('+k+').',ans:String(k<0?a:b*k+a)}}],
+ word:[(r,L)=>{const a=ri(r,4,10),b=ri(r,1,5),k=ri(r,2,8);return{q:'A parking garage charges $'+a+' for the first hour and $'+b+' for each additional hour. What is the cost for '+k+' hours?',ans:String(a+b*(k-1))}},
+  (r,L)=>{const a=ri(r,5,9),b=ri(r,1,3),k=ri(r,4,10);return{q:'Shipping is $'+a+' for the first pound and $'+b+' for each extra pound. What does a '+k+'-pound package cost?',ans:String(a+b*(k-1))}}]},
+{re:/model|word problem|setting up|one variable/,drill:[
+ (r,L)=>{const a=ri(r,2,L),b=ri(r,1,L),x=ri(r,1,L);return{q:'Solve '+a+'x + '+b+' = '+(a*x+b)+'.',ans:String(x)}},
+ (r,L)=>{const m=ri(r,1,L);return{q:'The sum of three consecutive integers is '+(3*m+3)+'. What is the smallest?',ans:String(m)}},
+ (r,L)=>{const b=ri(r,1,L),n=ri(r,2,L);return{q:'Five times a number minus '+b+' equals '+(5*n-b)+'. What is the number?',ans:String(n)}},
+ (r,L)=>{const k=ri(r,1,L),n=ri(r,2,L);return{q:'Twice a number plus '+k+' is '+(2*n+k)+'. What is the number?',ans:String(n)}}],
+ word:[(r,L)=>{const lee=ri(r,8,16),a=ri(r,1,6);return{q:'Sam is '+a+' years older than Lee, and their ages add up to '+(2*lee+a)+'. How old is Lee?',ans:String(lee)}},
+  (r,L)=>{const f=ri(r,10,30),p=ri(r,3,9),g=ri(r,2,10);return{q:'A phone plan costs $'+f+' per month plus $'+p+' per GB. If the bill was $'+(f+p*g)+', how many GB were used?',ans:String(g)}}]},
+{re:/evaluat|function notation|^functions?$/,drill:[
+ (r,L)=>{const a=ri(r,2,L),b=ri(r,1,L),c=ri(r,1,L),x=ri(r,1,4);return{q:'If f(x) = '+a+'x^2 + '+b+'x + '+c+', find f('+x+').',ans:String(a*x*x+b*x+c)}},
+ (r,L)=>{const a=ri(r,2,L),b=ri(r,1,L),x=ri(r,1,L);return{q:'If f(x) = '+a+'x - '+b+', find f(-'+x+').',ans:String(-a*x-b)}},
+ (r,L)=>{const a=ri(r,2,L),x=ri(r,2,5);return{q:'If f(x) = '+a+'x^2 - 1, find f('+x+').',ans:String(a*x*x-1)}},
+ (r,L)=>{const a=ri(r,2,L),b=ri(r,1,L),x=ri(r,1,L);return{q:'If f(x) = '+a+'x + '+b+', find f('+x+') + f(0).',ans:String(a*x+2*b)}}],
+ word:[(r,L)=>{const f=ri(r,2,L),p=ri(r,2,L),k=ri(r,3,10);return{q:'A taxi charges $'+f+' to start plus $'+p+' per mile, so the cost is f(m) = '+p+'m + '+f+'. Find f('+k+').',ans:String(p*k+f)}},
+  (r,L)=>{const s=ri(r,10,30),p=ri(r,5,15),k=ri(r,2,8);return{q:'A gym charges a $'+s+' sign-up fee plus $'+p+' per month. What is the total cost after '+k+' months?',ans:String(s+p*k)}}]}
+];
+function normAns(v){return String(v).toLowerCase().replace(/[−–]/g,'-').replace(/√/g,'sqrt').replace(/π/g,'pi').replace(/[\s*·×()]/g,'').replace(/([a-z])-(?=[a-z])/g,'$1')}
+function numVal(s){s=String(s).trim().replace(/[−–]/g,'-').replace(/\s+/g,'').replace(/^\$/,'');let m=s.match(/^(-?\d+(?:\.\d+)?)\/(-?\d+(?:\.\d+)?)$/);if(m)return parseFloat(m[2])===0?NaN:parseFloat(m[1])/parseFloat(m[2]);if(/^-?(\d+\.?\d*|\.\d+)$/.test(s))return parseFloat(s);return NaN}
+/* A number the way students write it: "x = 8" (only for a letter the question uses), 1,000, 1 1/2, 50%, and a unit named in the question (12 cm). Returns NaN when it is not clearly a number. */
+const NOT_UNITS=/^(pi|sqrt|root|half|halves|third|thirds|quarter|quarters|dozen|hundred|thousand|million|billion|squared|cubed|times|over|plus|minus|negative|or|and|to|by|of)$/;
+function typedNum(u,q){const text=String(q.q||'').toLowerCase();let s=String(u).trim().toLowerCase().replace(/[−–]/g,'-');
+let m=s.match(/^([a-z])\s*=\s*(.+)$/);if(m){if(!new RegExp('(^|[^a-z])'+m[1]+'([^a-z]|$)').test(text))return NaN;s=m[2]}
+s=s.replace(/^(-?)\s*\$\s*/,'$1');
+m=s.match(/^(.*\d)\s*%$/);if(m){const v=numVal(m[1]);return /%|percent/.test(text)?v:v/100}
+m=s.match(/^(-?[\d.,/ ]*\d)\s*([a-z]{2,}(?: [a-z]{2,})*)$/);if(m){const words=text.match(/[a-z]+/g)||[],has=w=>words.some(x=>x===w||x===w+'s'||x+'s'===w);if(!m[2].split(' ').every(w=>!NOT_UNITS.test(w)&&has(w)))return NaN;s=m[1].trim()}
+if(/^-?\d{1,3}(,\d{3})+(\.\d+)?$/.test(s))s=s.replace(/,/g,'');
+m=s.match(/^(-?)(\d+)\s+(\d+)\s*\/\s*(\d+)$/);if(m){const f=numVal(m[3]+'/'+m[4]);return (m[1]?-1:1)*(+m[2]+f)}
+return numVal(s)}
+function sameAnswer(user,q){const u=String(user==null?'':user).trim();if(!u)return false;const nv=numVal(q.ans);if(!isNaN(nv)){const uv=typedNum(u,q);return !isNaN(uv)&&Math.abs(uv-nv)<1e-6}if(q.val!=null){const uv=numVal(u);if(!isNaN(uv)&&Math.abs(uv-q.val)<0.005)return true}const nu=normAns(u);return [q.ans].concat(q.alts||[]).some(x=>normAns(x)===nu)}
+
+function levelOf(a){if(a.level)return a.level;const cs=curSubject();return(cs&&cs.difficulty)||'Moderate'}
+const TOPIC_INFO=[
+{module:'Algebra',desc:'Rewrite an expression as a product of simpler factors, using a common factor or a pattern.',key:['Look for a greatest common factor first.','a\u00b2 \u2212 b\u00b2 = (a \u2212 b)(a + b)','a\u00b2 + 2ab + b\u00b2 = (a + b)\u00b2','x\u00b2 + bx + c = (x + m)(x + n) where m + n = b and m\u00b7n = c']},
+{module:'Algebra',desc:'Logarithms undo exponentials: log_b(x) = y means b^y = x.',key:['log_b(xy) = log_b x + log_b y','log_b(x/y) = log_b x \u2212 log_b y','log_b(x\u207f) = n\u00b7log_b x','ln x is the log with base e, and ln(e^x) = x']},
+{module:'Algebra',desc:'Quantities that grow or shrink by a constant percentage each period.',key:['y = a\u00b7b\u02e3 (b > 1 is growth, 0 < b < 1 is decay)','A = P(1 + r/n)^(nt) for compound interest','A = Pe^(rt) for continuous growth']},
+{module:'Algebra',desc:'Rules for multiplying, dividing and raising powers and roots.',key:['a\u1d50\u00b7a\u207f = a\u1d50\u207a\u207f','a\u1d50 / a\u207f = a\u1d50\u207b\u207f','(a\u1d50)\u207f = a\u1d50\u207f','a\u2070 = 1 and a\u207b\u207f = 1/a\u207f','a^(1/n) is the nth root of a']},
+{module:'Trigonometry',desc:'Relates angles to side ratios in triangles and to points on the unit circle.',key:['sin = opposite/hypotenuse, cos = adjacent/hypotenuse, tan = opposite/adjacent','sin\u00b2\u03b8 + cos\u00b2\u03b8 = 1','\u03c0 radians = 180\u00b0']},
+{module:'Functions',desc:'The domain is the set of inputs a function accepts.',key:['A denominator cannot be 0.','The inside of an even root must be \u2265 0.','The argument of a log must be > 0.']},
+{module:'Calculus',desc:'The value a function approaches as the input approaches a point.',key:['A limit exists when the left and right limits agree.','Try direct substitution first.','If you get 0/0, factor or simplify, then substitute again.']},
+{module:'Algebra',desc:'Find values that satisfy two or more equations at once.',key:['Substitution: solve one equation for a variable, then plug it into the other.','Elimination: add or subtract equations to cancel a variable.','Parallel lines have no solution; identical lines have infinitely many.']},
+{module:'Algebra',desc:'Equations and expressions with a squared variable, and the methods for solving them.',key:['x = (\u2212b \u00b1 \u221a(b\u00b2 \u2212 4ac)) / 2a','Discriminant b\u00b2 \u2212 4ac: > 0 two real roots, = 0 one, < 0 none','Vertex at x = \u2212b / 2a']},
+{module:'Algebra',desc:'Work with fractions and rational expressions: common denominators, multiplying and dividing.',key:['a/b + c/d = (ad + bc) / bd','a/b \u00f7 c/d = a/b \u00b7 d/c','Find a common denominator before adding or subtracting.']},
+{module:'Algebra',desc:'Solve inequalities and absolute values and describe the solution set.',key:['Multiplying or dividing by a negative flips the inequality sign.','|x| < a means \u2212a < x < a','|x| > a means x < \u2212a or x > a']},
+{module:'Calculus',desc:'How fast a function changes: slopes, difference quotients and derivatives.',key:['slope = (y\u2082 \u2212 y\u2081) / (x\u2082 \u2212 x\u2081)','f\u2032(x) = lim (h\u21920) [f(x + h) \u2212 f(x)] / h','Power rule: d/dx x\u207f = n\u00b7x\u207f\u207b\u00b9']},
+{module:'Algebra',desc:'Sums, sequences and the binomial theorem.',key:['\u03a3 means add up the terms.','Arithmetic sum = n(a\u2081 + a\u2099) / 2','Geometric sum = a(1 \u2212 r\u207f) / (1 \u2212 r)']},
+{module:'Geometry',desc:'Distances and right triangles.',key:['a\u00b2 + b\u00b2 = c\u00b2 (c is the hypotenuse)','Distance = \u221a((x\u2082 \u2212 x\u2081)\u00b2 + (y\u2082 \u2212 y\u2081)\u00b2)','Midpoint = ((x\u2081 + x\u2082)/2, (y\u2081 + y\u2082)/2)']},
+{module:'Geometry',desc:'Area, perimeter, surface area and volume of common shapes.',key:['Rectangle: A = l\u00b7w','Triangle: A = \u00bd\u00b7b\u00b7h','Circle: A = \u03c0r\u00b2 and C = 2\u03c0r','Area is in square units; volume is in cubic units.']},
+{module:'Functions',desc:'Lines and where a graph crosses the axes.',key:['y = mx + b (m is the slope, b is the y-intercept)','x-intercept: set y = 0. y-intercept: set x = 0.','Zeros are the inputs where f(x) = 0.']},
+{module:'Functions',desc:'Combining functions and undoing them with inverses.',key:['(f\u2218g)(x) = f(g(x))','To find an inverse: swap x and y, then solve for y.','f(f\u207b\u00b9(x)) = x']},
+{module:'Functions',desc:'How shifting, stretching and reflecting changes a graph.',key:['f(x) + k shifts up by k.','f(x \u2212 h) shifts right by h.','\u2212f(x) reflects over the x-axis; f(\u2212x) over the y-axis.','a\u00b7f(x) stretches vertically by a.']},
+{module:'Functions',desc:'Symmetry: even functions mirror over the y-axis, odd functions over the origin.',key:['Even: f(\u2212x) = f(x)','Odd: f(\u2212x) = \u2212f(x)','Neither if both tests fail.']},
+{module:'Functions',desc:'Functions defined by different rules on different intervals.',key:['Each rule applies only on its own interval.','Check the endpoints: open or closed?','To evaluate, pick the piece that contains x.']},
+{module:'Algebra',desc:'Turn a word problem into an equation, solve it and check it.',key:['Define the variable first.','Write an equation from the words.','Solve, then check the answer makes sense with units.']},
+{module:'Functions',desc:'Plug a value into a function and simplify.',key:['f(a) means replace every x with a.','Use parentheses when substituting negative numbers.','Simplify with the order of operations.']}
+];
+QLIB.forEach((c,i)=>{c.info=TOPIC_INFO[i]||null});
+/* extra generated math practice lives in catalog/qlib-math.js; added after the older entries so those keep priority */
+QLIB.push(...MATH_EXTRA);
+const matNode={},matSeen=new Map(); /* caches of nodeMaterial() and materialOf() */
 /* everyday names for existing entries (catalog/kb-aliases.js): each alias row is attached to its entry as e.al = [{p: plan-name pattern, t: whole-topic pattern}] */
 (function(){const rows=(typeof window!=='undefined'&&window.KB_ALIASES)||[];const esc=x=>x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');rows.forEach(r=>{const hits=KB.filter(e=>e.re.test(r[1]));const e=hits.find(h=>h.re.source.toLowerCase()===r[1])||hits.find(h=>h.k!=='math')||hits[0];if(!e)return;(e.al=e.al||[]).push({p:new RegExp(r[0],'i'),t:new RegExp('^(the )?('+r.slice(2).map(x=>esc(x).replace(/ /g,'[ -]')).join('|')+')s?$','i')})})})();
 
@@ -545,209 +743,13 @@ function rangeFor(level){return level==='Easy'?5:level==='Hard'?12:9}
 const TRIG=[['sin',0,'0'],['sin',30,'1/2'],['sin',45,'sqrt(2)/2',0.7071],['sin',60,'sqrt(3)/2',0.866],['sin',90,'1'],['sin',180,'0'],['cos',0,'1'],['cos',30,'sqrt(3)/2',0.866],['cos',45,'sqrt(2)/2',0.7071],['cos',60,'1/2'],['cos',90,'0'],['cos',180,'-1'],['tan',0,'0'],['tan',30,'sqrt(3)/3',0.5774],['tan',45,'1'],['tan',60,'sqrt(3)',1.732]];
 const TRIPLES=[[3,4,5],[5,12,13],[8,15,17],[7,24,25],[6,8,10]];
 const OEN=['Even','Odd','Neither'];
-const QLIB=[
-{re:/factor/,drill:[
- (r,L)=>{const p=ri(r,1,L),q=ri(r,1,L);return{q:'Factor x^2 + '+(p+q)+'x + '+(p*q)+'. Write it as (x+_)(x+_).',ans:'(x+'+p+')(x+'+q+')',alts:['(x+'+q+')(x+'+p+')']}},
- (r,L)=>{const n=ri(r,2,L);return{q:'Factor x^2 - '+(n*n)+'.',ans:'(x-'+n+')(x+'+n+')',alts:['(x+'+n+')(x-'+n+')']}},
- (r,L)=>{const g=ri(r,2,L);let p,q,t=0;do{p=ri(r,2,5);q=ri(r,2,5)}while(gcd(p,q)!==1&&++t<50);if(gcd(p,q)!==1){p=2;q=3}return{q:'What is the greatest common factor of '+(g*p)+' and '+(g*q)+'?',ans:String(g)}},
- (r,L)=>{const p=ri(r,1,L),q=ri(r,1,L);return{q:'Solve x^2 + '+(p+q)+'x + '+(p*q)+' = 0. Give the smaller solution.',ans:String(-Math.max(p,q))}}],
- word:[(r,L)=>{const p=ri(r,1,L),q=ri(r,1,L);return{q:'A rectangle has area x^2 + '+(p+q)+'x + '+(p*q)+' and width x + '+p+'. What expression gives its length?',ans:'x+'+q,alts:['q+x'.replace('q',q)]}},
-  (r,L)=>{const p=ri(r,1,L),q=ri(r,1,L),k=ri(r,2,8);return{q:'A patio has area x^2 + '+(p+q)+'x + '+(p*q)+' square feet and one side x + '+p+' feet. If x = '+k+', how long is the other side (feet)?',ans:String(k+q)}}]},
-{re:/\blogs?\b|logarithm|\bln\b/,drill:[
- (r,L)=>{const b=ri(r,2,5),k=ri(r,2,4);return{q:'Evaluate log_'+b+'('+Math.pow(b,k)+').',ans:String(k)}},
- (r,L)=>{const k=ri(r,2,L);return{q:'Evaluate ln(e^'+k+').',ans:String(k)}},
- (r,L)=>{const b=ri(r,2,5),k=ri(r,2,4);return{q:'If log_'+b+'(x) = '+k+', find x.',ans:String(Math.pow(b,k))}},
- (r,L)=>{const b=ri(r,2,5),m=ri(r,1,4),n=ri(r,1,4);return{q:'Evaluate log_'+b+'('+b+'^'+m+') + log_'+b+'('+b+'^'+n+').',ans:String(m+n)}}],
- word:[(r,L)=>{const k=ri(r,3,7);return{q:'An investment doubles every year. After how many years does $1 become $'+Math.pow(2,k)+'?',ans:String(k)}},
-  (r,L)=>{const k=ri(r,2,5);return{q:'A culture triples every day. How many days until 1 bacterium becomes '+Math.pow(3,k)+'?',ans:String(k)}}]},
-{re:/exponential|growth|decay|compound/,drill:[
- (r,L)=>{const a=ri(r,1,5),b=ri(r,2,3),k=ri(r,2,4);return{q:'If f(x) = '+a+' * '+b+'^x, find f('+k+').',ans:String(a*Math.pow(b,k))}},
- (r,L)=>{return{q:'If f(x) = 2^x, find f(-1). Give a fraction.',ans:'1/2'}},
- (r,L)=>{const k=ri(r,2,4),m=ri(r,1,6);return{q:'If f(x) = '+(m*Math.pow(2,k))+' * (1/2)^x, find f('+k+').',ans:String(m)}},
- (r,L)=>{const a=ri(r,2,L),b=ri(r,2,4);return{q:'If f(x) = '+a+' * '+b+'^x, find f(0).',ans:String(a)}}],
- word:[(r,L)=>{const k=ri(r,2,5),m=ri(r,1,5);return{q:'A substance has '+(m*Math.pow(2,k))+' grams and halves every hour. How many grams remain after '+k+' hours?',ans:String(m)}},
-  (r,L)=>{const p=ri(r,2,L),k=ri(r,2,5);return{q:'A population of '+p+' doubles every year. How large is it after '+k+' years?',ans:String(p*Math.pow(2,k))}}]},
-{re:/exponent|power|radical/,drill:[
- (r,L)=>{const a=ri(r,2,L),b=ri(r,2,L);return{q:'Simplify x^'+a+' * x^'+b+'. Write as x^n.',ans:'x^'+(a+b)}},
- (r,L)=>{const a=ri(r,2,5),b=ri(r,2,5);return{q:'Simplify (x^'+a+')^'+b+'. Write as x^n.',ans:'x^'+(a*b)}},
- (r,L)=>{const b=ri(r,1,5),d=ri(r,1,L),a=b+d;return{q:'Simplify x^'+a+' / x^'+b+'.',ans:d===1?'x':'x^'+d,alts:d===1?['x^1']:[]}},
- (r,L)=>{const b=ri(r,2,Math.min(L,6)),e=ri(r,2,4);return{q:'Evaluate '+b+'^'+e+'.',ans:String(Math.pow(b,e))}},
- (r,L)=>{return{q:'Write sqrt(x) as a power of x. What is the exponent?',ans:'1/2'}}],
- word:[(r,L)=>{const p=ri(r,2,L),k=ri(r,2,5);return{q:'A population of '+p+' bacteria doubles every hour. How many are there after '+k+' hours?',ans:String(p*Math.pow(2,k))}},
-  (r,L)=>{const e=ri(r,2,6);return{q:'A cube has edge length '+e+' cm. Its volume is edge^3. What is the volume (cm^3)?',ans:String(Math.pow(e,3))}}]},
-{re:/trig|unit circle|\bsine\b|cosine|\bangles?\b/,drill:[
- (r,L)=>{const rows=TRIG.filter(x=>x[0]!=='tan');const t=rows[ri(r,0,rows.length-1)];return{q:'Find '+t[0]+'('+t[1]+'°). Give an exact value such as 1/2 or sqrt(3)/2.',ans:t[2],val:t[3]}},
- (r,L)=>{const rows=TRIG.filter(x=>x[0]==='tan');const t=rows[ri(r,0,rows.length-1)];return{q:'Find tan('+t[1]+'°). Give an exact value such as 1 or sqrt(3).',ans:t[2],val:t[3]}},
- (r,L)=>{const d=[30,45,60,90,120,135,150,180][ri(r,0,7)];return{q:'Convert '+d+'° to radians. Give the coefficient of pi as a fraction (for example 1/2).',ans:fr(d,180)}},
- (r,L)=>{const d=[30,45,60][ri(r,0,2)];return{q:'Evaluate sin^2('+d+'°) + cos^2('+d+'°).',ans:'1'}}],
- word:[(r,L)=>{const h=2*ri(r,2,10);return{q:'A ladder '+h+' ft long leans on a wall and makes a 30° angle with the ground. How high up the wall does it reach (feet)? (height = length * sin 30°)',ans:String(h/2)}},
-  (r,L)=>{const a=2*ri(r,1,5),b=2*ri(r,1,5);return{q:'A triangle has sides '+a+' and '+b+' with a 30° angle between them. Area = (1/2)(a)(b)sin(30°). Find the area.',ans:String(a*b/4)}}]},
-{re:/domain/,drill:[
- (r,L)=>{const c=ri(r,1,L)*(L>9&&r()<.5?-1:1);return{q:'f(x) = 1/(x '+sn(c)+'). Which x-value is NOT in the domain?',ans:String(-c)}},
- (r,L)=>{const a=ri(r,1,L);return{q:'f(x) = sqrt(x - '+a+'). What is the smallest x in the domain?',ans:String(a)}},
- (r,L)=>{const a=ri(r,1,L);return{q:'f(x) = sqrt('+a+' - x). What is the largest x in the domain?',ans:String(a)}},
- (r,L)=>{const n=ri(r,2,L);return{q:'f(x) = 1/(x^2 - '+(n*n)+'). Give the positive x-value NOT in the domain.',ans:String(n)}}],
- word:[(r,L)=>{const a=ri(r,2,L);return{q:'The cost per item is C(n) = 1000/(n - '+a+'). What value of n is not allowed?',ans:String(a)}},
-  (r,L)=>{const a=ri(r,1,L);return{q:'A sensor reads sqrt(t - '+a+') and cannot take the root of a negative number. What is the earliest t it can work?',ans:String(a)}}]},
-{re:/limit/,drill:[
- (r,L)=>{const a=ri(r,1,5),b=ri(r,2,L),c=ri(r,1,L);return{q:'Find the limit as x approaches '+a+' of ('+b+'x + '+c+').',ans:String(b*a+c)}},
- (r,L)=>{const a=ri(r,1,L);return{q:'Find the limit as x approaches '+a+' of (x^2 - '+(a*a)+')/(x - '+a+').',ans:String(2*a)}},
- (r,L)=>{const b=ri(r,1,L);return{q:'Find the limit as x approaches 0 of (x^2 + '+b+'x)/x.',ans:String(b)}},
- (r,L)=>{const a=ri(r,1,L),c=ri(r,1,L),b=ri(r,1,L),d=ri(r,1,L);return{q:'Find the limit as x approaches infinity of ('+a+'x + '+b+')/('+c+'x + '+d+'). Give a fraction or number.',ans:fr(a,c)}}],
- word:[(r,L)=>{const a=ri(r,1,L),c=ri(r,1,L),b=ri(r,1,L),d=ri(r,1,L);return{q:'The average cost per item is C(n) = ('+a+'n + '+b+')/('+c+'n + '+d+') dollars. As n grows without bound, what does C(n) approach?',ans:fr(a,c)}},
-  (r,L)=>{const a=ri(r,1,L);return{q:'A signal S(t) = (t^2 - '+(a*a)+')/(t - '+a+') has no value at t = '+a+'. What value does S(t) approach as t approaches '+a+'?',ans:String(2*a)}}]},
-{re:/system|simultaneous/,drill:[
- (r,L)=>{const x=ri(r,2,L),y=ri(r,1,x-1);return{q:'x + y = '+(x+y)+' and x - y = '+(x-y)+'. Find x.',ans:String(x)}},
- (r,L)=>{const x=ri(r,2,L),y=ri(r,1,x-1);return{q:'x + y = '+(x+y)+' and x - y = '+(x-y)+'. Find y.',ans:String(y)}},
- (r,L)=>{const x=ri(r,2,L),y=ri(r,1,L);return{q:'2x + y = '+(2*x+y)+' and x - y = '+(x-y)+'. Find x.',ans:String(x)}},
- (r,L)=>{const x=ri(r,1,L);return{q:'x + y = '+(3*x)+' and y = 2x. Find x.',ans:String(x)}}],
- word:[(r,L)=>{const a=ri(r,5,12),c=ri(r,2,a-1),x=ri(r,2,10),y=ri(r,2,10);return{q:'Adult tickets cost $'+a+' and child tickets cost $'+c+'. '+(x+y)+' tickets were sold for $'+(a*x+c*y)+' total. How many adult tickets were sold?',ans:String(x)}},
-  (r,L)=>{const x=ri(r,5,20),y=ri(r,1,x-1);return{q:'Two numbers have sum '+(x+y)+' and difference '+(x-y)+'. What is the larger number?',ans:String(x)}}]},
-{re:/quadratic|completing|polynomial/,drill:[
- (r,L)=>{const p=ri(r,1,L),q=ri(r,1,L);return{q:'Solve x^2 - '+(p+q)+'x + '+(p*q)+' = 0. Give the larger solution.',ans:String(Math.max(p,q))}},
- (r,L)=>{const a=ri(r,1,3),b=ri(r,-L,L),c=ri(r,-5,5);return{q:'Find the discriminant b^2 - 4ac of '+a+'x^2 '+sn(b)+'x '+sn(c)+'.',ans:String(b*b-4*a*c)}},
- (r,L)=>{const a=ri(r,1,3),h=ri(r,1,L);return{q:'Find the x-coordinate of the vertex of y = '+a+'x^2 - '+(2*a*h)+'x + 1.',ans:String(h)}},
- (r,L)=>{const n=ri(r,2,L);return{q:'Solve x^2 - '+(n*n)+' = 0. Give the positive solution.',ans:String(n)}}],
- word:[(r,L)=>{const p=ri(r,1,L),q=ri(r,1,L);return{q:'Two numbers have sum '+(p+q)+' and product '+(p*q)+'. What is the larger number?',ans:String(Math.max(p,q))}},
-  (r,L)=>{const w=ri(r,2,L),d=ri(r,1,5);return{q:'A rectangle is '+d+' units longer than it is wide and its area is '+(w*(w+d))+'. What is its width?',ans:String(w)}}]},
-{re:/rational|fraction/,drill:[
- (r,L)=>{const b=ri(r,2,L),d=ri(r,2,L),a=ri(r,1,b-1),c=ri(r,1,d-1);return{q:'Add: '+a+'/'+b+' + '+c+'/'+d+'. Give a reduced fraction.',ans:fr(a*d+c*b,b*d)}},
- (r,L)=>{const b=ri(r,2,L),d=ri(r,2,L),a=ri(r,1,b-1),c=ri(r,1,d-1);return{q:'Multiply: ('+a+'/'+b+') * ('+c+'/'+d+'). Give a reduced fraction.',ans:fr(a*c,b*d)}},
- (r,L)=>{const n=ri(r,2,L);let p,q,t=0;do{p=ri(r,1,6);q=ri(r,2,7)}while((gcd(p,q)!==1||p===q)&&++t<50);if(gcd(p,q)!==1||p===q){p=1;q=3}return{q:'Reduce '+(n*p)+'/'+(n*q)+' to lowest terms.',ans:fr(p,q)}},
- (r,L)=>{const b=ri(r,2,L),d=ri(r,2,L),a=ri(r,1,b-1),c=ri(r,1,d-1);return{q:'Divide: ('+a+'/'+b+') / ('+c+'/'+d+'). Give a reduced fraction.',ans:fr(a*d,b*c)}}],
- word:[(r,L)=>{const n=ri(r,2,L),m=ri(r,2,8);return{q:'A recipe uses 1/'+n+' cup of sugar per batch. How many cups for '+m+' batches? Give a reduced fraction or number.',ans:fr(m,n)}},
-  (r,L)=>{const b=ri(r,3,L+2),a=ri(r,1,b-2),c=ri(r,1,b-a-1);return{q:'You drink '+a+'/'+b+' of a liter in the morning and '+c+'/'+b+' of a liter at night. How many liters in total? Give a reduced fraction.',ans:fr(a+c,b)}}]},
-{re:/inequal|absolute|sign chart/,drill:[
- (r,L)=>{const a=ri(r,1,L),b=ri(r,1,L);return{q:'Solve |x - '+a+'| = '+b+'. Give the larger solution.',ans:String(a+b)}},
- (r,L)=>{const a=ri(r,2,5),b=ri(r,1,L),x=ri(r,1,L);return{q:'Solve '+a+'x + '+b+' > '+(a*x+b)+'. The answer is x > what number?',ans:String(x)}},
- (r,L)=>{const n=ri(r,2,L);return{q:'How many integers x satisfy |x| < '+n+'?',ans:String(2*n-1)}},
- (r,L)=>{const a=ri(r,2,5),x=ri(r,1,L);return{q:'Solve -'+a+'x < -'+(a*x)+'. The answer is x > what number? (the sign flips)',ans:String(x)}}],
- word:[(r,L)=>{const a=ri(r,60,75),b=ri(r,2,5);return{q:'A thermostat keeps the temperature within '+b+' degrees of '+a+'. What is the highest allowed temperature?',ans:String(a+b)}},
-  (r,L)=>{const p=ri(r,2,9),f=ri(r,1,5),t=ri(r,2,8),M=p*t+f+ri(r,0,p-1);return{q:'You have $'+M+'. Each ticket costs $'+p+' and there is a $'+f+' fee. What is the most tickets you can buy?',ans:String(t)}}]},
-{re:/difference quotient|derivative|rate of change|slope/,drill:[
- (r,L)=>{const a=ri(r,2,L),b=ri(r,1,L);return{q:'For f(x) = '+a+'x + '+b+', simplify [f(x+h) - f(x)]/h.',ans:String(a)}},
- (r,L)=>{return{q:'For f(x) = x^2, simplify [f(x+h) - f(x)]/h. Write your answer in terms of x and h.',ans:'2x+h',alts:['h+2x']}},
- (r,L)=>{const a=ri(r,2,L);return{q:'For f(x) = '+a+'x^2, simplify [f(x+h) - f(x)]/h. Write your answer in terms of x and h.',ans:(2*a)+'x+'+a+'h',alts:[a+'h+'+(2*a)+'x']}},
- (r,L)=>{const m=ri(r,1,L),dx=ri(r,1,4),x1=ri(r,0,4),y1=ri(r,0,5);return{q:'Find the slope of the line through ('+x1+', '+y1+') and ('+(x1+dx)+', '+(y1+m*dx)+').',ans:String(m)}}],
- word:[(r,L)=>{const p=ri(r,1,4),q=p+ri(r,1,4);return{q:'A car\'s position is s(t) = t^2 feet. What is its average speed (feet per second) between t = '+p+' and t = '+q+' seconds?',ans:String(p+q)}},
-  (r,L)=>{const c=ri(r,2,L),f=ri(r,10,50);return{q:'Producing n items costs C(n) = '+c+'n + '+f+' dollars. How many extra dollars does each additional item cost?',ans:String(c)}}]},
-{re:/summation|riemann|sigma|series|binomial/,drill:[
- (r,L)=>{const n=ri(r,3,L+1);return{q:'Evaluate the sum of i for i = 1 to '+n+'.',ans:String(n*(n+1)/2)}},
- (r,L)=>{const c=ri(r,2,L),n=ri(r,3,L);return{q:'Evaluate the sum of '+c+' for i = 1 to '+n+'.',ans:String(c*n)}},
- (r,L)=>{const n=ri(r,2,6);return{q:'Evaluate the sum of i^2 for i = 1 to '+n+'.',ans:String(n*(n+1)*(2*n+1)/6)}},
- (r,L)=>{const N=ri(r,2,6),w=ri(r,1,4),a=ri(r,0,3);return{q:'The interval ['+a+', '+(a+N*w)+'] is split into '+N+' equal subintervals. What is the width of each rectangle in a Riemann sum?',ans:String(w)}}],
- word:[(r,L)=>{const n=ri(r,4,L+3);return{q:'On day 1 you save $1, on day 2 $2, on day 3 $3, and so on. How much have you saved after '+n+' days?',ans:String(n*(n+1)/2)}},
-  (r,L)=>{const n=ri(r,3,L);return{q:'You run 2 miles on day 1, 4 on day 2, 6 on day 3, and so on. How many miles in total after '+n+' days?',ans:String(n*(n+1))}}]},
-{re:/pythag|distance|triangle|midpoint/,drill:[
- (r,L)=>{const t=TRIPLES[ri(r,0,4)],k=ri(r,1,L>9?3:2);return{q:'A right triangle has legs '+(t[0]*k)+' and '+(t[1]*k)+'. Find the hypotenuse.',ans:String(t[2]*k)}},
- (r,L)=>{const t=TRIPLES[ri(r,0,3)],k=ri(r,1,L>9?3:2);return{q:'A right triangle has hypotenuse '+(t[2]*k)+' and one leg '+(t[0]*k)+'. Find the other leg.',ans:String(t[1]*k)}},
- (r,L)=>{const t=TRIPLES[ri(r,0,4)],k=ri(r,1,2),x=ri(r,0,4),y=ri(r,0,4);return{q:'Find the distance between ('+x+', '+y+') and ('+(x+t[0]*k)+', '+(y+t[1]*k)+').',ans:String(t[2]*k)}},
- (r,L)=>{const x1=ri(r,0,9),x2=x1+2*ri(r,1,6);return{q:'Find the x-coordinate of the midpoint of ('+x1+', 2) and ('+x2+', 8).',ans:String((x1+x2)/2)}}],
- word:[(r,L)=>{const t=TRIPLES[ri(r,0,3)],k=ri(r,1,3);return{q:'A ladder reaches a window '+(t[1]*k)+' ft high and its base is '+(t[0]*k)+' ft from the wall. How long is the ladder (feet)?',ans:String(t[2]*k)}},
-  (r,L)=>{const k=ri(r,1,6);return{q:'You walk '+(3*k)+' miles east and then '+(4*k)+' miles north. How far are you from the start in a straight line (miles)?',ans:String(5*k)}}]},
-{re:/area|volume|surface|perimeter|geometry/,drill:[
- (r,L)=>{const l=ri(r,2,L),w=ri(r,2,L);return{q:'Find the area of a rectangle that is '+l+' by '+w+'.',ans:String(l*w)}},
- (r,L)=>{const b=2*ri(r,1,L),h=ri(r,2,L);return{q:'Find the area of a triangle with base '+b+' and height '+h+'.',ans:String(b*h/2)}},
- (r,L)=>{const l=ri(r,2,6),w=ri(r,2,6),h=ri(r,2,6);return{q:'Find the volume of a box that is '+l+' by '+w+' by '+h+'.',ans:String(l*w*h)}},
- (r,L)=>{const s=ri(r,2,L);return{q:'Find the surface area of a cube with side '+s+'.',ans:String(6*s*s)}},
- (r,L)=>{const x=ri(r,2,L);return{q:'A circle has radius '+x+'. Its area is a number times pi. What is that number?',ans:String(x*x)}}],
- word:[(r,L)=>{const l=ri(r,8,14),w=ri(r,6,9),d=ri(r,2,3),e=ri(r,2,3);return{q:'A wall is '+l+' ft by '+w+' ft and has a '+d+' ft by '+e+' ft window. How many square feet need paint?',ans:String(l*w-d*e)}},
-  (r,L)=>{const l=ri(r,2,6),w=ri(r,2,6),h=ri(r,2,6);return{q:'A box is '+l+' ft by '+w+' ft by '+h+' ft. How many 1-foot cubes fit inside?',ans:String(l*w*h)}}]},
-{re:/intercept|zeros?\b|linear/,drill:[
- (r,L)=>{const a=ri(r,2,L),k=ri(r,1,L);return{q:'Find the x-intercept of y = '+a+'(x - '+k+').',ans:String(k)}},
- (r,L)=>{const a=ri(r,2,L),b=ri(r,1,L);return{q:'Find the y-intercept of y = '+a+'x + '+b+'.',ans:String(b)}},
- (r,L)=>{const a=ri(r,2,L),k=ri(r,1,L);return{q:'Find the x-intercept of y = '+a+'x - '+(a*k)+'.',ans:String(k)}},
- (r,L)=>{const n=ri(r,2,L);return{q:'Give the positive zero of y = x^2 - '+(n*n)+'.',ans:String(n)}}],
- word:[(r,L)=>{const a=ri(r,2,L),k=ri(r,3,12);return{q:'Profit is P(x) = '+a+'x - '+(a*k)+' dollars for x items sold. How many items break even (P = 0)?',ans:String(k)}},
-  (r,L)=>{const rt=ri(r,2,6),t=ri(r,3,10);return{q:'A tank holds V(t) = '+(rt*t)+' - '+rt+'t liters after t minutes. At what t is the tank empty?',ans:String(t)}}]},
-{re:/compos|decompos|inverse/,drill:[
- (r,L)=>{const a=ri(r,2,5),b=ri(r,1,L),c=ri(r,2,5),k=ri(r,1,4);return{q:'f(x) = '+a+'x + '+b+' and g(x) = '+c+'x. Find f(g('+k+')).',ans:String(a*c*k+b)}},
- (r,L)=>{const a=ri(r,2,5),b=ri(r,1,L),c=ri(r,2,5),k=ri(r,1,4);return{q:'f(x) = '+a+'x + '+b+' and g(x) = '+c+'x. Find g(f('+k+')).',ans:String(c*(a*k+b))}},
- (r,L)=>{const a=ri(r,2,5),b=ri(r,1,L),x=ri(r,1,L);return{q:'f(x) = '+a+'x + '+b+'. Find the inverse value f^-1('+(a*x+b)+').',ans:String(x)}},
- (r,L)=>{const a=ri(r,1,L),k=ri(r,1,5);return{q:'f(x) = x^2 and g(x) = x + '+a+'. Find f(g('+k+')).',ans:String((k+a)*(k+a))}}],
- word:[(r,L)=>{const c=5*ri(r,1,20);return{q:'F = (9/5)C + 32. Convert '+c+'°C to Fahrenheit.',ans:String(9*c/5+32)}},
-  (r,L)=>{const c=5*ri(r,1,20);return{q:'F = (9/5)C + 32. If F = '+(9*c/5+32)+', what is C?',ans:String(c)}}]},
-{re:/transform|shift|reflect/,drill:[
- (r,L)=>{const k=ri(r,1,L);return{q:'The graph of y = f(x) + '+k+' is the graph of y = f(x) moved how many units up?',ans:String(k)}},
- (r,L)=>{const h=ri(r,1,L);return{q:'The graph of y = f(x - '+h+') is the graph of y = f(x) moved how many units to the right?',ans:String(h)}},
- (r,L)=>{return{q:'The graph of y = -f(x) is a reflection of y = f(x) over which axis? (x-axis or y-axis)',ans:'x-axis',alts:['x axis','xaxis','the x-axis']}},
- (r,L)=>{const a=ri(r,1,5),b=ri(r,1,5),k=ri(r,1,L);return{q:'The point ('+a+', '+b+') is on y = f(x). What is the y-coordinate of the matching point on y = f(x) + '+k+'?',ans:String(b+k)}}]},
-{re:/\beven\b|\bodd\b|symmetr/,drill:[
- (r,L)=>{const n=ri(r,1,6);return{kind:'mc',q:'Is f(x) = x^'+n+' even, odd, or neither?',opts:OEN,ans:n%2===0?0:1}},
- (r,L)=>{const n=ri(r,1,6),c=ri(r,1,5);return{kind:'mc',q:'Is f(x) = x^'+n+' + '+c+' even, odd, or neither?',opts:OEN,ans:n%2===0?0:2}},
- (r,L)=>{const n=ri(r,1,6),a=ri(r,2,5);return{kind:'mc',q:'Is f(x) = '+a+'x^'+n+' even, odd, or neither?',opts:OEN,ans:n%2===0?0:1}},
- (r,L)=>{const ev=r()<.5;return{kind:'mc',q:'A function satisfies '+(ev?'f(-x) = f(x)':'f(-x) = -f(x)')+' for all x. It is:',opts:OEN,ans:ev?0:1}}]},
-{re:/piecewise/,drill:[
- (r,L)=>{const a=ri(r,1,L),b=ri(r,2,5),k=ri(r,-5,5);return{q:'f(x) = x + '+a+' if x < 0, and f(x) = '+b+'x if x >= 0. Find f('+k+').',ans:String(k<0?k+a:b*k)}},
- (r,L)=>{const a=ri(r,1,L),k=ri(r,-5,8);return{q:'f(x) = |x - '+a+'|. Find f('+k+').',ans:String(Math.abs(k-a))}},
- (r,L)=>{const c=ri(r,2,4),a=ri(r,2,4),b=ri(r,1,5),k=ri(r,0,6);return{q:'f(x) = x^2 if x < '+c+', and f(x) = '+a+'x + '+b+' if x >= '+c+'. Find f('+k+').',ans:String(k<c?k*k:a*k+b)}},
- (r,L)=>{const a=ri(r,2,L),b=ri(r,2,L),k=ri(r,-4,4);return{q:'f(x) = '+a+' if x < 0, and f(x) = '+b+'x + '+a+' if x >= 0. Find f('+k+').',ans:String(k<0?a:b*k+a)}}],
- word:[(r,L)=>{const a=ri(r,4,10),b=ri(r,1,5),k=ri(r,2,8);return{q:'A parking garage charges $'+a+' for the first hour and $'+b+' for each additional hour. What is the cost for '+k+' hours?',ans:String(a+b*(k-1))}},
-  (r,L)=>{const a=ri(r,5,9),b=ri(r,1,3),k=ri(r,4,10);return{q:'Shipping is $'+a+' for the first pound and $'+b+' for each extra pound. What does a '+k+'-pound package cost?',ans:String(a+b*(k-1))}}]},
-{re:/model|word problem|setting up|one variable/,drill:[
- (r,L)=>{const a=ri(r,2,L),b=ri(r,1,L),x=ri(r,1,L);return{q:'Solve '+a+'x + '+b+' = '+(a*x+b)+'.',ans:String(x)}},
- (r,L)=>{const m=ri(r,1,L);return{q:'The sum of three consecutive integers is '+(3*m+3)+'. What is the smallest?',ans:String(m)}},
- (r,L)=>{const b=ri(r,1,L),n=ri(r,2,L);return{q:'Five times a number minus '+b+' equals '+(5*n-b)+'. What is the number?',ans:String(n)}},
- (r,L)=>{const k=ri(r,1,L),n=ri(r,2,L);return{q:'Twice a number plus '+k+' is '+(2*n+k)+'. What is the number?',ans:String(n)}}],
- word:[(r,L)=>{const lee=ri(r,8,16),a=ri(r,1,6);return{q:'Sam is '+a+' years older than Lee, and their ages add up to '+(2*lee+a)+'. How old is Lee?',ans:String(lee)}},
-  (r,L)=>{const f=ri(r,10,30),p=ri(r,3,9),g=ri(r,2,10);return{q:'A phone plan costs $'+f+' per month plus $'+p+' per GB. If the bill was $'+(f+p*g)+', how many GB were used?',ans:String(g)}}]},
-{re:/evaluat|function notation|^functions?$/,drill:[
- (r,L)=>{const a=ri(r,2,L),b=ri(r,1,L),c=ri(r,1,L),x=ri(r,1,4);return{q:'If f(x) = '+a+'x^2 + '+b+'x + '+c+', find f('+x+').',ans:String(a*x*x+b*x+c)}},
- (r,L)=>{const a=ri(r,2,L),b=ri(r,1,L),x=ri(r,1,L);return{q:'If f(x) = '+a+'x - '+b+', find f(-'+x+').',ans:String(-a*x-b)}},
- (r,L)=>{const a=ri(r,2,L),x=ri(r,2,5);return{q:'If f(x) = '+a+'x^2 - 1, find f('+x+').',ans:String(a*x*x-1)}},
- (r,L)=>{const a=ri(r,2,L),b=ri(r,1,L),x=ri(r,1,L);return{q:'If f(x) = '+a+'x + '+b+', find f('+x+') + f(0).',ans:String(a*x+2*b)}}],
- word:[(r,L)=>{const f=ri(r,2,L),p=ri(r,2,L),k=ri(r,3,10);return{q:'A taxi charges $'+f+' to start plus $'+p+' per mile, so the cost is f(m) = '+p+'m + '+f+'. Find f('+k+').',ans:String(p*k+f)}},
-  (r,L)=>{const s=ri(r,10,30),p=ri(r,5,15),k=ri(r,2,8);return{q:'A gym charges a $'+s+' sign-up fee plus $'+p+' per month. What is the total cost after '+k+' months?',ans:String(s+p*k)}}]}
-];
-function normAns(v){return String(v).toLowerCase().replace(/[−–]/g,'-').replace(/√/g,'sqrt').replace(/π/g,'pi').replace(/[\s*·×()]/g,'').replace(/([a-z])-(?=[a-z])/g,'$1')}
-function numVal(s){s=String(s).trim().replace(/[−–]/g,'-').replace(/\s+/g,'').replace(/^\$/,'');let m=s.match(/^(-?\d+(?:\.\d+)?)\/(-?\d+(?:\.\d+)?)$/);if(m)return parseFloat(m[2])===0?NaN:parseFloat(m[1])/parseFloat(m[2]);if(/^-?(\d+\.?\d*|\.\d+)$/.test(s))return parseFloat(s);return NaN}
-/* A number the way students write it: "x = 8" (only for a letter the question uses), 1,000, 1 1/2, 50%, and a unit named in the question (12 cm). Returns NaN when it is not clearly a number. */
-const NOT_UNITS=/^(pi|sqrt|root|half|halves|third|thirds|quarter|quarters|dozen|hundred|thousand|million|billion|squared|cubed|times|over|plus|minus|negative|or|and|to|by|of)$/;
-function typedNum(u,q){const text=String(q.q||'').toLowerCase();let s=String(u).trim().toLowerCase().replace(/[−–]/g,'-');
-let m=s.match(/^([a-z])\s*=\s*(.+)$/);if(m){if(!new RegExp('(^|[^a-z])'+m[1]+'([^a-z]|$)').test(text))return NaN;s=m[2]}
-s=s.replace(/^(-?)\s*\$\s*/,'$1');
-m=s.match(/^(.*\d)\s*%$/);if(m){const v=numVal(m[1]);return /%|percent/.test(text)?v:v/100}
-m=s.match(/^(-?[\d.,/ ]*\d)\s*([a-z]{2,}(?: [a-z]{2,})*)$/);if(m){const words=text.match(/[a-z]+/g)||[],has=w=>words.some(x=>x===w||x===w+'s'||x+'s'===w);if(!m[2].split(' ').every(w=>!NOT_UNITS.test(w)&&has(w)))return NaN;s=m[1].trim()}
-if(/^-?\d{1,3}(,\d{3})+(\.\d+)?$/.test(s))s=s.replace(/,/g,'');
-m=s.match(/^(-?)(\d+)\s+(\d+)\s*\/\s*(\d+)$/);if(m){const f=numVal(m[3]+'/'+m[4]);return (m[1]?-1:1)*(+m[2]+f)}
-return numVal(s)}
-function sameAnswer(user,q){const u=String(user==null?'':user).trim();if(!u)return false;const nv=numVal(q.ans);if(!isNaN(nv)){const uv=typedNum(u,q);return !isNaN(uv)&&Math.abs(uv-nv)<1e-6}if(q.val!=null){const uv=numVal(u);if(!isNaN(uv)&&Math.abs(uv-q.val)<0.005)return true}const nu=normAns(u);return [q.ans].concat(q.alts||[]).some(x=>normAns(x)===nu)}
-
-function levelOf(a){if(a.level)return a.level;const cs=curSubject();return(cs&&cs.difficulty)||'Moderate'}
-const TOPIC_INFO=[
-{module:'Algebra',desc:'Rewrite an expression as a product of simpler factors, using a common factor or a pattern.',key:['Look for a greatest common factor first.','a\u00b2 \u2212 b\u00b2 = (a \u2212 b)(a + b)','a\u00b2 + 2ab + b\u00b2 = (a + b)\u00b2','x\u00b2 + bx + c = (x + m)(x + n) where m + n = b and m\u00b7n = c']},
-{module:'Algebra',desc:'Logarithms undo exponentials: log_b(x) = y means b^y = x.',key:['log_b(xy) = log_b x + log_b y','log_b(x/y) = log_b x \u2212 log_b y','log_b(x\u207f) = n\u00b7log_b x','ln x is the log with base e, and ln(e^x) = x']},
-{module:'Algebra',desc:'Quantities that grow or shrink by a constant percentage each period.',key:['y = a\u00b7b\u02e3 (b > 1 is growth, 0 < b < 1 is decay)','A = P(1 + r/n)^(nt) for compound interest','A = Pe^(rt) for continuous growth']},
-{module:'Algebra',desc:'Rules for multiplying, dividing and raising powers and roots.',key:['a\u1d50\u00b7a\u207f = a\u1d50\u207a\u207f','a\u1d50 / a\u207f = a\u1d50\u207b\u207f','(a\u1d50)\u207f = a\u1d50\u207f','a\u2070 = 1 and a\u207b\u207f = 1/a\u207f','a^(1/n) is the nth root of a']},
-{module:'Trigonometry',desc:'Relates angles to side ratios in triangles and to points on the unit circle.',key:['sin = opposite/hypotenuse, cos = adjacent/hypotenuse, tan = opposite/adjacent','sin\u00b2\u03b8 + cos\u00b2\u03b8 = 1','\u03c0 radians = 180\u00b0']},
-{module:'Functions',desc:'The domain is the set of inputs a function accepts.',key:['A denominator cannot be 0.','The inside of an even root must be \u2265 0.','The argument of a log must be > 0.']},
-{module:'Calculus',desc:'The value a function approaches as the input approaches a point.',key:['A limit exists when the left and right limits agree.','Try direct substitution first.','If you get 0/0, factor or simplify, then substitute again.']},
-{module:'Algebra',desc:'Find values that satisfy two or more equations at once.',key:['Substitution: solve one equation for a variable, then plug it into the other.','Elimination: add or subtract equations to cancel a variable.','Parallel lines have no solution; identical lines have infinitely many.']},
-{module:'Algebra',desc:'Equations and expressions with a squared variable, and the methods for solving them.',key:['x = (\u2212b \u00b1 \u221a(b\u00b2 \u2212 4ac)) / 2a','Discriminant b\u00b2 \u2212 4ac: > 0 two real roots, = 0 one, < 0 none','Vertex at x = \u2212b / 2a']},
-{module:'Algebra',desc:'Work with fractions and rational expressions: common denominators, multiplying and dividing.',key:['a/b + c/d = (ad + bc) / bd','a/b \u00f7 c/d = a/b \u00b7 d/c','Find a common denominator before adding or subtracting.']},
-{module:'Algebra',desc:'Solve inequalities and absolute values and describe the solution set.',key:['Multiplying or dividing by a negative flips the inequality sign.','|x| < a means \u2212a < x < a','|x| > a means x < \u2212a or x > a']},
-{module:'Calculus',desc:'How fast a function changes: slopes, difference quotients and derivatives.',key:['slope = (y\u2082 \u2212 y\u2081) / (x\u2082 \u2212 x\u2081)','f\u2032(x) = lim (h\u21920) [f(x + h) \u2212 f(x)] / h','Power rule: d/dx x\u207f = n\u00b7x\u207f\u207b\u00b9']},
-{module:'Algebra',desc:'Sums, sequences and the binomial theorem.',key:['\u03a3 means add up the terms.','Arithmetic sum = n(a\u2081 + a\u2099) / 2','Geometric sum = a(1 \u2212 r\u207f) / (1 \u2212 r)']},
-{module:'Geometry',desc:'Distances and right triangles.',key:['a\u00b2 + b\u00b2 = c\u00b2 (c is the hypotenuse)','Distance = \u221a((x\u2082 \u2212 x\u2081)\u00b2 + (y\u2082 \u2212 y\u2081)\u00b2)','Midpoint = ((x\u2081 + x\u2082)/2, (y\u2081 + y\u2082)/2)']},
-{module:'Geometry',desc:'Area, perimeter, surface area and volume of common shapes.',key:['Rectangle: A = l\u00b7w','Triangle: A = \u00bd\u00b7b\u00b7h','Circle: A = \u03c0r\u00b2 and C = 2\u03c0r','Area is in square units; volume is in cubic units.']},
-{module:'Functions',desc:'Lines and where a graph crosses the axes.',key:['y = mx + b (m is the slope, b is the y-intercept)','x-intercept: set y = 0. y-intercept: set x = 0.','Zeros are the inputs where f(x) = 0.']},
-{module:'Functions',desc:'Combining functions and undoing them with inverses.',key:['(f\u2218g)(x) = f(g(x))','To find an inverse: swap x and y, then solve for y.','f(f\u207b\u00b9(x)) = x']},
-{module:'Functions',desc:'How shifting, stretching and reflecting changes a graph.',key:['f(x) + k shifts up by k.','f(x \u2212 h) shifts right by h.','\u2212f(x) reflects over the x-axis; f(\u2212x) over the y-axis.','a\u00b7f(x) stretches vertically by a.']},
-{module:'Functions',desc:'Symmetry: even functions mirror over the y-axis, odd functions over the origin.',key:['Even: f(\u2212x) = f(x)','Odd: f(\u2212x) = \u2212f(x)','Neither if both tests fail.']},
-{module:'Functions',desc:'Functions defined by different rules on different intervals.',key:['Each rule applies only on its own interval.','Check the endpoints: open or closed?','To evaluate, pick the piece that contains x.']},
-{module:'Algebra',desc:'Turn a word problem into an equation, solve it and check it.',key:['Define the variable first.','Write an equation from the words.','Solve, then check the answer makes sense with units.']},
-{module:'Functions',desc:'Plug a value into a function and simplify.',key:['f(a) means replace every x with a.','Use parentheses when substituting negative numbers.','Simplify with the order of operations.']}
-];
-QLIB.forEach((c,i)=>{c.info=TOPIC_INFO[i]||null});
-/* extra generated math practice lives in catalog/qlib-math.js; added after the older entries so those keep priority */
-QLIB.push(...MATH_EXTRA);
 function topicKey(t){return String(t||'').toLowerCase().replace(/^vocab: /,'').trim()}
 function isCalcPlan(s){const n=planText(s);return /\bcalc/i.test(n)&&!/\bpre[- ]?calc/i.test(n)}
 /* A calculus topic known by its full name (entries marked first in catalog/qlib-math.js). Checked before the loose one-word patterns of QLIB and KB, which would give "Partial fractions" fraction arithmetic. */
 function calcTopic(t,s){const k=topicKey(t);return MATH_EXTRA.find(c=>c.first&&(c.re.test(k)||(c.calcRe&&c.calcRe.test(k)&&isCalcPlan(s))))||null}
 function looseCat(t){const k=topicKey(t);return QLIB.find(c=>!c.first&&c.re.test(k))}
 function topicCat(t,s){return calcTopic(t,s)||looseCat(t)}
-/* Practice answered before the calculus entries existed has marks but no a.qv. It keeps the old questions, so each mark stays with the question it was earned on, until "New set" or "Retry". */
+/* Practice answered before topics got material by recognized topic (or before the calculus entries) has marks but no a.qv. It keeps the old questions, so each mark stays with the question it was earned on, until "New set" or "Retry". */
 function oldMarks(a){const n=o=>o&&Object.keys(o).length;return !a.qv&&!!(n(a.correct)||n(a.mFirst)||n(a.mMiss))}
 let tries={};
 function ansText(q){return q.kind==='mc'?String.fromCharCode(65+q.ans)+'. '+q.opts[q.ans]:String(q.ans)}
@@ -1058,11 +1060,36 @@ function kindText(str){const k=KINDS.find(x=>x[1].test(String(str||'')));return 
 function kindOk(plan,ek){return plan==='other'||plan===ek||(plan==='science'&&(ek==='biology'||ek==='chemistry'||ek==='physics'||ek==='earth'))}
 function subjectKind(s,t){let k=kindText(s&&s.name);if(k==='other'&&t){const e=KB.find(x=>x.re.test(t));k=e?e.k:kindText(t)}return k}
 function planText(s){return s?[s.name,s.course,s.subjectArea].filter(Boolean).join(' '):''}
-function kbFor(s,t){const k=String(t||'').replace(/^Vocab: /,'').trim();const pk=subjectKind(s,k);if(kindOk(pk,'math')&&calcTopic(k,s))return null;return KB.find(e=>e.re.test(k)&&kindOk(pk,e.k))||(s&&KB.find(e=>e.al&&e.al.some(a=>a.t.test(k)&&a.p.test(planText(s)))))||null}
+function wordKb(s,t){const k=String(t||'').replace(/^Vocab: /,'').trim();const pk=subjectKind(s,k);if(kindOk(pk,'math')&&calcTopic(k,s))return null;return KB.find(e=>e.re.test(k)&&kindOk(pk,e.k))||(s&&KB.find(e=>e.al&&e.al.some(a=>a.t.test(k)&&a.p.test(planText(s)))))||null}
+/* Which built-in material a topic gets: {cat} = generated math practice (with {v}, its vocabulary entry), {e} = a library entry, or neither. The topic map (intake.js) says which topic this is and in which subject; catalog/material.js holds the
+   kinds that fit and the hand-made corrections. Words alone decide only for a topic the map does not know, and then generated math only in a math plan: no material is better than the wrong subject. */
+function kbOf(kind,t){const ok=(window.TOPIC_KINDS||{})[kind]||[];const find=has=>KB.find(e=>ok.includes(e.k)&&has(e))||KB.find(e=>e.k==='other'&&has(e));return find(e=>e.re.test(t))||find(e=>e.al&&e.al.some(a=>a.t.test(t)))||null}
+/* generated math practice, plus the hand-written vocabulary of the same words when there is some */
+function mathMaterial(cat,t){const v=cat.first?null:KB.find(e=>e.k==='math'&&e.re.test(t));return v?{cat,v}:{cat}}
+function nodeMaterial(id,deep){if(!deep&&hasOwn(matNode,id))return matNode[id];const n=StudyHallIntake.BY[id],to=deep?undefined:(window.TOPIC_MATERIAL||{})[id];let m={};
+if(to===0)m={none:true};else if(typeof to==='string'){if(to[0]==='~'){const cat=QLIB.find(c=>c.re.source===to.slice(1));if(cat)m={cat}}else if(to[0]==='='){const e=kbOf(n.kind,to.slice(1));if(e)m={e}}else m=nodeMaterial(to,true)}
+else if(n){const cat=n.kind==='math'?topicCat(n.name,null):null,e=cat?null:kbOf(n.kind,n.name);if(cat)m=mathMaterial(cat,n.name);else if(e)m={e}}
+return deep?m:(matNode[id]=m)}
+function findMaterial(s,k){const plan=planText(s),pk=subjectKind(s,k),I=window.StudyHallIntake;const al=s&&KB.find(e=>e.al&&e.al.some(a=>a.t.test(k)&&a.p.test(plan)));
+const calc=kindOk(pk,'math')?calcTopic(k,s):null,words=()=>{const e=wordKb(s,k),cat=mathAllowed(s,k)?topicCat(k,s):null;return cat?mathMaterial(cat,k):e?{e}:{}};if(!I)return words();
+const own=((window.PLAN_KINDS||[]).find(x=>x[1].test(plan))||[I.kindOf(plan)])[0],r=I.interpretEntry(k,{kind:own,course:plan}),broad=r.status==='broad';const ids=((r.nodeIds||[]).length?r.nodeIds:(r.options||[]).map(o=>o.id)).filter(id=>I.BY[id]);
+const word=kd=>((window.TOPIC_WORDS||[]).find(w=>(w[0]===kd||w[0]===own)&&w[1].test(k))||[])[2];
+if(!ids.length){const w=word();if(!al&&w!==undefined)return w?nodeMaterial(w):{};if(al)return{e:al};if(own==='math'||kindText(s&&s.name)==='math')return words();if(own==='other'){const e=wordKb(s,k);return e?{e}:{}}const e=kbOf(own,k);return e?{e}:{}}
+/* the plan's own subject wins when the topic could belong to it: joints are anatomy, not music */const kind=ids.some(id=>I.BY[id].kind===own)?own:I.BY[ids[0]].kind;if(calc&&kind==='math')return{cat:calc};if(al)return{e:al};
+const near=own==='other'||own===kind||((window.NEAR_KINDS||{})[own]||[]).includes(kind),low=k.toLowerCase(),exact=near&&(ids.find(id=>I.BY[id].name.toLowerCase()===low)||(k.length>40&&(I.NODES.find(n=>n.kind===kind&&n.name.toLowerCase()===low)||{}).id));if(exact)return nodeMaterial(exact);
+const w=word();if(w!==undefined)return w?nodeMaterial(w):{};if(!near)return{};const w2=word(kind);if(w2!==undefined)return w2?nodeMaterial(w2):{};
+const mine=ids.filter(id=>I.BY[id].kind===kind),same=mine.map(id=>nodeMaterial(id));if(!broad&&hasOwn(window.TOPIC_MATERIAL||{},mine[0]))return same[0];
+const rawCat=kind==='math'?topicCat(k,s):null,raw=kind!=='math'?{e:kbOf(kind,k)}:rawCat?mathMaterial(rawCat,k):{};
+if(same.some(m=>(raw.cat&&m.cat===raw.cat)||(raw.e&&m.e===raw.e)))return raw;
+/* the student's whole wording is a library name itself ("Osmosis"), or the name is broad ("Statistics"): the words may decide, inside the right subject */
+const x=raw.cat||raw.e,hit=x&&x.re.exec(k);if(hit&&(broad||hit[0].length>=k.length-1))return raw;
+return broad?{}:same[0]}
+function materialOf(s,t){const k=String(t||'').replace(/^Vocab: /,'').trim(),key=planText(s)+'|'+k;let m=matSeen.get(key);if(!m){if(matSeen.size>4000)matSeen.clear();m=findMaterial(s,k);matSeen.set(key,m)}return m}
+function kbFor(s,t){const m=materialOf(s,t);return m.e||m.v||null}
 function topicLevel(s,t){return peekMeta(s,t).difficulty||s.difficulty||'Moderate'}
 function levelMult(l){return l==='Easy'?0.8:l==='Hard'?1.25:1}
 function scaleMin(m,f){return(m>0&&f!==1)?Math.max(5,Math.round(m*f/5)*5):m}
-function vocabTerms(s,t){const e=kbFor(s,t);if(!e)return[];const lv=topicLevel(s,t);const core=e.t.filter(x=>!x[4]),ext=e.t.filter(x=>x[4]);return lv==='Easy'?core.slice(0,5):lv==='Hard'?e.t.slice():core.concat(ext.slice(0,2))}
+function vocabTerms(s,t,e=kbFor(s,t)){if(!e)return[];const lv=topicLevel(s,t);const core=e.t.filter(x=>!x[4]),ext=e.t.filter(x=>x[4]);return lv==='Easy'?core.slice(0,5):lv==='Hard'?e.t.slice():core.concat(ext.slice(0,2))}
 function ensureVocab(s){if(!s||!Array.isArray(s.topics))return 0;if(!Array.isArray(s.cards))s.cards=[];if(!Array.isArray(s.vocabGone))s.vocabGone=[];const have=new Set(s.cards.map(c=>c&&c.key).filter(Boolean)),gone=new Set(s.vocabGone);let n=0;s.topics.forEach(t=>{const e=kbFor(s,t);const mod=peekMeta(s,t).module||(e&&e.mod)||'';vocabTerms(s,t).forEach(v=>{const key=(t+'|'+v[0]).toLowerCase();if(have.has(key)||gone.has(key))return;have.add(key);s.cards.push({id:'v'+hashStr(s.id+key).toString(36),q:v[0],a:v[1],x:v[2],ex:v[3]||'',t,m:mod,auto:1,src:'library',key,streak:0,miss:0});n++})});return n}
 function migrateTopics(s){if(!Array.isArray(s.vocabGone))s.vocabGone=[];if(!s.moduleDesc||typeof s.moduleDesc!=='object'||Array.isArray(s.moduleDesc))s.moduleDesc={};(s.topics||[]).forEach(t=>{const m=peekMeta(s,t);if(typeof m.complete!=='boolean'){const o=topicBlocks(s,t);const all=[].concat(o.Watch,o.Practice,o.Vocab,o.Review);if(all.length&&all.every(x=>x.a.done))metaOf(s,t).complete=true}});ensureVocab(s)}
 function videoOf(s,t){const w=topicBlocks(s,t).Watch;const b=w.find(x=>x.a.video);return b?b.a.video:null}
@@ -1360,13 +1387,13 @@ function catchUpHTML(sub){const od=overdueTopics(sub);if(!od.length)return '';co
 function shuffled(arr,r){const a=arr.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 /* Hand-written answer keys were guessable (the right answer sat in position A 43% of the time and was the longest option 50% of the time). Shuffle each question's options once, the same way every time. Questions with "all/none/both of the above" style options keep their order. */
 function shuffleOpts(x,t){const opts=x[1],ans=x[2];if(!Array.isArray(opts)||opts.some(o=>/\b(all|none|both|neither)\b[^.]*\b(above|these|of the)\b|^both\b|^neither\b/i.test(String(o))))return{opts,ans};const idx=shuffled(opts.map((_,i)=>i),rng('opt|'+t+'|'+x[0]));return{opts:idx.map(i=>opts[i]),ans:idx.indexOf(ans)}}
-function kbPool(e,s,t){const r=rng('pool|'+t);const pool=[];(e.q||[]).forEach(x=>{const o=shuffleOpts(x,t);pool.push({kind:'mc',tag:'Concept check',q:x[0],opts:o.opts,ans:o.ans,why:x[3]})});const terms=vocabTerms(s,t);if(terms.length>=3)terms.forEach((v,i)=>{const others=shuffled(terms.filter((_,j)=>j!==i),r).slice(0,3);const opts=shuffled([v[0]].concat(others.map(o=>o[0])),r);pool.push({kind:'mc',tag:'Vocabulary',q:'Which term matches this definition? '+v[1],opts,ans:opts.indexOf(v[0]),why:v[0]+': '+v[1]+' '+v[2]})});return shuffled(pool,r)}
+function kbPool(e,s,t){const r=rng('pool|'+t);const pool=[];(e.q||[]).forEach(x=>{const o=shuffleOpts(x,t);pool.push({kind:'mc',tag:'Concept check',q:x[0],opts:o.opts,ans:o.ans,why:x[3]})});const terms=vocabTerms(s,t,e);if(terms.length>=3)terms.forEach((v,i)=>{const others=shuffled(terms.filter((_,j)=>j!==i),r).slice(0,3);const opts=shuffled([v[0]].concat(others.map(o=>o[0])),r);pool.push({kind:'mc',tag:'Vocabulary',q:'Which term matches this definition? '+v[1],opts,ans:opts.indexOf(v[0]),why:v[0]+': '+v[1]+' '+v[2]})});return shuffled(pool,r)}
 function mathAllowed(s,t){const k=subjectKind(s,t);return k==='math'||k==='other'}
-function questionsFor(a,s0){const s=s0||curSubject();const t=baseTopic(a);const cat=(s&&mathAllowed(s,t))?(oldMarks(a)?looseCat(t):topicCat(t,s)):null;
-if(!cat){const e=s&&kbFor(s,t);if(!e)return[];const pool=kbPool(e,s,t);if(!pool.length)return[];const set=a.practiceSet||0,n=Math.min(5,pool.length);const out=[];for(let i=0;i<n;i++)out.push(pool[(set*n+i)%pool.length]);return out}
+function questionsFor(a,s0){const s=s0||curSubject();const t=baseTopic(a);const old=!!s&&oldMarks(a);const cat=!s?null:old?(mathAllowed(s,t)?looseCat(t):null):materialOf(s,t).cat||null;
+if(!cat){const e=s&&(old?wordKb(s,t):kbFor(s,t));if(!e)return[];const pool=kbPool(e,s,t);if(!pool.length)return[];const set=a.practiceSet||0,n=Math.min(5,pool.length);const out=[];for(let i=0;i<n;i++)out.push(pool[(set*n+i)%pool.length]);return out}
 const r=rng((a.topic||'')+'|'+a.id+'|'+(a.practiceSet||0));const drillN=(a.drillCount!=null?a.drillCount:2);const wordN=(a.wordCount!=null?a.wordCount:2);const lvl=levelOf(a);const mk=(g,tag)=>{const q=g(r,rangeFor(lvl));q.kind=q.kind||'text';q.tag=tag;return q};const out=[];const dOff=Math.floor(r()*cat.drill.length);for(let i=0;i<drillN;i++)out.push(mk(cat.drill[(dOff+i)%cat.drill.length],'Practice Problem'));if(cat.word){const wOff=Math.floor(r()*cat.word.length);for(let i=0;i<wordN;i++)out.push(mk(cat.word[(wOff+i)%cat.word.length],'Word Problem'))}const T=baseTopic(a);const concepts=[{kind:'mc',tag:'Concept',q:'If the numbers in a '+T+' problem change, what stays the same?',opts:['The sign of every term.','The first number.','The rule and steps for '+T+'.','The final answer.'],ans:2},{kind:'mc',tag:'Concept',q:'Which new example would best test whether you understand '+T+'?',opts:['The same problem with the same numbers.','A problem from a different topic.','A problem with no numbers at all.','A new problem that uses the same rule with different numbers.'],ans:3},{kind:'mc',tag:'Concept',q:'Which explanation best shows understanding of '+T+'?',opts:['A definition plus a worked example using the same rule.','An example from a different topic.','A memorized name with no example.','A sign change with no reason.'],ans:0}];let ci=0;while(out.length<5&&ci<concepts.length){out.push(concepts[ci]);ci++}while(out.length<5)out.push(mk(cat.drill[out.length%cat.drill.length],'Practice Problem'));return out}
 function hasPractice(s,t){return questionsFor({topic:t,id:'x',level:topicLevel(s,t)},s).length>0}
-function infoFor(t,s0){const s=s0||curSubject();const k=String(t||'').replace(/^Vocab: /,'');if(s&&mathAllowed(s,k)){const c=topicCat(k,s);if(c&&c.info)return c.info}const e=s&&kbFor(s,k);return e?{module:e.mod,desc:e.desc,key:e.t.filter(x=>!x[4]).slice(0,4).map(x=>x[0]+': '+x[1])}:null}
+function infoFor(t,s0){const s=s0||curSubject();const k=String(t||'').replace(/^Vocab: /,'');if(s){const c=materialOf(s,k).cat;if(c&&c.info)return c.info}const e=s&&kbFor(s,k);return e?{module:e.mod,desc:e.desc,key:e.t.filter(x=>!x[4]).slice(0,4).map(x=>x[0]+': '+x[1])}:null}
 function missText(count,q,topic,s){
   if(!count)return '';
   if(count<2)return 'Not quite. Check your work and try again.';
@@ -1384,7 +1411,7 @@ function miss(key,fb,q,topic,s){
   tries[key]={signature:questionSignature(q),count};
   if(fb)fb.innerHTML=mathHTML(missText(count,q,topic,s))
 }
-function checkQ(aid,qi,kind){const f=findBlock(aid);const a=f.a;if(!a)return;const q=questionsFor(a,f.s)[qi];if(!q)return;if(!a.qv&&!oldMarks(a)&&calcTopic(baseTopic(a),f.s))a.qv=1;const fb=document.getElementById('qf-'+aid+'-'+qi);let ok=false;if(kind==='mc'){const sel=document.querySelector('input[name="q-'+aid+'-'+qi+'"]:checked');if(!sel){if(fb)fb.textContent='Pick an answer first.';return}ok=Number(sel.value)===q.ans}else{const inp=document.getElementById('qa-'+aid+'-'+qi);if(!inp||!inp.value.trim()){if(fb)fb.textContent='Type an answer first.';return}ok=sameAnswer(inp.value,q)}
+function checkQ(aid,qi,kind){const f=findBlock(aid);const a=f.a;if(!a)return;const q=questionsFor(a,f.s)[qi];if(!q)return;if(!a.qv&&!oldMarks(a))a.qv=1;const fb=document.getElementById('qf-'+aid+'-'+qi);let ok=false;if(kind==='mc'){const sel=document.querySelector('input[name="q-'+aid+'-'+qi+'"]:checked');if(!sel){if(fb)fb.textContent='Pick an answer first.';return}ok=Number(sel.value)===q.ans}else{const inp=document.getElementById('qa-'+aid+'-'+qi);if(!inp||!inp.value.trim()){if(fb)fb.textContent='Type an answer first.';return}ok=sameAnswer(inp.value,q)}
 if(ok){if(fb)fb.innerHTML=mathHTML('Correct'+(q.why?'. '+q.why:''));if(!a.correct)a.correct={};a.correct[qi]=true;noteHit(f.s,baseTopic(a),q);bump('q',1);const n=questionsFor(a,f.s).length;if(MAS)MAS.onAnswer(f.s,baseTopic(a),a,qi,true,n);if(Object.keys(a.correct).length>=n&&!a.done){setDone(a,true);settleSplit(f.s,baseTopic(a));toast('Practice set complete')}save();render()}
 else{miss(aid+'-'+qi,fb,q,baseTopic(a),f.s);noteMiss(f.s,baseTopic(a),q);bump('q',1);if(MAS)MAS.onAnswer(f.s,baseTopic(a),a,qi,false,questionsFor(a,f.s).length);save()}}
 function practiceHTML(a,s){const qs=questionsFor(a,s);if(!qs.length)return '<div class="qblock" id="noPractice"><b>No built-in practice questions for '+esc(baseTopic(a))+' yet</b><div class="small">StudyMeadow does not make questions up. Use this self-check with your notes or textbook, or add your own flashcards.</div><ul class="chk"><li>Explain it in your own words without looking.</li><li>Write one example and solve it.</li><li>Find one thing you would get wrong and look it up.</li></ul><div class="flex mt"><button class="btn-ghost btn-small" onclick="openSubject(\''+s.id+'\')">&lsaquo; Back to plan</button><button class="btn-ghost btn-small" onclick="openFlash(\''+s.id+'\',\''+jsq(baseTopic(a))+'\')">Open flashcards</button></div></div>';

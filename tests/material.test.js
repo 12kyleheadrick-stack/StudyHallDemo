@@ -1,0 +1,54 @@
+#!/usr/bin/env node
+// Does a topic get practice and vocabulary of the RIGHT subject? (materialOf in app.js, tables in catalog/material.js)
+//  - every row of the tables points at a real topic and at real material
+//  - a list of real student wordings gets the right material, or none, in differently named plans
+//  - practice that was already answered keeps its old questions, so every mark stays with the question it was earned on
+// Run: NODE_PATH=$(npm root -g) node tests/material.test.js [index.html]
+const { chromium } = require('playwright'); const path = require('path');
+// [plan, topic, words the material must contain]. '' = there must be no material.
+const WANT = [
+  // algebra
+  ['Algebra 1', 'Slope', 'slope practice'], ['Algebra 1', 'Slope-intercept form', 'line equation'], ['Algebra 1', 'Writing equations of lines', 'line equation'], ['Algebra 1', 'Solving linear equations', 'two-step'],
+  ['Algebra 1', 'Direct variation', 'variation practice'], ['Algebra 1', 'Systems of equations', 'system'], ['Algebra 1', 'Factoring trinomials', 'factor'], ['Algebra 1', 'Scatter plots', 'scatterplots'],
+  ['Algebra 2', 'Rational functions', 'asymptote'], ['Algebra 2', 'Rational expressions and equations', 'rational expression'], ['Algebra 2', 'Solving rational equations', 'rational equation'], ['Algebra 2', 'Compound interest', 'annuities'],
+  ['Algebra 2', 'Systems of nonlinear equations', 'system'], ['Algebra 2', 'Synthetic division', 'polynomial'], ['Algebra 2', 'Exponential growth and decay', 'growth'], ['Pre-Algebra', 'Angle relationships', 'angle practice'],
+  ['AP Statistics', 'Sampling distributions', 'sampling distribution'], ['Statistics', 'Binomial distribution', 'common probability'], ['Calculus', 'Power rule', 'power rule'],
+  // anatomy and physiology
+  ['Anatomy and Physiology', 'The endocrine system', 'Endocrine gland'], ['A&P 1', 'Endocrine system', 'gland'], ['Anatomy', 'Joints', 'joint'], ['Human Anatomy and Physiology', 'Joints and articulations', 'joint'],
+  ['Anatomy', 'Kidneys', 'Nephron'], ['Anatomy', 'Respiratory gas exchange', 'Trachea'], ['Anatomy', 'Skeletal system and bone growth', 'Axial skeleton'], ['Anatomy', 'Blood types', 'Artery'], ['Anatomy', 'The eye', 'Cornea'],
+  ['Anatomy', 'Tissue types', 'Epithelial'], ['Anatomy', 'Small intestine', 'digestion'], ['Finals', 'The nervous system', 'Neuron'],
+  // a shared word in another subject
+  ['AP Psychology', 'The endocrine system', 'gland'], ['AP Psychology', 'Power and obedience', 'Conformity'], ['Criminal Justice', 'The court system', 'Trial court'], ['Finals', 'The solar system', 'planet'], ['Finals', 'Growth mindset', 'mindset'],
+  ['Finals', 'Economic growth', 'Real GDP'], ['AP Computer Science A', 'Inheritance', 'Encapsulation'], ['Operating Systems', 'Memory management', 'RAM'], ['Environmental Science', 'Ecosystems and energy flow', 'Producer'],
+  ['American Literature', 'The Harlem Renaissance', 'Harlem'], ['World History', 'The Russian Revolution', 'Tsar'], ['Macroeconomics', 'Money supply and interest rates', 'Reserve requirement'],
+  ['Corporate Finance', 'Bond valuation', ''], ['Finance', 'Derivatives', ''], ['Sociology', 'The education system', ''], ['Sociology', 'Social systems', ''], ['Nursing', 'Growth charts', ''], ['AP Psychology', 'Growth and development', ''],
+  ['Principles of Management', 'Evolution of management thought', ''], ['Economics', 'Poverty and inequality', ''], ['Organic Chemistry', 'Radical reactions', ''], ['Computer Science', 'Data compression', '']
+];
+(async () => {
+  const b = await chromium.launch(); const p = await b.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
+  await p.goto('file://' + path.resolve(process.argv[2] || 'index.html'));
+  let pass = 0, fail = 0; const ok = (n, c, d) => { if (c) pass++; else { fail++; console.log('FAIL ' + n + (d ? '  [' + String(d).slice(0, 400) + ']' : '')); } };
+  const got = await p.evaluate(W => W.map(([c, t]) => { const s = { id: 'x', name: c, topics: [t] }, m = materialOf(s, t); return { has: hasPractice(s, t) || !!kbFor(s, t), text: m.cat ? m.cat.re.source : m.e ? m.e.mod + ' ' + m.e.t.map(x => x[0]).join(' ') : '' }; }), WANT);
+  WANT.forEach(([c, t, w], i) => ok(`${c} / ${t} gets ${w || 'no material'}`, w ? got[i].has && got[i].text.toLowerCase().includes(w.toLowerCase()) : !got[i].has, got[i].text || 'none'));
+  const r = await p.evaluate(() => {
+    const I = StudyHallIntake, out = { bad: [], kinds: [], old: {} }, dead = m => !m || !(m.cat || m.e);
+    Object.entries(TOPIC_MATERIAL).forEach(([id, to]) => { if (!I.BY[id]) out.bad.push('unknown topic ' + id); else if (to !== 0 && dead(nodeMaterial(id))) out.bad.push(id + ' -> ' + to + ' finds nothing'); });
+    TOPIC_WORDS.forEach(w => { if (w[2] !== 0 && (!I.BY[w[2]] || dead(nodeMaterial(w[2])))) out.bad.push('words ' + w[1] + ' -> ' + w[2]); });
+    /* library entries stay inside the kinds listed for the topic */
+    I.NODES.forEach(n => { const m = nodeMaterial(n.id); if (m.cat && n.kind !== 'math') out.kinds.push(n.id + ' gets generated math'); if (n.kind === 'math' && m.e && m.e.k !== 'math') out.kinds.push(n.id + ' gets ' + m.e.k); });
+    /* a topic typed with its full name, in a plan of its own subject, gets exactly that topic's material (calculus full names and the hand-made everyday names of kb-aliases.js go first) */
+    const NAMES = { math: 'Mathematics', physics: 'Physics', chemistry: 'Chemistry', biology: 'Biology', earth: 'Earth science', history: 'History', gov: 'Government', econ: 'Economics', business: 'Business', psych: 'Psychology', cs: 'Computer Science', eng: 'Engineering' };
+    out.exact = I.NODES.filter(n => NAMES[n.kind]).filter(n => { const m = materialOf({ name: NAMES[n.kind], topics: [] }, n.name), w = nodeMaterial(n.id); return !(m.cat && m.cat.first) && !(m.e && m.e.al && m.e.al.some(a => a.t.test(n.name))) && (m.cat !== w.cat || m.e !== w.e); }).map(n => n.id);
+    /* marks from before this change: same questions as the word lookup gave, until New set */
+    const s = { id: 'x', name: 'AP Psychology', topics: ['The endocrine system'], schedule: {} }, a = { id: 'q1', topic: 'The endocrine system', practiceSet: 0, correct: { 0: true } };
+    out.old.math = questionsFor(a, s).map(q => q.tag).includes('Word Problem'); a.correct = {}; out.old.fresh = !questionsFor(a, s).some(q => q.tag === 'Word Problem') && questionsFor(a, s).length === 5;
+    a.correct = { 0: true }; a.qv = 1; out.old.kept = !questionsFor(a, s).some(q => q.tag === 'Word Problem');
+    return out;
+  });
+  ok('every correction points at a real topic and real material', r.bad.length === 0, r.bad.join('; '));
+  ok('no topic gets generated math or a library entry of another subject', r.kinds.length === 0, r.kinds.join('; '));
+  ok('a topic under its own name gets its own material', r.exact.length === 0, r.exact.length + ': ' + r.exact.join(', '));
+  ok('answered practice from before keeps its questions', r.old.math); ok('unanswered practice gets the right subject', r.old.fresh); ok('newly answered practice keeps the right subject', r.old.kept);
+  ok('no page errors', errs.length === 0, errs.join(' | '));
+  console.log(`${pass} passed, ${fail} failed`); await b.close(); process.exit(fail ? 1 : 0);
+})();
