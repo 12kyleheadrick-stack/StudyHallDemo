@@ -107,6 +107,7 @@ export function claimOf(u) {
   const a = access(u, 0), on = a.state === 'member' || a.state === 'trial', page = u.page; // time 0: whatever has an end has not ended yet
   // Until when a payment may still arrive. A page that was shown counts until Stripe says what became of it; one without a sessionId was never shown.
   // A subscription counts for as long as Stripe can still charge it, also when it is cancelled or disputed: only Stripe's word that it ended frees the place.
+  // An ended one can never renew or be resumed, not even after a dispute is won: only its paid month is left, and access() keeps those plans. Coming back is a new sale.
   // Test: 'cancel, dispute, another purchase, dispute won, renewal' in tests/premium.test.mjs.
   const until = f => f.refunded ? 0 : !f.live ? (f.gaveUp ? factsEnd({ ...f, lapsed: true }) : 0) : ALWAYS;
   // Each payment that may still arrive: [until when, from when its paid month would count]. A late renewal counts from the end of the last paid month. 0: not known, so long ago.

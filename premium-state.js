@@ -75,8 +75,9 @@
         account.firstFail = Math.min(account.firstFail || Infinity, saved.firstFail);
       }
       if (saved && saved.answer?.now === account.answer?.now && timestamp(saved.seen)) account.seen = Math.max(account.seen, saved.seen);
-      // Tabs can save at the same moment, and the older answer may land last. The tab that knows better puts its answer back.
-      if (saved && account.answer && !(valid(saved.answer) && saved.answer.now >= account.answer.now)) save();
+      // Tabs can save at the same moment, and the older answer may land last. The tab that knows better puts its answer back,
+      // but only one it got from the server itself: a damaged one it once read here must not come back.
+      if (saved && account.answer && account.answer === account.own && !(valid(saved.answer) && saved.answer.now >= account.answer.now)) save();
     }
     function accountChanged(uid, storage, shared = false) {
       const key = 'studyHallDemo_premium_' + uid;
@@ -141,7 +142,7 @@
         owner.accepted = request;
         // Access may have ended earlier, at a deadline this device already knew.
         account.endedAt = answer.plansOpen ? 0 : endOf(account, at) || at;
-        account.answer = answer;
+        account.answer = account.own = answer;
         account.firstFail = 0;
         account.seen = at; // a live answer forgets a clock that was wrong before
       } else if (!account.answer && !account.firstFail) {
