@@ -1094,7 +1094,7 @@ const x=raw.cat||raw.e,hit=x&&x.re.exec(k);if(hit&&(broad||hit[0].length>=k.leng
 return broad?{}:same[0]}
 /* "Unit 4: Acids and bases", "Order of operations worksheet": the words around the topic say nothing about its subject */
 function bareTopic(t){const k=String(t||'').replace(/^Vocab: /,'').trim(),b=k.replace(/^(unit|chapter|lesson|module|week|section) \d+(\.\d+)?(\s*[:.\-\u2013\u2014]\s*|\s+)/i,'').replace(/(?<! in)\s+(practice( problems?)?|homework|worksheets?|quiz)$/i,'').trim();return b.length>1?b:k}
-function materialOf(s,t){const k=bareTopic(t),key=planText(s)+'|'+k;let m=matSeen.get(key);if(!m){if(matSeen.size>4000)matSeen.clear();m=findMaterial(s,k);matSeen.set(key,m)}return m}
+function materialOf(s,t){const k=bareTopic(t),key=JSON.stringify([planText(s),k]);let m=matSeen.get(key);if(!m){if(matSeen.size>4000)matSeen.clear();m=findMaterial(s,k);matSeen.set(key,m)}return m}
 function kbFor(s,t){const m=materialOf(s,t);return m.e||m.v||null}
 function topicLevel(s,t){return peekMeta(s,t).difficulty||s.difficulty||'Moderate'}
 function levelMult(l){return l==='Easy'?0.8:l==='Hard'?1.25:1}
