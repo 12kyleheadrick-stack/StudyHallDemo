@@ -20,7 +20,7 @@ export async function syncSub(led, stripe, { uid, subId, pi, now, renew, again =
   let { uid: who, ticket, watch } = await led('ticket', { uid, subId });
   if (!who) { // first time: the subscription carries the reference of the payment page
     const first = await stripe.refOf(subId); if (first && first.ref) ({ uid: who, ticket } = await led('ticket', { ref: first.ref }));
-    if (!who) { if (first) await led(first.live ? 'note' : 'solved', { kind: 'unknown_subscription', about: subId, now }); return null; } // ended: it cannot be charged any more, so solved. Not found says nothing (perhaps the key was changed), so a warning stays
+    if (!who) { await led(first && first.live ? 'note' : 'solved', { kind: 'unknown_subscription', about: subId, now }); return null; } // it cannot be charged any more: solved. With a changed key refOf throws, so nothing is cleared
   }
   const got = await stripe.facts(subId, pi, watch), { subs, closed } = await led('subs', { uid: who });
   const old = subs.find(x => x.subId === subId); if (got.gone && !old) return null;
@@ -41,7 +41,7 @@ export async function syncSub(led, stripe, { uid, subId, pi, now, renew, again =
 /* What became of a payment page. An open page is left alone. */
 export async function syncPage(led, stripe, { sessionId, uid: whose, now, again }) {
   const page = await stripe.pageResult(sessionId);
-  if (!page) { // Stripe does not know the page: perhaps the key was changed. Give it a day, then let the student start again
+  if (!page) { // Stripe does not know the page. Give it a day, then let the student start again
     const mine = whose && (await led('subs', { uid: whose })).page; if (mine && mine.sessionId === sessionId && now - mine.expires > DAY) await led('pageDone', { uid: whose, ref: mine.ref });
     await led('note', { kind: 'failed_lookup', about: sessionId, now }); return;
   }

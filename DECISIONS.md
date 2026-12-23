@@ -71,7 +71,11 @@ No stored shape changed, no migration. Rollback: revert the commit.
 ## 2026-12-23 · Premium is part of the January 10 launch; last two payment findings fixed
 
 - Kyle decided that Premium must be there on launch day. This replaces "launch Free first". Prices, selling and any spending increase still need his yes.
+- Kyle approved raising the total AI limit from $5 to **$25 a month**, from launch day on (decision card, December 23). `wrangler.toml` stays at $5 until the go-live change. At the highest price $25 has room for 434 trials or 40 members. Stripe's fees on $4.99 are about $0.65, so about $4.34 is left per member.
 - Both open Codex findings of PR #299 are fixed: a payment made in one month and confirmed in the next sets aside two sets of plans, and "Stripe does not have it" never clears a warning.
+- An independent review and Codex found more, all fixed with tests: a renewal paid late in the next calendar month, a second payment on an account that is already a member, short reads that fail, tabs with equally old answers, and a changed Stripe key that made paid subscriptions look gone. A random test over five months checks that every member can read every plan.
+- Rejected: treating every "not found" from Stripe as an error. A student may ask Stripe to erase their data, and must then still be able to delete the account here.
+- Known and accepted: a payment page that Stripe does not know, seen with a key that is right, is let go after a day.
 - One new optional field in the ledger's subscription facts: `began`, when the subscription was made. Without it the start counts as an earlier month, which only sets more money aside.
 - Selling stays off, nothing deployed. Rollback: revert the PR.
 

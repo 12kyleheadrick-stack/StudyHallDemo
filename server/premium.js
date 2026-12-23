@@ -70,7 +70,7 @@ export function access(u, now) {
   const none = { state: 'none', from: 0, until: 0, end: 0, renews: false, failed: false, processing, limit: 0, cap: 0 };
   if (paid.length) { // after a purchase the trial no longer counts
     const f = paid.reduce((a, b) => (factsEnd(b) - factsEnd(a) || b.paid.to - a.paid.to) > 0 ? b : a), end = Math.min(factsEnd(f), last), on = now < end;
-    return { ...none, state: on ? 'member' : 'ended', lapsed: on && !!f.lapsed, from: f.paid.from, until: f.refunded ? f.refundedAt || f.paid.to : f.paid.to, end, renews: on && (f.renews || !!f.lapsed) && !u.closed, failed: on && (f.failed || !!f.lapsed), ...(on ? { limit: PLANS_PER_MONTH, cap: MEMBER_CAP } : {}) };
+    return { ...none, by: f, state: on ? 'member' : 'ended', lapsed: on && !!f.lapsed, from: f.paid.from, until: f.refunded ? f.refundedAt || f.paid.to : f.paid.to, end, renews: on && (f.renews || !!f.lapsed) && !u.closed, failed: on && (f.failed || !!f.lapsed), ...(on ? { limit: PLANS_PER_MONTH, cap: MEMBER_CAP } : {}) };
   }
   if (!u || !u.trial) return none;
   const end = Math.min(u.until || 0, last), on = now < end; return { ...none, state: on ? 'trial' : 'ended', from: u.start || 0, until: u.until || 0, end, ...(on ? { limit: TRIAL_PLANS, cap: TRIAL_CAP } : {}) };
@@ -110,12 +110,14 @@ export function claimOf(u) {
   // Test: 'cancel, dispute, another purchase, dispute won, renewal' in tests/premium.test.mjs.
   const until = f => f.refunded ? 0 : !f.live ? (f.gaveUp ? factsEnd({ ...f, lapsed: true }) : 0) : ALWAYS;
   // Each payment that may still arrive: [until when, from when its paid month would count]. A late renewal counts from the end of the last paid month. 0: not known, so long ago.
-  const may = [...(page ? [[page.sessionId ? ALWAYS : page.expires, page.at]] : []), ...(u.closed ? [] : Object.values(u.subs || {}).map(f => [until(f), f.paid ? f.paid.to : f.began || 0]))].filter(x => x[0] > 0);
-  const hold = Math.max(0, ...may.map(x => x[0])), since = may.length ? Math.min(...may.map(x => x[1])) : 0;
+  const may = [...(page ? [[page.sessionId ? ALWAYS : page.expires, page.at, page]] : []), ...(u.closed ? [] : Object.values(u.subs || {}).map(f => [until(f), f.paid ? f.paid.to : f.began || 0, f]))].filter(x => x[0] > 0);
+  const sum2 = l => ({ hold: Math.max(0, ...l.map(x => x[0])), since: l.length ? Math.min(...l.map(x => x[1])) : 0 }), { hold, since } = sum2(may);
+  // While a membership lasts, its own subscription and the page it was bought on are the membership. Any other payment still counts as one.
+  const own = x => a.by && !a.lapsed && (x === a.by || (x === page && !(a.by.began < page.at - MIN))), other = sum2(may.filter(x => !own(x[2])));
   if (!on) return hold ? { hold, since } : null;
   const jobs = Object.values(u.jobs || {}).filter(j => j.at >= a.from), sum = x => x.spent + x.held;
   const wasted = u.cal && u.cal.wasted;
-  return { hold, since, trial: a.state === 'trial', ...(a.lapsed ? { lapsed: true } : {}), ...(wasted ? { wasted } : {}), end: a.end,
+  return { hold, since, ...(other.hold ? { other } : {}), trial: a.state === 'trial', ...(a.lapsed ? { lapsed: true } : {}), ...(wasted ? { wasted } : {}), end: a.end,
     renewal: (a.renews && !a.lapsed) || (!u.closed && Object.values(u.subs || {}).some(f => mayResume(f, a.until - 1))) ? a.until : 0, // a cancelled member may resume until the paid month ends, also after winning a dispute
     left: a.limit - jobs.filter(j => j.state === 'done').length, running: jobs.filter(j => j.state === 'held').map(j => [j.at, j.worst || 0]),
     spent: u.money && u.money.from === a.from ? sum(u.money) : 0, cal: u.cal ? u.cal.key : '', calSpent: u.cal ? sum(u.cal) : 0 };
@@ -126,21 +128,23 @@ const calSpent = (c, t) => c.cal === t.key ? c.calSpent : 0;
 /* What a payment that may still arrive can cost in this calendar month. One made in an earlier month renews in this one, so it brings two sets of plans.
    Test: 'a payment made at the end of a month and confirmed in the next' in tests/premium.test.mjs. */
 const paymentRoom = (c, t) => !(t.now < c.hold) ? 0 : c.since && monthKey(c.since) === t.key ? SALE_ROOM : MONTH_ROOM;
+/* A renewal that was not paid when its month ended brings two sets of plans if it is still paid now: the late month, and the one after it. */
+const renewalRoom = (c, t) => !renewsBefore(c, t) ? 0 : monthKey(c.renewal) === t.key ? SALE_ROOM : MONTH_ROOM;
 /* What one account may still cost in this calendar month. A member's payment page has become the membership, so it does not count again.
-   A trial, and a member whose renewal Stripe gave up on, would buy new plans with it: then it counts as well. */
+   Any other payment that may still arrive (`other`) brings new plans, so it counts as well. No account can pass MEMBER_CAP in a calendar month. */
 export function claimed(c, t, withPayment = true) {
   if (!c) return 0; const payment = withPayment ? paymentRoom(c, t) : 0; if (!(t.now < c.end)) return payment;
   // The price of a running read is already in the month's held money. A short read holds less than the highest price, and if it fails its plan comes back at that price: the difference stays set aside.
   const held = c.running.reduce((sum, [at, worst]) => sum + (t.now - at < 2 * MIN ? Math.min(worst, READ_PRICE) : 0), 0);
   const plans = Math.min(Math.max(0, c.left * READ_PRICE - held), Math.max(0, (c.trial ? TRIAL_CAP : MEMBER_CAP) - c.spent));
-  return Math.min(plans + (renewsBefore(c, t) ? SALE_ROOM : 0), Math.max(0, MEMBER_CAP - calSpent(c, t))) + (c.trial || c.lapsed ? payment : 0);
+  return Math.min(plans + renewalRoom(c, t) + (withPayment && c.other ? paymentRoom(c.other, t) : 0), Math.max(0, MEMBER_CAP - calSpent(c, t)));
 }
 const newMonth = () => ({ spent: 0, held: 0, calls: 0, plans: 0, failed: 0, trials: 0 });
 /* What one account may cost in the calendar month after this one, and in any later month while it renews. Selling looks at this too, or members
    let in today could find next month's money promised twice. */
 export function claimedNext(c, t, withPayment = true) {
-  if (!c) return 0; const payment = withPayment && t.now < c.hold ? MONTH_ROOM : 0; if (!(t.now < c.end)) return payment; if (c.renewal) return MONTH_ROOM;
-  const kept = c.end > t.next ? Math.min(c.left * READ_PRICE, Math.max(0, (c.trial ? TRIAL_CAP : MEMBER_CAP) - c.spent)) : 0; return kept + (c.trial || c.lapsed ? payment : 0);
+  if (!c) return 0; const payment = withPayment && t.now < c.hold ? MONTH_ROOM : 0; if (!(t.now < c.end)) return payment; const other = withPayment && c.other && t.now < c.other.hold ? MONTH_ROOM : 0; if (c.renewal) return Math.min(MONTH_ROOM + other, MEMBER_CAP);
+  const kept = c.end > t.next ? Math.min(c.left * READ_PRICE, Math.max(0, (c.trial ? TRIAL_CAP : MEMBER_CAP) - c.spent)) : 0; return Math.min(kept + other, MEMBER_CAP);
 }
 /* A page without a sessionId was never shown, so nobody can pay on it. After its time it is nothing. */
 const pageLives = (p, now) => !!p && (!!p.sessionId || now < p.expires);
@@ -159,7 +163,7 @@ export class Ledger {
     for (const [k, u] of users) { const c = claimOf(u); if (c && now < Math.max(c.hold, c.end || 0)) all.set(k.slice(5), c); }
     if (users.size) await this.store.put('claims', all); return all;
   }
-  /* Before the first sale or trial after a start the record is made anew. Every deploy starts the ledger again, and an older Worker may have run in between that did not keep the record. */
+  /* Before the first sale, trial or read after a start the record is made anew. Every deploy starts the ledger again, and an older Worker may have run in between that did not keep the record. */
   async sure(now) { if (!this.counted) { await this.recount(now); this.counted = true; } }
   /* Saves an account together with its claim, and with the month if given. Written at once, so a crash cannot separate them. */
   async save(uid, u, month) {
@@ -275,6 +279,7 @@ export class Ledger {
     await this.save(a.uid, n, [monthKey(a.now), m]); return this.honest(this.view(n, a), n, a, await this.money(a, n));
   }
   async op_reserve(a) {
+    await this.sure(a.now);
     const u = (await this.user(a.uid)) || { jobs: {} }, g = await this.money(a, u), { m, t, mine } = g, v = this.view(u, a);
     if (v.tier === 'free') return { error: 'premium_required', trialAvailable: v.trialAvailable && !u.closed && (a.sales === undefined || g.trial) };
     for (const [k, j] of Object.entries(u.jobs)) if (a.now - j.at > 62 * DAY) delete u.jobs[k];
