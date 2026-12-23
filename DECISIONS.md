@@ -67,6 +67,49 @@ No stored shape changed, no migration. Rollback: revert the commit.
 - An independent review found, and this fixes: attached files are gone for good when a plan is deleted, so they are left out and the student is told; a plan that does not fit in a full browser is undone; the delete question no longer says "cannot be undone" when a copy exists.
 - Known limits: a plan made and deleted on the same day has no copy yet, and a shared computer keeps no copies, so there is no list there.
 - Rollback: `copyList:false` in FLAG_DEFAULTS, or `?flag=copyList:off` on one device; no saved data changes.
+
+## 2026-12-23 · Premium is part of the January 10 launch; last two payment findings fixed
+
+- Kyle decided that Premium must be there on launch day. This replaces "launch Free first". Prices, selling and any spending increase still need his yes.
+- Kyle approved raising the total AI limit from $5 to **$25 a month**, from launch day on (decision card, December 23). `wrangler.toml` stays at $5 until the go-live change. At the highest price $25 has room for 434 trials or 40 members. Stripe's fees on $4.99 are about $0.65, so about $4.34 is left per member.
+- Both open Codex findings of PR #299 are fixed: a payment made in one month and confirmed in the next sets aside two sets of plans, and "Stripe does not have it" never clears a warning.
+- An independent review and Codex found more, all fixed with tests: a renewal paid late in the next calendar month, a second payment on an account that is already a member, short reads that fail, tabs with equally old answers, and a changed Stripe key that made paid subscriptions look gone. A random test over five months checks that every member can read every plan.
+- Rejected: treating every "not found" from Stripe as an error. A student may ask Stripe to erase their data, and must then still be able to delete the account here.
+- Known and accepted: a student whose subscription ended can still pay the old bill afterwards. They get that month, as before, but its AI money may already be promised to someone else. The monthly limit still holds. At real prices (about a fifth of the highest) it is unlikely to be felt, but in the worst case (all money promised, reads near the highest price) another member has fewer plans or none until money frees up; the dashboard warns at half and at 80%. Before selling, check in the Stripe sandbox whether an ended subscription's bill can still be paid.
+- Five more Codex rounds the same day, each real finding fixed with a test: a slow lookup no longer turns renewal off after a dispute was won, a trial that runs into next month counts the student's own open payment page, and failed reads made before a purchase do not block the plans just paid for. Rejected with a test as proof: "an ended subscription in a dispute frees its budget". Only the renewal it can never have is freed, its paid month stays set aside.
+- New optional field `looked`: which payments the lookups checked, each with the number of that lookup, so overlapping lookups can be put in order however many there are.
+- Known and accepted: a payment page that Stripe does not know, seen with a key that is right, is let go after a day.
+- One new optional field in the ledger's subscription facts: `began`, when the subscription was made. Without it the start counts as an earlier month, which only sets more money aside.
+- Selling stays off, nothing deployed. Rollback: revert the PR.
+
+## 2026-12-22 · Payments: the list of things to fix before selling
+
+- All six points of the December 20 review are fixed. Details: PREMIUM_LAUNCH.md, "Fixed before selling".
+- Kyle's rule "no member limit" stays. New students wait only when the AI money is all set aside, and he is warned while 3 more can still join.
+- A member's failed reads use up their own room first, never the plans of others. Rejected: stopping reads after fewer failures, because that would lock a paying student out for the rest of the month.
+- The daily check now looks at 3 accounts a round instead of 5, to stay under 50 requests with older disputes. It takes more rounds, one minute apart.
+- Second review, same day: a member whose renewal lapsed also holds room while their new payment page is open. Two members with failed reads no longer wait for each other: each one's own failed reads are taken off what the other must leave alone. The dashboard names every affected subscription. All older disputed payments are remembered; three are checked at a time, and renewal stays off until every one is settled. Two lookups side by side add to one list: each settles only the payments it checked itself.
+- Third review: a member Stripe gave up on keeps the place while a payment is disputed (`gaveUp`), because the 7 extra days come back when the dispute is won. A subscription that Stripe can still charge keeps its place until Stripe says it ended, also when it is cancelled or disputed. The cost: a place can stay taken a little longer when a check with Stripe keeps failing.
+- Refunds owed to deleted accounts and unknown subscriptions stay on Kyle's list until they are solved. The limit of 500 and the 90 and 30 day limits are gone for them, the yearly cleanup leaves them alone, and all of them are checked every day.
+- Another tab's news about Premium counts at once: every decision in `premium-state.js` first reads what is saved.
+- New optional fields in the ledger only: `gaveUp`, `lapsed`, `watch`, `cal.wasted`, and `items` in the `billing` record. Old records are read as they are, and an older Worker ignores the new fields.
+- Selling stays off, nothing deployed. Rollback: revert the PR, or `npx wrangler rollback` if it was deployed. A member in the extra days after Stripe gave up would then lose the rest of them.
+
+## 2026-12-22 · Premium places: next month's AI money is promised only once
+
+- What: buying and trials now also check next month. Each renewing member and open payment page keeps $0.612 there: 20 plans before a renewal and 20 after it, at the highest price. At $5 a month, 8 members can join instead of 16.
+- Why: with 16 members, 314 of 320 readings after the renewals were refused in a test. A paying student must get what was sold. The budget itself was never passed.
+- Alternative: raise the budget. That costs money, so it stays Kyle's choice. More money opens more places at once.
+- Kyle's warnings come earlier: "soon" at 6 members at $5 instead of 11. The dashboard says when next month is the reason that buying is paused.
+- No saved ledger data changes shape. The `claims` record is made from the saved accounts. Nothing was deployed and selling stays off.
+- Rollback: revert the PR. If it was deployed: `npx wrangler rollback`. After a later new deploy the ledger makes `claims` anew by itself before the first sale or trial.
+
+## 2026-12-22 · Premium allowances: disputes keep their place, and what counts as a plan
+
+- A member who cancels, has a disputed payment and wins the dispute can turn renewal back on. Their next month's AI money now stays set aside until the paid month ends or the dispute is lost. Before, it could be sold to someone else. The cost: one place fewer during an open dispute.
+- A failed reading from last month that reports late no longer resets this month's count of failed readings.
+- One plan is used per reading that finds topics, also if the draft is discarded. The app now says so before a reading. Refunding discarded drafts was rejected: the AI cost is real, and it would allow unlimited readings.
+- Selling stays off. Rollback: revert the PR. Nothing was deployed and no saved study data is involved.
 ## 2026-12-22 · studymeadow.app switched to Cloudflare
 
 - Kyle asked for the whole move and signed in to Cloudflare for it. The live site is now the files-only Worker `studymeadow-site`; GitHub Pages stays on as the undo copy.
