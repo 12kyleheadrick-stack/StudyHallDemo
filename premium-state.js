@@ -77,7 +77,8 @@
       if (saved && saved.answer?.now === account.answer?.now && timestamp(saved.seen)) account.seen = Math.max(account.seen, saved.seen);
       // Tabs can save at the same moment, and the older answer may land last. The tab that knows better puts its answer back,
       // but only one it got from the server itself: a damaged one it once read here must not come back.
-      if (saved && account.answer && account.answer === account.own && !(valid(saved.answer) && saved.answer.now >= account.answer.now)) save();
+      account.behind = !!(saved && account.answer && !(valid(saved.answer) && saved.answer.now >= account.answer.now));
+      if (account.behind && account.answer === account.own) save();
     }
     function accountChanged(uid, storage, shared = false) {
       const key = 'studyHallDemo_premium_' + uid;
@@ -98,6 +99,7 @@
         const raw = JSON.stringify({ answer: account.answer, firstFail: account.firstFail, endedAt: account.endedAt || 0, seen: account.seen });
         account.storage.setItem(account.key, raw);
         account.lastRead = raw;
+        account.behind = false;
       } catch { /* memory still works when browser storage is full */ }
     }
     function decision() {
@@ -105,7 +107,7 @@
       if (account) readSaved(); // another tab may have heard that Premium ended, or began again
       if (account && timestamp(now) && now > account.seen + MINUTE) {
         account.seen = Math.max(account.seen, now);
-        if (account.lastRead) save(); // never brings back a record that was removed
+        if (account.lastRead && !account.behind) save(); // never brings back a record that was removed, or an answer it only read here
       }
       return decide({ signedIn: !!account, answer: account?.answer, firstFail: account?.firstFail, now, seen: account?.seen });
     }
