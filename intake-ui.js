@@ -168,8 +168,23 @@ async function ocrStart(prog) {
 }
 /* canvas -> [{t, h}] ; the height of each recognised line decides which lines look like headings, as with text PDFs */
 async function ocrCanvas(w, canvas) {
+  const first = await ocrPage(w, canvas); if (first.length > 4) return first;
+  /* hardly any lines: a table with borders is skipped as a picture. Read the page again as one block of text and keep the fuller reading. */
+  try { await w.setParameters({ tessedit_pageseg_mode: '6' }); const again = await ocrPage(w, withoutLines(canvas)), size = l => l.reduce((n, x) => n + (x.t.match(/\p{L}{3,}/gu) || []).join('').length, 0); return size(again) > size(first) * 1.3 ? again : first; }
+  catch (e) { return first; } finally { try { await w.setParameters({ tessedit_pageseg_mode: '3' }); } catch (e) { /* ignore */ } }
+}
+/* a copy of the page without its table borders: every long, unbroken dark line is painted white */
+function withoutLines(canvas) {
+  const W = canvas.width, H = canvas.height, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'); g.drawImage(canvas, 0, 0);
+  const d = g.getImageData(0, 0, W, H).data, long = Math.round(W / 20), dark = (x, y) => { const i = (y * W + x) * 4; return d[i] + d[i + 1] + d[i + 2] < 600; }; g.fillStyle = '#fff';
+  const scan = (outer, inner, at, paint) => { for (let a = 0; a < outer; a++) for (let b = 0, from = -1; b <= inner; b++) { const on = b < inner && at(a, b); if (on && from < 0) from = b; if (!on && from >= 0) { if (b - from > long) paint(a, from, b - from); from = -1; } } };
+  scan(H, W, (y, x) => dark(x, y), (y, x, n) => g.fillRect(x, y - 1, n, 3)); scan(W, H, (x, y) => dark(x, y), (x, y, n) => g.fillRect(x - 1, y, 3, n)); return c;
+}
+/* letters a scan often mixes up: "lonic" for Ionic, "lnfection" for Infection, "Calculus |" for Calculus I */
+const scanFix = t => t.replace(/^[«»¢©®°] (?=\p{L})/u, '• ').replace(/\blonic\b/g, 'Ionic').replace(/\bl(?=(?:nf|nt|nv|nd|nh|nc|mm|mp|rr|sl|sr|st)[a-z]{2})/g, 'I').replace(/([a-z]) \|$/, '$1 I');
+async function ocrPage(w, canvas) {
   const r = await w.recognize(canvas, {}, { blocks: true }); const d = r.data || {}; const rows = [];
-  (d.blocks || []).forEach(b => (b.paragraphs || []).forEach(p => (p.lines || []).forEach(l => { const t = String(l.text || '').replace(/\s+/g, ' ').trim(); if (t.length >= 2 && (l.confidence == null || l.confidence >= 30)) rows.push({ t, size: l.bbox ? Math.abs(l.bbox.y1 - l.bbox.y0) : 0 }); })));
+  (d.blocks || []).forEach(b => (b.paragraphs || []).forEach(p => (p.lines || []).forEach(l => { const t = scanFix(String(l.text || '').replace(/\s+/g, ' ').trim()); if (t.length >= 2 && (l.confidence == null || l.confidence >= 30)) rows.push({ t, size: l.bbox ? Math.abs(l.bbox.y1 - l.bbox.y0) : 0 }); })));
   if (!rows.length && d.text) I.oneBreak(d.text).split(/\n+/).forEach(x => { const t = x.replace(/\s+/g, ' ').trim(); if (t.length >= 2) rows.push({ t, size: 0 }); });
   const sz = rows.map(x => x.size).filter(Boolean).sort((a, b) => a - b); const med = sz.length ? sz[Math.floor(sz.length / 2)] : 0;
   return rows.map(x => longLine(x.t, lineKind(x.t, x.size, med)));
