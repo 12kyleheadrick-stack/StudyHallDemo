@@ -363,17 +363,18 @@ function swBoundary(now){const d=new Date(now);if(d.getHours()<3)d.setDate(d.get
    Every action that changes a plan starts with refusePaused(s). Sync, two-tab merging and data migrations are not actions of the student and keep running. */
 function premiumPlan(s){const p=window.StudyHallPay,m=window.StudyHallSync&&window.StudyHallSync.premiumMark;return !!(s&&p&&m&&m(s)&&p.on())}
 function planPaused(s){return premiumPlan(s)&&!window.StudyHallPay.open()}
-function pausedText(){const r=window.StudyHallPay.reason();return 'This plan is view only. '+(r==='signin'?'Sign in to use Premium.':r==='connect'?'Connect to the internet so we can check your Premium.':'Your Premium has ended.')}
+function pausedText(){const r=window.StudyHallPay.reason();return 'This plan is view only. '+(r==='signin'?'Sign in to use Premium.':r==='connect'?'Connect to the internet so we can check your Premium.':neverPremium()?'It was made with Premium, which this account does not have.':'Your Premium has ended.')}
+function neverPremium(){const a=window.StudyHallPay.answer();return !!a&&a.state==='none'}
 /* What a student sees on a view-only plan: a label beside its name, and why, with what can be done about it. */
-function pausedBadge(s){return planPaused(s)?' <span class="badge" style="margin-left:6px">View only</span>':''}
-function pausedHTML(s){if(!planPaused(s))return '';const p=window.StudyHallPay,r=p.reason(),a=p.answer(),end=a&&a.until?a.at-a.now+a.until:p.endedAt(); // the server's date, on this device's clock
-const why=r==='signin'?'Sign in to use Premium.':r==='connect'?'Connect to the internet so we can check your Premium.':'Your Premium ended'+(end?' on '+premiumDay(end):'')+'.';
-const buy=flag('billing')&&a&&a.canBuy;
-return '<div class="notice" role="note"><b>View only.</b> '+why+' You can still see your topics, schedule, notes and progress. Nothing was deleted.<div class="flex mt">'+(r==='connect'?'<button class="btn btn-small" onclick="premiumAgain()">Check again</button>':r==='signin'||buy?'<button class="btn btn-small" onclick="go(\'settings\')">'+(buy&&r!=='signin'?'Continue for $4.99 a month':'Sign in')+'</button>':'')+'<button class="btn-ghost btn-small" onclick="exportData()">Export a backup</button></div></div>'}
-function premiumDay(at){return new Date(at).toLocaleDateString(undefined,{month:'long',day:'numeric'})}
+function pausedBadge(s){return planPaused(s)?' <span class="badge" style="margin-left:6px;white-space:nowrap">View only</span>':''}
+function pausedHTML(s){if(!planPaused(s))return '';const p=window.StudyHallPay,r=p.reason(),a=p.answer(),none=neverPremium(),end=premiumDay(a&&(a.ended||a.until)||p.endedAt()); // the server's date, so a wrong device clock does not change it
+const why=r==='signin'?'Sign in to use Premium.':r==='connect'?'Connect to the internet so we can check your Premium.':none?'This plan was made with Premium, which this account does not have.':'Your Premium ended'+(end?' on '+end:'')+'.';
+const buy=flag('billing')&&p.offer();
+return '<div class="notice" role="note"><b>View only.</b> '+why+' You can still see your topics, schedule, notes and progress. Nothing was deleted.<div class="flex mt">'+(r==='connect'?'<button class="btn btn-small" onclick="premiumAgain()">Check again</button>':r==='signin'||buy?'<button class="btn btn-small" onclick="go(\'settings\')">'+(r==='signin'?'Sign in':none?'See Premium':'Continue for $4.99 a month')+'</button>':'')+'<button class="btn-ghost btn-small" onclick="exportData()">Export a backup</button></div></div>'}
+function premiumDay(at){const d=new Date(at||NaN);return isNaN(d)?'':d.toLocaleDateString(undefined,{month:'long',day:'numeric'})}
 function premiumAgain(){window.StudyHallPay.again()}
 /* One line on the dashboard during the last two days of a trial. */
-function trialEndHTML(){const p=window.StudyHallPay,end=p&&p.trialEnds?p.trialEnds():0;return end?'<div class="notice" role="note" style="margin-bottom:var(--s3)">Your Premium trial ends on '+premiumDay(end)+'. Plans made with Premium then become view only. Nothing is deleted and nothing is charged.</div>':''}
+function trialEndHTML(){const p=window.StudyHallPay,end=p&&p.trialEnds?p.trialEnds():0;return end?'<div class="notice" role="note" style="margin-bottom:var(--s3)">Your Premium trial ends on '+premiumDay(end)+'. '+(p.answer().canBuy?'Plans made with Premium then become view only. ':'')+'Nothing is deleted and nothing is charged.</div>':''}
 function refusePaused(s){if(!planPaused(s))return false;toast(pausedText(),4200);if(window.StudyHallPay.reason()==='connect')window.StudyHallPay.again();return true}
 function planById(id){return state.subjects.find(x=>x.id===id)}
 /* The timer of a plan that became view only stops at the moment access ended, even when this is noticed later (closed page, sleeping laptop). `leaving`: the account is being signed out, so it stops now. */

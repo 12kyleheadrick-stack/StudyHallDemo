@@ -213,7 +213,7 @@ export class Ledger {
     const u = await this.user(a.uid), g = await this.money(a, u), p = access(u, a.now), v = this.honest(this.view(u, a), u, a, g), open = g.sale, paid = Object.values((u && u.subs) || {}).some(f => f.paid), gone = !!(u && u.closed);
     // A trial that ended while nobody can buy stays open, so a student is never locked out with no way to pay.
     const state = a.dev ? 'developer' : p.state === 'ended' && !paid && (!open || g.later) ? 'extra' : p.state;
-    return { now: a.now, state, canManage: Object.values((u && u.subs) || {}).some(f => f.live && f.customer), plansOpen: ['developer', 'member', 'trial', 'extra'].includes(state), until: p.until, graceUntil: p.renews ? p.end : 0, renews: p.renews, failed: p.failed, processing: p.processing,
+    return { now: a.now, state, canManage: Object.values((u && u.subs) || {}).some(f => f.live && f.customer), plansOpen: ['developer', 'member', 'trial', 'extra'].includes(state), until: p.until, graceUntil: p.renews ? p.end : 0, ended: p.state === 'ended' ? p.end : 0, renews: p.renews, failed: p.failed, processing: p.processing,
       limit: v.limit, used: v.used, remaining: v.remaining, ...(v.short ? { short: v.short } : {}), resets: v.resets || 0, trialAvailable: !a.dev && p.state === 'none' && !p.processing && g.trial && !gone, canBuy: !a.dev && open && !g.later && !gone && (p.state !== 'member' || p.lapsed) && !p.processing };
   }
   /* One open payment page per account, so two tabs cannot buy twice. Looking for room and taking it are one operation, so two students cannot take the same room. */

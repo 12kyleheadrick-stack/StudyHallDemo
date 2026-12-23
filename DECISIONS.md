@@ -116,12 +116,13 @@ No stored shape changed, no migration. Rollback: revert the commit.
 - A plan made with Premium becomes view only when Premium ends: it can be read, exported and deleted, and nothing else is written to it. Time earned before the end is saved once. Free plans are never affected.
 - A renewing member stays open offline until 7 days after the paid date. A trial or a cancelled membership closes on its known end date. Editing returns when the server confirms Premium.
 - No saved plan is changed or removed by this. The last membership answer is kept beside the plans, per account, and is removed at a shared-computer sign-out.
-- One timer change is not behind the flag, because it protects recorded time on every plan: signing out saves the running timer's time before the last sync.
+- One timer change is not behind the flag, because it protects recorded time on every plan: signing out stops the running timer and saves its time before the last sync.
 - Tried and taken out: saving the time so far when the device clock is set back. It guessed at each change, so a clock that went forward 3 hours and back again turned 20 minutes into more than 3 hours. The timer measures from its start time as before, which corrects itself when the clock is corrected.
 - Later, not in this change: time already on a running timer is lost if the device clock is set back and stays back. This was so before. A real fix needs a timer that does not depend on the device clock.
 - The latest device time seen is kept with the membership answer. Setting the clock back does not reopen an ended plan offline: it asks to connect. Any answer from the server resets it, so a clock that was wrong for a while never keeps a member out once online.
 - A browser can hold an older `app.js` beside newer files for a short time after an update. Calls from `mastery.js`, `intake-ui.js` and `accounts.js` to functions new in this change are guarded, so an ordinary plan can still be edited then.
 - Not decided here: a former paying member who wants Premium back while buying is paused stays view only until buying opens. Only ended trials stay open then (design, row 8).
+- Deleting an account locks the account card in that tab until it ends. Independent QA found that a sign-out during the wait lost the plans. The wait for the Premium question (up to 5 seconds, 20 once Premium is on) made this easy to hit.
 - Before turning it on: deploy the Worker first, so `/premium/status` sends `now`. Without it a member is asked to connect after 7 days.
 - Rollback: leave `premiumPay` false, which opens every plan, or revert the PR. A revert also removes the sign-out timer change. Saved plans need no change either way.
 ## 2026-12-22 · studymeadow.app switched to Cloudflare

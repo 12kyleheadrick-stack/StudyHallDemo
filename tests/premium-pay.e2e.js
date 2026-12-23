@@ -163,7 +163,17 @@ async function runAction({ sid, at, run, base, open }) {
   task(async () => {
     const end = T0 + 3 * DAY, line = 'Your Premium trial ends on January 16.', c = await open({ reply: trialTo(end) }); c.name = 'trial reminder'; const on = () => c.p.evaluate(() => { go('dashboard'); return document.getElementById('app').innerText; });
     ok('no reminder three days before the trial ends', !(await on()).includes('trial ends')); await c.p.clock.fastForward(DAY + 5 * MIN); await c.check(); ok('a reminder during the last two days', (await on()).includes(line)); if (process.env.SHOTS) await c.p.screenshot({ path: path.join(process.env.SHOTS, 'trial-reminder.png') });
+    ok('it does not say that plans close while nobody can buy: they stay open then', !/view only/i.test(await on())); c.reply = now => ({ ...trialTo(end)(now), canBuy: true }); await c.check(); ok('and says it when they do', /then become view only/.test(await on()));
     c.reply = member; await c.check(); ok('no reminder for a member', !(await on()).includes('trial ends')); await c.close();
+  });
+
+  task(async () => {
+    const c = await open({ flags: ON + '&flag=billing:on', reply: member }), see = async reply => { c.reply = reply; await c.check(); return c.p.evaluate(id => { openSubject(id); return document.getElementById('app').innerText; }, c.sid); }; c.name = 'end dates';
+    let n = 0; const later = now => now - 5 * DAY + ++n, off = r => now => r(later(now)); // the device clock is 5 days ahead of the server
+    ok('a wrong device clock does not change the end date', (await see(off(now => ({ ...ended(now), until: now - DAY })))).includes('Your Premium ended on January 7.'));
+    ok('after a failed renewal the date is when the plans closed, 7 days after the paid date', (await see(off(now => ({ ...ended(now), until: now - 8 * DAY, ended: now - DAY })))).includes('Your Premium ended on January 7.'));
+    const none = await see(off(now => ({ now, state: 'none', plansOpen: false, until: 0, renews: false, trialAvailable: true }))); ok('an account that never had Premium is not told it ended', /made with Premium/.test(none) && !/ended/.test(none) && /See Premium/.test(none), none.slice(0, 300)); ok('nor when a change is refused', !/ended/.test(await c.p.evaluate(() => pausedText())));
+    const bad = await see(off(now => ({ ...ended(now), until: 9e15 }))); ok('a damaged date is left out', /Your Premium ended\./.test(bad) && !/Invalid/.test(bad), bad.slice(0, 300)); await c.close();
   });
 
   /* 2. Press every control on every screen of a paused plan. */

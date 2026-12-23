@@ -92,8 +92,10 @@
     if (!root.document.hidden && on() && (since >= HOUR || since < 0 || session.decision().reason === 'connect' || (failures && !session.decision().open))) automatic('resume');
   });
   root.StudyHallPay = { on, check, again: () => automatic('refused'), restore, accountChanged, answer: session.answer, endedAt: session.endedAt,
-    // When the trial ends, on this device's clock, during its last two days. Otherwise 0.
-    trialEnds: () => { if (!on() || session.answer()?.state !== 'trial') return 0; const { open, until } = session.decision(); return open && until - Date.now() <= 48 * HOUR ? until : 0; },
+    // When the trial ends (the server's date), during its last two days. Otherwise 0.
+    trialEnds: () => { const answer = session.answer(); if (!on() || answer?.state !== 'trial') return 0; const { open, until } = session.decision(); return open && until - Date.now() <= 48 * HOUR ? answer.until : 0; },
+    // Something to start or buy right now, for a student whose plan is view only.
+    offer: () => { const answer = session.answer(); return !!answer && !!(answer.canBuy || (answer.state === 'none' && answer.trialAvailable)); },
     reason: () => session.decision().reason,
     open: () => !on() || session.decision().open };
 })(globalThis);
