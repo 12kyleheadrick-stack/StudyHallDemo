@@ -114,7 +114,7 @@
         // was asked last when that is equal. A damaged timestamp already in
         // the cache must not defeat every live check.
         const newer = account.answer !== previous && account.answer?.now - answer.now;
-        if (newer > 0 || (newer === 0 && request < owner.accepted)) return;
+        if (newer > 0 || (newer === 0 && (request < owner.accepted || account.answer !== account.own))) return;
         owner.accepted = request;
         account.answer = account.own = answer;
         account.firstFail = 0;

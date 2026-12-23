@@ -288,6 +288,14 @@ test('two tabs saving at the same moment: the tab with the newer answer puts it 
   f.data.delete(key); two.decision();
   assert.equal(f.data.size, 0, 'a removed record stays removed');
 });
+test('two tabs with an answer of the same moment: the one saved first counts in both', async () => {
+  const f = fixture(), one = f.session(), two = f.session(); let finish;
+  for (const s of [one, two]) { s.accountChanged('a', f.storage); await s.check(async () => renewing); }
+  const slow = two.check(() => new Promise(resolve => { finish = resolve; }));
+  await one.check(async () => ({ ...ended, now: start + 1000 }));
+  finish({ ...renewing, now: start + 1000 }); await slow;
+  for (const s of [one, two]) assert.deepEqual(s.decision(), closed('ended'));
+});
 test('a damaged future answer in another tab does not come back over a live one', async () => {
   const f = fixture(), key = 'studyHallDemo_premium_a', one = f.session(), two = f.session();
   f.data.set(key, JSON.stringify({ answer: { ...renewing, now: start + 400 * day, until: start + 401 * day, graceUntil: start + 408 * day }, firstFail: 0 }));
