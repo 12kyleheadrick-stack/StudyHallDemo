@@ -17,6 +17,15 @@ const WANT = [
   ['Anatomy and Physiology', 'The endocrine system', 'Endocrine gland'], ['A&P 1', 'Endocrine system', 'gland'], ['Anatomy', 'Joints', 'joint'], ['Human Anatomy and Physiology', 'Joints and articulations', 'joint'],
   ['Anatomy', 'Kidneys', 'Nephron'], ['Anatomy', 'Respiratory gas exchange', 'Trachea'], ['Anatomy', 'Skeletal system and bone growth', 'Axial skeleton'], ['Anatomy', 'Blood types', 'Artery'], ['Anatomy', 'The eye', 'Cornea'],
   ['Anatomy', 'Tissue types', 'Epithelial'], ['Anatomy', 'Small intestine', 'digestion'], ['Finals', 'The nervous system', 'Neuron'],
+  // found by the independent review of PR 309
+  ['AP Chemistry', 'Intermolecular forces', 'Intermolecular force'], ['Chemistry', 'Entropy', 'entropy'], ['Chemistry', 'Half life', 'Half-life'],
+  ['Finals', 'Function of the kidney', 'Nephron'], ['Finals', 'Functions of the liver', 'digestion'], ['Finals', 'Functions of the skin', 'Epidermis'], ['Finals', 'Structure and function of the heart', 'Artery'], ['My study plan', 'Functions of blood', 'Artery'], ['Study', 'Function of enzymes', 'Enzyme'],
+  ['Midterms', 'Functions of government', ''], ['Finals', 'Functions of management', ''], ['Finals', 'Executive functions', ''], ['Finals', 'Functions', 'function'], ['Finals', 'Domain and range of functions', 'domain'], ['Finals', 'Functions of several variables', 'several variables'], ['Finals', 'Quadratic functions', 'quadratic'],
+  ['Algebra 1', 'Graphing linear inequalities', 'inequal'], ['Algebra 1', 'Word problems with systems', 'system'], ['Algebra 1', 'Writing linear equations from two points', 'line equation'], ['Algebra 1', 'Irrational numbers', ''], ['Algebra 2', 'Holes and asymptotes', 'asymptote'],
+  ['Algebra 1', 'Variables on both sides', 'multi-step'], ['Algebra 1', 'Standard form', ''], ['Algebra 2', 'Circles in standard form', 'equation of a circle'], ['Algebra 1', 'FOIL', 'polynomial operation'], ['Algebra 1', 'Multiplying binomials', 'polynomial operation'], ['Algebra 1', 'Polynomials and factoring', 'factor'], ['Finals', 'Parametric, polar and vector functions', 'vectors in mathematics'], ['Algebra 2', 'Remainder theorem', 'polynomial division'],
+  ['Algebra 2', 'Binomial theorem', 'expansion practice'], ['Algebra 2', 'Radical equations', 'radical equation'], ['Algebra 1', 'Linear vs exponential', 'exponential'], ['Algebra 1', 'sequences', 'sequences'], ['Finals', 'Series', 'series'], ['Finals', 'Power', 'power'], ['Finals', 'Angles', 'angles'],
+  ['Business', 'Supply chain', ''], ['Accounting', 'Cash flow', ''], ['AP Psychology', 'Neurons', 'Neurotransmitter'], ['Psychology', 'The neuron', 'Neurotransmitter'], ['AP Psychology', 'Genetics', 'Allele'], ['AP Biology', 'Hardy Weinberg', 'Allele'], ['AP Physics', 'Graphs of motion', 'Velocity'], ['Macroeconomics', 'The Fed', 'Monetary policy'],
+  ['A&P 1', 'Sensory receptors', 'Transduction'], ['A&P 1', 'Anatomical terminology', 'Anatomical position'], ['A&P 1', 'Planes of the body', 'Sagittal plane'], ['A&P 1', 'Taste and smell', 'Olfaction'], ['A&P 1', 'The skull', 'Cranium'], ['A&P 1', 'Membrane potential', 'Resting potential'], ['A&P 1', 'Upper limb muscles', 'Biceps'], ['A&P 2', 'Male reproductive anatomy', 'Spermatogenesis'],
   // a shared word in another subject
   ['AP Psychology', 'The endocrine system', 'gland'], ['AP Psychology', 'Power and obedience', 'Conformity'], ['Criminal Justice', 'The court system', 'Trial court'], ['Finals', 'The solar system', 'planet'], ['Finals', 'Growth mindset', 'mindset'],
   ['Finals', 'Economic growth', 'Real GDP'], ['AP Computer Science A', 'Inheritance', 'Encapsulation'], ['Operating Systems', 'Memory management', 'RAM'], ['Environmental Science', 'Ecosystems and energy flow', 'Producer'],
@@ -31,11 +40,13 @@ const WANT = [
   const got = await p.evaluate(W => W.map(([c, t]) => { const s = { id: 'x', name: c, topics: [t] }, m = materialOf(s, t); return { has: hasPractice(s, t) || !!kbFor(s, t), text: m.cat ? m.cat.re.source : m.e ? m.e.mod + ' ' + m.e.t.map(x => x[0]).join(' ') : '' }; }), WANT);
   WANT.forEach(([c, t, w], i) => ok(`${c} / ${t} gets ${w || 'no material'}`, w ? got[i].has && got[i].text.toLowerCase().includes(w.toLowerCase()) : !got[i].has, got[i].text || 'none'));
   const r = await p.evaluate(() => {
-    const I = StudyHallIntake, out = { bad: [], kinds: [], old: {} }, dead = m => !m || !(m.cat || m.e);
+    const I = StudyHallIntake, out = { bad: [], kinds: [], first: [], old: {} }, dead = m => !m || !(m.cat || m.e);
     Object.entries(TOPIC_MATERIAL).forEach(([id, to]) => { if (!I.BY[id]) out.bad.push('unknown topic ' + id); else if (to !== 0 && dead(nodeMaterial(id))) out.bad.push(id + ' -> ' + to + ' finds nothing'); });
     TOPIC_WORDS.forEach(w => { if (w[2] !== 0 && (!I.BY[w[2]] || dead(nodeMaterial(w[2])))) out.bad.push('words ' + w[1] + ' -> ' + w[2]); });
     /* library entries stay inside the kinds listed for the topic */
     I.NODES.forEach(n => { const m = nodeMaterial(n.id); if (m.cat && n.kind !== 'math') out.kinds.push(n.id + ' gets generated math'); if (n.kind === 'math' && m.e && m.e.k !== 'math') out.kinds.push(n.id + ' gets ' + m.e.k); });
+    /* an entry of the topic's own subject wins over one of a neighbouring subject (Intermolecular forces: chemistry, not Newton's laws) */
+    I.NODES.forEach(n => { const own = (TOPIC_KINDS[n.kind] || [])[0], m = nodeMaterial(n.id); if (!(n.id in TOPIC_MATERIAL) && m.e && m.e.k !== own && KB.some(e => e.k === own && e.re.test(n.name))) out.first.push(n.id + ' gets ' + m.e.k + ', not ' + own); });
     /* a topic typed with its full name, in a plan of its own subject, gets exactly that topic's material (calculus full names and the hand-made everyday names of kb-aliases.js go first) */
     const NAMES = { math: 'Mathematics', physics: 'Physics', chemistry: 'Chemistry', biology: 'Biology', earth: 'Earth science', history: 'History', gov: 'Government', econ: 'Economics', business: 'Business', psych: 'Psychology', cs: 'Computer Science', eng: 'Engineering' };
     out.exact = I.NODES.filter(n => NAMES[n.kind]).filter(n => { const m = materialOf({ name: NAMES[n.kind], topics: [] }, n.name), w = nodeMaterial(n.id); return !(m.cat && m.cat.first) && !(m.e && m.e.al && m.e.al.some(a => a.t.test(n.name))) && (m.cat !== w.cat || m.e !== w.e); }).map(n => n.id);
@@ -47,6 +58,7 @@ const WANT = [
   });
   ok('every correction points at a real topic and real material', r.bad.length === 0, r.bad.join('; '));
   ok('no topic gets generated math or a library entry of another subject', r.kinds.length === 0, r.kinds.join('; '));
+  ok('material of the own subject goes first', r.first.length === 0, r.first.join('; '));
   ok('a topic under its own name gets its own material', r.exact.length === 0, r.exact.length + ': ' + r.exact.join(', '));
   ok('answered practice from before keeps its questions', r.old.math); ok('unanswered practice gets the right subject', r.old.fresh); ok('newly answered practice keeps the right subject', r.old.kept);
   ok('no page errors', errs.length === 0, errs.join(' | '));

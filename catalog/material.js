@@ -22,7 +22,7 @@
     compound: 'prob', m_interval: 'ineq', md_inequapps: 'ineq', md_absextrema: 'extrema', lineq: 'md_twostep', md_ratetime: 'md_literal',
     slope: '~^slope practice$', lines: '~^line equation practice$', md_ptslope: '~^line equation practice$', m_slopeapps: '~^line equation practice$',
     rational: '~^rational expression practice$', rationaleq: '~^rational equation practice$', rationalfn: '~^asymptote practice$', md_asymptote: '~^asymptote practice$',
-    varyio: '~^variation practice$',
+    varyio: '~^variation practice$', poly: '~^polynomial operation practice$', md_polyops: '~^polynomial operation practice$', polydiv: '~^polynomial division practice$', remfactor: '~^polynomial division practice$', radeq: '~^radical equation practice$', pascal: '~^expansion practice$',
     /* geometry and trigonometry */
     geobasics: '~^angle practice$', trianglesum: '~^angle practice$', md_angles: '~^angle practice$', lawcos: 'lawsin', md_circleangles: 'circlethm', circles1: '~^circle measure practice$', md_circlearea: '~^circle measure practice$',
     congruence: 0, md_triproof: 0, md_similar2: 'ratios', md_trianglecenters: 0, transfm: 'coord', md_transform2: 'coord', m_geometryloci: 'coordgeo', md_coordproof: 'coordgeo', m_3dgeo: 'mvec', m_geomdiff: 0,
@@ -50,7 +50,15 @@
   };
   /* Wordings where the topic map names a wider, second or wrong topic: [kind of the topic or of the plan, words, topic id or 0]. The first match wins. */
   root.TOPIC_WORDS = [
-    ['other', /^(alpha|beta)$/i, 0],
+    ['other', /^(alpha|beta)$/i, 0], ['other', /executive functions?/i, 0], ['other', /^(the )?kidneys?$/i, 'urinary'], ['biology', /^(the )?kidneys?$/i, 'urinary'], ['other', /^(sequences (and|&) )?series$/i, 'seriesum'],
+    /* algebra */
+    ['math', /linear inequalit/i, 'ineq'], ['math', /quadratic inequalit/i, 'quadineq'], ['math', /word problems?.*\bsystems?\b|\bsystems?\b.*word problems?/i, 'systems'], ['math', /equations?.*(from|given|through) (two|2|a) points?/i, 'md_ptslope'], ['math', /\birrational/i, 0],
+    ['math', /\bholes?\b|asymptote/i, 'rationalfn'], ['math', /variables? on (both|each) sides?/i, 'lineq'], ['math', /circles?.*(standard|general) form|(standard|general) form.*circles?/i, 'circleeq'], ['math', /^standard form$/i, 0], ['math', /linear (vs\.?|versus|and|or) exponential/i, 'expfn'],
+    ['math', /polynomials? (and|&) factoring/i, 'factor'], ['math', /^foil\b|multiply(ing)? (binomials|polynomials)/i, 'poly'], ['math', /(remainder|factor) theorem|synthetic division/i, 'polydiv'], ['math', /binomial (theorem|expansion)/i, 'pascal'], ['math', /^sequences$/i, 'arithseq'],
+    /* anatomy and physiology */
+    ['biology', /anatomical (terms|terminology|position)|body planes|planes of the body|directional terms/i, 'anatterms'], ['biology', /^(the )?(five|5|special) senses$|^(the )?senses$|taste (and|&) smell|smell (and|&) taste/i, 'senses'], ['biology', /sensory receptors?/i, 'nr_sensory'],
+    ['biology', /^(the )?(skull|cranium|spine|vertebral column|rib cage)$/i, 'ad_axial'], ['biology', /membrane potentials?/i, 'nr_electro'], ['biology', /^((upper|lower) (limb|body|leg|arm) muscles|(leg|arm) muscles|muscles of the .+)$/i, 'ad_musclemap'], ['biology', /^(male|female) reproductive (anatomy|system)/i, 'ad_repromale'], ['biology', /hardy.?weinberg/i, 'popgen'],
+    ['psych', /\bneurons?\b/i, 'ps_neuro'], ['psych', /^genetics$/i, 'mendel'], ['chemistry', /half.?li(fe|ves)/i, 'cd_nuclear'], ['physics', /graphs? of motion|motion graphs?/i, 'kinematics'], ['econ', /^(the )?fed$/i, 'ec_monetary'], ['business', /supply chain|cash flow/i, 0],
     ['history', /french revolution/i, 'hd_wh_frrev'],
     ['history', /harlem/i, 'us_twenties'], ['history', /articles of confederation/i, 'us_confed'],
     ['math', /orthogonal/i, 'ml_ortho'], ['math', /nonlinear (systems|equations)/i, 'systems'], ['math', /translations|dilations/i, 'transfm'], ['math', /polynomial rings/i, 'm_abstract'], ['math', /circumference/i, 'circles1'],
