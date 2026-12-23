@@ -226,7 +226,7 @@
         .then(function () {
           var kept = typeof root.flag === 'function' && root.flag('aiPlans') ? ' If you used Premium, a small record of it stays for about a year (see the privacy policy).' : '';
           var lost = '', put = function (text) { try { root.localStorage.setItem(S.keys.guest, text); return true; } catch (e) { return false; } };
-          var clear = function () { try { store(sess.shared).removeItem(S.keys.account(sess.uid)); store(sess.shared).removeItem('studyHallDemo_backup_' + S.keys.account(sess.uid)); store(sess.shared).removeItem(S.keys.base(sess.uid)); store(sess.shared).removeItem(S.keys.account(sess.uid) + '_corrupt_backup'); if (root.dropCopies) root.dropCopies(S.keys.account(sess.uid)); } catch (e) {} };
+          var clear = function () { try { store(sess.shared).removeItem(S.keys.account(sess.uid)); store(sess.shared).removeItem('studyHallDemo_premium_' + sess.uid); store(sess.shared).removeItem('studyHallDemo_backup_' + S.keys.account(sess.uid)); store(sess.shared).removeItem(S.keys.base(sess.uid)); store(sess.shared).removeItem(S.keys.account(sess.uid) + '_corrupt_backup'); if (root.dropCopies) root.dropCopies(S.keys.account(sess.uid)); } catch (e) {} };
           if (!drop) {
             var latest = plansToKeep(host.getState()); forget(); /* its room is what the guest plans now need */
             if (!put(latest)) { clear(); if (!put(latest)) { put(saved); lost = ' Changes made while the account was being deleted could not be kept.'; } }
@@ -359,6 +359,6 @@
     if (session) setTimeout(function () { if (!session) return; lookup().then(function (ok) { if (ok) { return syncNow({ force: true, adoptAlways: !getEngine().baseExists() }); } if (host.unverified) host.unverified(); host.render(); }, function () {}); }, 1200);
     return api;
   }
-  var api = { init: init, storage: storage, card: card, act: function (a, b) { if (session && !current(session)) { host.render(); return; } var f = acts[a]; if (f) return f(b); }, changed: function () { if (session && session.emailVerified) schedule(); }, accountId: function () { return current(session) ? session.uid : null; }, active: function () { return current(session); }, verified: function () { return !!(current(session) && session.emailVerified); }, token: function () { return refresh(false); }, wantsSettings: function () { return !!(ui.verifyCode || ui.resetCode); } };
+  var api = { uid: function () { return session && session.uid; }, store: function () { return session && store(session.shared); }, init: init, storage: storage, card: card, act: function (a, b) { if (session && !current(session)) { host.render(); return; } var f = acts[a]; if (f) return f(b); }, changed: function () { if (session && session.emailVerified) schedule(); }, accountId: function () { return current(session) ? session.uid : null; }, active: function () { return current(session); }, verified: function () { return !!(current(session) && session.emailVerified); }, token: function () { return refresh(false); }, wantsSettings: function () { return !!(ui.verifyCode || ui.resetCode); } };
   root.StudyHallAccounts = api;
 })(window);

@@ -72,6 +72,53 @@ const guestState = (name, id = 'g1') => ({ subjects: [subj(id, name)], quickTask
   // 6. wrong password and duplicate
   const D = await open(browser, srv); await settings(D); await D.fill('#acctEmail', 'ann@example.com'); await D.fill('#acctPw', 'nope'); await D.click('button:text-is("Sign in")'); await D.waitForSelector('text=Wrong email or password');
   ok('wrong password: plain message, nothing stored', !(await D.evaluate(() => localStorage.getItem('studyHallDemo_session'))));
+  {
+    const p = await open(browser, srv);
+    await settings(p);
+    await signIn(p, 'ann@example.com', { shared: true });
+    await p.waitForSelector('text=Sync now');
+    await p.evaluate(() => {
+      const key = 'studyHallDemo_session';
+      sessionStorage.setItem(key, JSON.stringify({ ...JSON.parse(sessionStorage.getItem(key)), expiresAt: 1 }));
+    });
+    await p.route('**/premium/status', r => r.fulfill({ headers: {
+      'access-control-allow-origin': '*', 'access-control-allow-headers': '*'
+    }, json: { state: 'ended', plansOpen: false, now: Date.now() } }));
+    await p.goto(PAGE + '?flag=aiPlans:on&flag=premiumPay:on');
+    await p.waitForFunction(() => window.StudyHallPay?.answer()?.state === 'ended', null, { timeout: 8000 });
+    ok('expired startup token retries membership after account refresh', !p.errs.length);
+    await p.context().close();
+  }
+  // Exercise the real sign-in and sign-out hooks with a local status stub.
+  for (const width of [390, 820, 1280]) {
+    const p = await open(browser, srv, { query: '?flag=aiPlans:on&flag=premiumPay:on' });
+    await p.setViewportSize({ width, height: 900 });
+    await p.evaluate(() => {
+      const original = window.fetch;
+      window.fetch = (url, opts) => {
+        if (!String(url).endsWith('/premium/status')) return original(url, opts);
+        window.statusCalls = (window.statusCalls || 0) + 1;
+        if (window.statusCalls > 1) return new Promise(resolve => { window.reply = resolve; });
+        return Promise.resolve(Response.json({ state: 'ended', plansOpen: false, now: Date.now() }));
+      };
+    });
+    await settings(p);
+    await signIn(p, 'ann@example.com', { shared: true });
+    await p.waitForSelector('text=Sync now');
+    ok('shared membership stays in session storage at ' + width, await p.evaluate(() =>
+      window.statusCalls === 1 && !StudyHallPay.open() && Object.keys(sessionStorage).some(k => k.startsWith('studyHallDemo_premium_')) &&
+      !Object.keys(localStorage).some(k => k.startsWith('studyHallDemo_premium_'))));
+    await p.evaluate(() => { window.pending = StudyHallPay.check('settings'); });
+    await p.click('#acctCard button:text-is("Sign out")');
+    await p.waitForSelector('#acctEmail');
+    ok('late membership cannot restore a signed-out session at ' + width, await p.evaluate(async () => {
+      window.reply(Response.json({ state: 'developer', plansOpen: true, now: Date.now() }));
+      await window.pending;
+      return !StudyHallPay.answer() && !StudyHallPay.open() &&
+        !Object.keys(sessionStorage).some(k => k.startsWith('studyHallDemo_premium_'));
+    }) && !p.errs.length);
+    await p.context().close();
+  }
   // Hold an old tab's token response until another tab has replaced its account.
   {
     const fake = fakeFirebase();
@@ -194,6 +241,50 @@ const guestState = (name, id = 'g1') => ({ subjects: [subj(id, name)], quickTask
     await p.reload(); await settings(p); await p.waitForSelector('text=Synced just now');
     ok('a sign-in saved by the previous version keeps working', await p.evaluate(() => StudyHallAccounts.token().then(() => true, () => false)));
     await p.context().close();
+  }
+  // Membership checks with a fake clock: expired sign-ins, a corrected device clock, a flapping connection.
+  {
+    const H = 3600000, DAY = 24 * H, T0 = Date.UTC(2027, 0, 10, 12), cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' };
+    const member = now => ({ now, state: 'member', plansOpen: true, until: T0 + 20 * DAY, graceUntil: T0 + 27 * DAY, renews: true });
+    const member0 = { at: T0 - 40 * DAY, now: T0 - 40 * DAY, state: 'member', plansOpen: true, renews: true, until: T0 - 10 * DAY, graceUntil: T0 - 3 * DAY };
+    const start = async ({ net = true, exp = T0 + 59 * 60000, reply = member, saved } = {}) => {
+      const fake = fakeFirebase(); fake.users.a = { uid: 'a', email: 'a@example.com', pw: 'pw-123456', verified: true };
+      const ctx = await browser.newContext({ serviceWorkers: 'block' }); await fake.attach(ctx); const c = { net, reply, status: 200, calls: 0, fake };
+      await ctx.route(/googleapis\.com/, r => c.net ? r.fallback() : r.abort());
+      const p = c.p = await ctx.newPage(); p.errs = []; p.on('pageerror', e => p.errs.push(String(e)));
+      await ctx.route('**/premium/status', async r => { if (r.request().method() === 'OPTIONS') return r.fulfill({ status: 204, headers: cors }); if (!c.net) return r.abort(); c.calls++; return r.fulfill({ status: c.status, headers: cors, json: c.reply(await p.evaluate(() => Date.now())) }); });
+      await p.clock.install({ time: T0 });
+      await p.addInitScript(([e, s]) => { if (localStorage.getItem('__s')) return; localStorage.setItem('__s', '1'); localStorage.setItem('studyHallDemo_session', JSON.stringify({ uid: 'a', email: 'a@example.com', idToken: 'none', refreshToken: 'rt-a', expiresAt: e, emailVerified: true })); if (s) localStorage.setItem('studyHallDemo_premium_a', JSON.stringify({ answer: s, firstFail: 0 })); }, [exp, saved]);
+      c.wait = async ms => { for (let i = 0; i < 12; i++) { await p.clock.runFor(Math.round(ms / 12)); await new Promise(r => setTimeout(r, 25)); } };
+      c.isOpen = () => p.evaluate(() => StudyHallPay.open()); c.fire = (name, n = 1) => p.evaluate(([e, k]) => { for (let i = 0; i < k; i++) (e === 'online' ? window : document).dispatchEvent(new Event(e)); }, [name, n]);
+      await p.goto(PAGE + '?flag=aiPlans:on&flag=premiumPay:on'); await p.waitForSelector('#navSet'); await c.wait(3000); return c;
+    };
+    await Promise.all([
+      (async () => { const c = await start({ net: false, exp: T0 - 1, saved: member0 }); const before = await c.isOpen(); c.net = true; await c.fire('online'); await c.wait(10000);
+        ok('membership: opened offline with an expired sign-in, reconnecting reopens a paying member', !before && await c.isOpen() && c.calls >= 1, before + ' ' + c.calls); await c.p.context().close(); })(),
+      (async () => { const end = T0 + 3 * H, c = await start({ reply: now => now < end - H ? { now, state: 'trial', plansOpen: true, until: end, graceUntil: 0, renews: false } : member(now) }); const n = c.calls; await c.p.clock.fastForward(end - T0 + 1000); await c.wait(20000);
+        ok('membership: a trial that ends on screen is checked again with a fresh sign-in', c.calls > n && await c.isOpen(), n + ' ' + c.calls); await c.p.context().close(); })(),
+      (async () => { const c = await start(); await c.p.clock.setSystemTime(T0 - 10 * DAY); const locked = !(await c.isOpen()); await c.fire('visibilitychange'); await c.wait(3000);
+        ok('membership: a device clock set back 10 days is checked again on return', locked && await c.isOpen()); await c.p.context().close(); })(),
+      (async () => { const c = await start(); await c.p.clock.setSystemTime(T0 - 10 * DAY); await c.p.clock.fastForward(H + 1000); await c.wait(3000);
+        ok('membership: and within the hour if the page stays on screen', await c.isOpen()); await c.p.context().close(); })(),
+      (async () => { const c = await start({ net: false, exp: T0 - 1, saved: member0 }); c.net = true; c.status = 500; await c.fire('online'); await c.wait(8000); const failed = !(await c.isOpen()) && c.calls === 1; c.status = 200; await c.fire('visibilitychange'); await c.wait(3000);
+        ok('membership: after a failed check, coming back to the tab tries again without waiting an hour', failed && await c.isOpen(), String(c.calls)); await c.p.context().close(); })(),
+      (async () => { const c = await start({ net: false, exp: T0 - 1, saved: member0 }); c.net = true; c.status = 500; await c.fire('online'); await c.wait(8000); const failed = !(await c.isOpen()); c.status = 200; await c.wait(34000);
+        ok('membership: one failed check is repeated by itself while the page stays on screen', failed && await c.isOpen(), String(c.calls)); await c.p.context().close(); })(),
+      (async () => { const c = await start({ net: false, exp: T0 - 1, saved: member0 }); c.net = true; c.status = 500; await c.fire('online'); for (let i = 0; i < 8; i++) await c.wait(120000);
+        ok('membership: and gives up after three more tries', c.calls === 4, String(c.calls)); await c.p.context().close(); })(),
+      (async () => { const c = await start(); const o = await c.p.context().newPage(); await o.goto(PAGE); await o.waitForSelector('#navSet'); let go; const g = new Promise(r => { go = r; }); let held; const h = new Promise(r => { held = r; });
+        await c.p.route('**/premium/status', async r => { if (r.request().method() !== 'OPTIONS') { held(); await g; } await r.fallback(); }); await c.p.evaluate(() => { StudyHallPay.check('settings'); }); await h;
+        await o.evaluate(() => { localStorage.removeItem('studyHallDemo_session'); localStorage.removeItem('studyHallDemo_premium_a'); }); await c.p.waitForFunction(() => !localStorage.getItem('studyHallDemo_premium_a')); go(); await c.wait(3000);
+        ok('membership: a late answer cannot restore the record after the account is gone in another tab', !(await c.p.evaluate(() => localStorage.getItem('studyHallDemo_premium_a')))); await c.p.context().close(); })(),
+      (async () => { const c = await start(); await c.wait(6000); c.status = 500; const n = c.calls; await c.fire('online', 10); await c.wait(20000); const burst = c.calls - n; await c.wait(30 * 60000);
+        ok('membership: ten reconnects against a failing server send at most two requests, then stop', burst >= 1 && burst <= 2 && c.calls - n === burst, burst + ' ' + (c.calls - n)); await c.p.context().close(); })(),
+      (async () => { const c = await start({ reply: now => ({ now, state: 'trial', plansOpen: true, until: now + 1, graceUntil: 0, renews: false }) }); const n = c.calls; await c.wait(60000);
+        ok('membership: an end time that is always about to pass cannot flood the server', c.calls - n <= 13, String(c.calls - n)); await c.p.context().close(); })(),
+      (async () => { const c = await start(); const had = await c.p.evaluate(() => !!localStorage.getItem('studyHallDemo_premium_a')); await c.p.click('#navSet'); await c.p.click('text=Delete my account'); await c.p.click('text=Really delete'); await c.wait(3000);
+        ok('membership: deleting the account removes its saved membership', had && !c.fake.users.a && !(await c.p.evaluate(() => localStorage.getItem('studyHallDemo_premium_a'))) && !c.p.errs.length, c.p.errs.join(' | ')); await c.p.context().close(); })()
+    ]);
   }
   // Deleting an account and interrupted syncs must never lose plans or claim something untrue. Found in review, 2026-12-21.
   {
