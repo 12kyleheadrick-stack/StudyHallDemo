@@ -123,6 +123,7 @@ No stored shape changed, no migration. Rollback: revert the commit.
 - A browser can hold an older `app.js` beside newer files for a short time after an update. Calls from `mastery.js`, `intake-ui.js` and `accounts.js` to functions new in this change are guarded, so an ordinary plan can still be edited then.
 - Not decided here: a former paying member who wants Premium back while buying is paused stays view only until buying opens. Only ended trials stay open then (design, row 8).
 - Deleting an account locks the account card in that tab until it ends. Independent QA found that a sign-out during the wait lost the plans. The wait for the Premium question (up to 5 seconds, 20 once Premium is on) made this easy to hit.
+- The review tool sends a too-large diff with fewer unchanged lines when Codex can open the files (`--context`), because `app.js` has very long lines. Every changed line is still sent, and the 90,000 limit and the merge gate are unchanged.
 - Before turning it on: deploy the Worker first, so `/premium/status` sends `now`. Without it a member is asked to connect after 7 days.
 - Rollback: leave `premiumPay` false, which opens every plan, or revert the PR. A revert also removes the sign-out timer change. Saved plans need no change either way.
 ## 2026-12-22 · studymeadow.app switched to Cloudflare

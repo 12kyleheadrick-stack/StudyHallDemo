@@ -202,6 +202,14 @@ git('checkout', '-q', 'main'); r = cli(['review']); t('nothing to review on main
 commitFile('big.js', 'x'.repeat(95000) + '\n', 'big');
 r = cli(['review']); t('oversized single file is refused', r.code === 2 && /more than/.test(r.out), r.out);
 git('reset', '-q', '--hard', 'HEAD~1');
+{ // long unchanged lines around small edits (app.js): sent with fewer of them, but only when Codex can open the file
+  const long = c => c.repeat(30000), text = (one, two) => [long('a'), long('b'), one, long('c'), long('d'), two, long('e')].join('\n') + '\n';
+  git('checkout', '-q', '-b', 'long-base'); commitFile('long.js', text('old one', 'old two'), 'base'); const from = git('rev-parse', 'HEAD').trim(); commitFile('long.js', text('new one', 'new two'), 'edit');
+  r = cli(['review', '--base', from]); t('long unchanged lines: still refused when Codex cannot open the file', r.code === 2 && /more than/.test(r.out), r.out);
+  r = cli(['review', '--base', from, '--context']); const seen = JSON.parse(fs.readFileSync(capture, 'utf8')).input;
+  t('long unchanged lines: reviewed with --context, and every changed line is sent', r.code === 0 && ['-old one', '+new one', '-old two', '+new two'].every(x => seen.includes(x)) && seen.length < 90000 + 5000, r.out);
+  commitFile('long.js', text(long('n') + long('n') + long('n') + long('n'), 'x'), 'too big'); r = cli(['review', '--base', from, '--context']); t('a change that is itself over the limit is still refused with --context', r.code === 2 && /more than/.test(r.out), r.out);
+  git('checkout', '-q', 'feature'); git('branch', '-q', '-D', 'long-base'); }
 for (const n of [1, 2, 3]) fs.writeFileSync(path.join(work, 'part' + n + '.js'), ('// ' + n + '\n').repeat(2) + 'y'.repeat(40000) + '\n');
 git('add', '.'); git('commit', '-qm', 'parts');
 r = cli(['review']);
