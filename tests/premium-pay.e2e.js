@@ -148,6 +148,24 @@ async function runAction({ sid, at, run, base, open }) {
     await c.close();
   });
 
+  /* 1b. What the student is told. */
+  for (const width of [390, 820, 1280]) { task(async () => {
+    const shot = async (c, name) => { if (!process.env.SHOTS) return; await c.p.evaluate(() => { scrollTo(0, 0); document.getElementById('toast').style.display = 'none'; }); await c.p.waitForTimeout(200); await c.p.screenshot({ path: path.join(process.env.SHOTS, name + '-' + width + '.png') }); };
+    const flags = ON + '&flag=billing:on', read = c => c.p.innerText('#app'), show = (c, go) => c.p.evaluate(([id, w]) => { if (w === 'dashboard') window.go('dashboard'); else if (w === 'plan') openSubject(id); else if (w === 'edit') goEdit(id); else openTopic(id, 'Quadratic Formula'); }, [c.sid, go]);
+    const c = await open({ width, flags }); c.name = 'texts at ' + width; await show(c, 'dashboard'); ok('open at ' + width + ': nothing says view only', !/view only/i.test(await read(c)));
+    await show(c, 'edit'); ok('the edit screen says that added topics pause with the plan at ' + width, (await read(c)).includes('This plan was made with Premium. Topics you add here become view only with it.')); await c.p.evaluate(() => closeEditor());
+    c.reply = now => ({ ...ended(now), until: now - 3 * DAY, canBuy: true }); await c.check(); await show(c, 'dashboard'); ok('paused at ' + width + ': one plan on the dashboard has the label and no Edit button', await c.p.evaluate(() => { const l = [...document.querySelectorAll('.plan')], b = l.filter(x => x.querySelector('.badge')); return b.length === 1 && /Algebra/.test(b[0].innerText) && /View only/.test(b[0].innerText) && !/\bEdit\b/.test(b[0].innerText) && l.some(x => /\bEdit\b/.test(x.innerText)); })); await shot(c, 'dashboard-view-only');
+    for (const w of ['plan', 'topic']) { await show(c, w); const t = await read(c); ok('paused at ' + width + ': the ' + w + ' page says when it ended and what to do', /View only/.test(t) && t.includes('Your Premium ended on January 10.') && /Nothing was deleted/.test(t) && /Continue for \$4\.99 a month/.test(t) && /Export a backup/.test(t), t.slice(0, 300)); ok('and it fits at ' + width, await c.p.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)); await shot(c, w + '-view-only'); }
+    await c.p.click('text=Continue for $4.99 a month'); ok('continue opens Settings with Premium at ' + width, await c.p.isVisible('#pmBilling'));
+    c.reply = now => ({ ...ended(now + 1), canBuy: false }); await c.check(); await show(c, 'plan'); ok('nobody is offered a purchase that is closed at ' + width, !/4\.99/.test(await read(c)));
+    await c.close();
+  }); }
+  task(async () => {
+    const end = T0 + 3 * DAY, line = 'Your Premium trial ends on January 16.', c = await open({ reply: trialTo(end) }); c.name = 'trial reminder'; const on = () => c.p.evaluate(() => { go('dashboard'); return document.getElementById('app').innerText; });
+    ok('no reminder three days before the trial ends', !(await on()).includes('trial ends')); await c.p.clock.fastForward(DAY + 5 * MIN); await c.check(); ok('a reminder during the last two days', (await on()).includes(line)); if (process.env.SHOTS) await c.p.screenshot({ path: path.join(process.env.SHOTS, 'trial-reminder.png') });
+    c.reply = member; await c.check(); ok('no reminder for a member', !(await on()).includes('trial ends')); await c.close();
+  });
+
   /* 2. Press every control on every screen of a paused plan. */
   for (const width of [390, 820, 1280]) { task(async () => {
     const c = await open({ width, reply: ended }); c.name = 'press everything at ' + width; const before = await c.plan();

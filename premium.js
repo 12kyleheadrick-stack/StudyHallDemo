@@ -5,6 +5,7 @@
   'use strict';
   const MAX_BYTES = 88000;            // the Worker refuses more than 90,000
   const seen = new WeakMap();         // draft -> {key, free, topics, cut, id}: one answer per set of files, kept in memory only
+  const PORTAL = 'https://billing.stripe.com/p/login/dRm7sL2bjg8n4ZNa1e3gk00'; // Stripe's public sign-in page for our customers, for when our own server cannot answer
   const E = s => root.esc(String(s));
   const aiOn = () => root.flag('aiPlans') && root.flag('coverage') && root.flag('accounts') && !!base();
   const base = () => String((root.STUDYHALL_CONFIG || {}).videoApi || '').replace(/\/+$/, '');
@@ -180,6 +181,7 @@
           ['already_member', 'You already have Premium.']
         ]);
         dialog('Billing unavailable', '<p>' + (reasons.get(err.message) || 'We could not confirm your billing details. Check your status before trying again.') +
+          (reasons.has(err.message) ? '' : '</p><p>To cancel or change your card right now, <a href="' + PORTAL + '" target="_blank" rel="noopener">sign in on Stripe’s billing page</a> with the email you paid with.') +
           '</p><p><a href="mailto:studymeadow.helpdesk@gmail.com">Contact support</a></p>',
           [{ label: 'Check status', keep: true, go: () => load('status') }, back]);
       }
