@@ -1,6 +1,6 @@
 {
   "_note": "Minimums only. Raise these when you add tests or library content. Lowering a number means a test or entry was removed: that needs Kyle's approval and a note in DECISIONS.md.",
-  "e2ePassed": 268,
+  "e2ePassed": 271,
   "hostingPassed": 20,
   "codexReviewPassed": 180,
   "kbEntries": 828,
@@ -20,7 +20,7 @@
   "coveragePct": 99,
   "designPassed": 46,
   "masteryPassed": 68,
-  "movePassed": 91,
+  "movePassed": 92,
   "design2Passed": 102,
   "themesPassed": 178,
   "qaPassed": 106,
