@@ -93,8 +93,6 @@
     if (!same(SET.concat('topic'))) take(SET.concat(MARKS, 'qv', 'started'), !same(['topic']) ? (eq(out.topic, from.topic) ? from : other) : b && pick(SET) || marked);
     else if (!same(['qv'])) { if (noMarks(w) && noMarks(l)) out.qv = w.qv || l.qv; else take(MARKS.concat('qv'), marked); }
     var sec = Math.max(w.actualSec || 0, l.actualSec || 0); if (sec) out.actualSec = sec;
-    /* An unwatched Watch block's planned time follows its video (never more than 90 min, as in app.js videoWatchMin), so a planned time lowered on one device and a video chosen on the other cannot end up disagreeing. */
-    if (out.type === 'Watch' && !out.done && out.video && out.video.durationSec > 0) out.durationMin = Math.min(90, Math.max(5, Math.ceil(out.video.durationSec / 60)));
     return out;
   }
   var each = function (s, f) { Object.keys(s || {}).forEach(function (d) { (Array.isArray(s[d]) ? s[d] : []).forEach(function (x) { if (x) f(x, d); }); }); };
