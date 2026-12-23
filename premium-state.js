@@ -140,7 +140,7 @@
         // was asked last when that is equal. A damaged timestamp already in
         // the cache must not defeat every live check.
         const newer = account.answer !== previous && account.answer?.now - answer.now;
-        if (newer > 0 || (newer === 0 && request < owner.accepted)) return false;
+        if (newer > 0 || (newer === 0 && (request < owner.accepted || account.answer !== account.own))) return false;
         owner.accepted = request;
         // Access may have ended earlier, at a deadline this device already knew.
         account.endedAt = answer.plansOpen ? 0 : endOf(account, at) || at;
