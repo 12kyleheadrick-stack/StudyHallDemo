@@ -336,8 +336,8 @@ async function runAction({ sid, at, run, base, open }) {
   for (const name of ['Algebra', 'History']) { task(async () => {
     const c = await open({ shared: true }); c.name = 'shared sign-out that cannot save, ' + name; await startOn(c, name); await c.p.clock.runFor(10 * MIN); c.noSave = true; await signOutPress(c); await c.p.waitForSelector('text=Sign out anyway');
     const t = await c.p.evaluate(() => ({ running: state.stopwatch.running, toast: document.getElementById('toast').textContent }));
-    ok('a sign-out that did not go through leaves the timer running: ' + name, t.running && !/timer stopped|view only/i.test(t.toast), JSON.stringify(t));
-    await c.p.clock.runFor(5 * MIN); await c.p.evaluate(() => { if (state.stopwatch.running) toggleStopwatch('start'); }); const sec = await planSec(c, name); ok('and its time is counted once: ' + name, sec >= 895 && sec < 925, sec); await c.close();
+    ok('a sign-out that did not go through says nothing about Premium: ' + name, !t.running && !/timer stopped|view only/i.test(t.toast), JSON.stringify(t)); // the timer is paused first, so its time is in the last sync
+    const first = await planSec(c, name); await startOn(c, name); await c.p.clock.runFor(5 * MIN); await c.p.evaluate(() => { if (state.stopwatch.running) toggleStopwatch('start'); }); const sec = await planSec(c, name); ok('its time is saved, and time after a new start is counted once: ' + name, first >= 595 && first < 640 && sec - first >= 295 && sec - first < 325, first + ' ' + sec); await c.close();
   }); }
   task(async () => {
     const c = await open({ shared: true }); c.name = 'shared sign-out, free plan'; await startOn(c, 'History'); await c.p.clock.runFor(10 * MIN); await signOutPress(c); await c.p.waitForSelector('#acctEmail'); const sec = await inCloud(c, 'History');
@@ -345,7 +345,7 @@ async function runAction({ sid, at, run, base, open }) {
   });
   task(async () => {
     const c = await open({ shared: true }); c.name = 'forgotten timer, sign-out keeps failing'; await startOn(c, 'History'); c.net = false; for (let i = 0; i < 20; i++) { await c.p.clock.fastForward(20 * MIN); await c.p.waitForTimeout(30); }
-    const sec = await planSec(c, 'History'), running = await c.p.evaluate(() => state.stopwatch.running); ok('a timer left on for hours still stops after 4 hours when the automatic sign-out cannot finish', !running && sec > 3.9 * 3600 && sec <= 4 * 3600 + 5, running + ' ' + sec); await c.close();
+    const sec = await planSec(c, 'History'), running = await c.p.evaluate(() => state.stopwatch.running); ok('a timer left on for hours is stopped and saved once when the automatic sign-out begins, also when that cannot finish', !running && sec >= 1200 && sec <= 4 * 3600 + 5, running + ' ' + sec); await c.close();
   });
   task(async () => {
     const end = T0 + 30 * MIN, c = await open({ reply: trialTo(end) }); c.name = 'bought before the trial ended'; await start(c); await c.p.clock.runFor(10 * MIN); c.reply = member; const calls = c.calls;
@@ -380,7 +380,7 @@ async function runAction({ sid, at, run, base, open }) {
     const plan = await c.plan(); c.reply = member; await c.check(); ok('renewal opens the plan exactly as it was', await c.plan() === plan && await c.p.evaluate(id => { toggleTopic(id, 'Quadratic Formula'); return topicDone(state.subjects.find(x => x.id === id), 'Quadratic Formula'); }, c.sid)); await c.close();
   });
   task(async () => { // right after an update the browser can still hold the app.js from before, which knows nothing about view-only plans
-    const now = fs.readFileSync(path.join(root, 'app.js'), 'utf8'), old = process.env.OLD_APP ? fs.readFileSync(process.env.OLD_APP, 'utf8') : now.replace(/\b(refusePaused|planPaused|premiumPlan|activePlans|accessChanged|swBank)\b/g, '$1Inside').replace(',paused:planPausedInside,refuse:refusePausedInside', '').replace(/,leaving:\w+/, '');
+    const now = fs.readFileSync(path.join(root, 'app.js'), 'utf8'), old = process.env.OLD_APP ? fs.readFileSync(process.env.OLD_APP, 'utf8') : now.replace(/\b(refusePaused|planPaused|premiumPlan|activePlans|accessChanged)\b/g, '$1Inside').replace(',paused:planPausedInside,refuse:refusePausedInside', '');
     const c = await open({ flags: '', app: old }); c.name = 'an app.js from before the update'; const r = await c.p.evaluate(async () => { const s = state.subjects.find(x => x.name === 'History'); goEdit(s.id); document.getElementById('topicsInput').value = 'Limits'; ikStartReview(); for (let i = 0; i < 40 && !draft.ik?.rv && !document.querySelector('[data-click*="ikBuild"]'); i++) await new Promise(q => setTimeout(q, 50)); ikBuild(); const kept = JSON.parse(STORE.getItem(STORE_KEY)).subjects.find(x => x.id === s.id);
       return { older: !window.refusePaused, topics: kept.topics, message: draft?.err || '' }; });
     ok('with an older app.js an edited plan can still be saved from the topic review', r.older && r.topics.length === 2, JSON.stringify(r)); await c.close();
