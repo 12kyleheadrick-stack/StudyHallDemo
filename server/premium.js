@@ -476,12 +476,13 @@ export function cleanTopics(raw, sources) {
 }
 /* The answer to the goal, checked: a basic skill needs a listed topic, and an answer that keeps no topic and names no skill is "none", so nothing is left out. Marks rows with wanted. */
 export function cleanGoal(a, rows) {
-  const key = t => plain(t, 120).toLowerCase(), names = new Map(rows.map(r => [key(r.name), r.name])), want = new Set((Array.isArray(a.topics) ? a.topics : []).filter(t => t && t.wanted !== false).map(t => key(t.name))), basics = new Map();
-  for (const b of Array.isArray(a.basics) ? a.basics : []) { const name = plain(b && b.name, 80), by = names.get(key(b && b.for)); if (name.length > 1 && /\p{L}/u.test(name) && by && names.has(key(name))) { if (key(name) !== key(by)) want.add(key(name)); } else if (name.length > 1 && /\p{L}/u.test(name) && by && !basics.has(key(name)) && basics.size < MAX_BASICS) basics.set(key(name), { name, for: by }); } // a skill the material lists itself is that topic, ticked
+  const key = t => plain(t, 120).toLowerCase(), names = new Map(rows.map(r => [key(r.name), r.name])), want = new Set((Array.isArray(a.topics) ? a.topics : []).filter(t => t && t.wanted !== false).map(t => key(t.name))), basics = new Map(); let skills = false; // the answer names a skill, listed in the material or not
+  for (const b of Array.isArray(a.basics) ? a.basics : []) { const name = plain(b && b.name, 80), by = names.get(key(b && b.for)); if (name.length > 1 && /\p{L}/u.test(name) && by && names.has(key(name))) { if (key(name) !== key(by)) { want.add(key(name)); skills = true; } } else if (name.length > 1 && /\p{L}/u.test(name) && by && !basics.has(key(name)) && basics.size < MAX_BASICS) basics.set(key(name), { name, for: by }); } // a skill the material lists itself is that topic, ticked
   let found = FOUND.includes(a.found) ? a.found : 'part'; const asked = s => rows.some(r => want.has(key(r.name)) && r.status === s);
-  if (basics.size) found = found === 'none' ? 'part' : found; else if (!asked('included')) found = asked('uncertain') || asked('excluded') ? 'part' : 'none'; // nothing would stay ticked
+  if (basics.size) skills = true; if (skills && found === 'none') found = 'part';
+  if (!basics.size && !asked('included')) found = asked('uncertain') || asked('excluded') ? 'part' : 'none'; // nothing would stay ticked
   const all = !basics.size && (found === 'none' || !asked('included')); for (const r of rows) r.wanted = all || want.has(key(r.name));
-  return { found, missing: found === 'all' || (basics.size && a.found === 'none') ? '' : plain(a.missing, 120), basics: [...basics.values()], balance: BALANCE.includes(a.balance) ? a.balance : 'keep', review: REVIEW.includes(a.review) ? a.review : 'keep' };
+  return { found, missing: found === 'all' || (skills && a.found === 'none') ? '' : plain(a.missing, 120), basics: [...basics.values()], balance: BALANCE.includes(a.balance) ? a.balance : 'keep', review: REVIEW.includes(a.review) ? a.review : 'keep' };
 }
 export async function readSyllabus(env, course, sources, fetchFn, worst, ask) {
   const ac = new AbortController(), timer = setTimeout(() => ac.abort(), 60000);

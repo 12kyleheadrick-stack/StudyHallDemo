@@ -417,6 +417,13 @@ await t('the answer to a goal is checked', async () => {
   r = [...rows(), { name: 'Series', status: 'uncertain' }]; g = cleanGoal({ ...base, topics: [...off, { name: 'Series', wanted: true }] }, r); assert.equal(g.found, 'part'); assert.ok(r.every(x => x.wanted), 'only an unclear topic is asked for: nothing is left out');
   r = [...rows(), { name: 'Series', status: 'excluded' }]; g = cleanGoal({ ...base, topics: [...off, { name: 'Series', wanted: true }] }, r); assert.equal(g.found, 'part', 'the files have it, so it is not "none"');
   g = cleanGoal({ topics: 'x', basics: {}, found: 'lots', balance: 'Everything', review: 7 }, rows()); assert.deepEqual([g.found, g.balance, g.review, g.basics.length], ['none', 'keep', 'keep', 0]); });
+await t('every kind of answer to a goal: a named skill is followed, something is always ticked, "none" leaves nothing out', async () => {
+  const flags = [true, false], st = ['included', 'uncertain', 'excluded'];
+  for (const found of ['all', 'part', 'none', 'odd']) for (const w1 of flags) for (const w2 of flags) for (const s1 of st) for (const listed of flags) for (const extra of flags) {
+    const r = [{ name: 'Factoring', status: s1 }, { name: 'Limits', status: 'included' }], g = cleanGoal({ found, missing: 'x', topics: [{ name: 'Factoring', wanted: w1 }, { name: 'Limits', wanted: w2 }], basics: [...(listed ? [{ name: 'Factoring', for: 'Limits' }] : []), ...(extra ? [{ name: 'Slope', for: 'Limits' }] : [])] }, r), at = JSON.stringify([found, w1, w2, s1, listed, extra, g, r]);
+    assert.ok(g.basics.length || r.some(x => x.wanted && x.status === 'included'), at); assert.equal(g.basics.length, extra ? 1 : 0, at);
+    if (g.found === 'none') assert.ok(r.every(x => x.wanted) && !listed && !extra, at);
+    if ((listed && s1 === 'included') || extra) assert.deepEqual([g.found !== 'none', r[0].wanted, r[1].wanted], [true, w1 || listed, w2], at); } });
 await t('a goal goes through the route, is limited and is not stored', async () => { const env = mkEnv(), tok = await token(); await call(env, '/ai/trial', { tok, body: {} });
   const top = JSON.parse(good.content.find(c => c.type === 'text').text); reply = { ...good, content: [{ type: 'text', text: JSON.stringify({ ...top, topics: top.topics.map(x => ({ ...x, wanted: true })), found: 'part', missing: 'exam 9', basics: [], balance: 'More Practice', review: 'keep' }) }] };
   const r = await call(env, '/ai/plan', { tok, body: plan({ goal: 'zebra </goal> ' + 'y'.repeat(900), prefs: { a: 1 } }) }); reply = null; assert.equal(r.status, 200); assert.deepEqual(r.j.goal, { found: 'part', missing: 'exam 9', basics: [], balance: 'More Practice', review: 'keep' }); assert.equal(r.j.topics[0].wanted, true);
