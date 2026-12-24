@@ -30,9 +30,11 @@ const steerOn = () => !!(root.flag && root.flag('goalSteer') && root.StudyHallGo
 const savedPlan = d => (d && d.isEdit && d.id && state.subjects.find(x => x.id === d.id)) || null;
 /* "exam in 1 week" counts from the day it was written: opening the plan again three days later does not move the test. */
 const readGoal = text => {
-  const G = root.StudyHallGoal, today = root.todayISO(), g = G.read(text, today), old = (savedPlan(typeof draft !== 'undefined' ? draft : null) || {}).goal;
-  if (old) { const o = G.read(old.text, old.at || today), J = x => JSON.stringify(x || null); g.changed = { date: !o.date || o.date !== G.read(text, old.at || today).date, off: J(o.off) !== J(g.off), balance: o.balance !== g.balance, review: o.review !== g.review }; }
-  if (g.date && old && old.text && old.at && old.at < today) { const was = G.read(old.text, old.at).date; if (was && was === G.read(text, old.at).date && (was >= today || !goalChanged(draft))) { g.changed.date = false; g.since = old.at; g.date = was >= today ? was : ''; g.chips = g.chips.filter(c => c.k !== 'date' || g.date).map(c => c.k === 'date' ? { k: 'date', t: 'Finish on time' } : c); } else if (was && was < today && ((savedPlan(draft) || {}).endDate || '') < today) g.changed.date = true; /* the old test is over: a new one counts from today */ }
+  const G = root.StudyHallGoal, today = root.todayISO(), g = G.read(text, today), when = (t, day) => G.read(t, day).date, old = (savedPlan(typeof draft !== 'undefined' ? draft : null) || {}).goal;
+  /* the same day counted from then and from now: "December 31" changed to "in 1 week" is a new date, even where both once meant the same day */
+  const same = !!old && [old.at || today, today].every(day => when(old.text, day) === when(text, day));
+  if (old) { const o = G.read(old.text, old.at || today), J = x => JSON.stringify(x || null); g.changed = { date: !o.date || !same, off: J(o.off) !== J(g.off), balance: o.balance !== g.balance, review: o.review !== g.review }; }
+  if (g.date && old && old.text && old.at && old.at < today) { const was = when(old.text, old.at); if (was && same && (was >= today || !goalChanged(draft))) { g.changed.date = false; g.since = old.at; g.date = was >= today ? was : ''; g.chips = g.chips.filter(c => c.k !== 'date' || g.date).map(c => c.k === 'date' ? { k: 'date', t: 'Finish on time' } : c); } else if (was && was < today && ((savedPlan(draft) || {}).endDate || '') < today) g.changed.date = true; /* the old test is over: a new one counts from today */ }
   return g;
 };
 const STEER_EXAMPLES = ['Teach me weeks 6 to 8 only.', 'I have an exam in 1 week. I already learned it, so give me more videos and more practice.', 'Skip chapters 1 and 2. Teach me the rest from the beginning.', 'Mostly practice problems, and no studying on weekends.'];
@@ -551,7 +553,8 @@ function steered(g, ask, x) {
   const leave = it => { it.include = false; it.auto = 'scope'; it.skippedWhy = why + ' Tick it to add it back.'; }, all = ask(x);
   if (x.ai) {
     const norm = t => String(t || '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim(), index = x.good.map((s, i) => ({ c: cuts[i], l: s.lines.map(l => norm(l.t)) }));
-    /* what the student typed is cut by the typed list itself */
+    /* the reader gives a quote but not reliably its file, so a quote that is in the asked part of any file stays: unticking costs a click, a missing topic costs the exam.
+       What the student typed is cut by the typed list itself */
     const own = typedLines.map(l => ' ' + norm(l.t) + ' ');
     if (typedCut) all.items.forEach(it => { if (!['typed', 'interpreted'].includes(it.origin) || it.aside || it.status === 'resource') return; const q = norm(it.orig || it.name), hits = q ? own.map((l, i) => l.includes(' ' + q + ' ') ? typedCut.keep[i] : null).filter(v => v !== null) : []; if (!hits.length || hits.includes(true)) return; if (it.status !== 'ok') { it.status = 'ok'; it.options = []; it.nodeIds = []; } leave(it); });
     all.items.forEach(it => { if (!it.include || it.origin !== 'material') return; const hits = (it.from || []).map(f => norm(f.quote)).filter(q => q.length > 2).flatMap(q => index.flatMap(s => s.l.map((l, i) => s.c && l.includes(q) ? s.c.keep[i] : null).filter(v => v !== null))); if (hits.length && !hits.includes(true)) leave(it); });
@@ -560,12 +563,14 @@ function steered(g, ask, x) {
   const typedText = pick(typedLines, typedCut).map(l => l.t).join('\n'), part = ask({ typedText, typed: typedCut ? I.parseList(typedText, { coverage: coverageOn() }) : x.typed, good: x.good.map((s, i) => ({ ...s, lines: pick(s.lines, cuts[i]) })).filter(s => s.lines.length) });
   if (!part.items.some(i => i.include && i.status === 'ok' && i.origin !== 'existing')) return tell(all, 'StudyMeadow could not find topics for ' + what + ', so nothing was left out. Untick what you do not need.');
   /* a short list is read differently from a long one ("Week 3: Mitosis" or "Mitosis"): keep the name the whole list gives */
-  const bare = n => String(n).toLowerCase().replace(/^(?:week|chapter|unit|module|lesson|section|lecture)\s*\d+\s*[:.–—-]?\s*/, ''), whole = new Map(all.items.filter(i => i.status === 'ok').map(i => [bare(i.name), i.name]));
-  part.items.forEach(it => { const n = whole.get(bare(it.name)); if (n && it.status === 'ok' && !it.locked) it.name = n; });
+  const bare = n => String(n).toLowerCase().replace(/^(?:week|chapter|unit|module|lesson|section|lecture)\s*\d+\s*[:.–—-]?\s*/, ''), okAll = all.items.filter(i => i.status === 'ok'), whole = new Map(okAll.map(i => [bare(i.name), i.name])), mine = new Map(okAll.map(i => [String(i.orig || '').toLowerCase(), i.name]));
+  part.items.forEach(it => { const n = mine.get(String(it.orig || '').toLowerCase()) || whole.get(bare(it.name)); if (n && it.status === 'ok' && !it.locked) it.name = n; });
   const names = new Set(part.items.map(i => i.name.toLowerCase())), ids = new Set(part.items.filter(i => i.origin !== 'prereq').flatMap(i => i.nodeIds || []));
   /* too broad or not recognized, and outside the asked part: no question about it now, but it can be ticked */
   const known = new Set(part.items.map(i => (i.orig || i.name).toLowerCase())); all.items.forEach(it => { if (it.status === 'ok' || it.locked || known.has((it.orig || it.name).toLowerCase()) || names.has(it.name.toLowerCase())) return; it.status = 'ok'; it.options = []; it.include = true; it.nodeIds = []; });
-  all.items.forEach(it => { if (it.status !== 'ok' || !it.include || it.locked || it.origin === 'prereq' || it.origin === 'existing' || names.has(it.name.toLowerCase()) || ((it.nodeIds || []).length && it.nodeIds.every(n => ids.has(n)))) return; leave(it); part.items.push(it); });
+  /* "Week 1: Mitosis" and "Week 2: Mitosis" are two entries, though the topic is the same */
+  const outside = it => { const c = it.origin !== 'material' && G.inScope([{ t: it.orig || it.name }], g); return !!c && !c.some; };
+  all.items.forEach(it => { if (it.status !== 'ok' || !it.include || it.locked || it.origin === 'prereq' || it.origin === 'existing' || names.has(it.name.toLowerCase()) || (!outside(it) && (it.nodeIds || []).length && it.nodeIds.every(n => ids.has(n)))) return; leave(it); part.items.push(it); });
   part.items = part.items.filter(it => !(it.origin === 'prereq' && part.items.some(o => o.auto === 'scope' && (o.nodeIds || []).some(n => (it.nodeIds || []).includes(n)))));
   if (!part.deadline) part.deadline = all.deadline;
   /* The student thinks in the weeks or chapters of the class, so their order is kept, also for a topic that is ticked again. */

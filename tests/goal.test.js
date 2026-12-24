@@ -77,5 +77,10 @@ ok('a study guide titled Exam 1 is used whole', G.inScope(L('Exam 1 study guide\
   for (const t of ['Skip week 2, I already know chapter 4', 'Skip week 2 and chapter 4', 'Teach me weeks 1-5, skip chapter 3']) { const g = r(t); ok('weeks and chapters are not counted together: ' + t, g.unclear && !g.scope && !g.skip && !g.chips.length, g); }
   const far = +T.slice(0, 4) + 4; for (const t of ['My exam is January 10, ' + far, 'My exam is 10 January, ' + far]) ok('a year after a comma is not dropped: ' + t, r(t).date === '', r(t).date);
   const y = +T.slice(0, 4) + 1; ok('a date with its year is read', r('My exam is January 10, ' + y).date === y + '-01-10', r('My exam is January 10, ' + y).date); }
+{ const r = t => G.read(t, '2026-12-24');
+  for (const t of ['I already know chapter 1. Review everything else', 'I already know chapter 1. Give me more practice on everything else.', 'I already know chapter 1 but give me more practice on the rest', 'I know chapter 1, quiz me on all the other chapters']) { const g = r(t); ok('the wish is about the other parts: ' + t, !g.scope && g.skip && g.skip.nums.join() === '1', g); }
+  for (const t of ['My exam is not tomorrow', "my test isn't tomorrow", 'My exam is not in 2 weeks', 'My exam is not on Friday']) { const g = r(t); ok('no date and no day off from: ' + t, !g.date && !g.off, g); }
+  ok('a day off is still read', String(r('My exam is in 2 weeks, not on Friday').off) === '5', r('My exam is in 2 weeks, not on Friday').off);
+  for (const t of ['My exam is Friday, January 8, 2027', 'My exam is Friday, January 8', 'My exam is Friday, 8 January 2027', 'My exam is on Friday, 1/8/2027', 'My exam is Friday 1/8']) ok('weekday and date are one: ' + t, r(t).date === '2027-01-08', r(t).date); }
 const t0 = Date.now(); for (const s of ['week '.repeat(120), 'chapter 1, '.repeat(55), '1'.repeat(600), 'only just '.repeat(60), 'more '.repeat(120)]) G.read(s, T); ok('odd text is read quickly', Date.now() - t0 < 300, Date.now() - t0);
 console.log(`\n${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);
