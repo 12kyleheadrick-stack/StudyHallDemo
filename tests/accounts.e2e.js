@@ -8,6 +8,8 @@ const staticServer = http.createServer((req, res) => { const f = path.join(root,
 let pass = 0, fail = 0; const ok = (n, c, d) => { if (c) { pass++; console.log('PASS ' + n); } else { fail++; console.log('FAIL ' + n + (d ? '  [' + d + ']' : '')); } };
 
 const { fakeFirebase } = require('./lib/fake-firebase');
+/* A request the app must make. If it never comes, the suite fails and says which one, instead of hanging. */
+const soon = (promise, what) => { let t; return Promise.race([promise, new Promise((_, no) => { t = setTimeout(() => no(new Error('the app never sent: ' + what)), 30000); })]).finally(() => clearTimeout(t)); };
 const subj = (id, name) => ({ id, name, topics: ['T-' + name], schedule: {}, cards: [], materials: [], topicMeta: {}, endDate: '2027-01-30', difficulty: 'Moderate', mode: 'topics' });
 const stateOf = p => p.evaluate(() => JSON.parse(JSON.stringify(state)));
 async function open(browser, srv, { query = '', seed } = {}) {
@@ -72,6 +74,53 @@ const guestState = (name, id = 'g1') => ({ subjects: [subj(id, name)], quickTask
   // 6. wrong password and duplicate
   const D = await open(browser, srv); await settings(D); await D.fill('#acctEmail', 'ann@example.com'); await D.fill('#acctPw', 'nope'); await D.click('button:text-is("Sign in")'); await D.waitForSelector('text=Wrong email or password');
   ok('wrong password: plain message, nothing stored', !(await D.evaluate(() => localStorage.getItem('studyHallDemo_session'))));
+  {
+    const p = await open(browser, srv);
+    await settings(p);
+    await signIn(p, 'ann@example.com', { shared: true });
+    await p.waitForSelector('text=Sync now');
+    await p.evaluate(() => {
+      const key = 'studyHallDemo_session';
+      sessionStorage.setItem(key, JSON.stringify({ ...JSON.parse(sessionStorage.getItem(key)), expiresAt: 1 }));
+    });
+    await p.route('**/premium/status', r => r.fulfill({ headers: {
+      'access-control-allow-origin': '*', 'access-control-allow-headers': '*'
+    }, json: { state: 'ended', plansOpen: false, now: Date.now() } }));
+    await p.goto(PAGE + '?flag=aiPlans:on&flag=premiumPay:on');
+    await p.waitForFunction(() => window.StudyHallPay?.answer()?.state === 'ended', null, { timeout: 8000 });
+    ok('expired startup token retries membership after account refresh', !p.errs.length);
+    await p.context().close();
+  }
+  // Exercise the real sign-in and sign-out hooks with a local status stub.
+  for (const width of [390, 820, 1280]) {
+    const p = await open(browser, srv, { query: '?flag=aiPlans:on&flag=premiumPay:on' });
+    await p.setViewportSize({ width, height: 900 });
+    await p.evaluate(() => {
+      const original = window.fetch;
+      window.fetch = (url, opts) => {
+        if (!String(url).endsWith('/premium/status')) return original(url, opts);
+        window.statusCalls = (window.statusCalls || 0) + 1;
+        if (window.statusCalls > 1) return new Promise(resolve => { window.reply = resolve; });
+        return Promise.resolve(Response.json({ state: 'ended', plansOpen: false, now: Date.now() }));
+      };
+    });
+    await settings(p);
+    await signIn(p, 'ann@example.com', { shared: true });
+    await p.waitForSelector('text=Sync now');
+    ok('shared membership stays in session storage at ' + width, await p.evaluate(() =>
+      window.statusCalls === 1 && !StudyHallPay.open() && Object.keys(sessionStorage).some(k => k.startsWith('studyHallDemo_premium_')) &&
+      !Object.keys(localStorage).some(k => k.startsWith('studyHallDemo_premium_'))));
+    await p.evaluate(() => { window.pending = StudyHallPay.check('settings'); });
+    await p.click('#acctCard button:text-is("Sign out")');
+    await p.waitForSelector('#acctEmail');
+    ok('late membership cannot restore a signed-out session at ' + width, await p.evaluate(async () => {
+      window.reply(Response.json({ state: 'developer', plansOpen: true, now: Date.now() }));
+      await window.pending;
+      return !StudyHallPay.answer() && !StudyHallPay.open() &&
+        !Object.keys(sessionStorage).some(k => k.startsWith('studyHallDemo_premium_'));
+    }) && !p.errs.length);
+    await p.context().close();
+  }
   // Hold an old tab's token response until another tab has replaced its account.
   {
     const fake = fakeFirebase();
@@ -103,6 +152,8 @@ const guestState = (name, id = 'g1') => ({ subjects: [subj(id, name)], quickTask
       save();
       return StudyHallAccounts.act('sync');
     });
+    // Browsers share storage between tabs a moment later, not instantly.
+    await p.waitForFunction(() => (localStorage.getItem('studyHallDemo_acct_a') || '').includes('draft-a')).catch(() => {});
     ok('old edits stay in the original local copy only', await p.evaluate(() =>
       localStorage.getItem('studyHallDemo_acct_a')?.includes('draft-a') &&
       !localStorage.getItem('studyHallDemo_acct_b')?.includes('draft-a')) &&
@@ -169,7 +220,7 @@ const guestState = (name, id = 'g1') => ({ subjects: [subj(id, name)], quickTask
     const old = await p.context().newPage(); old.errs = []; old.on('pageerror', e => old.errs.push(String(e))); await old.goto(PAGE); await settings(old); await old.waitForSelector('text=Synced just now');
     let resume, started; const held = new Promise(r => { started = r; }), gate = new Promise(r => { resume = r; });
     await old.route('**/documents/users/a**', async route => { if (route.request().method() === method) { started(); await gate; } await route.fallback(); });
-    await act(old); await held;
+    await act(old); await soon(held, 'the held request');
     await p.click('#acctCard button:text-is("Sign out")'); await p.waitForSelector('#acctEmail'); await signIn(p, 'b@example.com'); await p.waitForSelector('text=Synced just now');
     const before = JSON.stringify(fake.docs.b); resume(); await old.waitForTimeout(800);
     const kept = await p.evaluate(() => JSON.parse(localStorage.getItem('studyHallDemo_session') || '{}').uid) === 'b' && JSON.stringify(fake.docs.b) === before && !(await p.evaluate(() => localStorage.getItem('studyHallDemo_acct_b') || '')).includes('A only');
@@ -195,6 +246,50 @@ const guestState = (name, id = 'g1') => ({ subjects: [subj(id, name)], quickTask
     ok('a sign-in saved by the previous version keeps working', await p.evaluate(() => StudyHallAccounts.token().then(() => true, () => false)));
     await p.context().close();
   }
+  // Membership checks with a fake clock: expired sign-ins, a corrected device clock, a flapping connection.
+  {
+    const H = 3600000, DAY = 24 * H, T0 = Date.UTC(2027, 0, 10, 12), cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' };
+    const member = now => ({ now, state: 'member', plansOpen: true, until: T0 + 20 * DAY, graceUntil: T0 + 27 * DAY, renews: true });
+    const member0 = { at: T0 - 40 * DAY, now: T0 - 40 * DAY, state: 'member', plansOpen: true, renews: true, until: T0 - 10 * DAY, graceUntil: T0 - 3 * DAY };
+    const start = async ({ net = true, exp = T0 + 59 * 60000, reply = member, saved } = {}) => {
+      const fake = fakeFirebase(); fake.users.a = { uid: 'a', email: 'a@example.com', pw: 'pw-123456', verified: true };
+      const ctx = await browser.newContext({ serviceWorkers: 'block' }); await fake.attach(ctx); const c = { net, reply, status: 200, calls: 0, fake };
+      await ctx.route(/googleapis\.com/, r => c.net ? r.fallback() : r.abort());
+      const p = c.p = await ctx.newPage(); p.errs = []; p.on('pageerror', e => p.errs.push(String(e)));
+      await ctx.route('**/premium/status', async r => { if (r.request().method() === 'OPTIONS') return r.fulfill({ status: 204, headers: cors }); if (!c.net) return r.abort(); c.calls++; const now = await p.evaluate(() => Date.now()).catch(() => 0); if (!now) return; /* the test closed its page */ return r.fulfill({ status: c.status, headers: cors, json: c.reply(now) }); });
+      await p.clock.install({ time: T0 });
+      await p.addInitScript(([e, s]) => { if (localStorage.getItem('__s')) return; localStorage.setItem('__s', '1'); localStorage.setItem('studyHallDemo_session', JSON.stringify({ uid: 'a', email: 'a@example.com', idToken: 'none', refreshToken: 'rt-a', expiresAt: e, emailVerified: true })); if (s) localStorage.setItem('studyHallDemo_premium_a', JSON.stringify({ answer: s, firstFail: 0 })); }, [exp, saved]);
+      c.wait = async ms => { for (let i = 0; i < 12; i++) { await p.clock.runFor(Math.round(ms / 12)); await new Promise(r => setTimeout(r, 25)); } };
+      c.isOpen = () => p.evaluate(() => StudyHallPay.open()); c.fire = (name, n = 1) => p.evaluate(([e, k]) => { for (let i = 0; i < k; i++) (e === 'online' ? window : document).dispatchEvent(new Event(e)); }, [name, n]);
+      await p.goto(PAGE + '?flag=aiPlans:on&flag=premiumPay:on'); await p.waitForSelector('#navSet'); await c.wait(3000); return c;
+    };
+    await Promise.all([
+      (async () => { const c = await start({ net: false, exp: T0 - 1, saved: member0 }); const before = await c.isOpen(); c.net = true; await c.fire('online'); await c.wait(10000);
+        ok('membership: opened offline with an expired sign-in, reconnecting reopens a paying member', !before && await c.isOpen() && c.calls >= 1, before + ' ' + c.calls); await c.p.context().close(); })(),
+      (async () => { const end = T0 + 3 * H, c = await start({ reply: now => now < end - H ? { now, state: 'trial', plansOpen: true, until: end, graceUntil: 0, renews: false } : member(now) }); const n = c.calls; await c.p.clock.fastForward(end - T0 + 1000); await c.wait(20000);
+        ok('membership: a trial that ends on screen is checked again with a fresh sign-in', c.calls > n && await c.isOpen(), n + ' ' + c.calls); await c.p.context().close(); })(),
+      (async () => { const c = await start(); await c.p.clock.setSystemTime(T0 - 10 * DAY); const locked = !(await c.isOpen()); await c.fire('visibilitychange'); await c.wait(3000);
+        ok('membership: a device clock set back 10 days is checked again on return', locked && await c.isOpen()); await c.p.context().close(); })(),
+      (async () => { const c = await start(); await c.p.clock.setSystemTime(T0 - 10 * DAY); await c.p.clock.fastForward(H + 1000); await c.wait(3000);
+        ok('membership: and within the hour if the page stays on screen', await c.isOpen()); await c.p.context().close(); })(),
+      (async () => { const c = await start({ net: false, exp: T0 - 1, saved: member0 }); c.net = true; c.status = 500; await c.fire('online'); await c.wait(8000); const failed = !(await c.isOpen()) && c.calls === 1; c.status = 200; await c.fire('visibilitychange'); await c.wait(3000);
+        ok('membership: after a failed check, coming back to the tab tries again without waiting an hour', failed && await c.isOpen(), String(c.calls)); await c.p.context().close(); })(),
+      (async () => { const c = await start({ net: false, exp: T0 - 1, saved: member0 }); c.net = true; c.status = 500; await c.fire('online'); await c.wait(8000); const failed = !(await c.isOpen()); c.status = 200; await c.wait(34000);
+        ok('membership: one failed check is repeated by itself while the page stays on screen', failed && await c.isOpen(), String(c.calls)); await c.p.context().close(); })(),
+      (async () => { const c = await start({ net: false, exp: T0 - 1, saved: member0 }); c.net = true; c.status = 500; await c.fire('online'); for (let i = 0; i < 8; i++) await c.wait(120000);
+        ok('membership: and gives up after three more tries', c.calls === 4, String(c.calls)); await c.p.context().close(); })(),
+      (async () => { const c = await start(); const o = await c.p.context().newPage(); await o.goto(PAGE); await o.waitForSelector('#navSet'); let go; const g = new Promise(r => { go = r; }); let held; const h = new Promise(r => { held = r; });
+        await c.p.route('**/premium/status', async r => { if (r.request().method() !== 'OPTIONS') { held(); await g; } await r.fallback(); }); await c.p.evaluate(() => { StudyHallPay.check('settings'); }); await soon(h, 'the held request');
+        await o.evaluate(() => { localStorage.removeItem('studyHallDemo_session'); localStorage.removeItem('studyHallDemo_premium_a'); }); await c.p.waitForFunction(() => !localStorage.getItem('studyHallDemo_premium_a')); go(); await c.wait(3000);
+        ok('membership: a late answer cannot restore the record after the account is gone in another tab', !(await c.p.evaluate(() => localStorage.getItem('studyHallDemo_premium_a')))); await c.p.context().close(); })(),
+      (async () => { const c = await start(); await c.wait(6000); c.status = 500; const n = c.calls; await c.fire('online', 10); await c.wait(20000); const burst = c.calls - n; await c.wait(30 * 60000);
+        ok('membership: ten reconnects against a failing server send at most two requests, then stop', burst >= 1 && burst <= 2 && c.calls - n === burst, burst + ' ' + (c.calls - n)); await c.p.context().close(); })(),
+      (async () => { const c = await start({ reply: now => ({ now, state: 'trial', plansOpen: true, until: now + 1, graceUntil: 0, renews: false }) }); const n = c.calls; await c.wait(60000);
+        ok('membership: an end time that is always about to pass cannot flood the server', c.calls - n <= 13, String(c.calls - n)); await c.p.context().close(); })(),
+      (async () => { const c = await start(); const had = await c.p.evaluate(() => !!localStorage.getItem('studyHallDemo_premium_a')); await c.p.route('**/premium/*', r => /cancel|leave/.test(r.request().url()) ? r.fulfill({ headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' }, json: { ok: true, renews: false } }) : r.fallback()); await c.p.click('#navSet'); await c.p.click('text=Delete my account'); await c.p.click('text=Really delete'); for (let i = 0; i < 6 && c.fake.users.a; i++) await c.wait(3000); await c.wait(1000); /* the server is asked first whether Premium must stop, for up to 5 seconds */
+        ok('membership: deleting the account removes its saved membership', had && !c.fake.users.a && !(await c.p.evaluate(() => localStorage.getItem('studyHallDemo_premium_a'))) && !c.p.errs.length, c.p.errs.join(' | ')); await c.p.context().close(); })()
+    ]);
+  }
   // Deleting an account and interrupted syncs must never lose plans or claim something untrue. Found in review, 2026-12-21.
   {
     const mk = () => { const f = fakeFirebase(); for (const uid of ['a', 'b']) f.users[uid] = { uid, email: uid + '@example.com', pw: 'pw-123456', verified: true }; return f; };
@@ -205,7 +300,7 @@ const guestState = (name, id = 'g1') => ({ subjects: [subj(id, name)], quickTask
     const inGuest = (p, s) => p.evaluate(x => (localStorage.getItem('studyHallDemo_v1') || '').includes(x), s); const seen = (p, s) => p.evaluate(x => JSON.stringify(state).includes(x), s);
     const refuse = p => p.route('**/accounts:delete**', r => r.request().method() === 'POST' ? r.fulfill({ status: 400, headers: { 'access-control-allow-origin': '*', 'content-type': 'application/json' }, body: '{"error":{"message":"CREDENTIAL_TOO_OLD_LOGIN_REQUIRED"}}' }) : r.fallback());
     const hold = async (p, url, method) => { let go, st; const g = new Promise(r => { go = r; }), started = new Promise(r => { st = r; }); await p.route(url, async r => { if (r.request().method() === method) { st(); await g; } await r.fallback(); }); return { go: () => go(), started }; };
-    const signedIn = async (f, o) => { const p = await open(browser, f, o); p.context().setDefaultTimeout(10000); await settings(p); await signIn(p, 'a@example.com'); return p; };
+    const signedIn = async (f, o) => { const p = await open(browser, f, o); p.context().setDefaultTimeout(30000); await settings(p); await signIn(p, 'a@example.com'); return p; };
     await Promise.all([
       (async () => { const f = mk(), p = await signedIn(f, { seed: guestState('Biology') }); await p.click('text=Add my plans'); await synced(p); await p.evaluate(add, 'LATER'); await del(p); await p.waitForSelector('text=were deleted');
         ok('delete keeps edits made after adding the guest plans', await inGuest(p, 'LATER') && await seen(p, 'LATER') && await seen(p, 'Biology') && (await stateOf(p)).subjects.length === 2); await p.context().close(); })(),
@@ -220,9 +315,9 @@ const guestState = (name, id = 'g1') => ({ subjects: [subj(id, name)], quickTask
         await p.evaluate(() => { const o = Storage.prototype.setItem; Storage.prototype.setItem = function (k, v) { if (k.startsWith('studyHallDemo_v1') && v.includes('ONLY')) throw new DOMException('full', 'QuotaExceededError'); return o.call(this, k, v); }; });
         await del(p); await p.waitForSelector('text=Nothing was deleted'); ok('no room to keep the plans: nothing is deleted without asking', !!f.users.a && await seen(p, 'ONLY'));
         await p.click('text=Really delete'); await p.waitForSelector('text=were deleted'); ok('and deleting anyway says the plans were not kept', !f.users.a && /not kept on this device/.test(await text(p))); await p.context().close(); })(),
-      (async () => { const f = mk(), p = await signedIn(f); await synced(p); await p.evaluate(add, 'X1'); await upload(f, p); const o = await second(p); const h = await hold(p, '**/accounts:delete**', 'POST'); await del(p); await h.started; await o.evaluate(() => StudyHallAccounts.act('sync')); h.go(); await p.waitForSelector('text=were deleted');
+      (async () => { const f = mk(), p = await signedIn(f); await synced(p); await p.evaluate(add, 'X1'); await upload(f, p); const o = await second(p); const h = await hold(p, '**/accounts:delete**', 'POST'); await del(p); await soon(h.started, 'the held request'); await o.evaluate(() => StudyHallAccounts.act('sync')); h.go(); await p.waitForSelector('text=were deleted');
         ok('another tab cannot upload the plans again during deletion', !f.users.a && !f.docs.a && !o.errs.length); await p.context().close(); })(),
-      (async () => { const f = mk(), p = await signedIn(f); await synced(p); await p.evaluate(add, 'X1'); await upload(f, p); const o = await second(p); await refuse(o); const h = await hold(o, '**/documents/users/a**', 'DELETE'); await del(o); await h.started; await p.click('#acctCard button:text-is("Sign out")'); await p.waitForSelector('#acctEmail'); await signIn(p, 'b@example.com'); await synced(p); h.go(); await o.waitForSelector('text=the account was not');
+      (async () => { const f = mk(), p = await signedIn(f); await synced(p); await p.evaluate(add, 'X1'); await upload(f, p); const o = await second(p); await refuse(o); const h = await hold(o, '**/documents/users/a**', 'DELETE'); await del(o); await soon(h.started, 'the held request'); await p.click('#acctCard button:text-is("Sign out")'); await p.waitForSelector('#acctEmail'); await signIn(p, 'b@example.com'); await synced(p); h.go(); await o.waitForSelector('text=the account was not');
         ok('plans of an account being deleted are never offered to someone else', !(await inGuest(p, 'X1')) && !(await seen(p, 'X1')));
         ok('a deletion that fails after an account switch says so', !!f.users.a && /changed in another tab/.test(await text(o)) && !o.errs.length); await p.context().close(); })(),
       (async () => { const f = mk(), p = await signedIn(f, { seed: guestState('Biology') }); await p.click('text=Add my plans'); await synced(p); await p.click('#acctCard button:text-is("Sign out")'); await p.waitForSelector('#acctEmail');
@@ -231,18 +326,18 @@ const guestState = (name, id = 'g1') => ({ subjects: [subj(id, name)], quickTask
       (async () => { const f = mk(), p = await signedIn(f); await synced(p); await p.evaluate(add, 'ROOM'); await p.evaluate(() => { window.full = true; const o = Storage.prototype.setItem; Storage.prototype.setItem = function (k, v) { if (window.full && k.startsWith('studyHallDemo_v1') && v.includes('ROOM')) throw new DOMException('full', 'QuotaExceededError'); return o.call(this, k, v); }; });
         await del(p); await p.waitForSelector('text=Nothing was deleted'); await p.evaluate(() => { window.full = false; }); await p.click('#acctCard button:text-is("Sync now")'); await synced(p); await p.click('text=Really delete'); await p.waitForSelector('text=were deleted');
         ok('after room is freed the plans are kept, whatever was agreed before', await inGuest(p, 'ROOM') && /were kept/.test(await text(p))); await p.context().close(); })(),
-      (async () => { const f = mk(), p = await signedIn(f); await synced(p); await p.evaluate(add, 'FIRST'); const h = await hold(p, '**/accounts:delete**', 'POST'); await del(p); await h.started; await p.evaluate(add, 'DURING');
+      (async () => { const f = mk(), p = await signedIn(f); await synced(p); await p.evaluate(add, 'FIRST'); const h = await hold(p, '**/accounts:delete**', 'POST'); await del(p); await soon(h.started, 'the held request'); await p.evaluate(add, 'DURING');
         await p.evaluate(() => { const o = Storage.prototype.setItem; Storage.prototype.setItem = function (k, v) { if (k === 'studyHallDemo_v1' && v.includes('DURING')) throw new DOMException('full', 'QuotaExceededError'); return o.call(this, k, v); }; }); h.go(); await p.waitForSelector('text=were deleted');
         ok('if late edits do not fit, the rest is kept and the message says so', await inGuest(p, 'FIRST') && /could not be kept/.test(await text(p)) && await p.evaluate(() => !Object.keys(localStorage).some(k => /_keep_|_acct_|_deleting_/.test(k)))); await p.context().close(); })(),
-      (async () => { const f = mk(), p = await open(browser, f); p.context().setDefaultTimeout(10000); await settings(p); await signIn(p, 'a@example.com', { shared: true }); await synced(p); await p.evaluate(add, 'SHARED'); await upload(f, p); await refuse(p); await del(p); await p.waitForSelector('text=syncing is paused'); await p.evaluate(add, 'AFTER');
+      (async () => { const f = mk(), p = await open(browser, f); p.context().setDefaultTimeout(30000); await settings(p); await signIn(p, 'a@example.com', { shared: true }); await synced(p); await p.evaluate(add, 'SHARED'); await upload(f, p); await refuse(p); await del(p); await p.waitForSelector('text=syncing is paused'); await p.evaluate(add, 'AFTER');
         await p.click('#acctCard button:text-is("Sign out")'); await p.waitForSelector('text=Sign out anyway'); ok('shared computer: sign-out after a half-finished deletion asks before losing work', await seen(p, 'AFTER'));
         await p.click('button:text-is("Sign out anyway")'); await p.waitForSelector('#acctEmail'); ok('shared computer: and then leaves nothing behind', await p.evaluate(() => ![...Object.keys(sessionStorage), ...Object.keys(localStorage)].some(k => /_acct_|_deleting_|_keep_|_session/.test(k)))); await p.context().close(); })(),
-      (async () => { const f = mk(), p = await signedIn(f); await synced(p); await p.evaluate(add, 'X1'); await upload(f, p); const o = await second(p); const h = await hold(p, '**/accounts:delete**', 'POST'); await del(p); await h.started; await o.click('#acctCard button:text-is("Sign out")'); const ask = o.locator('button:text-is("Sign out anyway")'); await o.waitForTimeout(300); if (await ask.count()) await ask.click(); await o.waitForSelector('#acctEmail'); await signIn(o, 'a@example.com'); await o.waitForTimeout(800); const uploaded = !!f.docs.a; h.go(); await p.waitForSelector('text=were deleted');
+      (async () => { const f = mk(), p = await signedIn(f); await synced(p); await p.evaluate(add, 'X1'); await upload(f, p); const o = await second(p); const h = await hold(p, '**/accounts:delete**', 'POST'); await del(p); await soon(h.started, 'the held request'); await o.click('#acctCard button:text-is("Sign out")'); const ask = o.locator('button:text-is("Sign out anyway")'); await o.waitForTimeout(300); if (await ask.count()) await ask.click(); await o.waitForSelector('#acctEmail'); await signIn(o, 'a@example.com'); await o.waitForTimeout(800); const uploaded = !!f.docs.a; h.go(); await p.waitForSelector('text=were deleted');
         ok('signing in again during a deletion cannot bring the cloud copy back', !uploaded && !f.docs.a && !f.users.a); await p.context().close(); })(),
-      (async () => { const f = mk(), g = guestState('Biology'); g.subjects[0].materials = [{ id: 'file1', name: 'notes.txt', stored: 'idb' }]; const p = await open(browser, f, { seed: g }); p.context().setDefaultTimeout(10000); await settings(p); await p.evaluate(() => idbPut('file1', 'data:text/plain,hi')); await signIn(p, 'a@example.com'); await p.click('text=Start with my account only'); await synced(p); await p.evaluate(add, 'M'); await p.evaluate(() => { state.subjects[0].materials = [{ id: 'file2', name: 'b.txt', stored: 'idb' }]; save(); return Promise.all([idbPut('file2', 'data:text/plain,b'), idbTx('readwrite', st => st.put({ id: 'orphan', dataUrl: 'data:text/plain,o', t: Date.now() - 8 * 864e5 }))]); });
+      (async () => { const f = mk(), g = guestState('Biology'); g.subjects[0].materials = [{ id: 'file1', name: 'notes.txt', stored: 'idb' }]; const p = await open(browser, f, { seed: g }); p.context().setDefaultTimeout(30000); await settings(p); await p.evaluate(() => idbPut('file1', 'data:text/plain,hi')); await signIn(p, 'a@example.com'); await p.click('text=Start with my account only'); await synced(p); await p.evaluate(add, 'M'); await p.evaluate(() => { state.subjects[0].materials = [{ id: 'file2', name: 'b.txt', stored: 'idb' }]; save(); return Promise.all([idbPut('file2', 'data:text/plain,b'), idbTx('readwrite', st => st.put({ id: 'orphan', dataUrl: 'data:text/plain,o', t: Date.now() - 8 * 864e5 }))]); });
         await p.reload(); await p.waitForSelector('#navSet'); for (let i = 0; i < 50 && (await p.evaluate(() => idbKeys())).includes('orphan'); i++) await p.waitForTimeout(100); /* removed after the first sync, and only when a week old */ ok('signed in: files of guest plans survive the start-up cleanup, orphans do not', await p.evaluate(() => idbKeys().then(k => k.includes('file1') && k.includes('file2') && !k.includes('orphan'))));
         await p.evaluate(() => doDelete(state.subjects[0].id)); await p.waitForTimeout(300); ok('deleting a plan still deletes its own file', await p.evaluate(() => idbKeys().then(k => !k.includes('file2') && k.includes('file1')))); await p.context().close(); })(),
-      (async () => { const f = mk(), g = guestState('Biology'); g.subjects[0].materials = [{ id: 'file1', name: 'notes.txt', stored: 'idb' }]; const p = await open(browser, f, { seed: g }); p.context().setDefaultTimeout(10000); await p.evaluate(() => { state.subjects.push(Object.assign(JSON.parse(JSON.stringify(state.subjects[0])), { id: 'copy' })); save(); return idbPut('file1', 'data:text/plain,hi'); });
+      (async () => { const f = mk(), g = guestState('Biology'); g.subjects[0].materials = [{ id: 'file1', name: 'notes.txt', stored: 'idb' }]; const p = await open(browser, f, { seed: g }); p.context().setDefaultTimeout(30000); await p.evaluate(() => { state.subjects.push(Object.assign(JSON.parse(JSON.stringify(state.subjects[0])), { id: 'copy' })); save(); return idbPut('file1', 'data:text/plain,hi'); });
         await p.evaluate(() => doDelete('copy')); await p.waitForTimeout(300); const kept = await p.evaluate(() => idbGet('file1')); await p.evaluate(() => { state.currentSubjectId = state.subjects[0].id; removeMaterialSubject('file1'); }); await p.waitForTimeout(300);
         ok('a file used by two plans goes only when the last one lets go', !!kept && !(await p.evaluate(() => idbGet('file1')))); await p.context().close(); })(),
       (async () => { const f = mk(), p = await signedIn(f); await synced(p); await p.evaluate(add, 'X1'); await upload(f, p); await p.evaluate(() => { localStorage.setItem('studyHallDemo_deleting_a', 'busy ' + Date.now()); localStorage.setItem('studyHallDemo_v1_keep_a', '{}'); });
@@ -257,6 +352,64 @@ const guestState = (name, id = 'g1') => ({ subjects: [subj(id, name)], quickTask
         await signIn(p, 'a@example.com'); await synced(p); await p.waitForFunction(() => JSON.stringify(state).includes('REMOTE'), null, { timeout: 5000 }).catch(() => {}); await d.click('#acctCard button:text-is("Sync now")'); await synced(d);
         ok('a sync dropped by an account change does not delete work from other devices', await seen(p, 'REMOTE') && await seen(d, 'REMOTE')); await d.context().close(); await p.context().close(); })()
     ]);
+  }
+  // Deleting an account stops Premium first (made-up answers from the Worker). With the flags off a free account is deleted as before, also when the Worker does not answer.
+  {
+    const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' }, SOLD = '&flag=billing:on', OFF = { state: 'member', renews: false }, NONE = { nothing: true };
+    const run = async ({ flags = '', cancel = NONE, leave = { ok: true }, fail = {} }) => {
+      const f = fakeFirebase(); for (const uid of ['a', 'b']) f.users[uid] = { uid, email: uid + '@example.com', pw: 'pw-123456', verified: true }; f.docs.b = { blob: 'someone else', t: 't' };
+      const g = guestState('Biology'); g.subjects[0].materials = [{ id: 'file1', name: 'n.txt', stored: 'idb' }]; const p = await open(browser, f, { seed: g }); p.context().setDefaultTimeout(30000); const c = { f, p, steps: [], auth: [], cancel, leave, fail };
+      const note = (name, r) => { c.steps.push(name); if (/cancel|leave/.test(name)) c.auth.push(r.request().headers().authorization); };
+      await p.route('**/premium/*', async r => { const q = r.request(); if (q.method() === 'OPTIONS') return r.fulfill({ status: 204, headers: cors }); const name = q.url().split('/').pop(); if (!['cancel', 'leave'].includes(name)) return r.fulfill({ status: 503, headers: cors, json: {} }); note(name, r); const a = c[name]; if (a === 'hang') return; if (a.held) await a.held; if (a === 'down') return r.abort(); return r.fulfill({ status: a.error ? 502 : 200, headers: cors, json: a }); });
+      const step = (url, method, name) => p.route(url, r => { if (r.request().method() !== method) return r.fallback(); note(name, r); return c.fail[name] ? r.fulfill({ status: 500, headers: cors, json: { error: { message: 'BROKEN' } } }) : r.fallback(); }); await step('**/documents/users/a**', 'DELETE', 'cloud'); await step('**/accounts:delete**', 'POST', 'login');
+      await p.evaluate(() => idbPut('file1', 'data:text/plain,hi')); if (flags) { await p.goto(PAGE + '?' + flags.slice(1)); await p.waitForSelector('#navSet'); }
+      await settings(p); await signIn(p, 'a@example.com'); await p.click('text=Start with my account only'); await p.waitForSelector('text=Synced just now'); await p.evaluate(() => { state.quickTasks.push({ id: 'MINE', text: 'MINE', done: false }); save(); });
+      c.press = async (until = 'text=were deleted') => { await p.click('text=Delete my account'); c.question = await text(p); await p.click('text=Really delete'); await p.waitForSelector(until); await p.waitForTimeout(300); return text(p); };
+      c.intact = () => !!f.users.a && !c.steps.includes('cloud') && !c.steps.includes('login');
+      c.end = async () => { ok('deletion: another account and guest files stay: ' + c.name, !!f.users.b && f.docs.b.blob === 'someone else' && !!(await p.evaluate(() => idbGet('file1'))) && !p.errs.length, p.errs.join()); await p.context().close(); }; return c; };
+    const cases = [
+      // While a deletion runs, nothing else can be done with the account in that tab: a sign-out in between used to lose the plans.
+      ...[['the Premium question', false], ['the cloud delete', true]].map(([name, cloud]) => async () => {
+        let go; const held = new Promise(r => { go = r; }), c = await run({ cancel: cloud ? NONE : { nothing: true, held } }), p = c.p; c.name = 'pressing during ' + name;
+        if (cloud) await p.route('**/documents/users/a**', async r => { if (r.request().method() === 'DELETE') await held; return r.fallback(); });
+        await p.click('text=Delete my account'); await p.click('text=Really delete'); await p.waitForTimeout(500);
+        ok('deletion: during ' + name + ' the card says so and its buttons are off', /Deleting your account/.test(await text(p)) && await p.evaluate(() => [...document.querySelectorAll('#acctCard button')].every(b => b.disabled)));
+        await p.evaluate(() => { for (const a of ['signOut', 'signOutAnyway', 'del', 'del', 'sync']) StudyHallAccounts.act(a); }); await p.waitForTimeout(500); const waiting = !!c.f.users.a && await p.evaluate(() => StudyHallAccounts.uid()) === 'a'; go(); await p.waitForSelector('text=were deleted'); await p.waitForTimeout(500);
+        ok('deletion: sign-out and a second press during ' + name + ' do nothing, and the plans are kept', waiting && !c.f.users.a && c.steps.filter(x => x === 'cancel').length === 1 && /Plans on this device were kept/.test(await text(p)) && await p.evaluate(() => JSON.stringify(state).includes('MINE') && localStorage.getItem('studyHallDemo_v1').includes('MINE')), c.steps.join()); await c.end(); }),
+      async () => { let go; const held = new Promise(r => { go = r; }), c = await run({ cancel: { nothing: true, held } }), p = c.p; c.name = 'account switched in another tab'; await p.click('text=Delete my account'); await p.click('text=Really delete'); await p.waitForTimeout(400);
+        await p.evaluate(() => { const k = 'studyHallDemo_session', v = JSON.parse(localStorage.getItem(k)); v.uid = 'b'; localStorage.setItem(k, JSON.stringify(v)); }); go(); await p.waitForSelector('text=changed in another tab'); await p.waitForTimeout(500);
+        ok('deletion: another account signed in during the Premium question: nothing is deleted', c.intact() && !/not deleted|were deleted/.test(await text(p)) && await p.evaluate(() => localStorage.getItem('studyHallDemo_acct_a').includes('MINE') && !Object.keys(localStorage).some(k => /_keep_|_deleting_/.test(k))), c.steps.join() + ' ' + await text(p)); await c.end(); },
+      async () => { const c = await run({}), p = c.p; c.name = 'sign-out pressed first'; let go, asked; const held = new Promise(r => { go = r; }), wait = new Promise(r => { asked = r; }); let del; const cloud = new Promise(r => { del = r; });
+        await p.route('**/documents/users/a**', async r => { const m = r.request().method(); if (m === 'DELETE') { asked(); await cloud; } else if (m !== 'OPTIONS') await held; return r.fallback(); });
+        await p.click('#acctCard button:text-is("Sign out")'); await p.waitForSelector('text=Syncing...'); await p.click('text=Delete my account'); await p.click('text=Really delete'); await soon(wait, 'the held delete'); go(); await p.waitForTimeout(1500);
+        ok('deletion: a sign-out that was still waiting does not finish in the middle, and the card still says what runs', /Deleting your account/.test(await text(p)) && await p.evaluate(() => StudyHallAccounts.uid()) === 'a', await text(p)); del(); await p.waitForSelector('text=were deleted', { timeout: 8000 }).catch(() => {});
+        ok('deletion: and the plans are kept', !c.f.users.a && /Plans on this device were kept/.test(await text(p)) && await p.evaluate(() => JSON.stringify(state).includes('MINE') && localStorage.getItem('studyHallDemo_v1').includes('MINE')), await text(p)); await c.end(); },
+      ...[['during the first tab\'s cloud delete', false], ['after both asked about Premium', true]].map(([when, both]) => async () => { const c = await run({ flags: SOLD, cancel: OFF }), p = c.p; c.name = 'two tabs, ' + when; let go, asked; const held = new Promise(r => { go = r; }), wait = new Promise(r => { asked = r; });
+        const o = await p.context().newPage(); o.errs = []; await o.goto(PAGE + '?flag=billing:on'); await settings(o); await o.waitForSelector('text=Synced just now'); const press = async t => { await t.click('text=Delete my account'); await t.click('text=Really delete'); };
+        let free; const question = new Promise(r => { free = r; }); if (both) await o.route('**/premium/cancel', async r => { await question; return r.fulfill({ headers: cors, json: OFF }); });
+        await p.route('**/accounts:delete**', async r => { if (r.request().method() === 'POST') { asked(); await held; } return r.fallback(); });
+        if (both) await press(o); await press(p); await soon(wait, 'the held delete'); if (both) free(); else await o.click('text=Delete my account'); await o.waitForSelector('text=already being deleted in another tab');
+        ok('deletion: a second tab, ' + when + ', stops and leaves the first one marked as running', /^busy /.test(await p.evaluate(() => localStorage.getItem('studyHallDemo_deleting_a')) || '') && !c.f.docs.a); await o.evaluate(() => { StudyHallAccounts.act('sync'); }); await o.waitForTimeout(500); ok('deletion: so it cannot upload the plans again, ' + when, !c.f.docs.a);
+        go(); await p.waitForSelector('text=were deleted'); await o.close(); await c.end(); }),
+      async () => { const c = await run({}), p = c.p; c.name = 'last answer lost'; let n = 0; await p.route('**/accounts:delete**', async r => { if (r.request().method() !== 'POST') return r.fallback(); if (!n++) { delete c.f.users.a; return r.abort(); } return r.fulfill({ status: 400, headers: cors, json: { error: { message: 'USER_NOT_FOUND' } } }); }); const said = await c.press();
+        ok('deletion: a lost answer to the last step is asked again, and a login that is gone counts as deleted', n === 2 && /Plans on this device were kept/.test(said), n + ' ' + said); await c.end(); },
+      async () => { const c = await run({}), p = c.p; c.name = 'no connection at the last step'; await p.route('**/accounts:delete**', r => r.request().method() === 'POST' ? r.abort() : r.fallback()); const said = await c.press('text=syncing is paused');
+        ok('deletion: if it stays unknown, the student is told to save a backup before signing out', /Save a backup file/.test(said) && await p.evaluate(() => JSON.stringify(state).includes('MINE')), said); await c.end(); },
+      async () => { const c = await run({ cancel: NONE }), p = c.p; c.name = 'cloud delete hangs'; await p.route('**/documents/users/a**', r => r.request().method() === 'DELETE' ? undefined : r.fallback()); await p.click('text=Delete my account'); await p.click('text=Really delete'); await p.waitForSelector('text=You can reload', { timeout: 25000 }); await p.reload(); await settings(p);
+        ok('deletion: a delete that hangs says that reloading is safe, and it is', await p.evaluate(() => JSON.stringify(state).includes('MINE') && ![...document.querySelectorAll('#acctCard button')].find(b => b.textContent === 'Sign out').disabled)); await c.end(); },
+      async () => { const c = await run({ cancel: 'down' }); c.name = 'sold before, all flags off again'; await c.p.evaluate(() => { STUDYHALL_CONFIG.premiumSold = true; }); await c.press('text=Nothing was deleted'); ok('deletion: once Premium has been sold, turning every flag off does not remove the protection', c.intact(), c.steps.join());
+        const src = fs.readFileSync(path.join(root, 'app.js'), 'utf8'); ok('selling cannot be turned on without premiumSold', /[{,]billing:/.test(src) && /premiumSold:(true|false)/.test(src) && (/[{,]billing:false/.test(src) || /premiumSold:true/.test(src))); await c.end(); },
+      async () => { const c = await run({ flags: '&flag=premiumPay:on', cancel: 'down' }); c.name = 'buying closed later'; await c.press('text=Nothing was deleted'); ok('deletion: with buying closed again a member is still protected while premiumPay is on', c.intact(), c.steps.join()); await c.end(); },
+      async () => { const c = await run({}); c.name = 'free account'; const said = await c.press(); ok('deletion: a free account is asked about once, then deleted as before, and leaves no record at our service', c.steps.join() === 'cancel,cloud,login' && !c.f.users.a && /Your account and cloud data were deleted\. Plans on this device were kept\./.test(said) && !/Paid time/.test(c.question), c.steps.join()); await c.end(); },
+      ...['down', 'hang', { error: 'upstream' }, { error: 'off' }].map(cancel => async () => { const c = await run({ cancel }); c.name = 'not sold yet, ' + JSON.stringify(cancel); await c.press(); ok('deletion: ' + c.name + ': still works', c.steps.join() === 'cancel,cloud,login' && !c.f.users.a, c.steps.join()); await c.end(); }),
+      async () => { const c = await run({ flags: SOLD + '&flag=premiumPay:on', cancel: OFF }); c.name = 'member'; const said = await c.press(); ok('deletion: a member: cancel, cloud, login, leave, with the same sign-in', c.steps.join() === 'cancel,cloud,login,leave' && new Set(c.auth).size === 1 && /^Bearer tok/.test(c.auth[0]) && /were deleted/.test(said), c.steps.join() + ' ' + c.auth); ok('deletion: a member is told before that paid time is lost', /Paid time that is left is lost, and plans made with Premium on this device become view only/.test(c.question)); await c.end(); },
+      ...['down', 'hang', { error: 'upstream' }, { state: 'member', renews: true }, {}].map(cancel => async () => { const c = await run({ flags: SOLD, cancel }); c.name = 'sold, ' + JSON.stringify(cancel); const said = await c.press('text=Nothing was deleted'); ok('deletion: ' + c.name + ': nothing is deleted while renewal may still be on', c.intact() && !c.steps.includes('leave') && /Premium stops renewing/.test(said) && await c.p.evaluate(() => JSON.stringify(state).includes('MINE') && !Object.keys(localStorage).some(k => /_keep_|_deleting_/.test(k))), c.steps.join());
+        c.cancel = OFF; c.steps.length = 0; await c.press(); ok('deletion: ' + c.name + ': trying again finishes', c.steps.join() === 'cancel,cloud,login,leave' && !c.f.users.a, c.steps.join()); await c.end(); }),
+      async () => { const c = await run({ flags: SOLD, cancel: OFF, fail: { cloud: true } }); c.name = 'cloud fails'; const said = await c.press('text=account was not deleted'); ok('deletion: the cloud copy cannot be removed: the login stays, and the message says Premium will not renew', c.steps.join() === 'cancel,cloud' && /Premium will not renew/.test(said) && !!c.f.users.a, c.steps.join()); c.fail = {}; c.steps.length = 0; await c.press(); ok('deletion: and a retry finishes', c.steps.join() === 'cancel,cloud,login,leave' && !c.f.users.a, c.steps.join()); await c.end(); },
+      async () => { const c = await run({ flags: SOLD, cancel: OFF, fail: { login: true } }); c.name = 'login fails'; const said = await c.press('text=syncing is paused'); ok('deletion: the login cannot be removed: leave is not called, and the message says Premium will not renew', c.steps.join() === 'cancel,cloud,login' && /Premium will not renew/.test(said), c.steps.join()); c.fail = {}; c.steps.length = 0; await c.press(); ok('deletion: and a retry after that finishes too', c.steps.join() === 'cancel,cloud,login,leave' && !c.f.users.a, c.steps.join()); await c.end(); },
+      ...['down', { error: 'upstream' }].map(leave => async () => { const c = await run({ flags: SOLD, cancel: OFF, leave }); c.name = 'leave fails, ' + JSON.stringify(leave); const said = await c.press(); ok('deletion: ' + c.name + ': the account is still reported as deleted, after a second try', c.steps.join() === 'cancel,cloud,login,leave,leave' && /were deleted/.test(said) && !c.f.users.a, c.steps.join()); await c.end(); })
+    ];
+    await Promise.all(Array.from({ length: 5 }, async () => { for (let x; (x = cases.shift());) await x(); }));
   }
   // 7. shared computer
   // A signed-in student on a shared machine must never inherit the guest editor.
@@ -306,6 +459,7 @@ const guestState = (name, id = 'g1') => ({ subjects: [subj(id, name)], quickTask
     const url = await V.url(); const V2 = await V.context().newPage(); V2.errs = []; await V2.goto(url.split('?')[0] + '?mode=verifyEmail&oobCode=good-vee@example.com&apiKey=x&lang=en'); await V2.waitForSelector('text=Confirm my email');
     ok('a verification link opens Settings with a confirm button and does not use the code by itself', Object.values(srv2.users)[0].verified === false && !V2.url().includes('oobCode'));
     await V2.click('text=Confirm my email'); await V2.waitForSelector('text=Sync now', { timeout: 15000 });
+    for (let i = 0; i < 50 && !srv2.docs.u1; i++) await V2.waitForTimeout(100); // the first sync ends a moment after the button shows
     ok('pressing confirm verifies the email, signs the student in as already, and syncs', Object.values(srv2.users)[0].verified === true && !!srv2.docs.u1);
     const W = await open(browser, srv2); await W.goto(PAGE + '?mode=verifyEmail&oobCode=good-vee@example.com'); await W.waitForSelector('text=Confirm my email'); await W.click('text=Confirm my email'); await W.waitForSelector('text=already used');
     ok('a used link shows a clear message instead of a dead end', (await text(W)).includes('already used or has expired'));

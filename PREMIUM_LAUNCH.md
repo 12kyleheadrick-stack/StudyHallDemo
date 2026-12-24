@@ -37,6 +37,14 @@ Built December 18, 2026. The Worker with the ledger was deployed with AI off on 
 - One small ledger record, `claims`, holds these figures. It is made by itself from the saved accounts and made anew every day.
 - **After a rollback and a new deploy:** nothing to do. The older Worker does not keep `claims` up to date, so the ledger makes it anew before the first sale, trial or reading after every start. Reading 500 accounts takes about 20 ms on a PC, so status checks do not do this. `node qa/allowance-simulation.mjs` shows the numbers and times.
 
+### When Premium ends (built, flag `premiumPay` off)
+- Only plans made with Premium become view only. They can still be read, exported, imported and deleted. Free plans always work. Nothing saved is removed or changed, and editing returns when the server confirms Premium.
+- Offline: a renewing member keeps working until 7 days after the paid date. A trial or cancelled membership ends on its known date.
+- It works only while `premiumPay`, `aiPlans` and `accounts` are all on.
+- **Order to turn it on:** 1) deploy the Worker, so `/premium/status` sends the server time `now`. 2) Check that a signed-in account gets it. 3) Turn `premiumPay` on, after `aiPlans` and Kyle's yes. 4) In the same change that turns `billing` on, set `premiumSold` to true in `app.js` (line 4). A test fails if this is forgotten. Never set it back to false.
+- **To stop selling later:** turn `billing` off, but leave `premiumPay` on while anyone has a subscription. `premiumSold` stays true, so no account can be deleted without a confirmed stop of its renewal.
+- **Undo (only while nobody has a subscription):** set `premiumPay` to false first. Only then roll the Worker back, because without `now` the app cannot read the answer and closes plans after 7 days.
+
 ### Test server
 - `wrangler.test.toml` is a separate copy of the Worker, `studymeadow-test`, with its own ledger and the Stripe sandbox price. Nothing on it reaches the live server.
 - Its `ANTHROPIC_API_KEY` is a made-up value, so it cannot spend AI money. Sandbox keys go only here, always with `-c wrangler.test.toml`.
