@@ -425,10 +425,10 @@ export function orderTopics(rows, order) {
 /* A week or a date says when a class meets, not what a topic is about, and the plan sets its own dates. "Week 3: Graphing" becomes "Graphing".
    A group with only a calendar label takes the name of its first topic. "Class 1 levers", "Decimals 2" and "May 4th movement" are subjects and stay. */
 const NUM = '(?:\\d+|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen)(?!\\w|\\.\\d|[-\u2013\u2014]\\p{L})'; // not the 3 of "3-D" or "3.1"
-const RANGE = NUM + '(?:[-\u2013\u2014]' + NUM + '|(?:\\s+[-\u2013\u2014]\\s*|[-\u2013\u2014]\\s+|\\s*[&,/]\\s*)' + NUM + '(?!\\s+(?!(?:to|and|through|of)\\s+' + NUM + ')\\p{L})|\\s+(?:to|and|through|of)\\s+' + NUM + ')*(?![-\u2013\u2014]' + NUM + ')'; // one way to read each dash, or a bad label takes seconds; "Week 3 - 5 kingdoms" is week 3
+const range = one => NUM + '(?:[-\u2013\u2014]' + NUM + '|(?:\\s+[-\u2013\u2014]\\s*|[-\u2013\u2014]\\s+|\\s*[&,/]\\s*)' + NUM + (one ? '(?!\\s+(?!(?:to|and|through|of)\\s+' + NUM + ')\\p{L})' : '') + '|\\s+(?:to|and|through|of)\\s+' + NUM + ')*(?![-\u2013\u2014]' + NUM + ')', RANGE = range(true); // one way to read each dash, or a bad label takes seconds; "Week 3 - 5 kingdoms" is week 3, "Weeks 1 - 3 Cells" is three weeks
 const DAY_NAME = '(?:mon|tues?|wed(?:nes)?|thu(?:rs?)?|fri|sat(?:ur)?|sun)(?:day)?', MONTH = '(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\\.?';
 const DATE = '(?:' + DAY_NAME + '[.,]?\\s+)?(?:' + MONTH + ' ?\\d{1,2}(?:st|nd|rd|th)?(?:,? 20\\d\\d)?(?!,? \\d{4})|\\d{1,2} ' + MONTH + '(?:,? 20\\d\\d)?(?!,? \\d{4})|\\d{1,2}/\\d{1,2}(?:/\\d{2,4})?|20\\d\\d-\\d\\d-\\d\\d)', DATES = DATE + '(?:\\s*(?:[-\u2013\u2014]|to)\\s*(?:' + DATE + '|\\d{1,2}(?:,? 20\\d\\d)?))?';
-const END = '(?=\\s*(?:$|[:;&|,()\u2013\u2014-]|\\.(?:\\s|$)))', MEETING = '(?:weeks?|wks?\\.?|lectures?|sessions?|meetings?) ?#?' + RANGE;
+const END = '(?=\\s*(?:$|[:;&|,()\u2013\u2014-]|\\.(?:\\s|$)))', MEETING = '(?:(?:weeks|wks\\.?|lectures|sessions|meetings) ?#?' + range(false) + '|(?:week|wk\\.?|lecture|session|meeting) ?#?' + RANGE + ')';
 const CALENDAR = new RegExp('^(?:' + MEETING + '|(?:days?|class(?:es)?|exams?|tests?|midterms?|quiz(?:zes)?) ?#?' + RANGE + END + '|(?:week of )?' + DATES + END + ')', 'iu');
 const CALENDAR_AFTER = new RegExp('\\s*(?:\\((?:' + MEETING + '|(?:week of )?' + DATES + ')\\)|[-\u2013\u2014:|,]\\s*' + MEETING + ')$', 'iu');
 export function subjectUnit(unit) {
