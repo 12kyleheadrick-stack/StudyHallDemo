@@ -21,9 +21,9 @@ let pass = 0, fail = 0; const ok = (n, c, d) => { if (c) { pass++; console.log('
   const type = async (p, aid, i, v) => { await p.fill('#qa-' + aid + '-' + i, v); await p.press('#qa-' + aid + '-' + i, 'Enter'); };
   const fb = (p, aid, i) => p.locator('#qf-' + aid + '-' + i).textContent();
 
-  // ---- flag off: nothing changes
-  let p = await mk('');
-  ok('flag is off by default', !(await p.evaluate(() => flag('miniTests'))));
+  // ---- on by default; flag off (the way back): the old practice
+  let p = await mk(''); ok('flag is on by default', await p.evaluate(() => flag('miniTests')));
+  p = await mk('?flag=miniTests:off');
   await open(p, 'Factoring trinomials'); ok('flag off: the old practice set of 5', (await blk(p, 'Factoring trinomials')).n === 5 && (await p.locator('.mini').count()) === 0);
 
   // ---- length and keys

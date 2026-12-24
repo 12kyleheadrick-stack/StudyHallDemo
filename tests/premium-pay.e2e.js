@@ -10,7 +10,7 @@ const inside = f => f.startsWith(root + path.sep);
 const server = http.createServer((q, s) => { const f = path.join(root, decodeURIComponent(q.url.split('?')[0]).replace(/^\/$/, '/index.html')); if (!inside(f) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { s.writeHead(404); return s.end(); } s.writeHead(200, { 'Content-Type': MIME[path.extname(f)] || 'application/octet-stream' }); s.end(fs.readFileSync(f)); });
 const CORS = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' };
 const MIN = 60000, H = 60 * MIN, DAY = 24 * H, T0 = Date.UTC(2027, 0, 13, 16); // a Wednesday; the browser runs in New York time
-const ON = '?flag=aiPlans:on&flag=premiumPay:on';
+const ON = '?flag=aiPlans:on&flag=premiumPay:on&flag=miniTests:off';
 const ended = now => ({ now, state: 'ended', plansOpen: false, until: now - DAY, graceUntil: 0, renews: false });
 const member = now => ({ now, state: 'member', plansOpen: true, until: now + 20 * DAY, graceUntil: now + 27 * DAY, renews: true });
 const trialTo = end => now => now < end ? { now, state: 'trial', plansOpen: true, until: end, graceUntil: 0, renews: false } : { now, state: 'ended', plansOpen: false, until: end, graceUntil: 0, renews: false };
