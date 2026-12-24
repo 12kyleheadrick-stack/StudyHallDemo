@@ -1327,7 +1327,14 @@ html .card.form.p4 .p4-entry>.p4-names{margin-top:7px}
 .ik-setup .card.form>.label:first-child{margin-top:0}
 .ik-setup .card.form input[type=date]{width:100%}.ik-setup details.cal{margin-top:14px}
 .check-row{display:flex;gap:10px;align-items:center;min-height:44px}.check-row input{width:20px;height:20px;flex:none;margin:0}
-
+/* ===== goal box that steers the plan (flag goalSteer) ===== */
+.ik-goalmain .ik-box{border-width:2px}
+.ik-goalmain textarea{min-height:88px}
+#ik-goalread{margin-top:var(--s2);min-height:1.4em}
+.ik-steer{list-style:none;display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 0;padding:0}
+.ik-steer li{padding:5px 12px;border:1px solid var(--accent-light);border-radius:999px;background:color-mix(in srgb,var(--accent-light) 14%,var(--card));font-size:14px;font-weight:600}
+.ik-steerbox{margin:var(--s3) 0;padding:var(--s3);border:1px solid var(--border);border-radius:var(--r);background:var(--panel)}
+.ik-steerbox .small{margin-top:var(--s2)}
 /* ===== mini practice tests (flag miniTests) ===== */
 .mq-bar{display:flex;gap:3px;margin-top:var(--s2)}
 .mq-bar i{flex:1 1 0;height:6px;border-radius:3px;background:var(--border)}

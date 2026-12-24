@@ -137,7 +137,7 @@ const SAME = [['MAC 2312 Calculus II', 'Limits', 'The value a function approache
 
 (async () => {
   const b = await chromium.launch(); const ctx = await b.newContext(); const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
-  await p.goto('file://' + path.resolve(process.argv[2] || 'index.html'));
+  await p.goto('file://' + path.resolve(process.argv[2] || 'index.html') + '?flag=miniTests:off');
   let pass = 0, fail = 0; const ok = (n, c, d) => { if (c) { pass++; console.log('PASS ' + n); } else { fail++; console.log('FAIL ' + n + (d ? '  [' + String(d).slice(0, 400) + ']' : '')); } };
   const num = s => { const x = /^(-?[\d.]+)(?:\/(\d+))?$/.exec(s); return x ? N(x[1]) / N(x[2] || 1) : NaN; };
   const solve = (key, q) => { for (const [re, f] of SOLVE[key]) { const m = re.exec(q); if (m) return f(m); } return null; };
