@@ -112,7 +112,7 @@ function score(expected, actual) {
           if (linked) check(reads===1,'reader request count '+reads);
         }
         if (c.blocked) {
-          check(/sign[- ]in|log in|login|private/i.test(row.source.msg) && !await p.locator('#ik-build').count(),'login handling');
+          check(/sign[- ]in|log in|login|private/i.test(row.source.msg) && !await p.locator('#ik-build, #ik-next').count(),'login handling');
         } else {
           await (c.type==='typed'?btn('Review topics'):p.locator('.ik-ready button')).click();
           const build=p.locator(c.id==='typed'?'#ik-build':'#ik-next');
