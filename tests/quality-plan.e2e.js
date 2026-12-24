@@ -6,7 +6,7 @@ const Q = require('./lib/qa'); const t = Q.counter(); const check = (n, c, d) =>
 const T = ['Limits', 'Continuity', 'Derivatives', 'Product rule', 'Quotient rule', 'Chain rule', 'Implicit differentiation', 'Related rates', 'Optimization', 'Mean Value Theorem', 'Antiderivatives', 'Integrals', 'Substitution', 'Integration by parts', 'Partial fractions', 'Improper integrals', 'Sequences', 'Series', 'Power series', 'Taylor series'];
 const O = n => '2026-10-' + String(n).padStart(2, '0');
 (async () => {
-  const qa = await Q.start(process.argv[2]);
+  const qa = await Q.start(process.argv[2], { off: ['autoDays'] });
   const open = async (opts = {}) => { const p = await qa.newPage('', Q.emptyState(), opts); await p.clock.install({ time: new Date('2026-10-05T09:00:00') }); await p.reload(); await p.waitForFunction(() => typeof state !== 'undefined' && document.querySelector('#app').children.length > 0); return p; };
   let p = await open();
   const plan = (n, d = {}) => p.evaluate(([topics, d]) => {

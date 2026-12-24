@@ -16,7 +16,8 @@ const path = require('path'); const Q = require('./lib/qa'); const t = Q.counter
     window.rnd = seed => { let x = seed >>> 0; return n => { x = (x + 0x6D2B79F5) >>> 0; let v = Math.imul(x ^ (x >>> 15), 1 | x); v = (v + Math.imul(v ^ (v >>> 7), 61 | v)) ^ v; return Math.floor(((v ^ (v >>> 14)) >>> 0) / 4294967296 * n); }; }; // mulberry32
   });
 
-  check('the flag is off for everyone', await ev(() => FLAG_DEFAULTS.autoDays === false));
+  check('the flag is on for everyone', await ev(() => FLAG_DEFAULTS.autoDays === true));
+  await ev(() => { FLAG_DEFAULTS.autoDays = false; });
   check('flag off: the field changes nothing', await ev(() => { const a = mk(6, { 2: 'Hard' }, { topicsPerDay: 2 }), b = mk(6, { 2: 'Hard' }, { topicsPerDay: 2, autoFill: undefined }); generateSchedule(a); generateSchedule(b); const f = s => JSON.stringify([s.schedule, s.scheduleNote]).replace(/"id":"[^"]*"/g, ''); return f(a) === f(b); }));
   const plain = await ev(() => { const bad = [], f = s => JSON.stringify([s.schedule, s.scheduleNote, s.topicMeta]).replace(/"id":"[^"]*"/g, ''); const r = rnd(5);
     for (let k = 0; k < 300; k++) { const n = 1 + r(9), over = { autoFill: undefined, topicsPerDay: 1 + r(3), endDate: r(2) ? D(r(20)) : '', offDays: r(3) ? [] : [r(7)] }; const lv = { [r(n)]: 'Hard' }, a = mk(n, lv, over), b = mk(n, lv, over); if (r(2)) { metaOf(a, 'zq0').days = 3; metaOf(b, 'zq0').days = 3; } if (r(4) === 0) { a.dayMins = { [D(1)]: 90, [D(3)]: 60 }; b.dayMins = { ...a.dayMins }; }

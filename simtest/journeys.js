@@ -10,12 +10,15 @@ const secondsStudied = s => Object.values(s.activity || {}).reduce((n, d) => n +
 
 async function openForm(p) { await p.getByRole('button', { name: /create my plan|new plan/i }).filter({ visible: true }).first().click({ timeout: 5000 }); await p.locator('#planName').waitFor({ timeout: 5000 }); }
 // "Needs your decision" boxes (a broad word such as "genetics") must be answered before the schedule can be built: keep the student's own words.
-async function settle(p) { for (let i = 0; i < 8 && await p.locator('#ik-build').isDisabled(); i++) { const keep = p.getByRole('button', { name: /^keep /i }).filter({ visible: true }).first(); if (!await keep.count()) return; await keep.click(); await p.waitForTimeout(100); } }
+async function settle(p) { for (let i = 0; i < 8 && await p.locator('#ik-next, #ik-build').isDisabled(); i++) { const keep = p.getByRole('button', { name: /^keep /i }).filter({ visible: true }).first(); if (!await keep.count()) return; await keep.click(); await p.waitForTimeout(100); } }
+// New plans: the topics, then the schedule choices (#ik-next leads there), then the plan. Before that change the review had #ik-build itself.
+async function toSetup(p) { const n = p.locator('#ik-next'); if (await n.count()) { await n.click({ timeout: 4000 }); await p.locator('#ik-build').waitFor({ timeout: 4000 }); } }
 async function makePlan(p, name, topics, { days, build = true } = {}) {
   await openForm(p); await p.fill('#planName', name); await p.fill('#topicsInput', topics);
-  if (days) { const d = p.locator('input[type=date]').first(); if (!await d.isVisible()) await p.getByText(/due date/i).first().click(); await d.fill(isoIn(days)); }
-  await p.getByRole('button', { name: /review topics|save plan|create plan/i }).filter({ visible: true }).first().click(); await p.locator('#ik-build').waitFor({ timeout: 5000 }); await settle(p);
-  if (build) { await p.locator('#ik-build').click({ timeout: 4000 }); await p.waitForTimeout(400); }
+  const later = days && !await p.getByText(/due date/i).count();
+  if (days && !later) { const d = p.locator('input[type=date]').first(); if (!await d.isVisible()) await p.getByText(/due date/i).first().click(); await d.fill(isoIn(days)); }
+  await p.getByRole('button', { name: /review topics|save plan|create plan/i }).filter({ visible: true }).first().click(); await p.locator('#ik-next, #ik-build').first().waitFor({ timeout: 5000 }); await settle(p);
+  if (build) { await toSetup(p); if (later) await p.fill('#setupDate', isoIn(days)); await p.locator('#ik-build').click({ timeout: 4000 }); await p.waitForTimeout(400); }
 }
 const startFirst = async p => { await p.getByRole('button', { name: /^start timer for /i }).filter({ visible: true }).first().click({ timeout: 4000 }); await p.waitForTimeout(250); };
 const go = async (p, id) => { await p.locator(id).click({ timeout: 4000 }); await p.waitForTimeout(200); };
@@ -64,6 +67,7 @@ const JOURNEYS = {
       if (!await tabTo(/^planName/, 'Subject')) return; await p.keyboard.type(P.planName);
       if (!await tabTo(/^topicsInput/, 'Topics')) return; await p.keyboard.type('mean median mode, standard deviation');
       if (!await tabTo(/review topics/i, 'Review topics')) return; await p.keyboard.press('Enter'); await p.waitForTimeout(500);
+      if (await p.locator('#ik-next').count()) { if (!await tabTo(/^ik-next/, 'Next: set up your schedule')) return; await p.keyboard.press('Enter'); await p.waitForTimeout(400); }
       if (!await tabTo(/^ik-build/, 'Build my schedule')) return; await p.keyboard.press('Enter'); await p.waitForTimeout(500);
       if (!planNames(await saved(p)).length) { find('bug', 'blocked', 'A keyboard-only student pressed Enter on "Build my schedule" and nothing happened.'); return; }
       if (!await tabTo(/start timer for /i, 'Start')) return; await p.keyboard.press('Enter'); await p.waitForTimeout(400);
@@ -75,7 +79,7 @@ const JOURNEYS = {
     await step('get a plan', async () => {
       await makePlan(p, 'Finals', words.map(w => w[0]).join('\n'), { build: false });
       for (let i = 0; i < words.length; i++) { const yes = p.locator('.ik-spell').getByRole('button', { name: /^use /i }).first(); if (!await yes.count()) break; await yes.click(); await p.waitForTimeout(100); } // answer "Did you mean ...?" when the app asks
-      await p.locator('#ik-build').click({ timeout: 4000 }); await p.waitForTimeout(400);
+      await toSetup(p); await p.locator('#ik-build').click({ timeout: 4000 }); await p.waitForTimeout(400);
     });
     await step('study misspelled topics', async () => {
       const miss = await p.evaluate(ws => { const s = state.subjects[0]; return ws.filter(w => { const t = s.topics.find(x => x.toLowerCase() === w[0]); return t && hasPractice(s, w[1]) && !hasPractice(s, t); }).map(w => w[0]); }, words);
