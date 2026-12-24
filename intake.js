@@ -1699,9 +1699,9 @@ function arrange(items, opts) {
   opts = opts || {};
   /* Premium read the order and units from the student's file: keep them. Prerequisites come first in one module, then typed topics. */
   if (items.some(i => i.seq != null)) {
-    const rest = items.filter(i => i.seq == null && i.origin !== 'applied'), pre = rest.filter(i => i.origin === 'prereq' && i.status === 'ok');
-    const ids = topoSort([...new Set(pre.map(i => i.nodeIds[0]))], {}), first = rest.filter(i => i.origin === 'existing'), typed = rest.filter(i => !pre.includes(i) && !first.includes(i) && i.status !== 'resource');
-    const seq = [...first, ...ids.flatMap(id => pre.filter(i => i.nodeIds[0] === id)), ...typed, ...items.filter(i => i.seq != null).sort((a, b) => a.seq - b.seq), ...items.filter(i => i.seq == null && i.origin === 'applied')];
+    const rest = items.filter(i => i.seq == null && i.origin !== 'applied'), ranked = rest.filter(i => i.rank != null && i.status === 'ok').sort((a, b) => a.rank - b.rank), pre = rest.filter(i => i.origin === 'prereq' && i.status === 'ok' && !ranked.includes(i) && i.nodeIds && i.nodeIds.length); /* rank: skills Premium named, easiest first; the topic map may not know them */
+    const ids = topoSort([...new Set(pre.map(i => i.nodeIds[0]))], {}), first = rest.filter(i => i.origin === 'existing'), typed = rest.filter(i => !pre.includes(i) && !ranked.includes(i) && !first.includes(i) && i.status !== 'resource');
+    const seq = [...first, ...ranked, ...ids.flatMap(id => pre.filter(i => i.nodeIds[0] === id)), ...typed, ...items.filter(i => i.seq != null).sort((a, b) => a.seq - b.seq), ...items.filter(i => i.seq == null && i.origin === 'applied')];
     const mods = [], times = {}; let last = null;
     seq.forEach(it => { const name = it.modName || (it.origin === 'prereq' ? 'Prerequisites' : it.origin === 'applied' ? 'Apply it' : 'Your topics'); if (name !== last) { times[name] = (times[name] || 0) + 1; mods.push({ name: times[name] > 1 ? name + ' (continued)' : name, items: [] }); last = name; } mods[mods.length - 1].items.push(it); });
     return mods;

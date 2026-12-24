@@ -70,7 +70,7 @@
     if (!aiOn() && !root.flag('detectorNotice')) return false;
     const uid = acct().accountId(), mine = () => !!uid && uid === acct().accountId();
     goal = goal.trim(); if (!goal) prefs = '';
-    const sent = pack(sources, goal + prefs), key = JSON.stringify([course || '', sent.sources, uid || '', ...(goal ? [goal] : [])]); let memo = seen.get(draft);
+    const sent = pack(sources, goal && goal + ' '.repeat(200)), key = JSON.stringify([course || '', sent.sources, uid || '', ...(goal ? [goal] : [])]); let memo = seen.get(draft);
     if (!memo || memo.key !== key) seen.set(draft, memo = { key, id: crypto.randomUUID ? crypto.randomUUID() : 'r' + Date.now() + Math.random().toString(36).slice(2), prefs }); // prefs as first sent: changing them later is no reason to pay for another read
     if (memo.topics) { next({ ai: memo.topics, order: memo.order, goal: memo.goal, cut: sent.cut }); return true; }
     if (memo.free) return false;
