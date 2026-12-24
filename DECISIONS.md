@@ -10,6 +10,8 @@
 - Two independent QA rounds failed the first versions. Dividing topics without being asked made an old weakness common: replanning dropped the answers of extra practice parts. Now a block with answers or recorded time is never dropped (`resumeParts`, `keepProgress`), also with the flag off, so a topic put on fewer days can show several practice parts on one day. `copyProgress` also carries first tries and misses.
 - Before the flag is turned on: seven scenarios in `tests/premium.e2e.js` use the old review controls and need versions for the new steps.
 - Week and day names from a class sheet are never saved as modules. Unit names are, because video search uses them.
+- A topic with any finished block is planned around it (`resumeParts`), also when it was never divided: a finished video used to move with its unfinished practice. Found by Codex; 400 random plans now check it.
+- By Kyle's request there is no topics-per-day control for older plans either. They keep their saved pace, the box under "Days" says what it is, and ticking it lets the days fill themselves. Not a lost setting: nothing saved changes.
 
 ## 2026-12-22 · Study quality: pasted sheets, test dates and honest notes (launch check C2)
 

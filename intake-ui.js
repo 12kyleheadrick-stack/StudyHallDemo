@@ -756,7 +756,7 @@ function calmHTML(rv, inc, mods, warns, x) {
 const flatOn = () => !!root.flag('autoDays');
 const inSetup = rv => flatOn() && !rv.edit && rv.step === 'setup';
 /* Module names that only count weeks or days say nothing about a topic, so they are never kept. Other names stay as hidden topic data: video search uses them. */
-const CALENDAR_NAME = /^(?:week|wk|day|session|class|lecture|meeting|month|module|unit|part)s?\b[\s.#:-]*(?:\d+|[ivx]+|one|two|three|four|five|six|seven|eight|nine|ten)?\b[\s:.–—-]*/i;
+const CALENDAR_NAME = /^(?:week|wk|day|session|class|lecture|meeting|month|module|unit|part)s?(?:[\s.#:-]*(?:\d+|[ivx]+|one|two|three|four|five|six|seven|eight|nine|ten)\b[\s:.–—-]*|[\s:.–—-]*$)/i; // "Unit conversions" stays whole
 const PLAIN_MODS = new Set(['your topics', 'from your material', 'prerequisites', 'suggested topics', 'apply it', 'new module']);
 function unitName(name) { const n = String(name || '').replace(/ \(continued\)$/, '').replace(CALENDAR_NAME, '').trim(); return n && !PLAIN_MODS.has(n.toLowerCase()) ? n.slice(0, 60) : ''; }
 function flatten(rv) {
@@ -1054,5 +1054,5 @@ function ikBuild() {
 }
 
 Object.assign(root, { ikForgetNames, ikGaps, ikAddLink, ikRemoveSource, ikExample, draftIk, ikStartReview: startReview, ikName, ikToggle, ikRemove, ikDays, ikUp, ikDown, ikMoveTo, ikModName, ikModUp, ikModDown, ikNewModule, ikEdit, ikAddTopic, ikEnter, ikDirection, ikMore, ikUseDate, ikFixOrder, ikPick, ikUseOptions, ikKeep, ikAccept, ikSpell, ikBack, ikCancel, ikBuild, ikNext, ikSetupBack, ikLevel, ikResume, ikDiscard });
-root.StudyHallIntakeUI = { leaveStore, tooLong, coverageHTML, namesHTML, _names: { get: namesGet, key: nkey }, classHTML, materialsHTML, newPlanHTML, reviewHTML, bind, resumeCardHTML, _IK: IK, readFile, readLink, textToLines, addFiles, EXAMPLES, active: () => !!IK.rv };
+root.StudyHallIntakeUI = { leaveStore, tooLong, coverageHTML, namesHTML, _names: { get: namesGet, key: nkey }, classHTML, materialsHTML, newPlanHTML, reviewHTML, bind, resumeCardHTML, _IK: IK, _unitName: unitName, readFile, readLink, textToLines, addFiles, EXAMPLES, active: () => !!IK.rv };
 })(typeof window !== 'undefined' ? window : globalThis);

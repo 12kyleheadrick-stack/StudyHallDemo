@@ -62,7 +62,7 @@ const path = require('path'); const Q = require('./lib/qa'); const t = Q.counter
       Object.keys(was).forEach(id => { if (was[id][2] && (!now[id] || now[id].slice(0, 3).join() !== was[id].slice(0, 3).join())) bad.push(at + 'finished work ' + was[id].join()); });
       Object.keys(was).forEach(id => { if (was[id][4] && (!now[id] || now[id][4] !== was[id][4])) bad.push(at + 'answers ' + was[id].join()); });
       s.topics.forEach(t => { if (!on(s, t).length) bad.push(at + 'topic without days ' + t); });
-      const a = days(s); s.fillKey = ''; generateSchedule(s); const b = days(s); if (JSON.stringify(snap(s)) !== JSON.stringify(now)) bad.push(at + 'progress on second save');
+      const a = days(s); s.fillKey = ''; generateSchedule(s); const b = days(s); const byId = o => JSON.stringify(Object.entries(o).sort()); /* days may shift, so the order may too */ if (byId(snap(s)) !== byId(now)) bad.push(at + 'progress on second save');
     } return bad; });
   check('500 plans changed halfway: past days, finished work, answers and recorded time all stay', prog.length === 0, prog.slice(0, 6).join(' | ') + ' (' + prog.length + ')');
 
@@ -84,15 +84,20 @@ const path = require('path'); const Q = require('./lib/qa'); const t = Q.counter
     for (let k = 0; k < 400; k++) {
       const n = 2 + r(8), lv = {}; for (let i = 0; i < n; i++) lv[i] = ['Easy', 'Moderate', 'Hard'][r(3)];
       const s = mk(n, lv, { endDate: r(3) ? D(r(12)) : '', offDays: r(3) ? [] : [r(7)] }); s.endDate = s.endDate && addDays(s.endDate, 4); generateSchedule(s); if (s.endDate) s.endDate = addDays(s.endDate, -4); const o = {}; Object.keys(s.schedule).forEach(d => { o[addDays(d, -3)] = s.schedule[d]; }); s.schedule = o;
-      Object.values(s.schedule).flat().forEach(a => { if (r(4) === 0) { a.done = true; a.doneAt = todayISO(); a.actualSec = 50; } }); const min = s.topics.map(t => total(s, t)).join(), doneAt = JSON.stringify(Object.keys(o).sort().map(d => o[d].filter(a => a.done))); if (!overdueTopics(s).length) continue;
+      Object.values(s.schedule).flat().forEach(a => { if (r(4) === 0) { a.done = true; a.doneAt = todayISO(); a.actualSec = 50; } }); const min = s.topics.map(t => total(s, t)).join(), fin = m => JSON.stringify(Object.keys(m).sort().map(d => [d, m[d].filter(a => a.done)]).filter(x => x[1].length)), doneAt = fin(o); if (!overdueTopics(s).length) continue;
       const res = spreadPlan(s), at = k + ' '; if (!res.moved) continue;
-      if (s.topics.map(t => total(s, t)).join() !== min) bad.push(at + 'minutes'); if (JSON.stringify(Object.keys(s.schedule).sort().map(d => s.schedule[d].filter(a => a.done)).filter(l => l.length)) !== JSON.stringify(JSON.parse(doneAt).filter(l => l.length))) bad.push(at + 'finished moved');
+      if (s.topics.map(t => total(s, t)).join() !== min) bad.push(at + 'minutes'); if (fin(s.schedule) !== doneAt) bad.push(at + 'finished moved');
       if (overdueTopics(s).length) bad.push(at + 'still overdue'); if (/topics? a day|per day/.test(res.msg)) bad.push(at + res.msg);
       const ld = s.endDate && s.endDate >= todayISO() ? learnDays(s, todayISO(), s.endDate) : null, end = Object.keys(s.schedule).filter(d => s.schedule[d].some(a => !a.done)).sort().pop(); if (ld && ld.days.length && end > ld.days[ld.days.length - 1]) bad.push(at + 'late');
     } return bad; });
   check('400 plans with missed days spread again: nothing lost, finished work stays, done before the review day', spread.length === 0, spread.slice(0, 6).join(' | ') + ' (' + spread.length + ')');
   const sure = await ev(() => { const s = mk(4, { 0: 'Hard' }, { endDate: D(12) }); generateSchedule(s); const o = {}; Object.keys(s.schedule).forEach(d => { o[addDays(d, -3)] = s.schedule[d]; }); s.schedule = o; const r = spreadPlan(s); return { moved: r.moved, n: r.n, late: overdueTopics(s).length, past: Object.keys(s.schedule).some(d => d < D(0) && s.schedule[d].length) }; });
   check('missed work that fits is always moved', sure.moved && sure.n >= 3 && !sure.late && !sure.past, JSON.stringify(sure));
+  const fixed = await ev(() => { const bad = [], r = rnd(77), fin = s => JSON.stringify(Object.keys(s.schedule).sort().map(d => [d, s.schedule[d].filter(a => a.done).map(a => [a.id, a.type, a.durationMin, a.actualSec]).sort()]).filter(x => x[1].length));
+    for (let k = 0; k < 400; k++) { const n = 2 + r(5), lv = {}; for (let i = 0; i < n; i++) lv[i] = ['Easy', 'Moderate', 'Hard'][r(3)]; const s = mk(n, lv, { endDate: r(2) ? D(6 + r(9)) : '' }); generateSchedule(s); Object.values(s.schedule).flat().forEach(a => { if (r(3) === 0) { a.done = true; a.doneAt = todayISO(); a.actualSec = 60; } });
+      const was = fin(s); [() => { s.topics.push('new' + k); metaOf(s, 'new' + k).priority = 'High'; }, () => { s.offDays = [new Date(D(0) + 'T12:00:00').getDay()]; }, () => { s.difficulty = 'Hard'; }, () => { s.dayMins = { [D(2)]: 60, [D(4)]: 90 }; }][r(4)](); generateSchedule(s); if (fin(s) !== was) bad.push(k); generateSchedule(s); if (fin(s) !== was) bad.push(k + ' again'); }
+    return bad; });
+  check('400 plans changed after some work is done: every finished block keeps its day, minutes and time', fixed.length === 0, fixed.slice(0, 8).join() + ' (' + fixed.length + ')');
   const own = await ev(() => { const s = mk(2, {}, { endDate: D(12) }); metaOf(s, 'zq0').days = 3; generateSchedule(s); const o = {}; Object.keys(s.schedule).forEach(d => { o[addDays(d, -4)] = s.schedule[d]; }); s.schedule = o; s.endDate = D(3); spreadPlan(s); return { days: on(s, 'zq0').length, cut: s.topicMeta.zq0.cut !== undefined }; });
   check('days the student chose stay apart when missed work is spread, even with too few days left', own.days === 3 && own.cut, JSON.stringify(own));
   check('Mastery lock: the next topic waits for the last day of a hard one', await ev(() => { const keep = state.settings.masteryLock; state.settings.masteryLock = { on: true, pct: 80, pin: { s: 'x', h: 'y' } }; const s = mk(4, { 0: 'Hard' }, { endDate: D(5) }); generateSchedule(s); const lock = MAS.active(), ok = on(s, 'zq1')[0] >= on(s, 'zq0').slice(-1)[0]; state.settings.masteryLock = keep; return lock && ok; }));
@@ -135,9 +140,11 @@ const path = require('path'); const Q = require('./lib/qa'); const t = Q.counter
     FLAG_DEFAULTS.planFlow = false; begin(); ikNext(); out.build = !!document.getElementById('ik-build'); ikBuild(); out.n = state.subjects.length; return out; });
   check('days chosen before the update stay, a choice is not suggested over, the count follows, and the older form can build', d3.days === 3 && d3.tw === 'More Practice' && d3.own === 'Balanced' && d3.sum === '2 hard' && d3.build && d3.n === 2, JSON.stringify(d3));
   const same = await det.evaluate(() => { const D = n => addDays(todayISO(), n); FLAG_DEFAULTS.planFlow = true; goAdd(); draft.name = 'Hours'; draft.topics = ['Factoring']; render(); document.getElementById('topicsInput').value = 'Exponent Rules, Quadratic Formula'; ikStartReview(); ikNext(); StudyHallIntakeUI._IK.rv.all.filter(x => x.include).forEach(x => ikLevel(x.id, 'Hard')); draft.endDate = D(9); draft.dayMins = { [D(1)]: 60 }; draft.calOpen = true; render(); return !document.getElementById('calNote').textContent; });
-  const cell = await det.evaluate(() => 'cal-' + addDays(todayISO(), 1).slice(0, 8) + [...document.querySelectorAll('.cal-day:not([disabled]):not(.on)')][0].id.slice(-2)); const note = () => det.locator('#ik-setnote').innerText(), n1 = await note(); await det.click('#' + cell); await det.waitForTimeout(60); const n2 = await note();
+  const cell = await det.evaluate(() => { const free = () => document.querySelector('.cal-day:not([disabled]):not(.on)'); if (!free()) calMove(1); return free().id; }); const note = () => det.locator('#ik-setnote').innerText(), n1 = await note(); await det.click('#' + cell); await det.waitForTimeout(60); const n2 = await note();
   const built = await det.evaluate(() => { const shown = document.getElementById('ik-setnote').innerText; ikBuild(); const s = state.subjects[state.subjects.length - 1]; return { shown, saved: planNote(s) }; });
   check('one preview in the setup step: it knows the difficulty, follows the calendar, and says what the saved plan says', same && n1 !== n2 && !!built.saved && built.shown.includes(built.saved), JSON.stringify({ same, n1, n2, built }));
+  const names = await det.evaluate(() => ['Unit conversions', 'Class imbalance', 'Parts of speech', 'Week 2', 'Unit 3: Cells', 'Week', 'Unit IV - Genetics', 'Week3'].map(StudyHallIntakeUI._unitName).join('|'));
+  check('only a counted week or unit is cut from a module name', names === 'Unit conversions|Class imbalance|Parts of speech||Cells||Genetics|', names);
   await det.close();
 
   /* ---- a class sheet by weeks ---- */
