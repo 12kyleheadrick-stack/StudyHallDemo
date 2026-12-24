@@ -498,8 +498,8 @@ function steerHTML(rv) {
 const gaTweaks = rv => { const g = oneOn() && rv.ga, c = (rv.steer && rv.steer.changed) || { balance: true, review: true }; /* a reworded goal in Edit plan does not undo what the student set since */ return g ? [['learnBalance', g.balance, c.balance], ['reviewAmount', g.review, c.review]].filter(x => x[1] !== 'keep' && x[2]).map(([k, v]) => ({ k, v, why: 'your goal asks for it' })) : []; };
 function goalTweaks(rv) {
   const g = rv.goal, d = (typeof draft !== 'undefined' && draft) || {}, out = [];
-  const DEF = { mode: 'Exam', reviewAmount: 'Moderate' }, set = (k, v, why) => { const was = DEF[k] || 'Balanced'; if (!out.some(o => o.k === k) && v !== was && (d[k] || was) === was) out.push({ k, v, why, ...(DEF[k] ? { was } : {}) }); };
-  gaTweaks(rv).forEach(t => set(t.k, t.v, t.why));
+  const said = new Set(), DEF = { mode: 'Exam', reviewAmount: 'Moderate' }, set = (k, v, why) => { const was = DEF[k] || 'Balanced'; if (!said.has(k) && !out.some(o => o.k === k) && v !== was && (d[k] || was) === was) out.push({ k, v, why, ...(DEF[k] ? { was } : {}) }); };
+  gaTweaks(rv).forEach(t => { set(t.k, t.v, t.why); said.add(t.k); }); /* also when it says to keep the usual value: no guess below replaces that */
   const s = steerOn() && rv.steer; if (s) steerTweaks(s).forEach(t => set(t.k, t.v, t.why));
   if (s && s.balance) { /* the student's own words win over a guess */ } else if (g.direction === 'advanced' || g.exam) set('learnBalance', 'More Practice', g.direction === 'advanced' ? 'you want advanced problems' : 'you mentioned an exam');
   else if (g.direction === 'foundations') set('learnBalance', 'More Videos', 'you are building up from the foundations, so each topic starts with more explanation');
