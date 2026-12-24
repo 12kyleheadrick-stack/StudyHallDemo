@@ -1327,6 +1327,18 @@ html .card.form.p4 .p4-entry>.p4-names{margin-top:7px}
 .ik-setup .card.form>.label:first-child{margin-top:0}
 .ik-setup .card.form input[type=date]{width:100%}.ik-setup details.cal{margin-top:14px}
 .check-row{display:flex;gap:10px;align-items:center;min-height:44px}.check-row input{width:20px;height:20px;flex:none;margin:0}
+/* ===== one setup: which exam, how you like to study (flag oneSetup) ===== */
+.ik-exam{margin:var(--s3) 0;min-width:0;border:2px solid var(--accent-light)}
+.ik-exam legend{float:left;width:100%;padding:0;font-weight:700;font-size:18px}
+.ik-exam legend+*{clear:both}.ik-exam legend+.ik-exams{padding-top:var(--s2)}
+.ik-like{min-width:0;margin-inline:0}.ik-like legend{font-weight:700;font-size:18px}.ik-like legend{float:left;width:100%;padding:0}.ik-likes{clear:both;display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px 14px;padding-top:var(--s2)}.ik-likes select{width:100%}.ik-likes .label{margin-top:0}
+.ik-exams{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px;margin:var(--s2) 0}
+.ik-exo{display:flex;gap:10px;align-items:flex-start;min-height:44px;padding:10px 12px;border:1px solid var(--border);border-radius:var(--r);cursor:pointer;background:var(--card)}
+.ik-exo input{flex:0 0 auto;width:20px;height:20px;margin:1px 0 0}
+.ik-exo span{min-width:0;overflow-wrap:anywhere}
+.ik-exo .small{display:block}
+.ik-exo.on{border-color:var(--accent-light);box-shadow:inset 0 0 0 1px var(--accent-light);background:color-mix(in srgb,var(--accent-light) 14%,var(--card))}
+.ik-exo:focus-within{outline:2px solid var(--accent-light);outline-offset:2px}
 /* ===== goal box that steers the plan (flag goalSteer) ===== */
 .ik-goalmain .ik-box{border-width:2px}
 .ik-goalmain textarea{min-height:88px}

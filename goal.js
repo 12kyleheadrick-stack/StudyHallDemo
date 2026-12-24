@@ -156,7 +156,9 @@
     if (take && drop && drop.unit === take.unit) { const left = take.nums.filter(n => !drop.nums.includes(n)); if (left.length) take = { unit: take.unit, nums: left }; drop = null; }
     out.scope = take; out.skip = drop;
     /* "I failed exam 1, get me ready for exam 2": the one still to come. Two at once ("exams 1 and 2") cannot be followed. */
-    const exams = [...t.matchAll(new RegExp('\\b(?:' + EXAM + ')s?\\s*#?(\\d{1,2})\\b(?!\\s*(?:st|nd|rd|th|days?|weeks?|months?|questions?|(?:' + MON + ')\\b|[/:]\\d))(\\s*(?:-|and|&|to)\\s*#?\\d)?', 'ig'))].filter(m => !/\b(?:failed|took|passed|bombed|did|finished|aced|had|got|after|since|done with|not|don['’]?t|won['’]?t|isn['’]?t|unlike)\b[^.;,!?]*$/i.test(t.slice(0, m.index))), ex = exams[0];
+    const named = [...t.matchAll(new RegExp('\\b(?:' + EXAM + ')s?\\s*#?(\\d{1,2})\\b(?!\\s*(?:st|nd|rd|th|days?|weeks?|months?|questions?|(?:' + MON + ')\\b|[/:]\\d))(\\s*(?:-|and|&|to)\\s*#?\\d)?', 'ig'))];
+    const over = /\b(?:failed|took|passed|bombed|did|finished|aced|had|got|after|since|done with|not|don['’]?t|won['’]?t|isn['’]?t|unlike)\b[^.;,!?]*$/i, past = behindThem(t, named.map(m => ({ at: m.index, end: m.index + m[0].length })), over);
+    const exams = named.filter((m, i) => !past[i]), ex = exams[0];
     if (ex && !take && !exams.some(m => m[2]) && new Set(exams.map(m => m[1])).size === 1) { out.exam = +ex[1]; out.quiz = /^quiz/i.test(ex[0]); }
     const noNoun = t.replace(/\breview (?:packets?|sheets?|guides?|slides?|sessions?|questions?|problems?)\b/ig, ' ');
     const learned = /\b(?:already|i(?:['’]?ve)?) (?:have )?(?:already )?(?:learn(?:ed|t)|studied|covered|went over|know|understand|did|took|taken)\s+(?:most of |all of |all )?(?:it|this|that|them|these|those|everything|all|most|the (?:material|content|topics?|stuff|class|course|unit|chapters?|lessons?))\b|\balready (?:learn(?:ed|t)|studied|covered) (?:in class\b|$)/i.test(noNoun);
@@ -189,6 +191,15 @@
   }
 
   /* Which lines belong to the asked weeks, chapters or exam. lines: [{t, row?}] -> null when the material has no such numbers, else {keep: [bool], seen: [numbers], some, all} */
+  /* Which of the exams in a sentence are over. "I passed exam 1 and I'm studying for exam 2" is about exam 2; "I took exam 1 last month and exam 2 last week" is about neither:
+     an exam that follows one that is over is over too, unless a new sentence begins or the words between them look ahead. */
+  const AHEAD = /\b(?:study(?:ing)?|prep\w*|ready|review\w*|need\w*|want\w*|wanna|gotta|must|should|for|now|next|have|coming|upcoming|help|teach|learn|focus\w*|onto|on to|then it['’]?s|i['’]?m|i am|we['’]?re|going|working|start\w*|cram\w*)\b/i, SOON = /^\s*(?:is|['’]s|will|comes?|coming|next|tomorrow|soon)\b/i, DONE = /^\s*(?:is|was|are|were|['’]s) (?:both |already |now |finally )?(?:done|over|finished|behind)\b/i;
+  function behindThem(t, at, over) {
+    const past = []; at.forEach((m, i) => { const gap = t.slice(i ? at[i - 1].end : 0, m.at), rest = t.slice(m.end); past.push(DONE.test(rest) || (!i || /[.;!?]/.test(gap) ? over.test(gap) : over.test(gap) || (past[i - 1] && !SOON.test(rest) && !(/^\s*,\s*$/.test(gap) && /^\s*on\s/i.test(rest)) && !AHEAD.test(gap)))); });
+    /* "exam 1 and exam 2 are done": both */
+    for (let i = at.length - 1; i > 0; i--) if (DONE.test(t.slice(at[i].end)) && /^\s*(?:,|and|&|plus|,\s*and)\s*(?:the |my )?$/i.test(t.slice(at[i - 1].end, at[i].at))) { past[i - 1] = true; at = at.map((m, k) => k === i - 1 ? { ...m, end: at[i].end } : m); }
+    return past;
+  }
   const cellsOf = l => { const r = typeof l.row === 'string' ? l.row : String(l.t); return /[\t|]/.test(r) ? r.split(/[\t|]/).map(x => x.trim()) : null; };
   function labels(lines, unit) {
     const word = UNITS.find(u => u[0] === unit)[1], range = '#?(\\d{1,2})(?!\\d|[/:]\\d)(?:\\s*(?:-|–|—|to|&|and)\\s*(\\d{1,2})(?!\\d|[/:.]\\d))?', start = new RegExp('^[\\s*•●#>-]*(?:' + word + ')\\s*' + range, 'i'), cell = new RegExp('^(?:' + word + ')?\\s*' + range + '\\b', 'i'), inside = new RegExp('(?:^|[|\\t(:–—-]\\s*)(?:' + word + ')\\s*' + range, 'i');
@@ -208,12 +219,64 @@
     if (goal.exam) { /* a class schedule with its exams in it: what comes between the exam before and this one */
       const at = lines.map((l, i) => { const c = cellsOf(l), parts = (c || [String(l.t).replace(/^[\s*•-]*(?:(?:week|wk|day|class|lecture)\s*\d+|[\d/]{3,10}|(?!exam|test|quiz|midterm|final)[a-z]{3,9}\.? \d{1,2})\s*[:–—-]?\s*/i, '')]).map(x => new RegExp('^(?:unit |midterm )?' + EXAM + '\\s*#?(\\d{1,2})\\b', 'i').exec(x.trim())), m = parts.find(Boolean); return m && String(l.t).trim().split(/\s+/).length <= 14 ? [+m[1], i, /quiz/i.test(m[0])] : null; }).filter(Boolean);
       /* a quiz between two exams does not end the part the next exam is about */
-      const mine = at.filter(x => x[0] === goal.exam && x[2] === !!goal.quiz), me = mine[0]; if (mine.length !== 1) return null; const before = at.filter(x => x[1] < me[1] && (goal.quiz || !x[2])).pop(), from = before ? before[1] + 1 : 0;
-      const rows = labels(lines, 'week').map((x, i) => x || /^\s*(?:\d{1,2}\/\d{1,2}|(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.? \d{1,2})\b/i.test(String(lines[i].t))), n = (a, b) => rows.slice(a, b).filter(Boolean).length; if (n(from, me[1]) < 2 || n(me[1] + 1, lines.length) < 1) return null;
-      const keep = lines.map((_, i) => i >= from && i < me[1] && !at.some(x => x[1] === i)); return { keep, seen: at.map(x => x[0]), some: true, all: false };
+      const mine = at.filter(x => x[0] === goal.exam && x[2] === !!goal.quiz), me = mine[0]; if (mine.length !== 1) return null; const before = at.filter(x => x[1] < me[1] && (goal.quiz || !x[2])).pop(), head = before ? before[1] + 1 : 0;
+      const rows = labels(lines, 'week').map((x, i) => x || /^\s*(?:\d{1,2}\/\d{1,2}|(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.? \d{1,2})\b/i.test(String(lines[i].t))), n = (a, b) => rows.slice(a, b).filter(Boolean).length; if (n(head, me[1]) < 2 || n(me[1] + 1, lines.length) < 1) return null;
+      const from = before ? head : rows.findIndex(Boolean); /* the first exam: from the first week, not the grading and rules above the schedule */
+      const top = rows.findIndex(Boolean), wide = Math.max(0, ...lines.map((l, i) => rows[i] ? (cellsOf(l) || []).filter(Boolean).length : 0)), titled = i => { const c = cellsOf(lines[i]) || []; return c.length >= wide && c.some(x => /^(?:topics?(?: covered)?|(?:lecture|lesson|class|weekly) topics?|subjects?|subject matter|content|themes?|material|descriptions?)$/i.test(x)); }, header = [top - 1, top - 2, top - 3].find(i => i >= 0 && titled(i)), isHead = i => wide > 1 && i === header; /* the header says which column holds the topics */
+      const keep = lines.map((_, i) => isHead(i) || (i >= from && i < me[1] && !at.some(x => x[1] === i))); return { keep, seen: at.map(x => x[0]), some: true, all: false };
     }
     return null;
   }
-  const API = { read, inScope, scopeText, listText };
+
+  /* ---- flag `oneSetup`: the exams of a class schedule, the exam a goal names, and "the algebra in these topics" ---- */
+  const KEY = (word, n) => { const w = word.toLowerCase(); return w === 'final' ? 'final' : w === 'midterm' ? 'midterm' + (n ? ' ' + n : '') : 'exam ' + n; };
+  /* The exam a student is studying for: 'exam 2', 'midterm', 'final' or ''. What is said before an exam counts for that exam only. Two at once give ''. */
+  const PASSED = /\b(?:failed|took|taken|passed|bombed|did|finished|aced|had|got|after|since|done with|over with|not|no|don['’]?t|won['’]?t|isn['’]?t|unlike|skip|before)\b[^.;,!?]*$/i;
+  function wantedExam(raw) {
+    const t = plain(String(raw || '').replace(/\s+/g, ' ').slice(0, 600)).replace(/\b(?:(?:have|has|had|did)(?: not|n['’]?t)|not) (?:yet |even |really )*(?:started|begun|begin|start|stud(?:y|ied))\b|\b(?:do not|don['’]?t|not) (?:want to |going to |wanna )?(?:fail|bomb)\b/ig, 'need').replace(/\b(ready|prepared?|study|studying|review(?:ing)?|learn(?:ed)?|done|finish(?:ed)?|time|days?|weeks?) before (?=(?:the |my )?(?:exam|test|midterm|final|first|second|third|fourth|\d))/ig, '$1 for ').replace(new RegExp('\\b(exam|test|midterm)\\s+(one|two|three|four|five|six)\\b', 'ig'), (_, w, n) => w + ' ' + (CARD.indexOf(n.toLowerCase()) + 1)).replace(/\b(?:the |my )?(first|second|third|fourth|1st|2nd|3rd|4th)\s+(exam|test|midterm)\b/ig, (_, n, w) => w + ' ' + (/^(?:f(?:i)|1)/i.test(n) ? 1 : /^(?:s|2)/i.test(n) ? 2 : /^(?:t|3)/i.test(n) ? 3 : 4));
+    const all = [...t.matchAll(new RegExp('\\b(?:(exam|test)s?\\s*#?(\\d{1,2})|(midterm)(?: exam| test)?s?(?:\\s*#?(\\d))?|(final)s?(?: exam| test)?)\\b(?!\\s*(?:st|nd|rd|th|days?|weeks?|months?|questions?|grades?|projects?|papers?|essays?|drafts?|chapters?|units?|lessons?|sections?|parts?|topics?|answers?|modules?|(?:' + MON + ')\\b|[/:]\\d))(\\s*(?:-|and|&|to)\\s*#?\\d)?', 'ig'))].map(m => ({ at: m.index, end: m.index + m[0].length, key: KEY(m[1] || m[3] || m[5], m[2] || m[4]), two: !!m[6] })), past = behindThem(t, all, PASSED);
+    const left = all.filter((m, i) => !past[i]); return left.length && !left.some(m => m.two) && new Set(left.map(m => m.key)).size === 1 ? left[0].key : '';
+  }
+  /* The exams in a class schedule and the lines each one covers. lines: [{t, row?}] -> null, or [{key, name, sub, keep: [bool] | null, line}]; keep null = everything.
+     An exam counts only on a row of the schedule. "(Weeks 1-4)" on that row decides; without it, an exam covers what comes after the exam before. A final covers the whole class unless the text says it does not. */
+  function examParts(lines) {
+    lines = lines || []; const text = l => typeof l.row === 'string' ? l.row : l.row === null ? '' : String(l.t), all = lines.map(text);
+    const of = Object.fromEntries(UNITS.map(u => [u[0], labels(lines, u[0])])), dated = new RegExp('^\\s*(?:\\d{1,2}\\/\\d{1,2}|(?:' + MON + ')\\.? \\d{1,2})\\b', 'i'), rows = all.map((t, i) => UNITS.some(u => of[u[0]][i]) || dated.test(t)), first = rows.indexOf(true), last = rows.lastIndexOf(true); if (first < 0) return null;
+    const LEAD = new RegExp('^[\\s*•-]*(?:(?:' + ANY + '|day|class|session)\\s*#?\\d+(?:\\s*[-–]\\s*\\d+)?|[\\d/]{3,10}|(?:' + MON + ')\\.? \\d{1,2})\\s*[:–—-]?\\s*', 'i');
+    const MARK = /^(?:(?:the|your|our|in[- ]class|cumulative|comprehensive|unit|chapter|written|major)\s+)*(?:(exam|test)\s*#?(\d{1,2})|(midterm)(?: exam| test)?(?:\s*#?(\d))?|(final)(?: exam| test|s?\s*$|s?(?=\s*[(:–—-])))(?!\w)(.*)$/i, NOT = /^\s*[-–—:(]?\s*(?:review|prep|practice|corrections?|returned|results|grades?|make-?up|project|paper|registration|policy)\b/i;
+    const at = []; all.forEach((t, i) => { if (i < first || i > last + 3 || /%/.test(t) || t.split(/\s+/).length > 16) return; const parts = /[\t|]/.test(t) ? t.split(/[\t|]/).slice(rows[i] ? 1 : 0) : [t.replace(LEAD, '')]; for (const c of parts) { const m = MARK.exec(c.trim()); if (m && !NOT.test(m[6])) { at.push({ key: KEY(m[1] || m[3] || m[5], m[2] || m[4]), i, rest: m[6] }); return; } } });
+    const marks = at.filter((m, i) => !at.slice(0, i).some(x => x.key === m.key && !rows.slice(x.i + 1, m.i).some(Boolean))); /* one exam written on two lines */
+    if (new Set(marks.map(m => m.key)).size !== marks.length) return null; /* the same exam in two places: which one is right cannot be told */
+    /* "Week 4: Exam 1 (Chapters 1-2)" says what the exam covers, not that chapter 1 starts here */
+    const bare = lines.map((l, i) => { const m = marks.find(x => x.i === i); if (!m) return l; const cut = x => { const k = x.search(/\b(?:exam|test|midterm|final)\b/i); return k < 0 ? x : x.slice(0, k); }; return typeof l.row === 'string' ? { t: cut(l.row), row: cut(l.row) } : { t: cut(String(l.t)) }; }); UNITS.forEach(u => { of[u[0]] = labels(bare, u[0]); });
+    const isMark = i => marks.some(m => m.i === i), name = k => cap(k === 'final' ? 'final exam' : k), the = k => (k === 'midterm' ? 'the ' : '') + k, whole = all.join('\n'), partial = /\b(?:not|non|isn['’]?t|is not)[- ]?(?:be )?(?:cumulative|comprehensive)\b/i.test(whole);
+    const parts = marks.filter(m => m.key !== 'final').map(m => {
+      const x = new RegExp('\\b(' + ANY + ')\\s*#?(\\d{1,2}(?:\\s*(?:-|–|—|to|through|thru|,\\s*and|and|&|,)\\s*#?\\d{1,2}(?!\\d|:\\d|\\s*(?:points?|pts|[ap]\\.?m\\b|min|hours?|questions?|%)))*)(?![\\d.]*\\d)', 'i').exec(m.rest), all1 = /\b(?:cumulative|comprehensive)\b/i.test(m.rest) && !/\b(?:not|non|isn['’]?t)\b/i.test(m.rest), before = all1 ? null : marks.filter(o => o.i < m.i && o.key !== 'final').pop(), from = before ? before.i + 1 : first; let keep = null, sub = '';
+      if (x) { const unit = unitOf(x[1]), nums = x[2].split(/\s*(?:,\s*and|and|&|,)\s*/i).flatMap(p => { const [a, b = a] = (p.match(/\d+/g) || []).map(Number); return Array.from({ length: Math.max(1, Math.min(60, b - a + 1)) }, (_, i) => a + i); }); let now = null; const k = of[unit].map((l, i) => { if (l) now = l; else if (rows[i] && unit === 'week') now = null; return i >= first && i <= last + 3 && !isMark(i) && !!now && now.some(n => nums.includes(n)); }); if (k.some(Boolean)) { keep = k; sub = cap(scopeText({ unit, nums })); } }
+      if (!keep) { const topicToo = i => all[i].split(/[\t|]/).filter(c => /\p{L}{3}/u.test(c)).length > 1; /* its own row too when a topic is on it: "2 | Enzymes | Exam 1" */ keep = lines.map((_, i) => i >= from && i <= m.i && (!isMark(i) || topicToo(i))); const unit = UNITS.map(u => u[0]).find(u => keep.filter((k, i) => k && of[u][i]).length >= 2), nums = unit ? [...new Set(keep.flatMap((k, i) => k && of[unit][i] || []))].sort((a, b) => a - b) : []; sub = nums.length ? cap(scopeText({ unit, nums })) : ''; }
+      return { key: m.key, name: name(m.key), sub, keep, line: all[m.i] };
+    }).filter(p => p.keep.some(Boolean));
+    if (!parts.length) return null;
+    parts.loose = lines.map((_, i) => i >= first && i < marks.filter(m => m.key !== 'final').pop().i && !isMark(i) && !parts.some(p => p.keep[i])); /* taught before the last exam, but no exam names it */
+    const fin = marks.find(m => m.key === 'final'), lastExam = marks.filter(m => m.key !== 'final').pop();
+    if (fin && partial && fin.i > lastExam.i) parts.push({ key: 'final', name: name('final'), sub: 'After ' + the(lastExam.key), keep: lines.map((_, i) => i > lastExam.i && i < fin.i), line: all[fin.i] });
+    else if (fin || /\bfinals? exam(?:s|ination)?\b|\bcumulative final\b/i.test(whole) && !partial) parts.push({ key: 'final', name: name('final'), sub: 'Everything in the class', keep: null, line: fin ? all[fin.i] : '' });
+    else if (rows.some((r, i) => r && i > lastExam.i && !isMark(i))) parts.push({ key: 'rest', name: 'What comes after ' + the(lastExam.key), sub: '', keep: lines.map((_, i) => i > lastExam.i && i <= last), line: '' });
+    return parts;
+  }
+  /* "the algebra in these calculus topics", "the math I need for this physics packet" -> {area, name}, else null. Never from a sentence that says the student already knows it. */
+  const AREA = [['algebra', 'algebra(?:ic)?'], ['trig', 'trig(?:onometry|onometric)?'], ['geometry', 'geometr(?:y|ic)'], ['arithmetic', 'arithmetic'], ['math', 'math(?:s|ematics|ematical)?'], ['basics', 'basics?|fundamentals?|foundations?|foundational|prerequisites?|background']];
+  function behind(raw) {
+    const t = String(raw || '').replace(/\s+/g, ' ').slice(0, 600);
+    for (const [area, word] of AREA) {
+      const m = new RegExp('(?:^|[^.;!?]*?)\\b(?:' + word + ')\\b(?: (?:concepts?|skills?|topics?|parts?|ideas?|stuff|material|knowledge|principles?|problems?|and|the|basics?|foundations?)){0,3} (?:(?:that (?:is |are |goes |go )?|which (?:is |are )?)?(?:used |needed |required |hidden |found )?(?:in|inside|within|behind|under|underneath|for)|(?<=\\b(?:parts?|side|bits?) )of|(?:that )?(?:i need|you need|is needed|are needed|i(?: wi)?ll need) (?:for|to (?:understand|do|learn|solve))|(?:these|those|this)(?= .*\\b(?:need|use|rely|depend|build)))\\s+(?:all )?(?:of )?(?:these|this|those|that|the|my|our)\\b(?! (?:[\\w-]+ )?(?:test|exam|quiz|final|midterm|summer|semester|year|week|month|morning|weekend|class|course|subject)\\b)', 'i').exec(t);
+      if (!m) continue; const rest = t.slice(m.index + m[0].length), lead = m[0].replace(new RegExp('\\b(?:' + word + ')\\b[^]*$', 'i'), '');
+      /* "calculus and algebra", "the math in this is easy, teach me the physics": more is asked than the basics, so nothing is guessed */
+      if (/\b(?:and|or|plus)(?: also)?\s*(?:the |some )?$|[&,]\s*(?:the |some )?$/i.test(lead) || /\b(?:good|great|fine|comfortable|confident|okay|ok|solid|strong|done|easy)\b/i.test(lead.replace(/\b(?:not|no|never|get|be|become|n['’]t)\s+(?:\w+\s+)?(?:good|great|strong|confident|comfortable|solid)\b/ig, '')) || /\bit['’]?s the\b|\b(?:boring|confuses|confusing)\b/i.test(rest) || /^[^.;!?]*\b(?:easy|fine|simple|good|okay|ok|clear|no problem|not)\b/i.test(rest) || /\b(?:teach me|help(?: me)? with|learn|focus on|explain|cover|study|need|want)\s+(?!(?:to )?(?:it|that|them|this|these|more|lots|extra|practice|videos?|pass|for|the (?:basics|practice))\b)/i.test(rest)) return null;
+      if (!/\b(?:already|not|don['’]?t|skip|without|except|no|know|understand)\b/i.test(m[0].replace(/\bto (?:know|understand)\b|\b(?:do not|don['’]?t|cannot|can['’]?t|never) (?:really |fully |even )*(?:know|understand|get|remember)\b|\b(?:not|no) (?:very |so |that |really )*(?:good|great|strong|confident|sure|comfortable)\b/ig, ''))) return { area, name: { trig: 'trigonometry', basics: 'basics' }[area] || area };
+    }
+    return null;
+  }
+  const API = { read, inScope, scopeText, listText, examParts, wantedExam, behind };
   root.StudyHallGoal = API; if (typeof module !== 'undefined' && module.exports) module.exports = API;
 })(typeof window !== 'undefined' ? window : globalThis);
