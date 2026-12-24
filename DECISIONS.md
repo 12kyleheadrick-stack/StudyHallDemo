@@ -1,5 +1,14 @@
 # Decision and knowledge log
 
+## 2026-12-24 · Days fill themselves (flag `autoDays`, off)
+
+- Kyle asked for: only topics on the review screen, days only after all schedule choices, no "topics per day", and more time for longer and harder topics.
+- Saved plans are not rewritten. A new optional field marks plans that fill their own days; older plans keep their pace until the student ticks a box in Edit plan. Rejected: switching every plan at its next save, because renaming a plan would then move all its topics.
+- A normal day is one normal topic (about an hour) and grows only when a test date needs it. Rejected: one fixed number of minutes for all settings, which cut every topic in two for students who chose more practice.
+- How hard a topic is starts as a guess from the catalog's course levels, shown on the setup step so the student can change it. Nothing else is guessed.
+- Saving without a change that matters leaves the days alone (`fillKey`), so topics moved by hand stay.
+- Week and day names from a class sheet are never saved as modules. Unit names are, because video search uses them.
+
 ## 2026-12-22 · Study quality: pasted sheets, test dates and honest notes (launch check C2)
 
 - 46 synthetic class materials with a teacher's answers now run on every PR (`tests/quality.test.js`), with floors for missing and invented topics. The answers were written before the app was run on them. Two sets were scored once before any fix for them. The first got 59% precision and 75% recall (old reader: 51% and 56%). After its general fixes, the second got 90% and 92% (old reader: 54% and 64%). Expect about that on a new sheet. The 100% on the full set only guards against going backwards.
