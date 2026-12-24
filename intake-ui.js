@@ -593,8 +593,8 @@ function markExams(p, x) {
   p.items.forEach(it => {
     if (it.locked || it.aside || !['material', 'typed', 'interpreted'].includes(it.origin) || it.status === 'resource') return;
     const quotes = it.origin === 'material' ? (it.from || []).map(f => plainText(f.quote)).filter(q => q.length > 2) : [plainText(it.orig || it.name)], ex = new Set(); let seen = false;
-    texts.forEach(s => { if (it.origin !== 'material' && !s.typed) return; s.n.forEach((l, i) => { if (!quotes.some(q => l.includes(' ' + q + ' '))) return; seen = true; s.parts.forEach(q => { if (!q.keep || q.keep[i]) ex.add(q.key); }); }); });
-    if (seen && ex.size) it.ex = [...ex]; /* in the schedule but in no exam's part: it stays, a topic too many costs a click */
+    let loose = false; texts.forEach(s => { if (it.origin !== 'material' && !s.typed) return; s.n.forEach((l, i) => { if (!quotes.some(q => l.includes(' ' + q + ' '))) return; seen = true; if (s.parts.loose[i]) loose = true; s.parts.forEach(q => { if (!q.keep || q.keep[i]) ex.add(q.key); }); }); });
+    if (seen && ex.size && !loose) it.ex = [...ex]; /* in the schedule but in no exam's part: it stays, a topic too many costs a click */
   });
   const has = k => p.items.filter(i => i.ex && i.ex.includes(k) && (i.include || i.status !== 'ok')).length, on = p.items.filter(i => i.ex && (i.include || i.status !== 'ok')).length, use = list.map(o => ({ ...o, n: has(o.key) })).filter(o => o.n);
   if (!use.some(o => o.n < on)) return null; /* no exam leaves anything out: nothing to ask */
@@ -606,7 +606,7 @@ function applyExam(rv) {
   const e = rv.exam, o = e && e.list.find(q => q.key === e.pick);
   rv.all.forEach(it => { if (it.auto === 'exam') { it.include = true; it.auto = ''; it.skippedWhy = ''; if (it.st0) { it.status = it.st0; it.options = it.op0 || []; delete it.st0; delete it.op0; } } });
   if (o && o.key !== 'all') rv.all.forEach(it => {
-    if (!it.ex || it.ex.includes(o.key) || it.status === 'resource' || (it.status === 'ok' && !it.include)) return;
+    if (it.hand || !it.ex || it.ex.includes(o.key) || it.status === 'resource' || (it.status === 'ok' && !it.include)) return;
     if (it.status !== 'ok') { it.st0 = it.status; it.op0 = it.options; it.status = 'ok'; it.options = []; } /* no question about a topic that is not needed */
     it.include = false; it.auto = 'exam'; it.skippedWhy = o.key === 'rest' ? 'This comes before the last exam. Tick it to add it back.' : 'Not on ' + (o.key === 'final' ? 'the final exam' : o.key === 'midterm' ? 'the midterm' : o.key) + '. Tick it to add it back.';
   });
@@ -618,9 +618,9 @@ function applyBehind(rv) {
   const inArea = id => { const n = I.BY[id]; return !!n && (AREA_MODS[b.area] ? n.kind === 'math' && AREA_MODS[b.area].test(n.mod) : b.area === 'math' ? n.kind === 'math' : false); };
   const mine = rv.all.filter(i => i.include && i.status === 'ok' && !i.locked && i.origin !== 'prereq' && i.origin !== 'applied'), ids = [...new Set(mine.flatMap(i => i.nodeIds || []))], known = new Set(rv.goal.known || []), need = I.ancestors(ids, 9, new Set(ids)), want = [...need.keys()].filter(id => (b.area === 'basics' || inArea(id)) && !known.has(id));
   const keep = mine.filter(i => (i.nodeIds || []).some(inArea)); if (!want.length && !keep.length) { rv.behindMiss = 'Your goal asks for the ' + b.name + ' in these topics, but StudyMeadow does not know which ' + b.name + ' they need, so nothing was changed. Add the topics you want below.'; return; }
-  mine.forEach(i => { if (!keep.includes(i)) { i.include = false; i.auto = 'behind'; i.skippedWhy = 'You asked for the ' + b.name + ' it needs, not the topic itself. Tick it to add it back.'; } });
-  want.forEach(id => { const n = I.BY[id], had = rv.all.find(i => i.status === 'ok' && !i.locked && (i.nodeIds || [])[0] === id && i.origin === 'prereq'), via = mine.find(i => I.ancestors(i.nodeIds || [], 9).has(id)), note = via ? '“' + via.name + '” needs this.' : ''; if (had) { had.include = true; had.note = note || had.note; had.auto = 'prereq'; } else if (!rv.all.some(i => i.include && i.name.toLowerCase() === n.name.toLowerCase())) rv.all.push({ id: 'p' + uid(), name: n.name, orig: n.name, origin: 'prereq', status: 'ok', include: true, auto: 'prereq', nodeIds: [id], conf: 'med', count: 0, from: [], note }); });
-  rv.all.forEach(i => { if (i.origin === 'prereq' && i.include && i.auto === 'prereq' && !want.includes((i.nodeIds || [])[0])) i.include = false; });
+  mine.forEach(i => { if (!i.hand && !keep.includes(i)) { i.include = false; i.auto = 'behind'; i.skippedWhy = 'You asked for the ' + b.name + ' it needs, not the topic itself. Tick it to add it back.'; } });
+  want.forEach(id => { const n = I.BY[id], had = rv.all.find(i => i.status === 'ok' && !i.locked && (i.nodeIds || [])[0] === id && i.origin === 'prereq'), via = mine.find(i => I.ancestors(i.nodeIds || [], 9).has(id)), note = via ? '“' + via.name + '” needs this.' : ''; if (had) { if (had.hand) return; had.include = true; had.note = note || had.note; had.auto = 'prereq'; } else if (!rv.all.some(i => i.include && i.name.toLowerCase() === n.name.toLowerCase())) rv.all.push({ id: 'p' + uid(), name: n.name, orig: n.name, origin: 'prereq', status: 'ok', include: true, auto: 'prereq', nodeIds: [id], conf: 'med', count: 0, from: [], note }); });
+  rv.all.forEach(i => { if (!i.hand && i.origin === 'prereq' && i.include && i.auto === 'prereq' && !want.includes((i.nodeIds || [])[0])) i.include = false; });
 }
 /* The test date, when the row of the chosen exam gives exactly one. It is offered on the last step, never set by itself. */
 function examDate(rv) {
@@ -635,7 +635,7 @@ function ikExam(key) {
   persist(); repaint(); const b = document.querySelector('.ik-exam input:checked'); if (b) b.focus();
 }
 function examHTML(rv) {
-  const e = rv.exam; if (!e) return '';
+  const e = oneOn() && rv.exam; if (!e) return '';
   const cut = rv.all.filter(i => i.auto === 'exam' && !i.include).length;
   return '<fieldset class="card ik-exam"><legend>Which exam are you studying for?</legend>' + (e.pick ? '' : '<div class="small">Your class schedule has these exams. Pick one and only its topics stay ticked.</div>')
     + '<div class="ik-exams">' + e.list.map(o => '<label class="ik-exo' + (e.pick === o.key ? ' on' : '') + '"><input type="radio" name="ik-exam" onclick="ikExam(\'' + o.key + '\')"' + (e.pick === o.key ? ' checked' : '') + '><span><b>' + E(o.name) + '</b><span class="small">' + E([o.sub, plural(o.n, 'topic')].filter(Boolean).join(' · ')) + '</span></span></label>').join('') + '</div>'
@@ -996,7 +996,7 @@ function setupHTML(rv, inc) {
 function toStep(step) { const rv = R(); rv.step = step; draft.err = ''; persist(); repaint(); root.scrollTo(0, 0); const h = document.querySelector('#app h1'); if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); } }
 function ikNext() {
   const rv = R(), d = draft; if (!rv || !d) return; const inc = included(rv);
-  if (rv.exam && !rv.exam.pick) { d.err = 'First pick what you are studying for, at the top.'; repaint(); const b = document.querySelector('.ik-exam'); if (b) { b.scrollIntoView({ block: 'center' }); b.querySelector('input').focus({ preventScroll: true }); } return; }
+  if (oneOn() && rv.exam && !rv.exam.pick) { d.err = 'First pick what you are studying for, at the top.'; repaint(); const b = document.querySelector('.ik-exam'); if (b) { b.scrollIntoView({ block: 'center' }); b.querySelector('input').focus({ preventScroll: true }); } return; }
   if (!readyToBuild(rv, d, inc)) return;
   /* What the goal suggests is filled in here, so the student sees it and can change it. Going back and forth takes the earlier suggestion out first. */
   const past = (d.tw || []).map(t => ({ ...t, no: d[t.k] !== t.v })); past.forEach(t => { if (!t.no) d[t.k] = t.was || 'Balanced'; });
@@ -1052,7 +1052,7 @@ function ikName(id, v) { const it = find(id); if (!it || it.locked) return; cons
   const r = I.interpretEntry(nv, { kind: R().ctx.kind, level: R().ctx.level, course: R().ctx.course, evidenceIds: new Map(R().all.flatMap(i => (i.nodeIds || []).map(n => [n, 'Another topic in your plan is about this.']))), hasMaterial: R().hasMaterial });
   if (!it.typed && prevOrig) it.typed = prevOrig; /* the name on the first screen, for its number of days */ it.name = nv; it.orig = nv; if (wasTyped && !it.remembered) nameRemember(prevOrig, { k: 'rename', name: nv }); it.remembered = false; if (it.origin === 'prereq' || it.origin === 'material' || it.origin === 'interpreted') { it.origin = 'typed'; it.auto = ''; } it.nodeIds = (r.status === 'ok' && r.nodeIds.length) ? r.nodeIds : (it.nodeIds || []); it.note = ''; it.skippedWhy = ''; if (root.flag('spellHint')) spellCheck(it, R().ctx); touch(); }
 function ikToggle(id) {
-  const rv = R(); const it = find(id); if (!it) return; const wasOptional = isOptional(it), wasCut = it.auto === 'scope'; it.include = !it.include; it.skippedWhy = ''; it.auto = '';
+  const rv = R(); const it = find(id); if (!it) return; const wasOptional = isOptional(it), wasCut = it.auto === 'scope'; it.include = !it.include; it.hand = true; it.skippedWhy = ''; it.auto = ''; delete it.st0; delete it.op0; /* hand: the student chose this, so no exam or goal changes it again */
   if (wasOptional && it.include && rv.steer && rv.steer.order && wasCut && !rv.touched && rv.keepTyped) rebuildMods(rv, true);
   else if (wasOptional && it.include) { if (!rv.touched && !(rv.hasMaterial && rv.keepTyped)) { rv.keepTyped = false; rebuildMods(rv, false); } else placeBeforeDependents(rv, it); }
   const active = coverageOn() && document.activeElement?.classList.contains('ik-cb');
