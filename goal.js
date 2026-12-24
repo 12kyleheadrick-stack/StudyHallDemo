@@ -219,6 +219,51 @@
     }
     return null;
   }
-  const API = { read, inScope, scopeText, listText };
+
+  /* ---- flag `oneSetup`: the exams of a class schedule, the exam a goal names, and "the algebra in these topics" ---- */
+  const KEY = (word, n) => { const w = word.toLowerCase(); return w === 'final' ? 'final' : w === 'midterm' ? 'midterm' + (n ? ' ' + n : '') : 'exam ' + n; };
+  /* The exam a student is studying for: 'exam 2', 'midterm', 'final' or ''. What is said before an exam counts for that exam only. Two at once give ''. */
+  const PASSED = /\b(?:failed|took|taken|passed|bombed|did|finished|aced|had|got|after|since|done with|over with|not|no|don['’]?t|won['’]?t|isn['’]?t|unlike|skip|before)\b[^.;,!?]*$/i;
+  function wantedExam(raw) {
+    const t = plain(String(raw || '').replace(/\s+/g, ' ').slice(0, 600)).replace(/\b(?:(?:have|has|had|did)(?: not|n['’]?t)|not) (?:yet |even |really )*(?:started|begun|begin|start|stud(?:y|ied))\b|\b(?:do not|don['’]?t|not) (?:want to |going to |wanna )?(?:fail|bomb)\b/ig, 'need').replace(/\b(ready|prepared?|study|studying|review(?:ing)?|learn(?:ed)?|done|finish(?:ed)?|time|days?|weeks?) before (?=(?:the |my )?(?:exam|test|midterm|final|first|second|third|fourth|\d))/ig, '$1 for ').replace(new RegExp('\\b(exam|test|midterm)\\s+(one|two|three|four|five|six)\\b', 'ig'), (_, w, n) => w + ' ' + (CARD.indexOf(n.toLowerCase()) + 1)).replace(/\b(?:the |my )?(first|second|third|fourth|1st|2nd|3rd|4th)\s+(exam|test|midterm)\b/ig, (_, n, w) => w + ' ' + (/^(?:f(?:i)|1)/i.test(n) ? 1 : /^(?:s|2)/i.test(n) ? 2 : /^(?:t|3)/i.test(n) ? 3 : 4));
+    const all = [...t.matchAll(new RegExp('\\b(?:(exam|test)s?\\s*#?(\\d{1,2})|(midterm)(?: exam| test)?s?(?:\\s*#?(\\d))?|(final)s?(?: exam| test)?)\\b(?!\\s*(?:st|nd|rd|th|days?|weeks?|months?|questions?|grades?|projects?|papers?|essays?|drafts?|chapters?|units?|lessons?|sections?|parts?|topics?|answers?|modules?|(?:' + MON + ')\\b|[/:]\\d))(\\s*(?:-|and|&|to)\\s*#?\\d)?', 'ig'))].map(m => ({ at: m.index, end: m.index + m[0].length, key: KEY(m[1] || m[3] || m[5], m[2] || m[4]), two: !!m[6] })), past = [];
+    all.forEach((m, i) => { const gap = i ? t.slice(all[i - 1].end, m.at) : t.slice(0, m.at), rest = t.slice(m.end); past.push(/^\s*(?:is|was|['’]s) (?:already |now |finally )?(?:done|over|finished|behind)\b/i.test(rest) || (i && !/^\s*(?:is|['’]s)\b/i.test(rest) && /^[\s,]*(?:(?:and|or|&|plus)\s*)?(?:the\s+|my\s+|also\s+)*$/i.test(gap) ? past[i - 1] : PASSED.test(gap))); });
+    const left = all.filter((m, i) => !past[i]); return left.length && !left.some(m => m.two) && new Set(left.map(m => m.key)).size === 1 ? left[0].key : '';
+  }
+  /* The exams in a class schedule and the lines each one covers. lines: [{t, row?}] -> null, or [{key, name, sub, keep: [bool] | null, line}]; keep null = everything.
+     An exam counts only on a row of the schedule. "(Weeks 1-4)" on that row decides; without it, an exam covers what comes after the exam before. A final covers the whole class unless the text says it does not. */
+  function examParts(lines) {
+    lines = lines || []; const text = l => typeof l.row === 'string' ? l.row : l.row === null ? '' : String(l.t), all = lines.map(text);
+    const of = Object.fromEntries(UNITS.map(u => [u[0], labels(lines, u[0])])), dated = new RegExp('^\\s*(?:\\d{1,2}\\/\\d{1,2}|(?:' + MON + ')\\.? \\d{1,2})\\b', 'i'), rows = all.map((t, i) => UNITS.some(u => of[u[0]][i]) || dated.test(t)), first = rows.indexOf(true), last = rows.lastIndexOf(true); if (first < 0) return null;
+    const LEAD = new RegExp('^[\\s*•-]*(?:(?:' + ANY + '|day|class|session)\\s*#?\\d+(?:\\s*[-–]\\s*\\d+)?|[\\d/]{3,10}|(?:' + MON + ')\\.? \\d{1,2})\\s*[:–—-]?\\s*', 'i');
+    const MARK = /^(?:(?:the|your|our|in[- ]class|cumulative|comprehensive|unit|chapter|written|major)\s+)*(?:(exam|test)\s*#?(\d{1,2})|(midterm)(?: exam| test)?(?:\s*#?(\d))?|(final)(?: exam| test|s?\s*$))(?!\w)(.*)$/i, NOT = /^\s*[-–—:]?\s*(?:review|prep|practice|corrections?|returned|results|grades?|make-?up|project|paper|registration|policy)\b/i;
+    const at = []; all.forEach((t, i) => { if (i < first || i > last + 3 || /%/.test(t) || t.split(/\s+/).length > 16) return; const parts = /[\t|]/.test(t) ? t.split(/[\t|]/).slice(rows[i] ? 1 : 0) : [t.replace(LEAD, '')]; for (const c of parts) { const m = MARK.exec(c.trim()); if (m && !NOT.test(m[6])) { at.push({ key: KEY(m[1] || m[3] || m[5], m[2] || m[4]), i, rest: m[6] }); return; } } });
+    const marks = at.filter((m, i) => !at.slice(0, i).some(x => x.key === m.key && !rows.slice(x.i + 1, m.i).some(Boolean))); /* one exam written on two lines */
+    if (new Set(marks.map(m => m.key)).size !== marks.length) return null; /* the same exam in two places: which one is right cannot be told */
+    const isMark = i => marks.some(m => m.i === i), name = k => cap(k === 'final' ? 'final exam' : k), the = k => (k === 'midterm' ? 'the ' : '') + k, whole = all.join('\n'), partial = /\b(?:not|non|isn['’]?t|is not)[- ]?(?:be )?(?:cumulative|comprehensive)\b/i.test(whole);
+    const parts = marks.filter(m => m.key !== 'final').map(m => {
+      const x = new RegExp('\\b(' + ANY + ')\\s*#?(\\d{1,2})(?:\\s*(?:-|–|—|to|through|thru|and|&)\\s*(\\d{1,2}))?', 'i').exec(m.rest), before = marks.filter(o => o.i < m.i && o.key !== 'final').pop(), from = before ? before.i + 1 : first; let keep = null, sub = '';
+      if (x) { const unit = unitOf(x[1]), a = +x[2], b = x[3] ? +x[3] : a, nums = Array.from({ length: Math.max(1, Math.min(60, b - a + 1)) }, (_, i) => a + i); let now = null; const k = of[unit].map((l, i) => { if (l) now = l; else if (rows[i] && unit === 'week') now = null; return i >= first && i <= last + 3 && !isMark(i) && !!now && now.some(n => nums.includes(n)); }); if (k.some(Boolean)) { keep = k; sub = cap(scopeText({ unit, nums })); } }
+      if (!keep) { const own = all[m.i].split(/[\t|]/).filter(c => /\p{L}{3}/u.test(c)).length > 1; /* its own row too when a topic is on it: "2 | Enzymes | Exam 1" */ keep = lines.map((_, i) => i >= from && (i < m.i || (own && i === m.i))); const unit = UNITS.map(u => u[0]).find(u => keep.filter((k, i) => k && of[u][i]).length >= 2), nums = unit ? [...new Set(keep.flatMap((k, i) => k && of[unit][i] || []))].sort((a, b) => a - b) : []; sub = nums.length ? cap(scopeText({ unit, nums })) : ''; }
+      return { key: m.key, name: name(m.key), sub, keep, line: all[m.i] };
+    }).filter(p => p.keep.some(Boolean));
+    if (!parts.length) return null;
+    const fin = marks.find(m => m.key === 'final'), lastExam = marks.filter(m => m.key !== 'final').pop();
+    if (fin && partial && fin.i > lastExam.i) parts.push({ key: 'final', name: name('final'), sub: 'After ' + the(lastExam.key), keep: lines.map((_, i) => i > lastExam.i && i < fin.i), line: all[fin.i] });
+    else if (fin || /\bfinals?\b(?: exam)?/i.test(whole) && !partial) parts.push({ key: 'final', name: name('final'), sub: 'Everything in the class', keep: null, line: fin ? all[fin.i] : '' });
+    else if (rows.some((r, i) => r && i > lastExam.i && !isMark(i))) parts.push({ key: 'rest', name: 'What comes after ' + the(lastExam.key), sub: '', keep: lines.map((_, i) => i > lastExam.i && i <= last), line: '' });
+    return parts;
+  }
+  /* "the algebra in these calculus topics", "the math I need for this physics packet" -> {area, name}, else null. Never from a sentence that says the student already knows it. */
+  const AREA = [['algebra', 'algebra(?:ic)?'], ['trig', 'trig(?:onometry|onometric)?'], ['geometry', 'geometr(?:y|ic)'], ['arithmetic', 'arithmetic'], ['math', 'math(?:s|ematics|ematical)?'], ['basics', 'basics?|fundamentals?|foundations?|foundational|prerequisites?|background']];
+  function behind(raw) {
+    const t = String(raw || '').replace(/\s+/g, ' ').slice(0, 600);
+    for (const [area, word] of AREA) {
+      const m = new RegExp('(?:^|[^.;!?]*?)\\b(?:' + word + ')\\b(?: (?:concepts?|skills?|topics?|parts?|ideas?|stuff|material|knowledge|principles?|problems?|and|the|basics?|foundations?)){0,3} (?:(?:that (?:is |are |goes |go )?|which (?:is |are )?)?(?:used |needed |required |hidden |found )?(?:in|inside|within|behind|under|underneath|for)|(?<=\\b(?:parts?|side|bits?) )of|(?:that )?(?:i need|you need|is needed|are needed|i(?: wi)?ll need) (?:for|to (?:understand|do|learn|solve))|(?:these|those|this)(?= .*\\b(?:need|use|rely|depend|build)))\\s+(?:all )?(?:of )?(?:these|this|those|that|the|my|our)\\b(?! (?:test|exam|quiz|final|midterm|summer|semester|year|week|month|morning|weekend)\\b)', 'i').exec(t);
+      if (m && !/\b(?:already|not|don['’]?t|skip|without|except|no|know|understand)\b/i.test(m[0].replace(/\bto (?:know|understand)\b|\b(?:do not|don['’]?t|cannot|can['’]?t|never) (?:really |fully |even )*(?:know|understand|get|remember)\b|\b(?:not|no) (?:very |so |that |really )*(?:good|great|strong|confident|sure|comfortable)\b/ig, ''))) return { area, name: { trig: 'trigonometry', basics: 'basics' }[area] || area };
+    }
+    return null;
+  }
+  const API = { read, inScope, scopeText, listText, examParts, wantedExam, behind };
   root.StudyHallGoal = API; if (typeof module !== 'undefined' && module.exports) module.exports = API;
 })(typeof window !== 'undefined' ? window : globalThis);
