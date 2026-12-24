@@ -1452,7 +1452,7 @@ function miniQuestions(a,s,t,cat0,half){const cat=miniFacts(s,t)||cat0,set=a.pra
 if(!cat){const e=s&&kbFor(s,t),pool=e?kbPool(e,s,t,a.level):[];if(!pool.length)return[];const n=cut(Math.min(MINI_TESTS.POOL_MAX,pool.length)),step=n<pool.length?n:3,out=[];for(let i=0;i<n;i++)out.push(miniMix(pool[(set*step+i)%pool.length],set));out.all=n>=pool.length;return out}
 const r=rng('mini|'+(a.topic||'')+'|'+a.id+'|'+set),L=rangeFor(levelOf(a)),N=cut(miniSize(cat)),d=a.drillCount!=null?a.drillCount:2,w=a.wordCount!=null?a.wordCount:2,words=cat.word||[],nw=Math.min(d+w>0?Math.round(N*w/(d+w)):0,words.length*(w>d?3:1)),seen=new Set(),out=[];
 const add=(gens,n,tag)=>{const off=Math.floor(r()*gens.length);for(let i=0,k=0;k<n&&i<n*12;i++){const q=gens[(off+i)%gens.length](r,L);const once=q.fact||q.q;if(seen.has(once))continue;seen.add(once);q.kind=q.kind||'text';q.tag=tag;out.push(q);k++}};
-add(cat.drill,N-nw,'Practice Problem');if(nw)add(words,nw,'Word Problem');return out}
+add(cat.drill,N-nw,'Practice Problem');if(nw)add(words,nw,'Word Problem');out.all=out.length<N;return out}
 /* Tries: 2, then the answer shows. With the Mastery lock on 3: the third wrong answer marks the question wrong, then the answer shows.
    a.mMiss[i] counts the wrong tries of question i (older code stores `true`, which counts as 1); MINI_SHUT means the answer was shown, so the question is over. */
 const MINI_SHUT=3;

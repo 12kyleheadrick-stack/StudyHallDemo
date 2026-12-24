@@ -7,9 +7,9 @@
 (function (root) {
   'use strict';
   const span = (lo, hi) => Array.from({ length: hi - lo + 1 }, (_, i) => lo + i);
-  /* Multiplication facts of these tables. With three or more tables each fact comes once (`fact`), so one question never gives away another. A missing factor is never asked for table 0, where every number fits. */
+  /* Multiplication facts of these tables. Each fact comes once (`fact`), so one question never gives away another; a single table therefore has 12 questions, not 20. A missing factor is never asked for table 0, where every number fits. */
   function drills(tables, lo, hi) {
-    const some = tables.filter(x => x > 0), pick = (r, l) => l[Math.floor(r() * l.length)], fact = (x, y) => tables.length > 2 ? Math.min(x, y) + 'x' + Math.max(x, y) : '';
+    const some = tables.filter(x => x > 0), pick = (r, l) => l[Math.floor(r() * l.length)], fact = (x, y) => Math.min(x, y) + 'x' + Math.max(x, y);
     const say = r => { const x = pick(r, tables), y = lo + Math.floor(r() * (hi - lo + 1)); return { q: x + ' x ' + y + ' = ?', ans: String(x * y), fact: fact(x, y) }; };
     const miss = r => { const x = pick(r, some), y = lo + Math.floor(r() * (hi - lo + 1)); return { q: x + ' x ? = ' + x * y, ans: String(y), fact: fact(x, y) }; };
     return some.length ? [say, miss] : [say];
