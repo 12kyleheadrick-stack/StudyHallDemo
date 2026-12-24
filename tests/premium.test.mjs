@@ -1,7 +1,7 @@
 // Premium reader: sign-in tokens, allowance, budget, the AI call and owner access. No network: fake Google keys and fake Anthropic.
 // Usage: node tests/premium.test.mjs   -> prints "N passed, M failed"
 import worker, { PremiumLedger } from '../server/youtube-proxy.js';
-import { Ledger, cleanTopics, orderTopics, addMonths, worstCase, PLANS_PER_MONTH, MEMBER_CAP, MAX_BYTES, verifyToken, _resetKeys, access, TRIAL_CAP, SALE_ROOM, MONTH_ROOM, budgetLevel, salesOn } from '../server/premium.js';
+import { Ledger, cleanTopics, subjectUnit, requestBody, orderTopics, addMonths, worstCase, PLANS_PER_MONTH, MEMBER_CAP, MAX_BYTES, verifyToken, _resetKeys, access, TRIAL_CAP, SALE_ROOM, MONTH_ROOM, budgetLevel, salesOn } from '../server/premium.js';
 import { Store, memberFacts, memberUser } from './lib/ledger-store.mjs';
 import premiumState from '../premium-state.js';
 import { enc, jwk, sec, token } from './lib/tokens.mjs';
@@ -88,6 +88,13 @@ await t('the developer account has no plan limit but obeys the budget', async ()
 await t('answers without a real quotation are left for the student to decide', () => {
   const c = cleanTopics([{ name: 'Mitosis', status: 'included', quote: 'covers  MITOSIS' }, { name: 'Invented', status: 'included', quote: 'nowhere' }, { name: '<img src=x>', status: 'included', quote: 'mitosis' }, { name: 'mitosis', status: 'excluded', quote: 'no mitosis' }, { name: '!!' }, null], [{ text: 'x' }, { text: 'Exam covers\nmitosis. no mitosis' }]);
   assert.equal(c.length, 3); assert.equal(c[0].src, 1); assert.equal(c[0].status, 'uncertain'); assert.equal(c[1].status, 'uncertain'); assert.equal(c[1].quote, ''); assert.ok(!/[<>]/.test(c[2].name)); });
+await t('a week or a date is never the name of a topic group', () => {
+  for (const [from, to] of [['Week 1', ''], ['Weeks 1-4', ''], ['Week 3 (Jan 12)', ''], ['Week of Jan 12', ''], ['January 12\u201316', ''], ['12/7', ''], ['Lecture 4', ''], ['Day 2', ''], ['Week 3: Graphing lines', 'Graphing lines'], ['Week 2 | Jan 9 | Enzymes', 'Enzymes'], ['Lecture 2 - Cells', 'Cells'],
+    ['Chapter 3: Derivative rules', 'Chapter 3: Derivative rules'], ['Unit 2', 'Unit 2'], ['Class 1 levers', 'Class 1 levers'], ['May 4th movement', 'May 4th movement'], ['March on Rome', 'March on Rome'], ['', '']]) assert.equal(subjectUnit(from), to, from);
+  const row = (name, unit, status = 'included') => ({ name, unit, section: '', status, quote: name }), names = ['Old review', 'Real numbers', 'Radicals', 'Slope', 'Cells', 'Loose'];
+  const c = cleanTopics([row('Old review', 'Week 1', 'excluded'), row('Real numbers', 'Week 1'), row('Radicals', 'Week 1'), row('Slope', 'Week 3: Lines'), row('Cells', 'Unit 2'), row('Loose', '')], [{ text: names.join(', ') }]);
+  assert.deepEqual(c.map(x => x.name), names, 'no topic is lost, and the order stays'); assert.deepEqual(c.map(x => x.unit), ['Real numbers', 'Real numbers', 'Real numbers', 'Lines', 'Unit 2', '']);
+  assert.ok(/Never use a week, day, class, lecture or exam number, or a date, as the unit/.test(requestBody('', [{ text: 'x' }]).system)); });
 await t('an exact topic name in the material counts as evidence, and table marks or dash styles do not matter', () => {
   const src = [{ text: '7 | Feb 22\u201325 | 11.3 Integral test; 11.4 Comparison tests | Quiz 4' }, { text: 'Seriesology' }], one = x => cleanTopics([{ status: 'included', unit: 'Chapter 11', section: '11.4', ...x }], src)[0];
   assert.equal(one({ name: 'Comparison tests', quote: '11.4 Quiz 4 Comparison tests' }).status, 'included'); assert.equal(one({ name: 'Comparison tests', quote: 'made up' }).quote, 'Comparison tests');

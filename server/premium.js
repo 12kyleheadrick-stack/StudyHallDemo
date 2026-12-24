@@ -386,7 +386,7 @@ If the material gives only chapter numbers and no topic names, use "Chapter 3" a
 In a table, | separates the cells of one row. If a schedule or outline lists the topics, use its entries and do not add broader versions from the course description or learning outcomes.
 order "stated": the material gives a study sequence, such as a weekly schedule, dates, lecture numbers or an instruction. List the topics in exactly that sequence, even when chapter numbers are then out of order.
 order "numbers": there is no such sequence. List the topics from the lowest chapter or section number to the highest, or as written if they have no numbers.
-unit: the chapter, unit or module the topic belongs to, spelled the same for all of its topics. Use the material's own unit name if it has one. If topics only have section numbers, write "Chapter N: " and 2 to 5 plain words for what those topics cover, for example "Chapter 3: Derivative rules". If there are no numbers, use a short plain group name that fits this course.
+unit: the subject group the topic belongs to, spelled the same for all of its topics. Use the material's own chapter, unit or module name if it has one. If topics only have section numbers, write "Chapter N: " and 2 to 5 plain words for what those topics cover, for example "Chapter 3: Derivative rules". If there are no such names or numbers, or the material is only divided by calendar, write 1 to 5 plain words for what neighboring topics share, such as "Linear equations", and put topics from several weeks in one group when they share a subject. Never use a week, day, class, lecture or exam number, or a date, as the unit.
 section: the topic's section number exactly as printed, such as "3.2", or "" if it has none.
 status "included": the material clearly says to study it, teaches it in the schedule, or tests it. This includes topics students must learn on their own because class does not cover them.
 status "excluded": the material says it is not covered, not tested, moved, cancelled, optional, or belongs to an earlier or later test than the one described.
@@ -422,6 +422,14 @@ export function orderTopics(rows, order) {
   }
   return out;
 }
+/* A week or a date says when a class meets, not what a topic is about, and the plan sets its own dates. "Week 3: Graphing" becomes "Graphing".
+   A group with only a calendar label takes the name of its first topic. */
+const MONTHS = '(?:jan|feb|mar|apr|may|june?|july?|aug|sept?|oct|nov|dec)[a-z]*\\.?', RANGE = '\\d+(?:\\s*(?:[-\u2013\u2014&]|to|and)\\s*\\d+)?', DATE = '(?:' + MONTHS + ' ?\\d{1,2}(?:st|nd|rd|th)?|\\d{1,2}/\\d{1,2}(?:/\\d{2,4})?)';
+const CALENDAR = new RegExp('^(?:(?:weeks?|wks?\\.?) ?#?' + RANGE + '(?![\\w.])|(?:days?|class(?:es)?|lectures?|sessions?|meetings?) ?#?' + RANGE + '(?=\\s*(?:$|[:|(\u2013\u2014-]))|(?:week of )?' + DATE + '(?:\\s*[-\u2013\u2014]\\s*(?:' + DATE + '|\\d{1,2}))?(?=\\s*(?:$|[:|)(\u2013\u2014-])))', 'i');
+export function subjectUnit(unit) {
+  let u = unit; while (CALENDAR.test(u)) u = u.replace(CALENDAR, '').replace(/^[\s:|,.)(\u2013\u2014-]+/, '').trim();
+  return u === unit ? u : u.replace(/^([^(]*)\)$/, '$1').trim();
+}
 export function cleanTopics(raw, sources) {
   const texts = sources.map(s => loose(s.text)), out = new Map();
   for (const t of Array.isArray(raw) ? raw : []) {
@@ -434,7 +442,10 @@ export function cleanTopics(raw, sources) {
     const key = name.toLowerCase(); if (!out.has(key)) out.set(key, row); else if (out.get(key).status !== row.status) out.get(key).status = 'uncertain';
     if (out.size >= MAX_TOPICS) break;
   }
-  return [...out.values()];
+  const rows = [...out.values()], first = new Map();
+  for (const r of rows) { const u = subjectUnit(r.unit); if (r.unit && !u && (!first.has(r.unit) || (r.status === 'included' && first.get(r.unit).status !== 'included'))) first.set(r.unit, r); }
+  for (const r of rows) r.unit = subjectUnit(r.unit) || (first.has(r.unit) ? plain(first.get(r.unit).name, 60) : '');
+  return rows;
 }
 export async function readSyllabus(env, course, sources, fetchFn, worst) {
   const ac = new AbortController(), timer = setTimeout(() => ac.abort(), 60000);
