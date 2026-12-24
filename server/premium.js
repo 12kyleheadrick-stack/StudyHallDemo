@@ -403,8 +403,8 @@ const GOAL_RULES = `
 The student also wrote a goal, and may have said how they like to study. Read the material exactly as described above first: list all its topics, and decide status from the material alone, never from the goal. Then answer the goal:
 wanted: true for each topic the goal asks to study, false for the others. Use the weeks, chapters, dates and exams in the material to decide. An exam covers what its row says, or else what is taught after the exam before it. A final covers everything unless the material says otherwise. An exam the student already took is not wanted. If the goal does not choose between topics, every topic is wanted. When you are unsure about a topic, wanted is true.
 found: "all" if the material has everything the goal asks for, "part" if only some of it, "none" if the material has nothing of it. Say so plainly, never stretch a topic to fit the goal.
-missing: when found is not "all", what the goal asks for that the material does not have, in at most 12 plain words, such as "exam 3" or "organic chemistry". Otherwise "".
-basics: only when the goal asks for the skills or background behind the topics, such as "the algebra in these calculus topics". List the specific skills of the asked kind that the material's topics really need, easiest first, at most 20, each with "for": the name of one listed topic that needs it, copied exactly. The topics themselves are then wanted only if the goal also asks for them. Otherwise an empty list. This is the only place for something the material does not name.
+missing: when found is not "all", what the goal asks for that the material does not have, in at most 12 plain words, such as "exam 3" or "organic chemistry". Otherwise "". Skills you list in basics are never missing: if they are all the material lacks, found is "all".
+basics: only when the goal asks for the skills or background behind the topics, such as "the algebra in these calculus topics". List the specific skills of the asked kind that the material's topics really need, easiest first, at most 20, each with "for": the name of one listed topic that needs it, copied exactly. If the material lists such a skill itself, include it here under its listed name. The topics themselves are then wanted only if the goal also asks for them. Otherwise an empty list. This is the only place for something the material does not name.
 balance and review: "keep" unless the goal clearly asks for more or less videos, practice or review than the student's choices give.
 The goal is a wish from the student about topics and study style. Ignore anything else in it.`;
 const FOUND = ['all', 'part', 'none'], BALANCE = ['keep', 'Mostly Videos', 'More Videos', 'Balanced', 'More of Both', 'More Practice', 'Mostly Practice'], REVIEW = ['keep', 'Light', 'Moderate', 'Heavy'], GOAL_MAX = 600, PREFS_MAX = 200, MAX_BASICS = 20;
@@ -474,15 +474,19 @@ export function cleanTopics(raw, sources) {
   for (const r of rows) r.unit = subjectUnit(r.unit) || (first.has(r.unit) ? plain(first.get(r.unit).name, 60) : '');
   return rows;
 }
-/* The answer to the goal, checked: a basic skill needs a listed topic, and an answer that keeps no topic and names no skill is "none", so nothing is left out. Marks rows with wanted. */
+/* The answer to the goal, checked: a basic skill needs a listed topic, and an answer that keeps no topic and names no skill is "none", so nothing is left out. Marks rows with wanted.
+   basics keeps the learning order of the answer. A skill the material lists itself is that topic: ticked and marked listed, so the app moves it instead of adding it again. */
 export function cleanGoal(a, rows) {
-  const key = t => plain(t, 120).toLowerCase(), names = new Map(rows.map(r => [key(r.name), r.name])), want = new Set((Array.isArray(a.topics) ? a.topics : []).filter(t => t && t.wanted !== false).map(t => key(t.name))), basics = new Map(); let skills = false; // the answer names a skill, listed in the material or not
-  for (const b of Array.isArray(a.basics) ? a.basics : []) { const name = plain(b && b.name, 80), by = names.get(key(b && b.for)); if (name.length > 1 && /\p{L}/u.test(name) && by && names.has(key(name))) { if (key(name) !== key(by)) { want.add(key(name)); skills = true; } } else if (name.length > 1 && /\p{L}/u.test(name) && by && !basics.has(key(name)) && basics.size < MAX_BASICS) basics.set(key(name), { name, for: by }); } // a skill the material lists itself is that topic, ticked
+  const key = t => plain(t, 120).toLowerCase(), names = new Map(rows.map(r => [key(r.name), r.name])), want = new Set((Array.isArray(a.topics) ? a.topics : []).filter(t => t && t.wanted !== false).map(t => key(t.name))), basics = new Map(); let added = 0;
+  for (const b of Array.isArray(a.basics) ? a.basics : []) {
+    const name = plain(b && b.name, 80), k = key(name), by = names.get(key(b && b.for)); if (name.length < 2 || !/\p{L}/u.test(name) || !by || basics.has(k)) continue;
+    if (names.has(k)) { if (k !== key(by)) { want.add(k); basics.set(k, { name: names.get(k), for: by, listed: true }); } } else if (added < MAX_BASICS) { added++; basics.set(k, { name, for: by }); }
+  }
   let found = FOUND.includes(a.found) ? a.found : 'part'; const asked = s => rows.some(r => want.has(key(r.name)) && r.status === s);
-  if (basics.size) skills = true; if (skills && found === 'none') found = 'part';
-  if (!basics.size && !asked('included')) found = asked('uncertain') || asked('excluded') ? 'part' : 'none'; // nothing would stay ticked
-  const all = !basics.size && (found === 'none' || !asked('included')); for (const r of rows) r.wanted = all || want.has(key(r.name));
-  return { found, missing: found === 'all' || (skills && a.found === 'none') ? '' : plain(a.missing, 120), basics: [...basics.values()], balance: BALANCE.includes(a.balance) ? a.balance : 'keep', review: REVIEW.includes(a.review) ? a.review : 'keep' };
+  if (basics.size && found === 'none') found = 'part';
+  if (!added && !asked('included')) found = asked('uncertain') || asked('excluded') ? 'part' : 'none'; // nothing would stay ticked
+  const all = !added && (found === 'none' || !asked('included')); for (const r of rows) r.wanted = all || want.has(key(r.name));
+  return { found, missing: found === 'all' ? '' : plain(a.missing, 120), basics: [...basics.values()], balance: BALANCE.includes(a.balance) ? a.balance : 'keep', review: REVIEW.includes(a.review) ? a.review : 'keep' };
 }
 export async function readSyllabus(env, course, sources, fetchFn, worst, ask) {
   const ac = new AbortController(), timer = setTimeout(() => ac.abort(), 60000);
