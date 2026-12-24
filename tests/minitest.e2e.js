@@ -7,7 +7,7 @@ const mime = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css
 const srv = http.createServer((req, res) => { const f = path.join(root, decodeURIComponent(req.url.split('?')[0]).replace(/\/$/, '/index.html')); if (!f.startsWith(root + path.sep) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { res.writeHead(404); return res.end(); } res.writeHead(200, { 'content-type': mime[path.extname(f)] || 'application/octet-stream' }); res.end(fs.readFileSync(f)); });
 let pass = 0, fail = 0; const ok = (n, c, d) => { if (c) { pass++; console.log('PASS ' + n); } else { fail++; console.log('FAIL ' + n + (d !== undefined ? '  [' + (typeof d === 'string' ? d : JSON.stringify(d)) + ']' : '')); } };
 (async () => {
-  await new Promise(r => srv.listen(0, '127.0.0.1', r)); const URL0 = 'http://127.0.0.1:' + srv.address().port + '/index.html';
+  await new Promise(r => srv.listen(0, '127.0.0.1', r)); const URL0 = 'http://127.0.0.1:' + srv.address().port + '/' + path.basename(indexPath);
   const b = await chromium.launch(); const errs = [];
   const mk = async (qs, plan = ['Algebra', ['Times tables', 'Factoring trinomials']], size = { width: 1000, height: 900 }) => {
     const ctx = await b.newContext({ viewport: size }); const p = await ctx.newPage();
@@ -36,8 +36,8 @@ let pass = 0, fail = 0; const ok = (n, c, d) => { if (c) { pass++; console.log('
       const a = { id: 'b' + ci, topic: 'T', level: lv, practiceSet: set }, q = miniQuestions(a, s, '', cat, half), want = half ? Math.max(2, Math.ceil(miniSize(cat) / 2)) : miniSize(cat);
       if (new Set(q.map(x => x.q)).size !== q.length) bad.push('repeat ' + cat.re.source); if (JSON.stringify(q) !== JSON.stringify(miniQuestions(a, s, '', cat, half))) bad.push('not stable ' + cat.re.source);
       q.forEach(x => { if (x.kind === 'mc' ? !(x.opts && x.opts[x.ans] != null) : !sameAnswer(x.ans, x)) bad.push('key ' + x.q); if (/undefined|NaN|\bnull\b/.test(x.q + x.ans)) bad.push('text ' + x.q); if (x.tag === 'Concept') bad.push('filler ' + x.q); });
-      if (q.length > want) bad.push('too long ' + cat.re.source); if (q.length < Math.min(2, want)) short.push(cat.re.source + ' ' + lv + ' ' + q.length + '/' + want); } }); return { bad: bad.slice(0, 5), short: [...new Set(short)].slice(0, 9), tests }; });
-  ok('all generated tests (' + lib.tests + '): no repeats, stable, every key accepted, no filler questions', !lib.bad.length, lib.bad);
+      if (q.length !== want) bad.push('length ' + q.length + ' of ' + want + ' ' + cat.re.source); if (q.length < Math.min(2, want)) short.push(cat.re.source + ' ' + lv + ' ' + q.length + '/' + want); } }); return { bad: bad.slice(0, 5), short: [...new Set(short)].slice(0, 9), tests }; });
+  ok('all generated tests (' + lib.tests + '): planned length, no repeats, stable, every key accepted, no filler questions', !lib.bad.length, lib.bad);
   ok('no generated test is shorter than 2 questions', !lib.short.length, lib.short);
   const facts = await p.evaluate(() => { const s = { id: 's', name: 'Math', cards: [] }, bad = []; const of = (t, set) => questionsFor({ id: 'x', topic: t, practiceSet: set, level: 'Moderate' }, s);
     for (const t of ['Times tables', '7 times table', 'Multiplication facts', 'times tables 6-9']) for (let k = 0; k < 40; k++) of(t, k).forEach(q => { const m = /^(\d+) x (\d+|\?) = (\d+|\?)$/.exec(q.q); const right = m && (m[2] === '?' ? +m[3] / +m[1] : +m[1] * +m[2]); if (!m || right !== +q.ans) bad.push(q); if (t[0] === '7' && +m[1] !== 7) bad.push(q); });
@@ -60,7 +60,9 @@ let pass = 0, fail = 0; const ok = (n, c, d) => { if (c) { pass++; console.log('
   await p.fill('#qa-' + aid + '-5', '55'); await type(p, aid, 0, '9999');
   ok('the feedback line is in the page before its first message, so it is announced', await p.evaluate(id => getComputedStyle(document.getElementById('qf-' + id + '-7')).display !== 'none', aid));
   ok('first wrong try: no answer yet, one try left', /1 try left/.test(await fb(p, aid, 0)) && !(await fb(p, aid, 0)).includes(B.qs[0].ans + '.'));
+  const missed = (p, t) => p.evaluate(t => Object.keys(((state.subjects[0].topicMeta || {})[t] || {}).missed || {}).length, t), missedBefore = await missed(p, 'Times tables');
   await type(p, aid, 0, '9998');
+  ok('the answer is not in the missed questions before the question is over', !missedBefore && (await missed(p, 'Times tables')) === 1);
   ok('second wrong try: the answer shows and the question is closed', (await fb(p, aid, 0)).includes('The answer is ' + B.qs[0].ans + '.') && (await p.locator('#qa-' + aid + '-0').count()) === 0);
   await type(p, aid, 1, B.qs[1].ans); ok('a right answer is marked right', /^Correct/.test(await fb(p, aid, 1)) && (await p.locator('#mq-' + aid + '-1.mq-right').count()) === 1);
   ok('what was typed for another question stays', (await p.inputValue('#qa-' + aid + '-5')) === '55');
@@ -118,7 +120,7 @@ let pass = 0, fail = 0; const ok = (n, c, d) => { if (c) { pass++; console.log('
   await p.evaluate(() => { newSet(topicBlocks(state.subjects[0], 'Mitosis').Practice[0].a.id); }); B = await blk(p, 'Mitosis');
   const two = await p.evaluate(n => { const s = state.subjects[0]; s.topicMeta.Mitosis.mastery.best = 0; save(); const copy = () => JSON.parse(JSON.stringify(state)), base = copy(), A = copy(), C = copy(), half = Math.floor(n / 2);
     const mark = (st, from, to) => { const a = Object.values(st.subjects[0].schedule).flat().find(x => x.type === 'Practice' && x.topic === 'Mitosis'); a.qv = 3; a.correct = {}; a.mFirst = {}; for (let i = from; i < to; i++) { a.correct[i] = true; a.mFirst[i] = true; } }; mark(A, 0, half); mark(C, half, n);
-    const m = StudyHallSync.merge({ state: base }, { state: A }, { state: C }).state; const a = Object.values(m.subjects[0].schedule).flat().find(x => x.type === 'Practice' && x.topic === 'Mitosis'); const mine = topicBlocks(s, 'Mitosis').Practice[0].a; Object.assign(mine, { qv: a.qv, correct: a.correct, mFirst: a.mFirst, started: true }); save(); render(); return { n: Object.keys(a.correct).length, done: !!mine.done }; }, B.n);
+    const m = StudyHallSync.merge({ state: base }, { state: A }, { state: C }).state; const a = Object.values(m.subjects[0].schedule).flat().find(x => x.type === 'Practice' && x.topic === 'Mitosis'); state.subjects = m.subjects; save(); openTopic(state.subjects[0].id, 'Mitosis', 'Practice'); const mine = topicBlocks(state.subjects[0], 'Mitosis').Practice[0].a; return { n: Object.keys(a.correct).length, done: !!mine.done }; }, B.n);
   ok('two devices, half each: all marks are combined and the test offers Finish', two.n === B.n && !two.done && (await p.locator('text=Finish test').count()) === 1, two);
   await p.click('text=Finish test'); after = await blk(p, 'Mitosis'); ok('Finish test completes it and gives the score to the lock', after.a.done === true && (await p.evaluate(() => state.subjects[0].topicMeta.Mitosis.mastery.best)) === 100 && (await p.locator('text=Finish test').count()) === 0);
   await p.evaluate(() => { newSet(topicBlocks(state.subjects[0], 'Mitosis').Practice[0].a.id); });
