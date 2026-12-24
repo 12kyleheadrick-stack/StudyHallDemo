@@ -17,6 +17,8 @@
 - A normal day is one normal topic (about an hour) and grows only when a test date needs it. Rejected: one fixed number of minutes for all settings, which cut every topic in two for students who chose more practice.
 - How hard a topic is starts as a guess from the catalog's course levels, shown on the setup step so the student can change it. Nothing else is guessed.
 - Saving without a change that matters leaves the days alone (`fillKey`), so topics moved by hand stay.
+- Two independent QA rounds failed the first versions. Dividing topics without being asked made an old weakness common: replanning dropped the answers of extra practice parts. Now a block with answers or recorded time is never dropped (`resumeParts`, `keepProgress`), also with the flag off, so a topic put on fewer days can show several practice parts on one day. `copyProgress` also carries first tries and misses.
+- Before the flag is turned on: seven scenarios in `tests/premium.e2e.js` use the old review controls and need versions for the new steps.
 - Week and day names from a class sheet are never saved as modules. Unit names are, because video search uses them.
 
 ## 2026-12-22 · Study quality: pasted sheets, test dates and honest notes (launch check C2)
