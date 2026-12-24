@@ -57,7 +57,7 @@
     const head = new RegExp('\\b(' + ANY + ')\\s*(?:(through|thru|from|numbers?|no\\.?|of)\\s+)?#?' + N, 'ig'), next = new RegExp('^\\s*(-|–|—|to|thru|through|until|till|and|&|,(?:\\s*and)?|or|plus|(?=\\s\\d))\\s*(?:(' + ANY + ')\\s*)?#?' + N, 'i');
     const less = new RegExp('^[\\s,(]*(?:but|and|just)?\\s*(?:except(?: for)?|minus|without|skip(?:ping)?|not|excluding|leave out|leaving out|no|but)\\s+(?:for\\s+)?(?:number\\s+)?' + N, 'i');
     const onward = /^\s*(?:\+|(?:and|or)\s+(?:up|above|later|after|beyond|on(?:wards?)?)\b|on(?:wards?)?\b(?!\s+(?:my|the|a|mon|tue|wed|thu|fri|sat|sun))|forward\b|(?:to|until|till|through) the end\b)/i;
-    const out = { take: [], drop: [], knew: [], unclear: false, rest: false }, firsts = [], unread = []; let prev = null, end = 0;
+    const out = { take: [], drop: [], knew: [], unclear: false, rest: false }, firsts = [], unread = []; let prev = null, prevExam = false, end = 0;
     for (let m; (m = head.exec(t));) {
       const unit = unitOf(m[1]), nums = new Set([+m[3]]); let last = +m[3], at = m.index + m[0].length;
       for (let r; (r = next.exec(t.slice(at)));) { if (r[2] && (unitOf(r[2]) !== unit || !/^(?:-|–|—|to|thru|through|until|till)$/i.test(r[1]))) break; /* a part named with its own word is read on its own: "chapter 5, chapter 4 is done" */ const n = +r[3]; if (/^(?:-|–|—|to|thru|through|until|till)$/i.test(r[1]) && n > last && n - last < LAST) for (let i = last; i <= n; i++) nums.add(i); else nums.add(n); last = n; at += r[0].length; }
@@ -70,7 +70,7 @@
       const said = /(?:n't|\bnot|\bno)\s+(?:\w+\s+)?(?:need(?:ed)?|on|in|included|necessary|required|important|part)\b|\b(?:can|could|should|may) be (?:skipped|left out|dropped|removed|ignored)\b|\bcan wait\b|\bis optional\b/i.test(rest) ? 'drop'
         : /^\s*(?:(?:material|stuff|content|is|are|was|were|i|i've|we|we've|have|all|both|pretty|very|super|really|mostly|too)\s+)*(?:done|finished|completed?|covered|easy|fine|already|know|understand|learned|learnt|mastered)\b/i.test(rest) && !/n't|\bnot\b/i.test(rest) ? 'knew'
         : /n't\b|\b(?:not|hard|difficult|confus\w*|later|down|end|less|last|before|mov\w*|was|were|will|can|could|should)\b|\b(?:is|are)\b(?!\s+(?:in|on|due|this|next|tomorrow|what|all)\b)/i.test(rest) ? 'other' : '';
-      const first = kind === 'take' && (/\bfirst\b/i.test(rest) || R.startWith.test(sentence)) && !said, exam = R.examOn.test(before) || /\b(?:exams?|tests?|quiz|midterm|final)\b[^.;,]{0,20}\b(?:covers?|includes?|has)\s*(?:the\s+)?$/i.test(before);
+      const first = kind === 'take' && (/\bfirst\b/i.test(rest) || R.startWith.test(sentence)) && !said, exam = joined && prevExam || /* "my exam covers chapters 1-3 and chapter 5" */ R.examOn.test(before) || /\b(?:exams?|tests?|quiz|midterm|final)\b[^.;,]{0,20}\b(?:covers?|includes?|has)\s*(?:the\s+)?$/i.test(before);
       if (asks || R.unsure.test(sentence)) kind = '';
       else if (R.nothingBut.test(sentence) || R.twice.test(sentence) && !R.noDrop.test(sentence) && !new RegExp('\\b' + NEG + '\\b', 'i').test(sentence)) { kind = 'take'; if (R.twice.test(sentence)) out.rest = true; }
       else if (R.noDrop.test(sentence) || R.notJust.test(sentence)) kind = '';
@@ -94,7 +94,7 @@
       if (open) upFrom(last).forEach(n => nums.add(n));
       /* "weeks 6-8 but not 7" */
       for (let r; (r = less.exec(t.slice(at)));) { at += r[0].length; const cut = [+r[1]]; let l = +r[1]; for (let q; (q = next.exec(t.slice(at))) && !q[2];) { const n = +q[3]; if (/^(?:-|–|—|to|thru|through|until|till)$/i.test(q[1]) && n > l) for (let i = l; i <= n; i++) cut.push(i); else cut.push(n); l = n; at += q[0].length; } if (kind === 'take' || kind === 'drop') cut.forEach(n => nums.delete(n)); }
-      head.lastIndex = at; end = at; prev = kind; const l = [...nums].filter(n => n > 0).sort((a, b) => a - b); if (/^\s*(?:and|&)\s*$/i.test(gap) && /^\s*(?:are|were)\b/i.test(rest) && (said === 'knew' || said === 'drop') && out.take.length) out[said].push(out.take.pop()); /* "weeks 1-3 and week 5 are done" */
+      head.lastIndex = at; end = at; prev = kind; prevExam = exam; const l = [...nums].filter(n => n > 0).sort((a, b) => a - b); if (/^\s*(?:and|&)\s*$/i.test(gap) && /^\s*(?:are|were)\b/i.test(rest) && (said === 'knew' || said === 'drop') && out.take.length) out[said].push(out.take.pop()); /* "weeks 1-3 and week 5 are done" */
       if (l.length) (kind ? out[kind] : first ? firsts : unread).push({ unit, nums: l, exam });
     }
     if (out.take.length) out.take.push(...firsts); /* "weeks 1-4 first, then weeks 5-8": both. Alone, "chapter 4 first" is an order, not a limit. */
@@ -105,6 +105,8 @@
     /* weeks and chapters in one wish cannot both be followed; a section or lesson inside one chapter is read as that chapter */
     const units = l => [...new Set(l.map(s => s.unit))], INNER = ['section', 'lesson', 'lecture'];
     for (const k of ['take', 'drop', 'knew']) if (units(out[k]).length > 1) { const big = out[k].filter(s => !INNER.includes(s.unit)); if (k === 'take' && units(big).length === 1 && big.length === 1 && big[0].nums.length === 1) out[k] = big; else { out[k] = []; out.unclear = true; } }
+    /* "skip week 2, I already know chapter 4": the two cannot be counted together */
+    if (units(out.take.concat(out.drop, out.knew)).length > 1) out.unclear = true;
     if (out.unclear) out.take = out.drop = out.knew = [];
     return out;
   }
@@ -114,7 +116,7 @@
   const MON = 'jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?', MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
   function dayOf(y, m, d, today) { const make = yy => { const x = new Date(Date.UTC(yy, m - 1, d)); return x.getUTCMonth() === m - 1 && x.getUTCDate() === d ? x.toISOString().slice(0, 10) : ''; }; if (y) { const s = make(y < 100 ? 2000 + y : y); return s >= today ? s : ''; } const s = make(+today.slice(0, 4)); return s && s >= today ? s : make(+today.slice(0, 4) + 1); }
   function when(t, today) {
-    if (!today) return null; t = t.replace(new RegExp('\\b(' + MON + ')\\.', 'ig'), '$1');
+    if (!today) return null; t = t.replace(new RegExp('\\b(' + MON + ')\\.', 'ig'), '$1').replace(new RegExp('\\b((?:' + MON + ')\\s+\\d{1,2}(?:st|nd|rd|th)?|\\d{1,2}(?:st|nd|rd|th)?\\s+(?:of\\s+)?(?:' + MON + '))\\s*,\\s*(?=20\\d\\d\\b)', 'ig'), '$1 '); /* the year stays with its day */
     if (!new RegExp('\\b(?:' + EXAM + 's?|midterms|finals|due|deadline|ready|prepared?|finish|done|learn|study|plan|schedule|teach|need|want|review(?:ing)?|cram)\\b', 'i').test(t)) return null;
     const examRe = new RegExp('\\b(?:' + EXAM + 's?|midterms|finals|due|deadline)\\b', 'i'), PAST = /\b(?:learn(?:ed|t)|took|taken|studied|was|were|missed|ago|last|finished|covered|failed|passed|started)\b/i;
     const parts = t.split(/[.;!?,\n]+(?=\s|$)|\bbut\b|\band\s+(?=(?:the|my|our|i|we|it|its|it's)\b)/i).filter(x => x.trim()), test = new RegExp('\\b(?:' + EXAM + 's?|midterms|finals)\\b', 'i');

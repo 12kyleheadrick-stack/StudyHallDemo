@@ -73,5 +73,9 @@ ok('a quiz between two exams does not cut the part short', kept(Q, 'prepare for 
 ok('exam 1 and quiz 1 are not mixed up', kept('Week 1: Atoms\nWeek 2: Ions\nQuiz 1\nWeek 3: Bonds\nExam 1\nWeek 4: Gases', 'prepare for exam 1') === 'Week 1: Atoms/Week 2: Ions/Week 3: Bonds' && kept('Week 1: Atoms\nWeek 2: Ions\nQuiz 1\nWeek 3: Bonds\nExam 1\nWeek 4: Gases', 'help me with quiz 1') === 'Week 1: Atoms/Week 2: Ions');
 { const days = t => G.read(t, T).chips.find(c => c.k === 'days').t; ok('the days shown are the days planned', /Sundays and Mondays only/.test(days('Only study on Sunday and Monday')) && /weekends only/.test(days('only study on Saturday and Sunday')), days('Only study on Sunday and Monday')); }
 ok('a study guide titled Exam 1 is used whole', G.inScope(L('Exam 1 study guide\nAtoms\nBonds\nGases'), G.read('exam 1', T)) === null);
+{ const r = t => G.read(t, T), n = r('My exam covers chapters 1-3 and chapter 5').scope; ok('an exam part named in two pieces is kept whole', n && n.nums.join() === '1,2,3,5', n);
+  for (const t of ['Skip week 2, I already know chapter 4', 'Skip week 2 and chapter 4', 'Teach me weeks 1-5, skip chapter 3']) { const g = r(t); ok('weeks and chapters are not counted together: ' + t, g.unclear && !g.scope && !g.skip && !g.chips.length, g); }
+  const far = +T.slice(0, 4) + 4; for (const t of ['My exam is January 10, ' + far, 'My exam is 10 January, ' + far]) ok('a year after a comma is not dropped: ' + t, r(t).date === '', r(t).date);
+  const y = +T.slice(0, 4) + 1; ok('a date with its year is read', r('My exam is January 10, ' + y).date === y + '-01-10', r('My exam is January 10, ' + y).date); }
 const t0 = Date.now(); for (const s of ['week '.repeat(120), 'chapter 1, '.repeat(55), '1'.repeat(600), 'only just '.repeat(60), 'more '.repeat(120)]) G.read(s, T); ok('odd text is read quickly', Date.now() - t0 < 300, Date.now() - t0);
 console.log(`\n${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);

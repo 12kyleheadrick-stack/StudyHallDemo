@@ -551,6 +551,9 @@ function steered(g, ask, x) {
   const leave = it => { it.include = false; it.auto = 'scope'; it.skippedWhy = why + ' Tick it to add it back.'; }, all = ask(x);
   if (x.ai) {
     const norm = t => String(t || '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim(), index = x.good.map((s, i) => ({ c: cuts[i], l: s.lines.map(l => norm(l.t)) }));
+    /* what the student typed is cut by the typed list itself */
+    const own = typedLines.map(l => ' ' + norm(l.t) + ' ');
+    if (typedCut) all.items.forEach(it => { if (!['typed', 'interpreted'].includes(it.origin) || it.aside || it.status === 'resource') return; const q = norm(it.orig || it.name), hits = q ? own.map((l, i) => l.includes(' ' + q + ' ') ? typedCut.keep[i] : null).filter(v => v !== null) : []; if (!hits.length || hits.includes(true)) return; if (it.status !== 'ok') { it.status = 'ok'; it.options = []; it.nodeIds = []; } leave(it); });
     all.items.forEach(it => { if (!it.include || it.origin !== 'material') return; const hits = (it.from || []).map(f => norm(f.quote)).filter(q => q.length > 2).flatMap(q => index.flatMap(s => s.l.map((l, i) => s.c && l.includes(q) ? s.c.keep[i] : null).filter(v => v !== null))); if (hits.length && !hits.includes(true)) leave(it); });
     all.goalCut = 'done'; return all.items.some(i => i.include) ? all : tell(ask(x), 'StudyMeadow could not tell which topics belong to ' + what + ', so nothing was left out. Untick what you do not need.');
   }
