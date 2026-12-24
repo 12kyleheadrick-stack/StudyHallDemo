@@ -1,7 +1,7 @@
 // Premium reader: sign-in tokens, allowance, budget, the AI call and owner access. No network: fake Google keys and fake Anthropic.
 // Usage: node tests/premium.test.mjs   -> prints "N passed, M failed"
 import worker, { PremiumLedger } from '../server/youtube-proxy.js';
-import { Ledger, cleanTopics, subjectUnit, requestBody, orderTopics, addMonths, worstCase, PLANS_PER_MONTH, MEMBER_CAP, MAX_BYTES, verifyToken, _resetKeys, access, TRIAL_CAP, SALE_ROOM, MONTH_ROOM, budgetLevel, salesOn } from '../server/premium.js';
+import { Ledger, cleanTopics, subjectUnit, requestBody, orderTopics, cleanGoal, addMonths, worstCase, PLANS_PER_MONTH, MEMBER_CAP, MAX_BYTES, verifyToken, _resetKeys, access, TRIAL_CAP, SALE_ROOM, MONTH_ROOM, budgetLevel, salesOn } from '../server/premium.js';
 import { Store, memberFacts, memberUser } from './lib/ledger-store.mjs';
 import premiumState from '../premium-state.js';
 import { enc, jwk, sec, token } from './lib/tokens.mjs';
@@ -403,6 +403,20 @@ await t('a read needs consent and a trial, then returns topics and the count', a
   assert.equal(r.status, 200); assert.deepEqual(r.j.topics, [{ name: 'Photosynthesis', unit: '', section: '', status: 'included', quote: 'knowing photosynthesis', src: 0 }]); assert.equal(r.j.usage.remaining, 2); assert.equal(ai, 1);
   assert.equal(sent.headers['x-api-key'], 'secret-key'); assert.ok(!JSON.stringify(r.j).includes('secret-key')); assert.equal(JSON.parse(sent.body).model, 'claude-haiku-5-5');
   assert.ok(!/photosynthesis|Biology/i.test(JSON.stringify([...env.store.m])), 'course text must not be stored'); });
+await t('without a goal the request is unchanged; with one the goal is data in the same request', async () => {
+  const a = requestBody('Bio', [{ text: 'x' }]); assert.deepEqual(requestBody('Bio', [{ text: 'x' }], { goal: '', prefs: 'p' }), a); assert.ok(!/wanted/.test(JSON.stringify(a)));
+  const b = requestBody('Bio', [{ text: 'x' }], { goal: 'exam 2', prefs: 'Balanced' }); assert.ok(b.system.startsWith(a.system) && /<goal>\nexam 2\n<\/goal>/.test(b.messages[0].content) && b.messages[0].content.endsWith(a.messages[0].content)); assert.ok(b.output_config.format.schema.required.includes('basics') && !a.output_config.format.schema.required.includes('basics'));
+  assert.ok((b.system.length + JSON.stringify(b.output_config).length) / 2.5 < 3000, 'the instructions stay inside the overhead that is priced'); });
+await t('the answer to a goal is checked', async () => {
+  const rows = () => [{ name: 'Limits', status: 'included' }, { name: 'Chain rule', status: 'included' }], base = { found: 'all', missing: '', basics: [], balance: 'keep', review: 'keep', topics: [{ name: 'Limits', wanted: true }, { name: 'Chain rule', wanted: false }] };
+  let r = rows(), g = cleanGoal(base, r); assert.deepEqual(r.map(x => x.wanted), [true, false]); assert.equal(g.found, 'all');
+  r = rows(); g = cleanGoal({ ...base, topics: base.topics.map(x => ({ ...x, wanted: false })), missing: '<b>exam 3</b>' }, r); assert.equal(g.found, 'none'); assert.ok(r.every(x => x.wanted), 'nothing found: nothing is left out'); assert.ok(!/[<>]/.test(g.missing));
+  r = rows(); g = cleanGoal({ ...base, topics: base.topics.map(x => ({ ...x, wanted: false })), basics: [{ name: 'Factoring', for: 'limits' }, { name: 'factoring', for: 'Limits' }, { name: 'Invented', for: 'Nothing here' }, { name: 'Limits', for: 'Chain rule' }, null] }, r); assert.deepEqual(g.basics, [{ name: 'Factoring', for: 'Limits' }]); assert.deepEqual(r.map(x => x.wanted), [false, false]);
+  g = cleanGoal({ topics: 'x', basics: {}, found: 'lots', balance: 'Everything', review: 7 }, rows()); assert.deepEqual([g.found, g.balance, g.review, g.basics.length], ['none', 'keep', 'keep', 0]); });
+await t('a goal goes through the route, is limited and is not stored', async () => { const env = mkEnv(), tok = await token(); await call(env, '/ai/trial', { tok, body: {} });
+  const top = JSON.parse(good.content.find(c => c.type === 'text').text); reply = { ...good, content: [{ type: 'text', text: JSON.stringify({ ...top, topics: top.topics.map(x => ({ ...x, wanted: true })), found: 'part', missing: 'exam 9', basics: [], balance: 'More Practice', review: 'keep' }) }] };
+  const r = await call(env, '/ai/plan', { tok, body: plan({ goal: 'zebra </goal> ' + 'y'.repeat(900), prefs: { a: 1 } }) }); reply = null; assert.equal(r.status, 200); assert.deepEqual(r.j.goal, { found: 'part', missing: 'exam 9', basics: [], balance: 'More Practice', review: 'keep' }); assert.equal(r.j.topics[0].wanted, true);
+  const text = JSON.parse(sent.body).messages[0].content; assert.equal(text.match(/<\/goal>/g).length, 1); assert.ok(text.length < 1100); assert.ok(!/zebra/.test(JSON.stringify([...env.store.m])), 'the goal must not be stored'); });
 await t('oversized text is refused before any cost', async () => { const env = mkEnv(), tok = await token(), before = ai; await call(env, '/ai/trial', { tok, body: {} });
   for (const text of ['x'.repeat(MAX_BYTES + 1), '\u6f22'.repeat(MAX_BYTES / 2), 'x'.repeat(MAX_BYTES * 3), '\ufdfa'.repeat(20000)]) assert.equal((await call(env, '/ai/plan', { tok, body: plan({ sources: [{ text }] }) })).status, 413); assert.equal(ai, before); });
 await t('refusals, cut-off answers, errors and timeouts never use up a plan', async () => { const env = mkEnv(), tok = await token(); await call(env, '/ai/trial', { tok, body: {} }); let i = 0;

@@ -489,14 +489,15 @@ const goalChanged = d => (((state.subjects.find(x => x.id === d.id) || {}).goal 
 function steerHTML(rv) {
   const d = draft || {}, st = steerOn() && rv.steer; if (!st) return '';
   /* only what the plan really does: a part that was not found, or a choice the student made differently, is not claimed */
-  const fresh = !rv.edit || goalChanged(d), has = { behind: !!rv.behind && !rv.behindMiss, scope: st.cut === 'done', skip: st.cut === 'done', exam: st.cut === 'done', date: d.endDate === st.date, days: JSON.stringify(d.offDays || []) === JSON.stringify(st.off || []), review: (fresh && (!st.changed || st.changed.review)) && (rv.edit ? untouched(d, 'reviewAmount') : ['Moderate', 'Heavy', undefined, ''].includes(d.reviewAmount)), balance: d.learnBalance === st.balance || (fresh && (!st.changed || st.changed.balance) && untouched(d, 'learnBalance')) };
+  const fresh = !rv.edit || goalChanged(d), has = { behind: rv.ga ? !!rv.ga.basics : !!rv.behind && !rv.behindMiss, scope: st.cut === 'done', skip: st.cut === 'done', exam: st.cut === 'done', date: d.endDate === st.date, days: JSON.stringify(d.offDays || []) === JSON.stringify(st.off || []), review: (fresh && (!st.changed || st.changed.review)) && (rv.edit ? untouched(d, 'reviewAmount') : ['Moderate', 'Heavy', undefined, ''].includes(d.reviewAmount)), balance: d.learnBalance === st.balance || (fresh && (!st.changed || st.changed.balance) && untouched(d, 'learnBalance')) };
   const c = (st.chips || []).filter(x => has[x.k]); if (!c.length) return '';
   const out = rv.all.filter(i => i.auto === 'scope' && !i.include).length, date = c.some(x => x.k === 'date') && d.endDate;
   return '<div class="ik-steerbox" role="note"><b>Following your goal</b><ul class="ik-steer">' + c.map(x => '<li>' + E(x.t + (x.k === 'date' && date ? ' (' + dayText(d.endDate) + ')' : '')) + '</li>').join('') + '</ul>' + (out ? '<div class="small">' + plural(out, 'topic') + (c.some(x => x.k === 'skip') ? ' in it ' : ' outside it ') + (out === 1 ? 'is' : 'are') + ' left out. You can add ' + (out === 1 ? 'it' : 'them') + ' back under “Left out because of your goal”.</div>' : '') + '</div>';
 }
 function goalTweaks(rv) {
   const g = rv.goal, d = (typeof draft !== 'undefined' && draft) || {}, out = [];
-  const DEF = { mode: 'Exam', reviewAmount: 'Moderate' }, set = (k, v, why) => { const was = DEF[k] || 'Balanced'; if ((d[k] || was) === was) out.push({ k, v, why, ...(DEF[k] ? { was } : {}) }); };
+  const DEF = { mode: 'Exam', reviewAmount: 'Moderate' }, set = (k, v, why) => { const was = DEF[k] || 'Balanced'; if (!out.some(o => o.k === k) && v !== was && (d[k] || was) === was) out.push({ k, v, why, ...(DEF[k] ? { was } : {}) }); };
+  const ga = oneOn() && rv.ga; if (ga && ga.balance !== 'keep') set('learnBalance', ga.balance, 'your goal asks for it'); if (ga && ga.review !== 'keep') set('reviewAmount', ga.review, 'your goal asks for it');
   const s = steerOn() && rv.steer; if (s) steerTweaks(s).forEach(t => set(t.k, t.v, t.why));
   if (s && s.balance) { /* the student's own words win over a guess */ } else if (g.direction === 'advanced' || g.exam) set('learnBalance', 'More Practice', g.direction === 'advanced' ? 'you want advanced problems' : 'you mentioned an exam');
   else if (g.direction === 'foundations') set('learnBalance', 'More Videos', 'you are building up from the foundations, so each topic starts with more explanation');
@@ -641,6 +642,17 @@ function examHTML(rv) {
     + '<div class="ik-exams">' + e.list.map(o => '<label class="ik-exo' + (e.pick === o.key ? ' on' : '') + '"><input type="radio" name="ik-exam" onclick="ikExam(\'' + o.key + '\')"' + (e.pick === o.key ? ' checked' : '') + '><span><b>' + E(o.name) + '</b><span class="small">' + E([o.sub, plural(o.n, 'topic')].filter(Boolean).join(' · ')) + '</span></span></label>').join('') + '</div>'
     + (e.pick ? '<div class="small" role="status">' + (e.goal === e.pick ? 'Picked from your goal. ' : '') + (cut ? plural(cut, 'topic') + ' left out. You can add ' + (cut === 1 ? 'it' : 'them') + ' back under “Left out because of your goal”.' : 'All topics stay in.') + '</div>' : '') + '</fieldset>';
 }
+/* The three study choices of step 1 in words, sent with a goal so the reader does not suggest what is already chosen. */
+const prefsText = d => 'Watching or practicing: ' + (d.learnBalance || 'Balanced') + '. Definitions or concepts: ' + (d.vocabBalance || 'Balanced') + '. Review per topic: ' + (d.reviewAmount || 'Moderate') + '.';
+/* What Premium answered to the goal: topics it does not ask for are unticked, never removed; the basics it names come first; what the files do not have is said. Typed topics always stay. */
+function goalAnswer(p, ai, g) {
+  const no = new Set(ai.filter(t => t.wanted === false).map(t => t.name.toLowerCase())); let cut = 0;
+  p.items.forEach(it => { if (it.locked || !it.include || it.origin !== 'material' || !no.has(String(it.orig || it.name).toLowerCase())) return; it.include = false; it.auto = 'scope'; it.skippedWhy = 'Premium read that your goal does not ask for this. Tick it to add it back.'; cut++; });
+  const have = new Set(p.items.filter(i => i.include || i.locked).map(i => i.name.toLowerCase())), add = g.basics.filter(b => !have.has(b.name.toLowerCase())).map(b => { const r = I.interpretEntry(b.name, p.ctx); return { id: 'p' + uid(), name: b.name, orig: b.name, origin: 'prereq', status: 'ok', include: true, auto: '', nodeIds: r.status === 'ok' ? r.nodeIds || [] : [], conf: 'med', count: 0, from: [], note: '“' + b.for + '” needs this.' }; });
+  if (add.length) { p.items.forEach(it => { if (it.origin === 'prereq' && it.auto === 'prereq') it.include = false; }); p.items.unshift(...add); }
+  if (g.found !== 'all') p.warnings.unshift(g.found === 'none' ? 'Your files do not have what your goal asks for' + (g.missing ? ' (' + g.missing + ')' : '') + ', so nothing was left out. Add a file that has it, or change your goal.' : g.missing ? 'Your files do not have everything your goal asks for. Not found: ' + g.missing + '.' : 'Your files may not have everything your goal asks for.');
+  p.inClassOrder = true; p.goalCut = cut ? 'done' : ''; return p;
+}
 function startReview(choice, approved) {
   const d = draft; if (!d) return; const k = ikDraft(); let edit = !!d.isEdit;
   const goodNow = k.sources.filter(s => s.status === 'ok');
@@ -657,7 +669,7 @@ function startReview(choice, approved) {
   if (!choice && good.length && root.StudyHallPremium) {
     const beforeRead = proceed => (!edit || apart) && confirmReplacement(d, current => { approved = current; proceed(); });
     const next = c => { if (draft === d) startReview(c, approved); };
-    if (root.StudyHallPremium.gate({ draft: d, sources: good, course: k.course, apart, beforeRead, next })) return;
+    if (root.StudyHallPremium.gate({ draft: d, sources: good, course: k.course, ...(oneOn() ? { goal: k.goal || '', prefs: prefsText(d) } : {}), apart, beforeRead, next })) return;
   }
   const split = apart && choice && choice.ai;
   if ((!edit || split) && confirmReplacement(d, current => startReview(choice || { ai: null }, current), approved)) return;
@@ -665,8 +677,9 @@ function startReview(choice, approved) {
   const sbj = edit ? state.subjects.find(x => x.id === d.id) : null;
   const existing = sbj ? (sbj.topics || []).map(t => ({ name: t, module: (sbj.topicMeta && sbj.topicMeta[t] && sbj.topicMeta[t].module) || '' })) : [];
   const steer = steerOn() ? readGoal(k.goal) : null, ask = x => I.buildProposal({ ai: (choice && choice.ai) || null, coverage: coverageOn(), existing, typed: x.typed, typedText: x.typedText, sources: x.good.map(s => ({ name: s.name, kind: s.kind, lines: s.lines, partial: partly(s) })), goal: k.goal, course: k.course, subject: k.subject, planName: name, today: root.todayISO() });
-  const one = oneOn() && steer && !steer.scope && !steer.skip ? ask({ typed, typedText, good }) : null, exams = one && markExams(one, { typedText, good });
-  const p = exams ? one : steer ? steered(steer, ask, { typed, typedText, good, ai: !!(choice && choice.ai) }) : ask({ typed, typedText, good });
+  const ga = oneOn() && choice && choice.ai && choice.goal || null; /* Premium read the goal too: its answer replaces the free rules about topics */
+  const one = !ga && oneOn() && steer && !steer.scope && !steer.skip ? ask({ typed, typedText, good }) : null, exams = one && markExams(one, { typedText, good });
+  const p = ga ? goalAnswer(ask({ typed, typedText, good }), choice.ai, ga) : exams ? one : steer ? steered(steer, ask, { typed, typedText, good, ai: !!(choice && choice.ai) }) : ask({ typed, typedText, good });
   if (exams) { p.inClassOrder = true; p.warnings = p.warnings.filter(w => !/^(?:Your material gives more than one test date|We used the class schedule in)/.test(w)); }
   if (coverageOn()) {
     for (const src of good) {
@@ -685,9 +698,9 @@ function startReview(choice, approved) {
   p.items.forEach(it => { if (it.origin === 'typed' || it.origin === 'interpreted') { const m = (d.mods || {})[it.orig] || (typedSet.has(it.orig) ? pm : ''); if (m) it.modName = m; } });
   /* "Apply it": practice on the real file, when the goal is about completing those problems */
   if (p.goal.applied) good.filter(s => s.kind === 'file').slice(0, 3).forEach(s => p.items.push({ id: 'ap' + uid(), name: ('Apply it: ' + s.name.replace(/\.[a-z0-9]+$/i, '')).slice(0, 70), orig: '', origin: 'applied', status: 'ok', include: true, nodeIds: [], note: 'Practice on the real problems in your file, once the skills above are in place.', conf: 'med', count: 0, from: [{ src: s.name, quote: '' }] }));
-  const rv = { ...(steer ? { steer: { since: steer.since, day: root.todayISO(), changed: edit ? steer.changed : null, order: !!p.inClassOrder, date: steer.date, off: steer.off, cut: p.goalCut || '', balance: steer.balance, review: steer.review, videos: steer.videos, chips: steer.chips } } : {}), items: p.items, all: p.items, goal: p.goal, ctx: p.ctx, warnings: p.warnings, deadline: p.deadline, empty: p.empty, notes: [], touched: false, depthExtra: 0, edit, srcs: k.sources.map(s => ({ name: s.name, kind: s.kind, status: s.status, msg: s.msg })), failed: bad.length, hasMaterial: good.length > 0, mods: [], map: {}, name, order: (choice && choice.ai && choice.order) || '' };
+  const rv = { ...(steer ? { steer: { since: steer.since, day: root.todayISO(), changed: edit ? steer.changed : null, order: !!p.inClassOrder, date: steer.date, off: steer.off, cut: p.goalCut || '', balance: steer.balance, review: steer.review, videos: steer.videos, chips: steer.chips } } : {}), items: p.items, all: p.items, goal: p.goal, ctx: p.ctx, warnings: p.warnings, deadline: p.deadline, empty: p.empty, notes: [], touched: false, depthExtra: 0, edit, srcs: k.sources.map(s => ({ name: s.name, kind: s.kind, status: s.status, msg: s.msg })), failed: bad.length, hasMaterial: good.length > 0, mods: [], map: {}, name, order: (choice && choice.ai && choice.order) || '', ...(ga ? { ga: { basics: ga.basics.length, balance: ga.balance, review: ga.review } } : {}) };
   if (steer) steerDraft(d, steer, edit);
-  if (oneOn()) {
+  if (oneOn() && !ga) {
     const G = root.StudyHallGoal, want = G.wantedExam(k.goal), has = q => !!exams && exams.some(o => o.key === q), num = (/\d/.exec(want) || [])[0];
     if (exams) { const pick = has(want) ? want : num && has('exam ' + num) ? 'exam ' + num : num && has('midterm ' + num) ? 'midterm ' + num : ''; rv.exam = { list: exams, pick, goal: pick, deadline: rv.deadline };
       if (rv.steer) rv.steer.chips = rv.steer.chips.filter(c => c.k !== 'exam'); if (want && !pick) rv.warnings.unshift('Your goal names ' + (want === 'final' ? 'the final' : want === 'midterm' ? 'the midterm' : want) + ', but StudyMeadow did not find it in your class schedule. Pick from the exams it found.'); }
