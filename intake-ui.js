@@ -756,7 +756,7 @@ function calmHTML(rv, inc, mods, warns, x) {
 const flatOn = () => !!root.flag('autoDays');
 const inSetup = rv => flatOn() && !rv.edit && rv.step === 'setup';
 /* Module names that only count weeks or days say nothing about a topic, so they are never kept. Other names stay as hidden topic data: video search uses them. */
-const CALENDAR_NAME = /^(?!class\s+(?:[ivx]+|\d+)\s+\w)(?:week|wk|day|session|class|lecture|meeting|month|module|unit|part)s?(?:[\s.#:-]*(?:\d+(?:\.\d+)*|[ivx]+(?!-[a-z])|one|two|three|four|five|six|seven|eight|nine|ten)\b(?:\s*(?:[-–—&,]|and\b|to\b)\s*\d+\b)*[\s:.–—-]*|[\s:.–—-]*$)/i; // "Unit conversions" and "Class I antiarrhythmics" stay whole
+const CALENDAR_NAME = /^(?:week|wk|day|session|lecture|meeting|month|module|unit|part)s?(?:[\s.#:-]*(?:\d+(?:\.\d+)*|[ivx]+(?!-[a-z])|one|two|three|four|five|six|seven|eight|nine|ten)\b(?:\s*(?:[-–—&,]|and\b|to\b)\s*\d+\b)*[\s:.–—-]*|[\s:.–—-]*$)/i; // "Unit conversions" stays whole, and so does every "Class …": it is often part of the subject (Class I drugs)
 const PLAIN_MODS = new Set(['your topics', 'from your material', 'prerequisites', 'suggested topics', 'apply it', 'new module']);
 function unitName(name) { let n = String(name || '').replace(/ \(continued\)$/, '').trim(); for (let was = null; n !== was;) { was = n; n = n.replace(CALENDAR_NAME, '').trim(); } /* "Week 1: Day 2" */ return n && !PLAIN_MODS.has(n.toLowerCase()) ? n.slice(0, 60) : ''; }
 function flatten(rv) {

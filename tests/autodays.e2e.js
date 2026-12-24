@@ -54,11 +54,11 @@ const path = require('path'); const Q = require('./lib/qa'); const t = Q.counter
       const s = mk(n, lv, { endDate: r(2) ? D(4 + r(14)) : '', offDays: r(3) ? [] : [r(7)] }); generateSchedule(s);
       const back = r(4); if (back) { const o = {}; Object.keys(s.schedule).forEach(d => { o[addDays(d, -back)] = s.schedule[d]; }); s.schedule = o; }
       Object.values(s.schedule).flat().forEach(a => { const q = r(5); if (q === 0) { a.done = true; a.doneAt = todayISO(); a.actualSec = 60 + r(900); } else if (q === 1) a.actualSec = 60 + r(900); else if (q === 2 && a.type === 'Practice') { a.started = true; a.correct = { 0: true, 1: true }; a.mFirst = { 0: 1 }; a.tag = a.id; } if (a.type === 'Watch' && r(8) === 0) a.video = { id: 'x', durationSec: 60 * (20 + r(90)) }; });
-      const was = snap(s), past = JSON.stringify(Object.keys(s.schedule).filter(d => d < todayISO()).sort().map(d => s.schedule[d])), sec = Object.values(s.schedule).flat().reduce((m, a) => m + (a.actualSec || 0), 0), at = k + ' ';
+      const was = snap(s), past = JSON.stringify(Object.keys(s.schedule).filter(d => d < todayISO()).sort().map(d => s.schedule[d])), byT = () => JSON.stringify(s.topics.slice(0, n).map(t => Object.values(s.schedule).flat().filter(a => baseTopic(a) === t).reduce((m, a) => m + (a.actualSec || 0), 0))), sec = byT(), at = k + ' ';
       const how = r(5); if (how === 4) { s.difficulty = 'Easy'; s.topicMeta = Object.fromEntries(Object.entries(s.topicMeta).map(([t, m]) => [t, { ...m, difficulty: 'Easy' }])); s.reviewAmount = 'Light'; } else if (how === 0) s.endDate = D(3 + r(10)); else if (how === 1) { s.topics.push('new'); } else if (how === 2) s.offDays = [r(7)]; else metaOf(s, s.topics[r(n)]).difficulty = 'Hard';
       generateSchedule(s); const now = snap(s);
       if (JSON.stringify(Object.keys(s.schedule).filter(d => d < todayISO()).sort().map(d => s.schedule[d])) !== past) bad.push(at + 'past changed');
-      if (Object.values(s.schedule).flat().reduce((m, a) => m + (a.actualSec || 0), 0) !== sec) bad.push(at + 'time');
+      if (byT() !== sec) bad.push(at + 'time');
       Object.keys(was).forEach(id => { if (was[id][2] && (!now[id] || now[id].slice(0, 3).join() !== was[id].slice(0, 3).join())) bad.push(at + 'finished work ' + was[id].join()); });
       Object.keys(was).forEach(id => { if (was[id][4] && (!now[id] || now[id][4] !== was[id][4])) bad.push(at + 'answers ' + was[id].join()); });
       s.topics.forEach(t => { if (!on(s, t).length) bad.push(at + 'topic without days ' + t); });
@@ -150,7 +150,7 @@ const path = require('path'); const Q = require('./lib/qa'); const t = Q.counter
   const built = await det.evaluate(() => { const shown = document.getElementById('ik-setnote').innerText; ikBuild(); const s = state.subjects[state.subjects.length - 1]; return { shown, saved: planNote(s) }; });
   check('one preview in the setup step: it knows the difficulty, follows the calendar, and says what the saved plan says', same && n1 !== n2 && !!built.saved && built.shown.includes(built.saved), JSON.stringify({ same, n1, n2, built }));
   const names = await det.evaluate(() => ['Unit conversions', 'Class imbalance', 'Parts of speech', 'Week 2', 'Unit 3: Cells', 'Week', 'Unit IV - Genetics', 'Week3', 'Class I antiarrhythmics', 'Class II: Limits', 'Week 1-2', 'Week 1: Day 2', 'Weeks 3 and 4: Unit 2 - Waves', 'Unit 3 - 2D motion', 'Class X-ray', 'Class 1 MHC', 'Module 2.1 Cells', 'Weeks 1-2: Cells'].map(StudyHallIntakeUI._unitName).join('|'));
-  check('only a counted week or unit is cut from a module name', names === 'Unit conversions|Class imbalance|Parts of speech||Cells||Genetics||Class I antiarrhythmics|Limits|||Waves|2D motion|Class X-ray|Class 1 MHC|Cells|Cells', names);
+  check('only a counted week or unit is cut from a module name', names === 'Unit conversions|Class imbalance|Parts of speech||Cells||Genetics||Class I antiarrhythmics|Class II: Limits|||Waves|2D motion|Class X-ray|Class 1 MHC|Cells|Cells', names);
   await det.close();
 
   /* ---- a class sheet by weeks ---- */
