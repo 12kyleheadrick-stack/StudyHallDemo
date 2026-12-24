@@ -1,6 +1,6 @@
 # Decision and knowledge log
 
-## 2026-12-24 · One setup: which exam, how you like to study, the basics behind a topic (flag `oneSetup`, off)
+## 2026-12-24 · One setup: which exam, how you like to study, the basics behind a topic (flag `oneSetup`, on since 2026-12-24, 3:47 PM NY, when Kyle said "unhide it")
 - Kyle's bug: "Ive already passed exam 1 and im studying for exam 2" kept the whole syllabus. Two causes, fixed for everyone: "passed" cancelled both exams when there was no comma, and a week table with only two columns was not read as a table.
 - Kyle's choice: one setup screen with files, goal and study style. Free asks "Which exam are you studying for?" instead of guessing; an exam named in the goal is picked already and can be changed. Premium will later send files, goal and preferences in one AI request (not part of this change).
 - "The algebra in these calculus topics" uses the prerequisite map. If the map knows nothing, nothing is unticked and the page says so. No topics are made up.
