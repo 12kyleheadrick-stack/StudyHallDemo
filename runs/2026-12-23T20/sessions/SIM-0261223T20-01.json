@@ -1,0 +1,167 @@
+{
+ "persona": {
+  "key": "distractible",
+  "label": "Easily distracted; abandons tasks mid-way",
+  "age": 15,
+  "tech": 3,
+  "patience": 1,
+  "focus": "practice",
+  "device": "phone",
+  "hours": 1,
+  "messy": 0.5,
+  "abandons": true,
+  "subjects": [
+   "Algebra",
+   "Biology"
+  ],
+  "rare": true,
+  "id": "SIM-0261223T20-01",
+  "name": "Elena",
+  "planName": "Algebra",
+  "topicsText": "factoring, Linear equations, quadratic formula",
+  "daysToDeadline": 15,
+  "seed": 907025178
+ },
+ "device": "phone",
+ "steps": [
+  {
+   "name": "first impression",
+   "ok": true,
+   "ms": 6339,
+   "clicks": 0,
+   "newFindings": 0
+  },
+  {
+   "name": "get a plan",
+   "ok": true,
+   "ms": 4420,
+   "clicks": 5,
+   "newFindings": 0
+  },
+  {
+   "name": "look at today",
+   "ok": true,
+   "ms": 8,
+   "clicks": 0,
+   "newFindings": 0
+  },
+  {
+   "name": "practice questions",
+   "ok": true,
+   "ms": 2377,
+   "clicks": 4,
+   "newFindings": 1
+  },
+  {
+   "name": "stopwatch",
+   "ok": true,
+   "ms": 1745,
+   "clicks": 1,
+   "newFindings": 0
+  },
+  {
+   "name": "come back later",
+   "ok": true,
+   "ms": 626,
+   "clicks": 0,
+   "newFindings": 0
+  }
+ ],
+ "findings": [
+  {
+   "sev": "motivation",
+   "kind": "abandon",
+   "area": "practice questions",
+   "text": "Elena answered one question then wandered off; no streak/progress hook brought them back."
+  }
+ ],
+ "pageErrors": [],
+ "clicks": 10,
+ "gaveUp": false,
+ "probes": {
+  "first-screen": {
+   "horizontalOverflow": false,
+   "controls": 7,
+   "smallTargets": [],
+   "unnamedControls": [],
+   "inputsWithoutLabel": 0,
+   "imagesNoAlt": 0,
+   "lowContrast": [],
+   "minFontPx": 12,
+   "visibleTextChars": 513
+  },
+  "plan-form": {
+   "horizontalOverflow": false,
+   "controls": 22,
+   "smallTargets": [
+    "Privacy policy"
+   ],
+   "unnamedControls": [],
+   "inputsWithoutLabel": 0,
+   "imagesNoAlt": 0,
+   "lowContrast": [],
+   "minFontPx": 12.48,
+   "visibleTextChars": 377
+  },
+  "today": {
+   "horizontalOverflow": false,
+   "controls": 26,
+   "smallTargets": [],
+   "unnamedControls": [],
+   "inputsWithoutLabel": 0,
+   "imagesNoAlt": 0,
+   "lowContrast": [],
+   "minFontPx": 12,
+   "visibleTextChars": 545
+  },
+  "practice": {
+   "horizontalOverflow": false,
+   "controls": 31,
+   "smallTargets": [],
+   "unnamedControls": [],
+   "inputsWithoutLabel": 0,
+   "imagesNoAlt": 0,
+   "lowContrast": [],
+   "minFontPx": 12,
+   "visibleTextChars": 974
+  }
+ },
+ "startedAt": 1798075431617,
+ "loadMs": 6246,
+ "firstScreenButtons": 5,
+ "tasksOnToday": 2,
+ "practiceAnswered": 1,
+ "totalMs": 15515,
+ "review": {
+  "label": "AI-GENERATED SIMULATED FEEDBACK — not a real student review",
+  "draft": false,
+  "rating": 5,
+  "short": "★★★★★ ok so creating a plan was actually fine. But elena answered one question then wandered off; no streak/progress hook brought them back. Would use again.",
+  "favoriteFeature": "creating a plan",
+  "biggestFrustration": "Elena answered one question then wandered off; no streak/progress hook brought them back.",
+  "mostImportantSuggestion": "Show \"2 of 5 done\" progress inside a set.",
+  "wouldContinue": "yes",
+  "answers": {
+   "1 liked most": "Creating a plan worked smoothly for me.",
+   "2 disliked": "Nothing bothered me enough to mention.",
+   "3 confused": "Nothing confused me in the parts I tried.",
+   "4 unnecessary": "Nothing felt unnecessary in what I used.",
+   "5 hard to find": "Everything I looked for was findable.",
+   "6 worked well": "creating a plan, the Today list, the stopwatch, my plan still being there when I came back.",
+   "7 slow/frustrating": "Nothing felt slow.",
+   "8 expected but missing": "Nothing I expected was missing in the parts I tried.",
+   "9 use again if": "If this got fixed: Show \"2 of 5 done\" progress inside a set.",
+   "10 stop using if": "I would only stop if it started losing my plan.",
+   "11 would change": "Show \"2 of 5 done\" progress inside a set.",
+   "12 recommend": "Yes, to friends who want something simple."
+  },
+  "completedSteps": "6/6",
+  "liked": [
+   "Creating a plan worked smoothly."
+  ],
+  "disliked": [],
+  "suggestions": [
+   "Show \"2 of 5 done\" progress inside a set."
+  ]
+ }
+}
