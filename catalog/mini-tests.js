@@ -40,8 +40,8 @@
   const NUMS = "\\d{1,2}(?:['’]?s)?(?: ?(?:-|–|to|through|, ?and|and|&|,) ?\\d{1,2}(?:['’]?s)?)*";
   const NAME = new RegExp('^(?:the )?(?:(' + NUMS + ') )?(?:times tables?(?: facts)?|x tables?|multiplication(?: (?:facts|tables?))?)(?: (?:(?:for|of|from) )?(up to |through |to )?(?:the )?(' + NUMS + ')( and up| and above|\\+)?)?$');
   root.MINI_TESTS.facts.of = function (topic) {
-    const t = String(topic).toLowerCase().replace(/[()]/g, ' ').replace(/^(practi[cs]e|practi[cs]ing|learn(ing)?|memoriz(e|ing)|review) /, '').replace(/×/g, 'x').replace(/(\d+) ?x ?(tables?)/, '$1 x $2').replace(/-(times?) /, ' $1 ').replace(/(tables?|facts) ?[:–—-] ?/, '$1 ').replace(/(\d+) ?x ?\1\b/, '$1').replace(/ (within|to|up to) (100|144)$/, '').replace(new RegExp('\\b(' + WORDS.join('|') + ')\\b', 'g'), w => WORDS.indexOf(w)).replace(/\s+/g, ' ').trim(), m = NAME.exec(t);
-    if (!m) return null; const text = m[3] || m[1]; if (!text) return root.MINI_TESTS.facts.cat;
+    const t = String(topic).toLowerCase().replace(/[()]/g, ' ').replace(/^(practi[cs]e|practi[cs]ing|learn(ing)?|memoriz(e|ing)|review) /, '').replace(/×/g, 'x').replace(/(\d+) ?x ?(tables?)/, '$1 x $2').replace(/-(times?) /, ' $1 ').replace(/(tables?|facts) ?[:–—-] ?/, '$1 ').replace(/(\d+) ?x ?\1\b/, '$1').replace(/ (to|up to) 144$/, '').replace(new RegExp('\\b(' + WORDS.join('|') + ')\\b', 'g'), w => WORDS.indexOf(w)).replace(/\s+/g, ' ').trim(), cap = / (within|to|up to|under) 100$/.test(t), m = NAME.exec(cap ? t.replace(/ (within|to|up to|under) 100$/, '') : t);
+    if (!m) return null; const text = m[3] || m[1]; if (!text) return cap ? { re: root.MINI_TESTS.facts.cat.re, drill: drills(span(2, 10), 2, 10) } : root.MINI_TESTS.facts.cat; /* "within 100": 10 x 10 at most */
     const set = new Set(); let last = null, range = false;
     text.replace(/(\d+)|(-|–|to|through)/g, (_, n, r) => { if (r) { range = true; return ''; } n = +n; if (range && last != null) span(Math.min(last, n), Math.max(last, n)).forEach(x => set.add(x)); else set.add(n); last = n; range = false; return ''; });
     if (m[4] && last < 12) span(last, 12).forEach(x => set.add(x));
