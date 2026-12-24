@@ -1,0 +1,109 @@
+#!/usr/bin/env node
+// Mini practice tests (flag `miniTests`): length per topic, true answer keys, 2 tries (3 with the Mastery lock), saved work of older practice.
+// Run: NODE_PATH=$(npm root -g) node tests/minitest.e2e.js [index.html]
+const { chromium } = require('playwright'); const path = require('path'); const fs = require('fs'); const http = require('http');
+const indexPath = path.resolve(process.argv[2] || path.join(__dirname, '..', 'index.html')); const root = path.dirname(indexPath);
+const mime = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json' };
+const srv = http.createServer((req, res) => { const f = path.join(root, decodeURIComponent(req.url.split('?')[0]).replace(/\/$/, '/index.html')); if (!f.startsWith(root) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { res.writeHead(404); return res.end(); } res.writeHead(200, { 'content-type': mime[path.extname(f)] || 'application/octet-stream' }); res.end(fs.readFileSync(f)); });
+let pass = 0, fail = 0; const ok = (n, c, d) => { if (c) { pass++; console.log('PASS ' + n); } else { fail++; console.log('FAIL ' + n + (d !== undefined ? '  [' + (typeof d === 'string' ? d : JSON.stringify(d)) + ']' : '')); } };
+(async () => {
+  await new Promise(r => srv.listen(0, '127.0.0.1', r)); const URL0 = 'http://127.0.0.1:' + srv.address().port + '/index.html';
+  const b = await chromium.launch(); const errs = [];
+  const mk = async (qs, plan = ['Algebra', ['Times tables', 'Factoring trinomials']], size = { width: 1000, height: 900 }) => {
+    const ctx = await b.newContext({ viewport: size }); const p = await ctx.newPage();
+    p.on('pageerror', e => errs.push(e.message)); p.on('console', m => { if (m.type() === 'error' && !/ERR_FAILED|Failed to load resource/.test(m.text())) errs.push(m.text().slice(0, 160)); });
+    await p.route(/workers\.dev|youtube/, r => r.abort()); await p.goto(URL0 + qs);
+    if (plan) await p.evaluate(([n, t]) => { goAdd(); draft.name = n; draft.topics = t; savePlan(); }, plan);
+    return p;
+  };
+  const open = (p, t) => p.evaluate(t => { const s = state.subjects[0]; openTopic(s.id, t, 'Practice'); const a = topicBlocks(s, t).Practice[0].a; if (!a.started) startPractice(a.id); return a.id; }, t);
+  const blk = (p, t) => p.evaluate(t => { const s = state.subjects[0], a = topicBlocks(s, t).Practice[0].a; return JSON.parse(JSON.stringify({ a, n: questionsFor(a, s).length, qs: questionsFor(a, s) })); }, t);
+  const type = async (p, aid, i, v) => { await p.fill('#qa-' + aid + '-' + i, v); await p.press('#qa-' + aid + '-' + i, 'Enter'); };
+  const fb = (p, aid, i) => p.locator('#qf-' + aid + '-' + i).textContent();
+
+  // ---- flag off: nothing changes
+  let p = await mk('');
+  ok('flag is off by default', !(await p.evaluate(() => flag('miniTests'))));
+  await open(p, 'Factoring trinomials'); ok('flag off: the old practice set of 5', (await blk(p, 'Factoring trinomials')).n === 5 && (await p.locator('.mini').count()) === 0);
+
+  // ---- length and keys
+  p = await mk('?flag=miniTests:on');
+  const rows = await p.evaluate(() => MINI_TESTS.sizes.map(([k, n]) => { const hit = QLIB.concat([MINI_TESTS.facts.cat]).filter(c => c.re.source.includes(k)); return { k, n, hits: hit.length, first: hit.every(c => miniSize(c) === n) }; }));
+  ok('every row of the size table fits exactly one entry of the library', rows.every(r => r.hits === 1 && r.first), rows.filter(r => r.hits !== 1 || !r.first));
+  ok('every size is between 2 and 20', rows.every(r => r.n >= 2 && r.n <= 20));
+  const lib = await p.evaluate(() => { const bad = [], short = []; let tests = 0; const s = { id: 's', name: 'Algebra', topics: [], cards: [] };
+    QLIB.forEach((cat, ci) => { for (const lv of ['Easy', 'Moderate', 'Hard']) for (let set = 0; set < 12; set++) for (const half of [false, true]) { tests++;
+      const a = { id: 'b' + ci, topic: 'T', level: lv, practiceSet: set }, q = miniQuestions(a, s, '', cat, half), want = half ? Math.max(2, Math.ceil(miniSize(cat) / 2)) : miniSize(cat);
+      if (new Set(q.map(x => x.q)).size !== q.length) bad.push('repeat ' + cat.re.source); if (JSON.stringify(q) !== JSON.stringify(miniQuestions(a, s, '', cat, half))) bad.push('not stable ' + cat.re.source);
+      q.forEach(x => { if (x.kind === 'mc' ? !(x.opts && x.opts[x.ans] != null) : !sameAnswer(x.ans, x)) bad.push('key ' + x.q); if (/undefined|NaN|\bnull\b/.test(x.q + x.ans)) bad.push('text ' + x.q); if (x.tag === 'Concept') bad.push('filler ' + x.q); });
+      if (q.length > want) bad.push('too long ' + cat.re.source); if (q.length < Math.min(2, want)) short.push(cat.re.source + ' ' + lv + ' ' + q.length + '/' + want); } }); return { bad: bad.slice(0, 5), short: [...new Set(short)].slice(0, 9), tests }; });
+  ok('all generated tests (' + lib.tests + '): no repeats, stable, every key accepted, no filler questions', !lib.bad.length, lib.bad);
+  ok('no generated test is shorter than 2 questions', !lib.short.length, lib.short);
+  const facts = await p.evaluate(() => { const s = { id: 's', name: 'Math', cards: [] }, bad = []; const of = (t, set) => questionsFor({ id: 'x', topic: t, practiceSet: set, level: 'Moderate' }, s);
+    for (const t of ['Times tables', '7 times table', 'Multiplication facts', 'times tables 6-9']) for (let k = 0; k < 40; k++) of(t, k).forEach(q => { const m = /^(\d+) x (\d+|\?) = (\d+|\?)$/.exec(q.q); const right = m && (m[2] === '?' ? +m[3] / +m[1] : +m[1] * +m[2]); if (!m || right !== +q.ans) bad.push(q); if (t[0] === '7' && +m[1] !== 7) bad.push(q); });
+    return { bad: bad.slice(0, 3), n: of('Times tables', 0).length, seven: of('7 times table', 0).length, hist: MINI_TESTS.facts.of('Table of contents') }; });
+  ok('times tables: 20 questions, each answer multiplied out again', facts.n === 20 && !facts.bad.length && facts.hist === null, facts);
+  ok('7 times table: 15 to 20 questions, all about 7', facts.seven >= 15 && facts.seven <= 20, facts.seven);
+  const kb = await p.evaluate(() => { const bad = []; let least = 99, most = 0; KB.forEach(e => { const pool = (e.q || []).length + (e.t.length >= 3 ? e.t.length : 0); const s = { id: 's', name: 'x', topics: [], cards: [] }; const keep = kbFor; try { kbFor = () => e; const q = miniQuestions({ id: 'x', topic: 'T', practiceSet: 1 }, s, 'T', null, false); if (!q.length || q.length > 10 || new Set(q.map(x => x.q)).size !== q.length) bad.push(e.t[0][0] + ' ' + q.length); q.forEach(x => { const src = (e.q || []).find(y => y[0] === x.q), term = e.t.find(y => x.q.endsWith('? ' + y[1])); if (src ? x.opts[x.ans] !== src[1][src[2]] : !term || !e.t.some(y => y[1] === term[1] && y[0] === x.opts[x.ans])) bad.push('key ' + x.q); }); least = Math.min(least, q.length); most = Math.max(most, q.length); } finally { kbFor = keep; } }); return { bad: bad.slice(0, 5), least, most, n: KB.length }; });
+  ok('library topics (' + kb.n + '): the test uses only hand-written questions, with their own key, 3 to 10 of them', !kb.bad.length && kb.least >= 3 && kb.most === 10, kb);
+
+  // ---- two tries, then the answer
+  let aid = await open(p, 'Times tables'), B = await blk(p, 'Times tables');
+  ok('the screen shows all 20 questions', B.n === 20 && (await p.locator('.mini .mq').count()) === 20 && /20 questions/.test(await p.locator('#mh-' + aid).textContent()));
+  await p.fill('#qa-' + aid + '-5', '55'); await type(p, aid, 0, '9999');
+  ok('first wrong try: no answer yet, one try left', /1 try left/.test(await fb(p, aid, 0)) && !(await fb(p, aid, 0)).includes(B.qs[0].ans + '.'));
+  await type(p, aid, 0, '9998');
+  ok('second wrong try: the answer shows and the question is closed', (await fb(p, aid, 0)).includes('The answer is ' + B.qs[0].ans + '.') && (await p.locator('#qa-' + aid + '-0').count()) === 0);
+  await type(p, aid, 1, B.qs[1].ans); ok('a right answer is marked right', /^Correct/.test(await fb(p, aid, 1)) && (await p.locator('#mq-' + aid + '-1.mq-right').count()) === 1);
+  ok('what was typed for another question stays', (await p.inputValue('#qa-' + aid + '-5')) === '55');
+  await type(p, aid, 2, '9999'); await p.waitForTimeout(300); await p.reload(); await p.evaluate(() => { const s = state.subjects[0]; openTopic(s.id, 'Times tables', 'Practice'); });
+  let after = await blk(p, 'Times tables');
+  ok('after a reload: same questions, same marks, and the used try still counts', JSON.stringify(after.qs) === JSON.stringify(B.qs) && (await p.locator('.mq-wrong').count()) === 1 && (await p.locator('.mq-right').count()) === 1 && /1 try left/.test(await fb(p, aid, 2)), after.a);
+  for (let i = 2; i < 20; i++) await type(p, aid, i, B.qs[i].ans);
+  after = await blk(p, 'Times tables'); ok('all questions over: the block is done and the score is shown', after.a.done === true && /You got 19 of 20/.test(await p.locator('.mq-end').textContent()) && /question 1\./.test(await p.locator('.mq-end').textContent()));
+  await p.click('.mq-end >> text=New test'); after = await blk(p, 'Times tables'); ok('New test: new questions, no marks, still a mini test', JSON.stringify(after.qs) !== JSON.stringify(B.qs) && !Object.keys(after.a.correct).length && !after.a.mMiss && after.n === 20);
+
+  // ---- saved work from before
+  const old = await p.evaluate(() => { const s = state.subjects[0], t = 'Factoring trinomials', txt = (a, v) => JSON.stringify(questionsFor(a, s, v)), mk = o => Object.assign({ id: 'o1', type: 'Practice', topic: t, started: true, correct: {} }, o);
+    const q2 = mk({ qv: 2, correct: { 0: true } }), q1 = mk({ qv: 1, correct: { 0: true } }), q0 = mk({ correct: { 0: true } }), lock = mk({ mMiss: { 1: true } }), fresh = mk({});
+    const kept = { id: 'n', type: 'Practice', topic: t }, m = mk({ qv: 3, correct: { 0: true }, mMiss: { 1: 3 } }); copyProgress(m, kept);
+    return { q2: txt(q2) === txt(q2, 2), q1: txt(q1) === txt(q1, 1), q0: txt(q0) === txt(q0, 0), lock: txt(lock) === txt(lock, 0), five: questionsFor(q2, s).length, fresh: questionsFor(fresh, s).length, split: questionsFor(mk({ parts: 2, part: 1 }), s).length, kept: txt(kept) === txt(m) && kept.mMiss[1] === 3 }; });
+  ok('practice answered before keeps its 5 old questions', old.q2 && old.q1 && old.q0 && old.lock && old.five === 5, old);
+  ok('practice not answered yet becomes a mini test, half as long when the topic is split over days', old.fresh === 8 && old.split === 4, old);
+  ok('rebuilding the plan keeps marks and used tries', old.kept, old);
+  const back = await p.evaluate(() => { const s = state.subjects[0], a = { id: 'o1', topic: 'Factoring trinomials', started: true, correct: { 0: true }, qv: 3 }, x = JSON.stringify(questionsFor(a, s)); const keep = flag; flag = n => n === 'miniTests' ? false : keep(n); return { same: JSON.stringify(questionsFor(a, s)) === x, off: !flag('miniTests'), fresh: questionsFor({ id: 'o2', topic: 'Factoring trinomials' }, s).length }; });
+  ok('switched off again: answered mini tests keep their questions, new practice is the old set', back.off && back.same && back.fresh === 5, back);
+
+  // ---- multiple choice and the lock: three tries, then marked wrong and the answer
+  p = await mk('?flag=miniTests:on', ['Biology', ['Mitosis', 'Photosynthesis']]);
+  await p.evaluate(() => { state.settings.masteryLock = { on: true, pct: 80, pin: { s: 'x', h: 'y' } }; save(); });
+  aid = await open(p, 'Mitosis'); B = await blk(p, 'Mitosis');
+  const pick = async (i, right) => { const v = right ? B.qs[i].ans : (B.qs[i].ans + 1) % B.qs[i].opts.length; await p.check('input[name="q-' + aid + '-' + i + '"][value="' + v + '"]'); await p.click('#mq-' + aid + '-' + i + ' button'); };
+  ok('lock on: the rule says 3 tries', /3 tries/.test(await p.locator('#mh-' + aid).textContent()));
+  await pick(0, false); await pick(0, false);
+  ok('lock on: after 2 wrong tries the answer is still hidden', /1 try left/.test(await fb(p, aid, 0)) && !(await fb(p, aid, 0)).includes('answer is') && (await p.locator('.mq-key').count()) === 0);
+  await pick(0, false);
+  ok('lock on: the third wrong try marks it wrong and shows the answer', /^Marked wrong\. The answer is /.test(await fb(p, aid, 0)) && (await p.locator('#mq-' + aid + '-0.mq-wrong').count()) === 1 && (await p.locator('.mq-key').count()) === 1);
+  await pick(1, false); await pick(1, true); for (let i = 2; i < B.n; i++) await pick(i, true);
+  after = await blk(p, 'Mitosis'); const best = await p.evaluate(() => state.subjects[0].topicMeta.Mitosis.mastery.best);
+  ok('lock on: only first tries count toward the pass mark, not a right answer on the second try', best === Math.floor((B.n - 2) / B.n * 100) && new RegExp('first try: ' + best + '%').test(await p.locator('.mq-end').textContent()), { best, n: B.n });
+  ok('lock on: no "same questions again" once answers were shown', (await p.locator('text=Same questions again').count()) === 0);
+
+  ok('lock on: practice that reached the pass mark is finished', best < 80 || after.a.done === true, after.a);
+  // below the pass mark: nothing is finished, and the lock stays
+  await p.click('.mq-end button'); B = await blk(p, 'Mitosis'); await p.evaluate(() => { state.subjects[0].topicMeta.Mitosis.mastery.best = 0; topicBlocks(state.subjects[0], 'Mitosis').Practice[0].a.done = false; save(); });
+  for (let i = 0; i < B.n; i++) for (let k = 0; k < 3; k++) await pick(i, false);
+  after = await blk(p, 'Mitosis'); ok('lock on: a failed test does not finish the practice or unlock it', !after.a.done && await p.evaluate(() => !StudyHallMastery.gate(state.subjects[0], 'Mitosis').practiceOk));
+
+  // ---- quiz tab, phone
+  await p.evaluate(() => { state.settings.masteryLock.on = false; save(); document.getElementById('app').innerHTML = hx(quizTab(state.subjects[0])); startQuiz(1); });
+  const qz = await p.evaluate(() => ({ n: quizQs.length, a: quizQs.map(q => q.ans), o: quizQs.map(q => q.opts.length) }));
+  ok('quiz: a mini test with the 2-try rule', qz.n > 5 && /2 tries/.test(await p.locator('#quizArea').textContent()));
+  for (let k = 0; k < 2; k++) { await p.check('input[name="quiz-0"][value="' + (qz.a[0] + 1) % qz.o[0] + '"]'); await p.click('#quizQ-0 button'); }
+  ok('quiz: the answer shows after the second wrong try and the question closes', /The answer is /.test(await p.locator('#quizFb-0').textContent()) && (await p.locator('#quizQ-0 button').count()) === 0);
+  const ph = await mk('?flag=miniTests:on', ['Algebra', ['Times tables', 'Integration by parts']], { width: 390, height: 844 }); await open(ph, 'Times tables');
+  ok('390px: no sideways scrolling', await ph.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  const small = await ph.evaluate(() => [...document.querySelectorAll('.mini button, .mini input:not([type=radio])')].filter(e => e.getBoundingClientRect().height < 40).length); ok('390px: buttons and boxes are big enough to tap', small === 0, small);
+  ok('no page errors', !errs.length, errs.slice(0, 3));
+  await b.close(); srv.close(); console.log(`\n${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);
+})().catch(e => { console.log('FAIL crashed: ' + e.stack); process.exit(1); });

@@ -95,11 +95,11 @@
     return null;
   }
 
-  /* ---- practice: score = questions answered right on the first try ---- */
+  /* ---- practice: score = questions answered right on the first try. In a mini test too, although it gives 3 tries (Kyle, 2026-12-24). ---- */
   function onAnswer(s, t, a, qi, ok, n) {
     if (!active() || !n) return;
     a.mFirst = a.mFirst || {}; a.mMiss = a.mMiss || {};
-    if (ok) { if (!a.mMiss[qi]) a.mFirst[qi] = true; } else a.mMiss[qi] = true;
+    if (ok) { if (!a.mMiss[qi]) a.mFirst[qi] = true; } else a.mMiss[qi] = a.mMiss[qi] || true; /* a mini test counts the wrong tries here */
     var pct = Math.floor(Object.keys(a.mFirst).length / n * 100);
     var m = mOf(s, t); if (pct > (+m.best || 0)) m.best = pct;
   }
