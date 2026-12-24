@@ -1352,7 +1352,8 @@ function splitNote(){const n=draft.topics.some(t=>draftDays(t)>1)?previewNote():
 function applyTopicDays(s,days){if(!flag('splitTopics'))return;(s.topics||[]).forEach(t=>{const n=hasOwn(days||{},t)?Math.floor(Number(days[t])):1;if(n>1)metaOf(s,t).days=Math.min(SPLIT_MAX,n);else if(peekMeta(s,t).days!==undefined)delete metaOf(s,t).days})}
 /* How hard each topic is, chosen while setting up a new plan. Only a level that differs from the plan's own is written down. */
 function applyLevels(s,levels){(s.topics||[]).forEach(t=>{const v=hasOwn(levels||{},t)?levels[t]:'';if(['Easy','Moderate','Hard'].includes(v)&&v!==(s.difficulty||'Moderate'))metaOf(s,t).difficulty=v})}
-function calPreview(){return futurePicks(draft).length&&draft.topics.length?previewNote()||'Your topics fit in the days you picked.':''}
+/* While setting up a new plan the note above the build button tells this, from the reviewed topics and their difficulty. */
+function calPreview(){return !setupFlow()&&futurePicks(draft).length&&draft.topics.length?previewNote()||'Your topics fit in the days you picked.':''}
 function previewNote(){return planNote(previewPlan())}
 function previewPlan(){const old=draft.isEdit&&state.subjects.find(x=>x.id===draft.id);const s=old?JSON.parse(JSON.stringify(old)):{id:'preview',cards:[],schedule:{}};['name','mode','endDate','difficulty','scheduleGoal','learnBalance','vocabBalance','reviewAmount','topicsPerDay','autoFill','offDays','dayMins','topics'].forEach(k=>{s[k]=Array.isArray(draft[k])?[...draft[k]]:draft[k]});applyTopicDays(s,Object.fromEntries(draft.topics.map(t=>[t,draftDays(t)])));generateSchedule(s);return s}
 function calendarHTML(){if(!flag('studyCal'))return '';return '<details class="cal" '+(draft.calOpen?'open':'')+' data-toggle="calOpen"><summary aria-label="'+(setupFlow()?'Exact days and hours':'Study days and hours')+', '+esc(calSummary())+'">'+(setupFlow()?'Exact days and hours':'Study days and hours')+' <span class="opt" id="calSum">'+esc(calSummary())+'</span></summary><div id="calBox">'+calBoxHTML()+'</div></details>'}
@@ -1449,7 +1450,7 @@ function spreadPlan(s){const r={n:0,msg:'',warn:false,moved:false};if(planPaused
 const hasEnd=/^\d{4}-\d{2}-\d{2}$/.test(s.endDate||''),end=hasEnd&&s.endDate>=t0?s.endDate:null,rank=t=>{const i=order.indexOf(t);return i<0?1e9:i};
 const open={};Object.keys(sched).sort().forEach(d=>(sched[d]||[]).forEach(a=>{const t=baseTopic(a);if(a.done||topicDone(s,t))return;if(rank(t)===1e9&&d>=t0&&!hasOwn(open,t))return;(open[t]||(open[t]=[])).push({d,a})}));
 const names=Object.keys(open).map((t,i)=>[t,i]).sort((a,b)=>rank(a[0])-rank(b[0])||a[1]-b[1]).map(x=>x[0]);const N=names.length,pace=planPace(s),picks=futurePicks(s),to=new Map(),auto=autoDays(s);
-const alone=!!(MAS&&MAS.active()),items=names.map(t=>{const l=open[t],cut=l.some(x=>x.a.sd>1),ds=[...new Set(l.map(x=>x.d))];return{t,parts:cut?ds.map(d=>l.filter(x=>x.d===d).map(x=>x.a)):[l.map(x=>x.a)],avoid:cut?new Set(Object.keys(sched).filter(d=>(sched[d]||[]).some(a=>a.done&&baseTopic(a)===t)&&!ds.includes(d))):null}}),split=items.some(x=>x.parts.length>1);
+const alone=!!(MAS&&MAS.active()),items=names.map(t=>{const l=open[t],cut=l.some(x=>x.a.sd>1),ds=[...new Set(l.map(x=>x.d))];return{t,own:ownDays(s,t)>1,parts:cut?ds.map(d=>l.filter(x=>x.d===d).map(x=>x.a)):[l.map(x=>x.a)],avoid:cut?new Set(Object.keys(sched).filter(d=>(sched[d]||[]).some(a=>a.done&&baseTopic(a)===t)&&!ds.includes(d))):null}}),split=items.some(x=>x.parts.length>1);
 const lay=o=>Object.keys(o).forEach(d=>o[d].forEach(a=>to.set(a,d)));
 const isOpen=a=>{const t=baseTopic(a);return hasOwn(open,t)&&open[t].some(x=>x.a===a)};
 /* Puts each unfinished block on its new day (to), then sorts those days by plan order. */
@@ -1467,7 +1468,7 @@ const ld=end?learnDays(s,t0,end):null,days=ld?ld.days:[];if(!ld)for(let d=t0,g=0
 if(!days.length){r.warn=true;r.msg='No study days are left before '+shortDate(end)+', so nothing was moved. Choose a later due date or change your days off in Edit plan.';return r}
 if(auto){const held={};Object.keys(sched).forEach(d=>{if(d>=t0){const m=dayMinutes(sched[d].filter(a=>!isOpen(a)&&(a.done?d===t0:!topicDone(s,baseTopic(a)))));if(m)held[d]=m}});
 const f=autoFill(s,items,t0,end,held,alone);
-lay(f.out);items.forEach(x=>{if(x.parts.length>f.l&&peekMeta(s,x.t).cut!==undefined)delete metaOf(s,x.t).cut});place();
+lay(f.out);items.forEach(x=>{if(!x.own&&x.parts.length>f.l&&peekMeta(s,x.t).cut!==undefined)delete metaOf(s,x.t).cut});place();
 const last=f.last,note=autoNote(f,end,held);s.scheduleNote=note||(hasEnd&&!end?'Your due date has passed, so topics are planned from today.':'');r.warn=f.peak>=300||!!(ld&&!ld.review)||(hasEnd&&!end);r.msg=r.n+' topic'+(r.n===1?'':'s')+' spread '+(last===t0?'onto today':'from today to '+shortDate(last))+', up to about '+fmtMin(f.peak)+' a day.'+(s.scheduleNote?' '+s.scheduleNote:'');return r}
 let fits=N<=pace*days.length,top;const low=Math.floor(N/days.length),extra=N%days.length;
 if(split&&ld){/* Each part of a split topic needs a day of its own. Too few days: put as few parts together as possible, and only then more topics on a day. */
