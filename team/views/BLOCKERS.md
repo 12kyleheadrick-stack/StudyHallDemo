@@ -22,4 +22,28 @@ Kyle: check the Claude app notification settings for project threads. Optional: 
 - tried: Only the coordinator can start threads; asked it
 
 ## Resolved
-_none_
+- **B-20261217-d9xd** [resolved] T-20261217-6s8r failed 3 times
+- **B-20261218-1ec6** [resolved] T-20261218-22uo failed 4 times
+- **B-20261218-2gzy** [resolved] T-20261218-miy7 failed 10 times
+- **B-20261218-2itl** [resolved] T-20261218-22uo failed 7 times
+- **B-20261218-2udt** [resolved] T-20261218-miy7 failed 3 times
+- **B-20261218-2xbi** [resolved] T-20261218-22uo failed 3 times
+- **B-20261218-89jq** [resolved] T-20261218-22uo failed 10 times
+- **B-20261218-dinb** [resolved] T-20261218-22uo failed 9 times
+- **B-20261218-in08** [resolved] T-20261218-miy7 failed 5 times
+- **B-20261218-j51q** [resolved] T-20261218-zhm8 failed 3 times
+- **B-20261218-lc69** [resolved] T-20261218-22uo failed 8 times
+- **B-20261218-sg1r** [resolved] T-20261218-miy7 failed 4 times
+- **B-20261218-shwb** [resolved] T-20261218-miy7 failed 6 times
+- **B-20261218-v3gv** [resolved] T-20261218-22uo failed 5 times
+- **B-20261218-v58w** [resolved] T-20261218-miy7 failed 9 times
+- **B-20261218-v5z6** [resolved] T-20261218-miy7 failed 8 times
+- **B-20261218-w9xb** [resolved] T-20261218-miy7 failed 7 times
+- **B-20261218-wyrq** [resolved] T-20261218-22uo failed 6 times
+- **B-20261218-x5ob** [resolved] T-20261218-zhm8 failed 4 times
+- **B-20261219-776d** [resolved] T-20261218-miy7 failed 13 times
+- **B-20261219-m2x6** [resolved] T-20261218-miy7 failed 12 times
+- **B-20261219-mw09** [resolved] T-20261218-22uo failed 12 times
+- **B-20261219-p1hj** [resolved] T-20261218-22uo failed 11 times
+- **B-20261219-qxt3** [resolved] T-20261218-22uo failed 13 times
+- **B-20261219-yvav** [resolved] T-20261218-miy7 failed 11 times

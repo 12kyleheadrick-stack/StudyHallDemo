@@ -17,3 +17,17 @@ _none_
 - **A-20261214-r1ak** [approved] Approve spec: full QA audit system
 - **A-20261214-yg2j** [approved] Approve spec: Autonomous Development Mode
 - **A-20261215-tt45** [approved] Approve spec: Mobile Application Development Team
+- **A-20261216-drya** [approved] Meadow working background
+- **A-20261216-k5zy** [approved] Meadow default appearance
+- **A-20261217-1kcq** [approved] Enable Topic first after integrated screenshot review
+- **A-20261217-sh45** [approved] Implement the approved Topic first prototype
+- **A-20261217-td06** [approved] Release the approved offline preview with scenery
+- **A-20261218-9bv0** [approved] Phase 4 screenshots and web release
+- **A-20261218-j4yk** [approved] Start Phase 4 mobile and usability audit
+- **A-20261218-qsm2** [approved] Proceed with the Phase 4 prototype and recommendations
+- **A-20261219-r4zw** [approved] Build the Premium reader and dashboard switched off
+- **A-20261221-jcyr** [approved] Build the Premium student screens, Stripe parts last
+- **A-20261221-vicw** [approved] Default-off Meadow Guide dashboard shortcuts
+- **A-20261222-n3cd** [approved] Protect read allowances without raising costs
+- **A-20261222-twfs** [approved] Protect account switches before Premium is connected
+- **A-20261222-vz51** [approved] Release the account isolation fix
