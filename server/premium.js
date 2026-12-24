@@ -411,6 +411,8 @@ const FOUND = ['all', 'part', 'none'], BALANCE = ['keep', 'Mostly Videos', 'More
 const GOAL_SCHEMA = (() => { const s = structuredClone(SCHEMA), item = s.properties.topics.items; item.required.push('wanted'); item.properties.wanted = { type: 'boolean' };
   s.required.push('found', 'missing', 'basics', 'balance', 'review'); const one = list => ({ type: 'string', enum: list });
   Object.assign(s.properties, { found: one(FOUND), missing: text, basics: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['name', 'for'], properties: { name: text, for: text } } }, balance: one(BALANCE), review: one(REVIEW) }); return s; })();
+/* "solve x < 0" must stay different from "x > 0", and no text may close the goal's own tag. */
+const goalText = s => typeof s !== 'string' ? '' : squash(s.replace(/[\u0000-\u001f\u007f]/g, ' ')).slice(0, GOAL_MAX).replace(/</g, '&lt;').replace(/>/g, '&gt;');
 export function requestBody(course, sources, ask) {
   if (ask && ask.goal) { const r = requestBody(course, sources); r.system += GOAL_RULES; r.output_config.format.schema = GOAL_SCHEMA; r.messages[0].content = '<goal>\n' + ask.goal + '\n</goal>\n' + (ask.prefs ? '<study_choices>\n' + ask.prefs + '\n</study_choices>\n' : '') + '\n' + r.messages[0].content; return r; }
   return { model: MODEL, max_tokens: MAX_TOKENS, system: SYSTEM, thinking: { type: 'adaptive' }, output_config: { effort: 'medium', format: { type: 'json_schema', schema: SCHEMA } },
@@ -534,7 +536,7 @@ export async function handlePremium(req, env, cors, { fetchFn = fetch, clock = D
     const raw = await readBody(req, MAX_BYTES * 2); if (raw === null) return json({ error: 'too_long' }, 413);
     let b; try { b = JSON.parse(raw); } catch { return json({ error: 'invalid' }, 400); }
     if (!b || b.consent !== true || !/^[\w-]{8,64}$/.test(b.requestId || '') || !Array.isArray(b.sources) || !b.sources.length || b.sources.length > 20 || b.sources.some(s => !s || typeof s.text !== 'string' || !s.text.trim())) return json({ error: 'invalid' }, 400);
-    const course = squash(b.course || '').slice(0, 120), sources = b.sources.map(s => ({ text: s.text })), ask = { goal: plain(b.goal, GOAL_MAX), prefs: plain(b.prefs, PREFS_MAX) };
+    const course = squash(b.course || '').slice(0, 120), sources = b.sources.map(s => ({ text: s.text })), ask = { goal: goalText(b.goal), prefs: plain(b.prefs, PREFS_MAX) };
     const prompt = requestBody(course, sources, ask).messages[0].content, body = new TextEncoder().encode(prompt);
     // Some characters expand when text is normalized, so the larger size is the one that counts.
     const size = Math.max(body.length, new TextEncoder().encode(prompt.normalize('NFKC')).length); if (size > MAX_BYTES) return json({ error: 'too_long' }, 413);
