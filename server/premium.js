@@ -425,15 +425,20 @@ export function orderTopics(rows, order) {
 /* A week or a date says when a class meets, not what a topic is about, and the plan sets its own dates. "Week 3: Graphing" becomes "Graphing".
    A group with only a calendar label takes the name of its first topic. "Class 1 levers", "Decimals 2" and "May 4th movement" are subjects and stay. */
 const NUM = '(?:\\d+|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen)(?!\\w|\\.\\d|[-\u2013\u2014]\\p{L})'; // not the 3 of "3-D" or "3.1"
-const RANGE = NUM + '(?:[-\u2013\u2014]' + NUM + '|(?:\\s+[-\u2013\u2014]\\s*|[-\u2013\u2014]\\s+|\\s*[&,/]\\s*)' + NUM + '(?!\\s+\\p{L})|\\s+(?:to|and|through|of)\\s+' + NUM + ')*(?![-\u2013\u2014]' + NUM + ')'; // one way to read each dash, or a bad label takes seconds; "Week 3 - 5 kingdoms" is week 3
+const RANGE = NUM + '(?:[-\u2013\u2014]' + NUM + '|(?:\\s+[-\u2013\u2014]\\s*|[-\u2013\u2014]\\s+|\\s*[&,/]\\s*)' + NUM + '(?!\\s+(?!(?:to|and|through|of)\\s+' + NUM + ')\\p{L})|\\s+(?:to|and|through|of)\\s+' + NUM + ')*(?![-\u2013\u2014]' + NUM + ')'; // one way to read each dash, or a bad label takes seconds; "Week 3 - 5 kingdoms" is week 3
 const DAY_NAME = '(?:mon|tues?|wed(?:nes)?|thu(?:rs?)?|fri|sat(?:ur)?|sun)(?:day)?', MONTH = '(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\\.?';
 const DATE = '(?:' + DAY_NAME + '[.,]?\\s+)?(?:' + MONTH + ' ?\\d{1,2}(?:st|nd|rd|th)?(?:,? 20\\d\\d)?(?!,? \\d{4})|\\d{1,2} ' + MONTH + '(?:,? 20\\d\\d)?(?!,? \\d{4})|\\d{1,2}/\\d{1,2}(?:/\\d{2,4})?|20\\d\\d-\\d\\d-\\d\\d)', DATES = DATE + '(?:\\s*(?:[-\u2013\u2014]|to)\\s*(?:' + DATE + '|\\d{1,2}(?:,? 20\\d\\d)?))?';
 const END = '(?=\\s*(?:$|[:;&|,()\u2013\u2014-]|\\.(?:\\s|$)))', MEETING = '(?:weeks?|wks?\\.?|lectures?|sessions?|meetings?) ?#?' + RANGE;
 const CALENDAR = new RegExp('^(?:' + MEETING + '|(?:days?|class(?:es)?|exams?|tests?|midterms?|quiz(?:zes)?) ?#?' + RANGE + END + '|(?:week of )?' + DATES + END + ')', 'iu');
 const CALENDAR_AFTER = new RegExp('\\s*(?:\\((?:' + MEETING + '|(?:week of )?' + DATES + ')\\)|[-\u2013\u2014:|,]\\s*' + MEETING + ')$', 'iu');
 export function subjectUnit(unit) {
-  let u = unit; while (CALENDAR.test(u)) u = u.replace(CALENDAR, '').replace(/^[\s:;&|,.)(\u2013\u2014-]+/, '');
-  u = u.replace(CALENDAR_AFTER, ''); return u === unit ? u : u.replace(/^([^(]*)\)$/, '$1').trim();
+  const after = t => t.replace(/^\s*(?:[:;&|,.]|[\u2013\u2014-]+|and(?=\s+weeks?\s+\d))?\s*/i, ''); // one mark only: "Week 3: (x + 2)" and "Week 3: -2x" keep the subject's own signs
+  let u = unit;
+  while (CALENDAR.test(u)) {
+    u = after(u.replace(CALENDAR, '')); const note = /^\(([^()]*)\)/.exec(u); if (!note) continue;
+    if (!note[1].replace(CALENDAR, '').trim()) u = after(u.slice(note[0].length)); else if (note[0] === u) u = note[1].trim(); // "(Jan 12)" goes, "(Cells)" is the subject
+  }
+  return u.replace(CALENDAR_AFTER, '');
 }
 export function cleanTopics(raw, sources) {
   const texts = sources.map(s => loose(s.text)), out = new Map();
