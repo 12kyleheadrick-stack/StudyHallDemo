@@ -32,7 +32,7 @@ const savedPlan = d => (d && d.isEdit && d.id && state.subjects.find(x => x.id =
 const readGoal = text => {
   const G = root.StudyHallGoal, today = root.todayISO(), g = G.read(text, today), old = (savedPlan(typeof draft !== 'undefined' ? draft : null) || {}).goal;
   if (old) { const o = G.read(old.text, old.at || today), J = x => JSON.stringify(x || null); g.changed = { date: !o.date || o.date !== G.read(text, old.at || today).date, off: J(o.off) !== J(g.off), balance: o.balance !== g.balance, review: o.review !== g.review }; }
-  if (g.date && old && old.text && old.at && old.at < today) { const was = G.read(old.text, old.at).date; if (was && was === G.read(text, old.at).date && (was >= today || !goalChanged(draft))) { g.changed.date = false; g.since = old.at; g.date = was >= today ? was : ''; g.chips = g.chips.filter(c => c.k !== 'date' || g.date).map(c => c.k === 'date' ? { k: 'date', t: 'Finish on time' } : c); } }
+  if (g.date && old && old.text && old.at && old.at < today) { const was = G.read(old.text, old.at).date; if (was && was === G.read(text, old.at).date && (was >= today || !goalChanged(draft))) { g.changed.date = false; g.since = old.at; g.date = was >= today ? was : ''; g.chips = g.chips.filter(c => c.k !== 'date' || g.date).map(c => c.k === 'date' ? { k: 'date', t: 'Finish on time' } : c); } else if (was && was < today) g.changed.date = true; /* the old test is over: a new one counts from today */ }
   return g;
 };
 const STEER_EXAMPLES = ['Teach me weeks 6 to 8 only.', 'I have an exam in 1 week. I already learned it, so give me more videos and more practice.', 'Skip chapters 1 and 2. Teach me the rest from the beginning.', 'Mostly practice problems, and no studying on weekends.'];
