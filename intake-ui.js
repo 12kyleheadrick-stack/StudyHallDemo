@@ -542,6 +542,9 @@ function steered(g, ask, x) {
   all.items.forEach(it => { if (it.status !== 'ok' || !it.include || it.locked || it.origin === 'prereq' || it.origin === 'existing' || names.has(it.name.toLowerCase()) || ((it.nodeIds || []).length && it.nodeIds.every(n => ids.has(n)))) return; leave(it); part.items.push(it); });
   part.items = part.items.filter(it => !(it.origin === 'prereq' && part.items.some(o => o.auto === 'scope' && (o.nodeIds || []).some(n => (it.nodeIds || []).includes(n)))));
   if (!part.deadline) part.deadline = all.deadline;
+  /* The student thinks in the weeks or chapters of the class, so their order is kept, also for a topic that is ticked again. */
+  const at = new Map(all.items.map((it, i) => [it.name.toLowerCase(), i])), pos = it => at.has(it.name.toLowerCase()) ? at.get(it.name.toLowerCase()) : 1e6;
+  part.items = part.items.map((it, i) => [it, i]).sort((x1, x2) => pos(x1[0]) - pos(x2[0]) || x1[1] - x2[1]).map(x1 => x1[0]); part.inClassOrder = true;
   return part;
 }
 function startReview(choice, approved) {
@@ -589,7 +592,7 @@ function startReview(choice, approved) {
   const rv = { ...(steer ? { steer: { balance: steer.balance, review: steer.review, videos: steer.videos, chips: steer.chips } } : {}), items: p.items, all: p.items, goal: p.goal, ctx: p.ctx, warnings: p.warnings, deadline: p.deadline, empty: p.empty, notes: [], touched: false, depthExtra: 0, edit, srcs: k.sources.map(s => ({ name: s.name, kind: s.kind, status: s.status, msg: s.msg })), failed: bad.length, hasMaterial: good.length > 0, mods: [], map: {}, name, order: (choice && choice.ai && choice.order) || '' };
   if (steer) steerDraft(d, steer, edit);
   /* keep what the student typed in order unless something else (material, goal) calls for reordering */
-  const reorder = !edit && ((good.length > 0 && !p.sourceOrder) || !!p.goal.text || p.items.some(i => i.auto === 'prereq' && i.include));
+  const reorder = !edit && (((good.length > 0 && !p.sourceOrder) || !!p.goal.text) && !p.inClassOrder || p.items.some(i => i.auto === 'prereq' && i.include));
   rv.keepTyped = !reorder; rebuildMods(rv, !reorder);
   if (root.planFlow?.()) planInputs.set(d, {topicsInput: el.value, planModule: pm});
   if (p.empty) { sections().add('aside'); folds.set('fold:aside', true); } else { sections().delete('aside'); folds.delete('fold:aside'); } /* nothing was ticked: show what there is */
