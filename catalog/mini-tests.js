@@ -46,6 +46,6 @@
     text.replace(/(\d+)|(-|–|to|through)/g, (_, n, r) => { if (r) { range = true; return ''; } n = +n; if (range && last != null) span(Math.min(last, n), Math.max(last, n)).forEach(x => set.add(x)); else set.add(n); last = n; range = false; return ''; });
     if (m[4] && last < 12) span(last, 12).forEach(x => set.add(x));
     if (m[2] && set.size === 1) span(Math.min(2, last), last).forEach(x => set.add(x));
-    return { re: root.MINI_TESTS.facts.cat.re, drill: drills([...set].sort((a, b) => a - b), 1, 12) };
+    return { re: root.MINI_TESTS.facts.cat.re, drill: drills([...set].sort((a, b) => a - b), 1, cap ? Math.min(12, Math.max(1, Math.floor(100 / Math.max(1, ...set)))) : 12) };
   };
 })(typeof window !== 'undefined' ? window : globalThis);
