@@ -38,12 +38,13 @@
   /* "7 times table" drills that table, "times tables 6 to 9" and "6, 7 and 9 times tables" drill those, "up to 10" drills 2 to 10, and the plain name drills 2 to 12. null: not a times-table topic */
   const WORDS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'];
   const NUMS = "\\d{1,2}(?:['’]?s)?(?: ?(?:-|–|to|through|, ?and|and|&|,) ?\\d{1,2}(?:['’]?s)?)*";
-  const NAME = new RegExp('^(?:the )?(?:(' + NUMS + ') )?(?:times tables?(?: facts)?|multiplication (?:facts|tables?))(?: (?:(?:for|of|from) )?(up to |through )?(?:the )?(' + NUMS + '))?$');
+  const NAME = new RegExp('^(?:the )?(?:(' + NUMS + ') )?(?:times tables?(?: facts)?|x tables?|multiplication(?: (?:facts|tables?))?)(?: (?:(?:for|of|from) )?(up to |through |to )?(?:the )?(' + NUMS + ')( and up| and above|\\+)?)?$');
   root.MINI_TESTS.facts.of = function (topic) {
-    const t = String(topic).toLowerCase().replace(/[()]/g, ' ').replace(new RegExp('\\b(' + WORDS.join('|') + ')\\b', 'g'), w => WORDS.indexOf(w)).replace(/\s+/g, ' ').trim(), m = NAME.exec(t);
+    const t = String(topic).toLowerCase().replace(/[()]/g, ' ').replace(/^(practi[cs]e|practi[cs]ing|learn(ing)?|memoriz(e|ing)|review) /, '').replace(/×/g, 'x').replace(/(\d+) ?x ?(tables?)/, '$1 x $2').replace(/-(times?) /, ' $1 ').replace(/(tables?|facts) ?[:–—-] ?/, '$1 ').replace(/(\d+) ?x ?\1\b/, '$1').replace(/ (within|to|up to) (100|144)$/, '').replace(new RegExp('\\b(' + WORDS.join('|') + ')\\b', 'g'), w => WORDS.indexOf(w)).replace(/\s+/g, ' ').trim(), m = NAME.exec(t);
     if (!m) return null; const text = m[3] || m[1]; if (!text) return root.MINI_TESTS.facts.cat;
     const set = new Set(); let last = null, range = false;
     text.replace(/(\d+)|(-|–|to|through)/g, (_, n, r) => { if (r) { range = true; return ''; } n = +n; if (range && last != null) span(Math.min(last, n), Math.max(last, n)).forEach(x => set.add(x)); else set.add(n); last = n; range = false; return ''; });
+    if (m[4] && last < 12) span(last, 12).forEach(x => set.add(x));
     if (m[2] && set.size === 1) span(Math.min(2, last), last).forEach(x => set.add(x));
     return { re: root.MINI_TESTS.facts.cat.re, drill: drills([...set].sort((a, b) => a - b), 1, 12) };
   };
