@@ -104,6 +104,9 @@ let pass = 0, fail = 0; const ok = (n, c, d) => { if (c) { pass++; console.log('
   const ph = await mk('?flag=miniTests:on', ['Algebra', ['Times tables', 'Integration by parts']], { width: 390, height: 844 }); await open(ph, 'Times tables');
   ok('390px: no sideways scrolling', await ph.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   const small = await ph.evaluate(() => [...document.querySelectorAll('.mini button, .mini input:not([type=radio])')].filter(e => e.getBoundingClientRect().height < 40).length); ok('390px: buttons and boxes are big enough to tap', small === 0, small);
+  const axe = fs.readFileSync(require.resolve('axe-core/axe.min.js', { paths: [process.env.NODE_PATH || '', __dirname] }), 'utf8');
+  const a1 = await open(ph, 'Times tables'); for (const v of ['1', '2']) await type(ph, a1, 0, v); await type(ph, a1, 1, (await blk(ph, 'Times tables')).qs[1].ans);
+  for (const tone of ['light', 'dark']) { await ph.evaluate(t => setThemeMode(t), tone); await ph.waitForTimeout(400); const r = await ph.evaluate(async src => { (0, eval)(src); const x = await axe.run('.mini', { runOnly: ['wcag2a', 'wcag2aa', 'wcag21aa'] }); return x.violations.map(v => v.id + ': ' + v.nodes[0].target); }, axe).catch(e => [e.message.slice(0, 200)]); ok('accessible in ' + tone, !r.length, r); }
   ok('no page errors', !errs.length, errs.slice(0, 3));
   await b.close(); srv.close(); console.log(`\n${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);
 })().catch(e => { console.log('FAIL crashed: ' + e.stack); process.exit(1); });
