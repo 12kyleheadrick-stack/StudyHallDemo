@@ -81,6 +81,16 @@ test('a real answer clears first failure and survives subsequent outages', async
   await s.check(async () => renewing);
   assert.equal(s.decision().open, true);
 });
+test('a first check that ends after the account is gone writes nothing, whatever came back', async () => {
+  for (const result of [null, renewing]) {
+    const f = fixture(), s = f.session(); let here = true, finish;
+    s.accountChanged('a', f.storage);
+    const pending = s.check(() => new Promise(resolve => { finish = resolve; }), () => here);
+    here = false; f.data.clear(); finish(result); // removing an account removes its record
+    assert.equal(await pending, false);
+    assert.equal(f.data.size, 0); assert.equal(s.answer(), null);
+  }
+});
 test('shared sign-out clears the cache and drops an old reply even after signing back in', async () => {
   const f = fixture(), s = f.session();
   s.accountChanged('a', f.storage, true);
@@ -203,6 +213,42 @@ test('rolling the clock behind receipt requires a new check instead of extending
   assert.deepEqual(at(trial, start - day), closed('connect'));
   assert.deepEqual(at(null, start - day, start), closed('connect'));
 });
+test('a clock set back after the end does not reopen a trial offline, also after a reload', async () => {
+  const f = fixture(); let s = f.session();
+  s.accountChanged('a', f.storage);
+  await s.check(async () => ({ ...trial, until: start + 7 * day }));
+  f.advance(5 * day); assert.equal(s.decision().open, true);
+  f.advance(3 * day); assert.deepEqual(s.decision(), closed('ended'));
+  f.advance(-3 * day); assert.deepEqual(s.decision(), closed('connect'));
+  s = f.session(); s.accountChanged('a', f.storage);
+  await s.check(fail);
+  assert.deepEqual(s.decision(), closed('connect'));
+});
+test('a clock set back during the first outage does not extend it', async () => {
+  const f = fixture(); let s = f.session();
+  s.accountChanged('a', f.storage); await s.check(fail);
+  f.advance(8 * day); s.decision(); f.advance(-4 * day);
+  s = f.session(); s.accountChanged('a', f.storage);
+  assert.deepEqual(s.decision(), closed('connect'));
+});
+test('a clock that was wrong in the future never keeps a member out once online, in any tab', async () => {
+  const f = fixture(); let s = f.session(); const other = f.session();
+  s.accountChanged('a', f.storage); await s.check(async () => renewing); other.accountChanged('a', f.storage);
+  f.advance(400 * day); s.decision(); other.decision(); f.advance(-400 * day + 1000);
+  assert.deepEqual(s.decision(), closed('connect'));
+  await s.check(async () => ({ ...renewing, now: start + 1000 }));
+  assert.equal(s.decision().open, true);
+  f.advance(120000); assert.equal(s.decision().open, true);
+  other.reload(); assert.equal(other.decision().open, true);
+  s = f.session(); s.accountChanged('a', f.storage); assert.equal(s.decision().open, true);
+});
+test('noting the time never brings back a record that was removed or replaces a newer answer', async () => {
+  const f = fixture(), s = f.session(), other = f.session(), key = 'studyHallDemo_premium_a';
+  s.accountChanged('a', f.storage); await s.check(async () => trial); other.accountChanged('a', f.storage);
+  f.advance(120000); await s.check(async () => ({ ...renewing, now: start + 120000 })); f.advance(120000); other.decision();
+  assert.equal(JSON.parse(f.data.get(key)).answer.state, 'member');
+  f.data.delete(key); f.advance(120000); s.decision(); assert.equal(f.data.has(key), false);
+});
 test('small clock corrections preserve the original deadline', () => {
   for (const delta of [1, 119999, 120000, 120001]) {
     for (const answer of [trial, null]) {
@@ -315,6 +361,63 @@ test('no request when signed out, damaged cache and storage errors are recoverab
   f.storage.setItem = () => { throw new Error('quota'); };
   await s.check(async () => trial);
   assert.equal(s.decision().until, start + day);
+});
+test('the end of access is the known deadline, also when the server confirms it later', async () => {
+  const f = fixture(), s = f.session();
+  s.accountChanged('a', f.storage);
+  await s.check(async () => trial);
+  assert.equal(s.endedAt(), 0);
+  f.advance(day + 5 * 3600000);
+  assert.equal(s.endedAt(), start + day);
+  await s.check(async () => ({ ...ended, now: start + day + 5 * 3600000, until: start + day }));
+  assert.equal(s.endedAt(), start + day);
+  f.advance(day);
+  await s.check(async () => ({ ...ended, now: start + 2 * day + 5 * 3600000, until: start + day }));
+  assert.equal(s.endedAt(), start + day);
+  const reload = f.session();
+  reload.accountChanged('a', f.storage);
+  assert.equal(reload.endedAt(), start + day);
+});
+test('access that ends without notice ends when the answer arrived, in every tab', async () => {
+  const f = fixture(), a = f.session(), b = f.session();
+  a.accountChanged('a', f.storage);
+  await a.check(async () => renewing);
+  b.accountChanged('a', f.storage);
+  f.advance(3600000);
+  await a.check(async () => ({ ...ended, now: start + 3600000 }));
+  f.advance(3600000);
+  b.accountChanged('a', f.storage);
+  assert.equal(a.endedAt(), start + 3600000);
+  assert.equal(b.endedAt(), start + 3600000);
+  await b.check(async () => ({ ...ended, now: start + 7200000 }));
+  assert.equal(b.endedAt(), start + 3600000);
+});
+test('a new membership clears the old end, and nothing is known when signed out', async () => {
+  const f = fixture(), s = f.session();
+  assert.equal(s.endedAt(), 0);
+  s.accountChanged('a', f.storage);
+  assert.equal(s.endedAt(), 0);
+  await s.check(async () => ended);
+  assert.equal(s.endedAt(), start);
+  await s.check(async () => ({ ...renewing, now: start + 1 }));
+  assert.equal(s.endedAt(), 0);
+  f.advance(9 * day);
+  assert.equal(s.endedAt(), start + 8 * day - 1);
+});
+test('a check says whether its answer could be used', async () => {
+  const f = fixture(), s = f.session();
+  s.accountChanged('a', f.storage);
+  assert.equal(await s.check(async () => ({ ...renewing, now: undefined })), false);
+  assert.equal(await s.check(fail), false);
+  assert.equal(await s.check(async () => ended), true);
+});
+test('a damaged or future saved end is ignored', () => {
+  for (const endedAt of ['x', -1, start + day]) {
+    const f = fixture(), s = f.session();
+    f.data.set('studyHallDemo_premium_a', JSON.stringify({ answer: ended, firstFail: 0, endedAt }));
+    s.accountChanged('a', f.storage);
+    assert.equal(s.endedAt(), start);
+  }
 });
 // A promise that never settles does not keep Node running: without its own timer such a test would end the run early, as a success.
 const LIMIT = 10000;
