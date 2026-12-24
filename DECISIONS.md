@@ -1,6 +1,6 @@
 # Decision and knowledge log
 
-## 2026-12-24 · Premium reads the goal in the same request (flags `aiPlans` and `oneSetup`, both off)
+## 2026-12-24 · Premium reads the goal in the same request (flags `aiPlans`, off, and `oneSetup`, on)
 - Kyle's choice: one AI request sees files, goal and study choices, says plainly when the files do not have what was asked, and never makes up topics.
 - The request without a goal is unchanged, so the topic reading that was already tuned stays the same. With a goal, extra rules and answer fields are added (`GOAL_RULES`, `cleanGoal` in `server/premium.js`).
 - Topics are still judged by the material alone. The goal only decides which are ticked. The one place for something the files do not name is `basics` ("the algebra in these topics"): each skill must point to a listed topic, and it is shown as a suggested prerequisite.
@@ -8,7 +8,7 @@
 - Reading again with a changed goal uses another plan (the dialog says so). Changing only a study choice does not.
 - Not tested yet with the real AI: that needs the Worker deployed from Kyle's PC and the owner account. Rollback: either flag off; an older Worker ignores the new fields and the free rules are used.
 
-## 2026-12-24 · One setup: which exam, how you like to study, the basics behind a topic (flag `oneSetup`, off)
+## 2026-12-24 · One setup: which exam, how you like to study, the basics behind a topic (flag `oneSetup`, on since 2026-12-24, 3:47 PM NY, when Kyle said "unhide it")
 - Kyle's bug: "Ive already passed exam 1 and im studying for exam 2" kept the whole syllabus. Two causes, fixed for everyone: "passed" cancelled both exams when there was no comma, and a week table with only two columns was not read as a table.
 - Kyle's choice: one setup screen with files, goal and study style. Free asks "Which exam are you studying for?" instead of guessing; an exam named in the goal is picked already and can be changed. Premium will later send files, goal and preferences in one AI request (not part of this change).
 - "The algebra in these calculus topics" uses the prerequisite map. If the map knows nothing, nothing is unticked and the page says so. No topics are made up.

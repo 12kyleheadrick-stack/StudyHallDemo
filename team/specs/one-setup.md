@@ -11,7 +11,7 @@ Approved by Kyle in the project thread, 2026-12-24 (5:52 to 5:57 AM New York tim
 ## Rules
 - Ask, don't guess. Never invent topics. Anything left out can be ticked again.
 - A topic that no exam part names stays ticked.
-- Off for students (flag `oneSetup`) until Kyle has seen phone and desktop screenshots.
+- On for students since 2026-12-24 (flag `oneSetup`); Kyle said "unhide it".
 
 ## Done when
 - Kyle's sentence with the sample syllabus selects weeks 6 to 9 only.
