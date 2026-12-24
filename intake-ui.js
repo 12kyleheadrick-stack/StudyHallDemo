@@ -127,13 +127,15 @@ async function pptxLines(buf) {
 function loadScript(src) { return new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = () => rej(new Error('script')); document.head.appendChild(s); }); }
 /* Table rows for the Premium reader. A cell that wraps ("11.4" on one line, "Comparison tests" on the next) is put back together, with | between cells.
    Sets r.row to the whole table row, or to null on a line that was joined to the row above. Lines outside tables are not touched. */
+const WEEK_HEAD = /^(?:weeks?|wk\.?|class|lecture|session|day|date|#|no\.?)(?: ?(?:#|no\.?))?$/i;
 function joinTableRows(rows) {
   const near = (a, b) => Math.abs(a - b) <= 3; let tbl = null;
   for (const r of rows) {
     const gap = Math.max(6, r.size * 0.7), cells = []; let end = null;
     for (const q of r.parts) { const c = cells[cells.length - 1]; if (!c || q.x - end > gap) cells.push({ x: q.x, s: q.s }); else c.s += (q.x - end > 1.5 && !/\s$/.test(c.s) ? ' ' : '') + q.s; end = q.x + q.w; }
     const at = c => tbl.cols.findIndex(x => near(x, c.x)), starts = tbl && near(cells[0].x, tbl.cols[0]);
-    if (cells.length >= 3 || (starts && cells.length >= 2)) {
+    const weekly = cells.length === 2 && WEEK_HEAD.test(cells[0].s.trim()) && I.TOPIC_CELL.test(cells[1].s.trim()); /* "Week | Topics covered": two columns are enough when the header says so */
+    if (cells.length >= 3 || weekly || (starts && cells.length >= 2)) {
       if (!starts) tbl = { cols: [] };
       cells.forEach(c => { if (at(c) < 0) tbl.cols.push(c.x); }); tbl.cols.sort((a, b) => a - b); tbl.row = { r, cells: new Map(cells.map(c => [tbl.cols[at(c)], c.s])) };
     } else if (tbl && !starts && tbl.y - r.top <= r.size * 1.9 && cells.every(c => at(c) > 0)) {

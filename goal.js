@@ -156,7 +156,11 @@
     if (take && drop && drop.unit === take.unit) { const left = take.nums.filter(n => !drop.nums.includes(n)); if (left.length) take = { unit: take.unit, nums: left }; drop = null; }
     out.scope = take; out.skip = drop;
     /* "I failed exam 1, get me ready for exam 2": the one still to come. Two at once ("exams 1 and 2") cannot be followed. */
-    const exams = [...t.matchAll(new RegExp('\\b(?:' + EXAM + ')s?\\s*#?(\\d{1,2})\\b(?!\\s*(?:st|nd|rd|th|days?|weeks?|months?|questions?|(?:' + MON + ')\\b|[/:]\\d))(\\s*(?:-|and|&|to)\\s*#?\\d)?', 'ig'))].filter(m => !/\b(?:failed|took|passed|bombed|did|finished|aced|had|got|after|since|done with|not|don['’]?t|won['’]?t|isn['’]?t|unlike)\b[^.;,!?]*$/i.test(t.slice(0, m.index))), ex = exams[0];
+    const named = [...t.matchAll(new RegExp('\\b(?:' + EXAM + ')s?\\s*#?(\\d{1,2})\\b(?!\\s*(?:st|nd|rd|th|days?|weeks?|months?|questions?|(?:' + MON + ')\\b|[/:]\\d))(\\s*(?:-|and|&|to)\\s*#?\\d)?', 'ig'))];
+    /* what is said before an exam counts for that exam only: "I passed exam 1 and I'm studying for exam 2" is about exam 2, "I passed exam 1 and 2" and "I passed exam 1 and exam 2" are about both */
+    const over = /\b(?:failed|took|passed|bombed|did|finished|aced|had|got|after|since|done with|not|don['’]?t|won['’]?t|isn['’]?t|unlike)\b[^.;,!?]*$/i, said1 = named.map((m, i) => { const p = named[i - 1]; return p ? t.slice(p.index + p[0].length, m.index) : null; }), past = [];
+    named.forEach((m, i) => { const rest = t.slice(m.index + m[0].length); past.push(/^\s*(?:is|was|['’]s) (?:already |now |finally )?(?:done|over|finished|behind)\b/i.test(rest) || (said1[i] === null ? over.test(t.slice(0, m.index)) : !/^\s*(?:is|['’]s)\b/i.test(rest) && /^[\s,]*(?:(?:and|or|&|plus)\s*)?(?:the\s+|my\s+|also\s+)*$/i.test(said1[i]) ? past[i - 1] : over.test(said1[i]))); });
+    const exams = named.filter((m, i) => !past[i]), ex = exams[0];
     if (ex && !take && !exams.some(m => m[2]) && new Set(exams.map(m => m[1])).size === 1) { out.exam = +ex[1]; out.quiz = /^quiz/i.test(ex[0]); }
     const noNoun = t.replace(/\breview (?:packets?|sheets?|guides?|slides?|sessions?|questions?|problems?)\b/ig, ' ');
     const learned = /\b(?:already|i(?:['’]?ve)?) (?:have )?(?:already )?(?:learn(?:ed|t)|studied|covered|went over|know|understand|did|took|taken)\s+(?:most of |all of |all )?(?:it|this|that|them|these|those|everything|all|most|the (?:material|content|topics?|stuff|class|course|unit|chapters?|lessons?))\b|\balready (?:learn(?:ed|t)|studied|covered) (?:in class\b|$)/i.test(noNoun);
@@ -208,8 +212,9 @@
     if (goal.exam) { /* a class schedule with its exams in it: what comes between the exam before and this one */
       const at = lines.map((l, i) => { const c = cellsOf(l), parts = (c || [String(l.t).replace(/^[\s*•-]*(?:(?:week|wk|day|class|lecture)\s*\d+|[\d/]{3,10}|(?!exam|test|quiz|midterm|final)[a-z]{3,9}\.? \d{1,2})\s*[:–—-]?\s*/i, '')]).map(x => new RegExp('^(?:unit |midterm )?' + EXAM + '\\s*#?(\\d{1,2})\\b', 'i').exec(x.trim())), m = parts.find(Boolean); return m && String(l.t).trim().split(/\s+/).length <= 14 ? [+m[1], i, /quiz/i.test(m[0])] : null; }).filter(Boolean);
       /* a quiz between two exams does not end the part the next exam is about */
-      const mine = at.filter(x => x[0] === goal.exam && x[2] === !!goal.quiz), me = mine[0]; if (mine.length !== 1) return null; const before = at.filter(x => x[1] < me[1] && (goal.quiz || !x[2])).pop(), from = before ? before[1] + 1 : 0;
-      const rows = labels(lines, 'week').map((x, i) => x || /^\s*(?:\d{1,2}\/\d{1,2}|(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.? \d{1,2})\b/i.test(String(lines[i].t))), n = (a, b) => rows.slice(a, b).filter(Boolean).length; if (n(from, me[1]) < 2 || n(me[1] + 1, lines.length) < 1) return null;
+      const mine = at.filter(x => x[0] === goal.exam && x[2] === !!goal.quiz), me = mine[0]; if (mine.length !== 1) return null; const before = at.filter(x => x[1] < me[1] && (goal.quiz || !x[2])).pop(), head = before ? before[1] + 1 : 0;
+      const rows = labels(lines, 'week').map((x, i) => x || /^\s*(?:\d{1,2}\/\d{1,2}|(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.? \d{1,2})\b/i.test(String(lines[i].t))), n = (a, b) => rows.slice(a, b).filter(Boolean).length; if (n(head, me[1]) < 2 || n(me[1] + 1, lines.length) < 1) return null;
+      const from = before ? head : rows.findIndex(Boolean); /* the first exam: from the first week, not the grading and rules above the schedule */
       const keep = lines.map((_, i) => i >= from && i < me[1] && !at.some(x => x[1] === i)); return { keep, seen: at.map(x => x[0]), some: true, all: false };
     }
     return null;

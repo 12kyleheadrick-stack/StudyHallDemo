@@ -994,7 +994,7 @@ function readDates(text, today, noWeekday, all) {
     const iso = today ? dateOf(a, today) : null; if (today && !iso) return a[0]; if (iso) dates.push(iso); return '\u0001';
   }); return { dates, rest: clean1(rest.replace(BETWEEN, ' ').replace(/\u0001/g, ' ')) };
 }
-const HEAD_CELL = /^(?:weeks?|dates?|days?|topics?|(?:lecture|lesson|class|weekly) topics?|subjects?|content|lessons?|lectures?|units?|themes?|readings?|due|assignments?|homework|notes?|chapters?|activit(?:y|ies)|labs?|to do|#|no\.?|exam|exam dates?|week ?\/ ?dates?|(?:module )?descriptions?|(?:planned )?subject matter|assigned reading(?: ?\/ ?preparation)?|preparation|resources|pages?|quiz(?:zes)?|assessments?|what'?s due)$/i;
+const HEAD_CELL = /^(?:weeks?|dates?|days?|topics?(?: covered)?|(?:lecture|lesson|class|weekly) topics?|subjects?|content|lessons?|lectures?|units?|themes?|readings?|due|assignments?|homework|notes?|chapters?|activit(?:y|ies)|labs?|to do|#|no\.?|exam|exam dates?|week ?\/ ?dates?|(?:module )?descriptions?|(?:planned )?subject matter|assigned reading(?: ?\/ ?preparation)?|preparation|resources|pages?|quiz(?:zes)?|assessments?|what'?s due)$/i;
 const TOPIC_CELL = /^(?:topics?(?: covered)?|(?:planned )?subject matter|(?:module )?descriptions?|(?:lecture|lesson|class|weekly) topics?|subjects?|content|themes?|material)$|^(?:lessons?|lectures?|units?)$/i;
 const PLAIN_CELL = /^(?:\d{1,3}\.?|weeks? \d+(?: ?[-–] ?\d+)?|wk\.? \d+|weeks? of .{3,24})$/i;
 const SIDE_CELL = new RegExp('^(?:(?:read|ch(?:apters?|\\.)?|pp?\\.|pages?|sections?|§|hw|homework|labs? (?:report|\\d)|quiz|exam|test|midterm|final|assignment|project|essay|paper)\\b.*|.*\\bdue\\b.*|[\\d., –-]+)$', 'i');
@@ -1100,7 +1100,8 @@ const TEST_TITLE = new RegExp('\\b' + EXAM_W + '(?: #?\\d{1,2}[a-z]?)?(?: date)?
 /* A long syllabus is mostly rules. When it has a class schedule (a table with a date or a week in front of each row), the schedule is what the class covers:
    only it is read, with the short lines that say when a test is. Returns null when there is no such table. */
 function scheduleIn(lines, today) {
-  if (lines.length < 60) return null; lines = lines.slice();
+  /* a short file counts too when its layout shows a real table (rows put together from a PDF), not when it is only text with bars in it */
+  if (lines.length < 60 && lines.filter(l => typeof l.row === 'string').length < 5) return null; lines = lines.slice();
   /* "Final exam" with its date on the next line */
   lines.forEach((l, i) => { const t = clean1(String(l.t)), n = lines[i + 1]; if (!n || typeof l.row === 'string' || /[\t|]/.test(l.t + n.t) || !TEST_TITLE.test(t) || NOT_TITLE.test(t) || NOT_EVENT.test(t) || t.split(' ').length > 6 || /[.?!]$/.test(t) || pullDates(t, today).dates.length) return; const d = pullDates(clean1(String(n.t)).replace(/^(?:date|when)\s*:?\s*/i, ''), today, false, true); if (d.dates.length && (!/\p{L}{2}/u.test(d.rest.replace(/\b(?:or|and|to|through)\b/gi, '')) || (d.rest.split(' ').length <= 6 && (CLOCK.test(d.rest) || /^(?:in |at )?(?:room|rm)\b/i.test(d.rest))))) { lines[i] = Object.assign({}, l, { t: t.replace(/:$/, '') + ': ' + clean1(String(n.t)), full: undefined }); lines[i + 1] = Object.assign({}, n, { t: '' }); } });
   const seen = new Map(), cells = l => { if (seen.has(l)) return seen.get(l); const r = typeof l.row === 'string' ? l.row : String(l.t), c = /[\t|]/.test(r) ? r.split(/\t|\|/).map(clean1).filter(Boolean) : []; seen.set(l, c); return c; };
@@ -1746,7 +1747,7 @@ function compareSchedule(topics, schedule, deadline, complete, today) {
   return result;
 }
 
-const API = { oneBreak,  compareSchedule, readOutline, addCatalog, addAliases, addExclusions, kindOf, courseLevel, NODES, BY, BROAD, parseList, interpretEntry, parseGoal, analyzeLines, buildProposal, applyDirection, arrange, ancestors, topoSort, prereqWarnings, sameTopic, hash, stripFiller, aliasHits, tokens, suggestSpelling, courseInfoEntries };
+const API = { oneBreak, TOPIC_CELL, compareSchedule, readOutline, addCatalog, addAliases, addExclusions, kindOf, courseLevel, NODES, BY, BROAD, parseList, interpretEntry, parseGoal, analyzeLines, buildProposal, applyDirection, arrange, ancestors, topoSort, prereqWarnings, sameTopic, hash, stripFiller, aliasHits, tokens, suggestSpelling, courseInfoEntries };
 root.StudyHallIntake = API;
 if (typeof module !== 'undefined' && module.exports) module.exports = API;
 })(typeof window !== 'undefined' ? window : globalThis);
