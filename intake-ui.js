@@ -637,7 +637,7 @@ function previewCoverage(rv, inc) {
   for (const key of ['mode','endDate','difficulty','scheduleGoal','learnBalance','vocabBalance','reviewAmount','topicsPerDay','autoFill','offDays','dayMins'])
     s[key] = draft[key];
   if (!rv.edit && !inSetup(rv)) goalTweaks(rv).forEach(t => { s[t.k] = t.v; });
-  root.applyTopicDays(s, flatOn() ? draft.topicDays : pickedTopicDays(inc));
+  root.applyTopicDays(s, pickedTopicDays(inc));
   if (inSetup(rv)) root.applyLevels(s, levelsOf(inc));
   root.generateSchedule(s); rv.planNote = root.planNote(s); rv.planMin = Object.values(s.schedule).flat().reduce((n, a) => n + (root.blockMin(a) || 0), 0);
   return coverageHTML(s, rv);
@@ -806,6 +806,7 @@ function guessLevels(inc) {
 }
 const levelOf = i => i.level || i.guess || 'Moderate';
 function levelsOf(inc) { return Object.fromEntries(inc.map(i => [i.name, levelOf(i)])); }
+function levelSum(inc) { const n = v => inc.filter(i => levelOf(i) === v).length, hard = n('Hard'), easy = n('Easy'); return [hard ? hard + ' hard' : '', easy ? easy + ' easy' : ''].filter(Boolean).join(', ') || 'all normal'; }
 function ikLevel(id, v) { const it = find(id); if (!it) return; it.level = v; draft.levelPick = { ...draft.levelPick, [it.name]: v }; setupChanged(); }
 function setupNoteHTML(rv, inc) {
   const cover = previewCoverage(rv, inc);
@@ -815,16 +816,17 @@ function setupNoteHTML(rv, inc) {
 /* Redraws only the note, so the field in use keeps its text and focus. */
 function setupChanged() {
   const rv = R(), box = document.getElementById('ik-setnote'); if (!rv || !box || !inSetup(rv) || typeof draft === 'undefined' || !draft) return;
-  persist(); const h = setupNoteHTML(rv, included(rv)); if (box.innerHTML !== h) box.innerHTML = h;
+  persist(); const inc = included(rv), sum = document.getElementById('ik-lsum'); if (sum) sum.textContent = levelSum(inc);
+  const h = setupNoteHTML(rv, inc); if (box.innerHTML !== h) box.innerHTML = h;
 }
 ['change', 'click'].forEach(n => document.addEventListener(n, e => { if (e.target.closest && e.target.closest('.ik-setup')) setTimeout(setupChanged); }));
 function setupHTML(rv, inc) {
-  const p = root.setupParts(), hard = inc.filter(i => levelOf(i) === 'Hard').length, easy = inc.filter(i => levelOf(i) === 'Easy').length;
+  const p = root.setupParts();
   const levels = inc.map(i => '<div class="topic-row"><span>' + E(i.name) + '</span><select class="days-sel" id="ik-l-' + i.id + '" onchange="ikLevel(\'' + i.id + '\',this.value)" aria-label="How hard is ' + E(i.name) + '">' + root.opts([['Easy', 'Easy'], ['Moderate', 'Normal'], ['Hard', 'Hard']], levelOf(i)) + '</select></div>').join('');
   return '<div class="ik-calm ik-setup"><div class="p4-bar"><button class="btn-ghost btn-small tf-back" onclick="ikSetupBack()">&lsaquo; Back</button><span>Step 3 of 3</span></div><h1>Set up your schedule</h1>'
     + '<p class="ik-lead">Your topics are split into days when you build the schedule. Longer and harder topics get more time.</p>' + separateNotice(inc) + dateFoundHTML(rv)
     + '<div class="card form">' + p.date + p.days + p.calendar + '</div>'
-    + foldStart('levels', 'How hard is each topic? <span class="opt">' + (hard || easy ? [hard ? hard + ' hard' : '', easy ? easy + ' easy' : ''].filter(Boolean).join(', ') : 'all normal') + '</span>') + '<div class="small">This is our first guess. Change any that feel different to you.</div>' + levels + '</details>'
+    + foldStart('levels', 'How hard is each topic? <span class="opt" id="ik-lsum">' + levelSum(inc) + '</span>') + '<div class="small">This is our first guess. Change any that feel different to you.</div>' + levels + '</details>'
     + foldStart('setmore', 'More options') + p.more + '</details>' + errHTML()
     + '<div class="card ik-foot"><div id="ik-setnote" role="status">' + setupNoteHTML(rv, inc) + '</div><div class="flex mt" style="gap:8px;flex-wrap:wrap"><button class="btn" id="ik-build" onclick="ikBuild()"' + (inc.length ? '' : ' disabled') + '>Build my schedule</button><button class="btn-ghost" onclick="ikCancel()">Cancel</button></div></div></div>';
 }
@@ -832,14 +834,16 @@ function toStep(step) { const rv = R(); rv.step = step; draft.err = ''; persist(
 function ikNext() {
   const rv = R(), d = draft; if (!rv || !d) return; const inc = included(rv); if (!readyToBuild(rv, d, inc)) return;
   /* What the goal suggests is filled in here, so the student sees it and can change it. Going back and forth takes the earlier suggestion out first. */
-  (d.tw || []).forEach(t => { if (d[t.k] === t.v) d[t.k] = 'Balanced'; }); d.tw = goalTweaks(rv); d.tw.forEach(t => { d[t.k] = t.v; });
+  const past = (d.tw || []).map(t => ({ ...t, no: d[t.k] !== t.v })); past.forEach(t => { if (!t.no) d[t.k] = 'Balanced'; });
+  d.tw = goalTweaks(rv).map(t => ({ ...t, no: past.some(p => p.k === t.k && p.v === t.v && p.no) })); /* no: the student changed it back, so it is not suggested again */
+  d.tw.forEach(t => { if (!t.no) d[t.k] = t.v; }); d.autoFill = true;
   guessLevels(inc); toStep('setup');
 }
 function ikSetupBack() { if (R()) toStep(''); }
 
 function reviewHTML() {
   const rv = IK.rv; if (!rv) return '<h1>Review topics</h1><div class="card">Nothing to review. <button class="btn-ghost btn-small" onclick="go(\'dashboard\')">Back</button></div>';
-  if (flatOn()) { flatten(rv); if (inSetup(rv)) { const l = included(rv); if (l.length && root.setupFlow?.()) return setupHTML(rv, l); } }
+  if (flatOn()) { flatten(rv); if (inSetup(rv)) { const l = included(rv); if (l.length) return setupHTML(rv, l); } }
   const inc = included(rv); const mods = rv.mods.filter(m => m.custom || m.items.some(id => rv.map[id] && rv.map[id].status === 'ok' && !isOptional(rv.map[id])));
   const ntm = {}; inc.forEach(i => { ntm[i.name] = i.nodeIds || []; }); const own = new Set(inc.filter(i => i.seq != null).map(i => i.name));
   /* the file's own order is not a mistake, so only warn about topics the student added */
@@ -962,7 +966,7 @@ function ikUseOptions(id) { const rv = R(); const it = find(id); if (!it) return
   rv.items = rv.all; rv.touched = false; rebuildMods(rv, rv.keepTyped && false); reapply(rv.goal.direction); }
 function ikKeep(id) { const it = find(id); if (!it) return; if (it.origin === 'typed' && it.status !== 'resource' && it.orig) nameRemember(it.orig, { k: 'keep', name: it.name }); it.status = 'ok'; it.include = true; it.note = it.status === 'resource' ? '' : 'Kept as you wrote it.'; it.options = []; const rv = R(); if (!rv.mods.some(m => m.items.includes(id))) { let m = rv.mods.find(x => x.name === 'Your topics'); if (!m) { m = { id: 'm' + (++IK.seq), name: 'Your topics', items: [] }; rv.mods.push(m); } m.items.push(id); } touch(); }
 function ikAccept(id) { const it = find(id); if (!it) return; const o = (it.options || [])[0]; if (!o) return ikKeep(id); const n = I.BY[o.id]; if (it.origin === 'typed' && it.orig) nameRemember(it.orig, { k: 'accept', name: n.name, nodeIds: [o.id] }); it.name = n.name; it.nodeIds = [o.id]; it.origin = 'interpreted'; ikKeep(id); it.note = 'You wrote “' + it.orig + '”. StudyMeadow read it as this.'; persist(); repaint(); }
-function ikBack() { if (!R()) return; if (daysOn() && !flatOn()) noteDays(R().all); persist(); state.view = 'plan'; repaint(); }
+function ikBack() { if (!R()) return; if (daysOn()) noteDays(R().all); persist(); state.view = 'plan'; repaint(); }
 function ikCancel() { IK.rv = null; clearSaved(draft); draft = null; root.go('dashboard'); }
 /* Remembered names: how this student renamed, accepted or kept a typed topic. Stays on this device only (never in plans, backups or accounts, never sent). */
 const NAMES_KEY = 'studyHallDemo_names', NAMES_MAX = 300;
@@ -1025,9 +1029,9 @@ function ikBuild() {
   if (sb0 && !(sb0.topics || []).every(t => names.some(n => n.toLowerCase() === t.toLowerCase()))) { d.err = 'Something would remove an existing topic, so nothing was changed.'; repaint(); return; }
   // savePlan can refuse. The draft then goes back to how it was, so names from this review are not read as typed topics next time.
   const was = { ...d, materials: [...d.materials] };
-  const setup = inSetup(rv), tw = rv.edit ? [] : setup ? (d.tw || []).filter(t => d[t.k] === t.v) : goalTweaks(rv); tw.forEach(t => { d[t.k] = t.v; });
+  const setup = inSetup(rv), tw = rv.edit ? [] : setup ? (d.tw || []).filter(t => !t.no && d[t.k] === t.v) : goalTweaks(rv); tw.forEach(t => { d[t.k] = t.v; });
   if (setup) d.topicLevels = levelsOf(inc);
-  if (!flatOn()) d.topicDays = pickedTopicDays(rv.mods.flatMap(m => m.items.map(id => rv.map[id])).filter(i => i && i.include && i.status === 'ok'));
+  d.topicDays = pickedTopicDays(rv.mods.flatMap(m => m.items.map(id => rv.map[id])).filter(i => i && i.include && i.status === 'ok'));
   const k = d.ik; d.topics = names; d.mods = modFor; const files = k.sources.filter(s => s.kind === 'file' && s.file).map(s => s.file);
   const resources = rv.all.filter(i => i.status === 'resource' && !i.include).map(i => i.orig || i.name);
   k.sources.filter(s => s.kind === 'link' && s.status === 'ok').forEach(s => { const u = (/^[a-z]+:\/\//i.test(s.url) ? s.url : 'https://' + s.url); if (root.safeUrl && root.safeUrl(u)) d.materials.push({ id: 'l' + uid(), name: s.name.slice(0, 80), url: u, isFile: false }); });

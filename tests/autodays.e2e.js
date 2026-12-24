@@ -13,7 +13,7 @@ const path = require('path'); const Q = require('./lib/qa'); const t = Q.counter
     window.show = s => Object.keys(s.schedule).sort().map(d => dayGap(d, todayISO()) + ':' + topicsOnDay(s, d).map(x => x.t).join('+')).join(' ');
     window.total = (s, t) => Object.values(s.schedule).flat().filter(a => baseTopic(a) === t).reduce((n, a) => n + a.durationMin, 0);
     window.days = s => JSON.stringify(Object.keys(s.schedule).sort().filter(d => s.schedule[d].length).map(d => [d, s.schedule[d].map(a => [a.id, a.type, a.durationMin, a.part || 0, !!a.done])]));
-    window.rnd = seed => { let x = seed; return n => { x = (x * 1103515245 + 12345) % 2147483648; return Math.floor(x / 2147483648 * n); }; };
+    window.rnd = seed => { let x = seed >>> 0; return n => { x = (x + 0x6D2B79F5) >>> 0; let v = Math.imul(x ^ (x >>> 15), 1 | x); v = (v + Math.imul(v ^ (v >>> 7), 61 | v)) ^ v; return Math.floor(((v ^ (v >>> 14)) >>> 0) / 4294967296 * n); }; }; // mulberry32
   });
 
   check('the flag is off for everyone', await ev(() => FLAG_DEFAULTS.autoDays === false));
@@ -48,22 +48,32 @@ const path = require('path'); const Q = require('./lib/qa'); const t = Q.counter
   check('600 random plans: no minutes lost, order kept, days off kept, done before the review day, planning again changes nothing', rand.length === 0, rand.slice(0, 6).join(' | ') + ' (' + rand.length + ')');
 
   const prog = await ev(() => {
-    const bad = [], r = rnd(23), snap = s => { const o = {}; Object.keys(s.schedule).forEach(d => s.schedule[d].forEach(a => { if (a.done || a.actualSec) o[a.id] = [baseTopic(a), a.type, !!a.done, a.actualSec || 0, a.correct ? a.correct.join() : '']; })); return o; };
+    const bad = [], r = rnd(23), snap = s => { const o = {}; Object.keys(s.schedule).forEach(d => s.schedule[d].forEach(a => { if (a.done || a.actualSec || a.correct) o[a.id] = [baseTopic(a), a.type, !!a.done, a.actualSec || 0, a.correct ? JSON.stringify([a.correct, a.mFirst, a.practiceSet]) : '']; })); return o; };
     for (let k = 0; k < 500; k++) {
       const n = 2 + r(8), lv = {}; for (let i = 0; i < n; i++) lv[i] = ['Moderate', 'Hard'][r(2)];
       const s = mk(n, lv, { endDate: r(2) ? D(4 + r(14)) : '', offDays: r(3) ? [] : [r(7)] }); generateSchedule(s);
       const back = r(4); if (back) { const o = {}; Object.keys(s.schedule).forEach(d => { o[addDays(d, -back)] = s.schedule[d]; }); s.schedule = o; }
-      Object.values(s.schedule).flat().forEach(a => { const q = r(5); if (q === 0) { a.done = true; a.doneAt = todayISO(); a.actualSec = 60 + r(900); } else if (q === 1) a.actualSec = 60 + r(900); });
+      Object.values(s.schedule).flat().forEach(a => { const q = r(5); if (q === 0) { a.done = true; a.doneAt = todayISO(); a.actualSec = 60 + r(900); } else if (q === 1) a.actualSec = 60 + r(900); else if (q === 2 && a.type === 'Practice') { a.started = true; a.correct = { 0: true, 1: true }; a.mFirst = { 0: 1 }; a.tag = a.id; } if (a.type === 'Watch' && r(8) === 0) a.video = { id: 'x', durationSec: 60 * (20 + r(90)) }; });
       const was = snap(s), past = JSON.stringify(Object.keys(s.schedule).filter(d => d < todayISO()).sort().map(d => s.schedule[d])), sec = Object.values(s.schedule).flat().reduce((m, a) => m + (a.actualSec || 0), 0), at = k + ' ';
-      const how = r(4); if (how === 0) s.endDate = D(3 + r(10)); else if (how === 1) { s.topics.push('new'); } else if (how === 2) s.offDays = [r(7)]; else metaOf(s, s.topics[r(n)]).difficulty = 'Hard';
+      const how = r(5); if (how === 4) { s.difficulty = 'Easy'; s.topicMeta = Object.fromEntries(Object.entries(s.topicMeta).map(([t, m]) => [t, { ...m, difficulty: 'Easy' }])); s.reviewAmount = 'Light'; } else if (how === 0) s.endDate = D(3 + r(10)); else if (how === 1) { s.topics.push('new'); } else if (how === 2) s.offDays = [r(7)]; else metaOf(s, s.topics[r(n)]).difficulty = 'Hard';
       generateSchedule(s); const now = snap(s);
       if (JSON.stringify(Object.keys(s.schedule).filter(d => d < todayISO()).sort().map(d => s.schedule[d])) !== past) bad.push(at + 'past changed');
       if (Object.values(s.schedule).flat().reduce((m, a) => m + (a.actualSec || 0), 0) !== sec) bad.push(at + 'time');
       Object.keys(was).forEach(id => { if (was[id][2] && (!now[id] || now[id].slice(0, 3).join() !== was[id].slice(0, 3).join())) bad.push(at + 'finished work ' + was[id].join()); });
+      Object.keys(was).forEach(id => { if (was[id][4] && (!now[id] || now[id][4] !== was[id][4])) bad.push(at + 'answers ' + was[id].join()); });
       s.topics.forEach(t => { if (!on(s, t).length) bad.push(at + 'topic without days ' + t); });
       const a = days(s); s.fillKey = ''; generateSchedule(s); const b = days(s); if (JSON.stringify(snap(s)) !== JSON.stringify(now)) bad.push(at + 'progress on second save');
     } return bad; });
-  check('500 plans changed halfway: past days, finished work and recorded time all stay', prog.length === 0, prog.slice(0, 6).join(' | ') + ' (' + prog.length + ')');
+  check('500 plans changed halfway: past days, finished work, answers and recorded time all stay', prog.length === 0, prog.slice(0, 6).join(' | ') + ' (' + prog.length + ')');
+
+  /* found by independent QA */
+  const kept = await ev(() => { const out = {}, two = () => { const s = mk(2, {}, { difficulty: 'Hard' }); generateSchedule(s); const b = topicBlocks(s, 'zq0').Practice; b[1].a.started = true; b[1].a.correct = { 0: true, 1: true }; return s; }, ans = s => Object.values(s.schedule).flat().filter(a => a.correct && Object.keys(a.correct).length === 2 && a.practiceSet === 1).length;
+    let s = two(); out.before = topicBlocks(s, 'zq0').Practice.length; s.difficulty = 'Easy'; generateSchedule(s); out.easier = ans(s);
+    s = two(); topicBlocks(s, 'zq0').Watch[0].a.video = { id: 'v', durationSec: 5400 }; s.endDate = D(9); generateSchedule(s); out.video = ans(s);
+    s = two(); topicBlocks(s, 'zq0').Practice[0].a.correct = { 0: true }; FLAG_DEFAULTS.autoDays = false; generateSchedule(s); FLAG_DEFAULTS.autoDays = true; out.rollback = ans(s); out.both = Object.values(s.schedule).flat().filter(a => a.correct).length; out.key = s.fillKey; return out; });
+  check('answers of a second practice part stay: easier topic, long video, and rollback', kept.before === 2 && kept.easier === 1 && kept.video === 1 && kept.rollback === 1 && kept.both === 2 && kept.key === undefined, JSON.stringify(kept));
+  const near = await ev(() => { const s = mk(1, { 0: 'Hard' }); generateSchedule(s); const n = on(s, 'zq0').length; Object.values(s.schedule).flat().find(a => a.type === 'Watch').done = true; s.endDate = D(0); generateSchedule(s); const a = days(s); s.fillKey = ''; generateSchedule(s); const f = mk(4, { 0: 'Hard', 1: 'Hard', 2: 'Hard', 3: 'Hard' }); generateSchedule(f); f.topics.forEach(t => { topicBlocks(f, t).Watch[0].a.actualSec = 30; }); f.endDate = D(2); generateSchedule(f); return { n, s: show(s), same: a === days(s), f: show(f), sec: Object.values(f.schedule).flat().reduce((m, x) => m + (x.actualSec || 0), 0) }; });
+  check('a started topic on two days still finishes before the test, and the review day stays free', near.n === 2 && near.s === '0:zq0' && near.same && !/1:/.test(near.f) && near.sec === 120, JSON.stringify(near));
 
   const spread = await ev(() => {
     const bad = [], r = rnd(31);
@@ -108,6 +118,15 @@ const path = require('path'); const Q = require('./lib/qa'); const t = Q.counter
     if (shots) { await q.evaluate(() => { const t = document.querySelector('.toast'); if (t) t.remove(); openSubject(state.subjects[0].id); }); await q.waitForTimeout(300); await shot('4-plan'); }
     check(name + ' no page errors', errs.length === 0, errs.join()); await q.close();
   }
+
+  /* ---- step 3 details ---- */
+  const det = await qa.newPage('', null); await qa.prime(det); const d3 = await det.evaluate(() => { const out = {}, begin = goal => { goAdd(); draft.name = 'Algebra'; render(); draft.ik.goal = goal || ''; document.getElementById('topicsInput').value = 'Factoring, Exponent Rules'; ikStartReview(); };
+    FLAG_DEFAULTS.autoDays = false; begin(); const it = StudyHallIntakeUI._IK.rv.all.find(x => x.name === 'Factoring'); ikDays(it.id, '3'); StudyHallIntakeUI._IK.rv = null; draft = null; FLAG_DEFAULTS.autoDays = true; ikResume(); ikNext(); ikBuild(); out.days = state.subjects[0].topicMeta.Factoring.days;
+    begin('I have an exam soon'); ikNext(); out.tw = draft.learnBalance; draft.learnBalance = 'Balanced'; ikSetupBack(); ikNext(); ikSetupBack(); ikNext(); out.own = draft.learnBalance;
+    StudyHallIntakeUI._IK.rv.all.filter(x => x.include).forEach(x => ikLevel(x.id, 'Hard')); out.sum = document.getElementById('ik-lsum').textContent; ikCancel();
+    FLAG_DEFAULTS.planFlow = false; begin(); ikNext(); out.build = !!document.getElementById('ik-build'); ikBuild(); out.n = state.subjects.length; return out; });
+  check('days chosen before the update stay, a choice is not suggested over, the count follows, and the older form can build', d3.days === 3 && d3.tw === 'More Practice' && d3.own === 'Balanced' && d3.sum === '2 hard' && d3.build && d3.n === 2, JSON.stringify(d3));
+  await det.close();
 
   /* ---- a class sheet by weeks ---- */
   const weeks = await qa.newPage('', null); await qa.prime(weeks); const sheet = await weeks.evaluate(() => { FLAG_DEFAULTS.autoDays = true; goAdd(); draft.name = 'College Algebra'; render(); const k = draft.ik; const L = ['College Algebra MATH 1314', 'Week 1: Linear equations', 'Week 2: Quadratic equations', 'Week 3: Functions and graphs', 'Week 4: Polynomial functions', 'Week 5: Exam 1', 'Week 6: Exponential functions', 'Week 7: Logarithmic functions'].map(t => ({ t })); k.sources.push({ id: 's1', kind: 'file', name: 'syllabus.pdf', status: 'ok', msg: '', lines: L }); ikStartReview(); const list = [...document.querySelectorAll('.ik-flat .ik-item')].map(x => x.innerText + ' ' + x.querySelector('.ik-name').value), names = [...document.querySelectorAll('.ik-flat .ik-item .ik-name')].map(x => x.value); ikNext(); ikBuild(); const s = state.subjects[0]; return { list, names, mods: s && Object.values(s.topicMeta).map(m => m.module || ''), n: s && s.topics.length }; });
