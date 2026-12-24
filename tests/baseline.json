@@ -1,4 +1,6 @@
 {
+  "goalPassed": 69,
+  "goalE2ePassed": 33,
   "autodaysPassed": 41,
   "materialPassed": 510,
   "_note": "Minimums only. Raise these when you add tests or library content. Lowering a number means a test or entry was removed: that needs Kyle's approval and a note in DECISIONS.md.",

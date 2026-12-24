@@ -25,6 +25,17 @@ const EXAMPLES = [
   'I already understand the basics, so focus on advanced problems and exam preparation.',
   'Start with the prerequisites I am missing and gradually build toward the difficult topics.'
 ];
+/* Goal box that steers the plan (flag goalSteer): goal.js reads the goal, the plan follows it, and the page shows what was understood. */
+const steerOn = () => !!(root.flag && root.flag('goalSteer') && root.StudyHallGoal);
+const readGoal = text => root.StudyHallGoal.read(text, root.todayISO());
+const STEER_EXAMPLES = ['Teach me weeks 6 to 8 only.', 'I have an exam in 1 week. I already learned it, so give me more videos and more practice.', 'Skip chapters 1 and 2. Teach me the rest from the beginning.', 'Mostly practice problems, and no studying on weekends.'];
+const examples = () => steerOn() ? STEER_EXAMPLES : EXAMPLES;
+function goalReadHTML(text) {
+  if (!String(text || '').trim()) return '<div class="small">Say which weeks or chapters you need, when your test is, and what you want more or less of.</div>';
+  const g = readGoal(text), day = c => c.k === 'date' ? c.t + ' (' + dayText(g.date) + ')' : c.t;
+  return g.chips.length ? '<div class="small"><b>Your plan will follow this:</b></div><ul class="ik-steer">' + g.chips.map(c => '<li>' + E(day(c)) + '</li>').join('') + '</ul>'
+    : '<div class="small">StudyMeadow will look for topics in this. To steer the plan, name weeks or chapters, a test date, or what you want more of.</div>';
+}
 const E = s => root.esc ? root.esc(s) : String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const uid = () => 'k' + (++IK.seq) + Math.random().toString(36).slice(2, 5);
 const toast = (m, ms) => root.toast && root.toast(m, ms);
@@ -314,8 +325,8 @@ function materialFields(k, compact) {
   const upload = '<label class="' + (compact ? 'btn-ghost' : 'btn btn-small') + ' ik-file">Upload files<input type="file" id="ikfile" aria-label="Upload files" multiple accept=".pdf,.docx,.pptx,.txt,.md,.csv,.png,.jpg,.jpeg,.webp" class="sr-only"></label>';
   const link = '<div class="flex" style="gap:8px"><input id="ik-link" placeholder="https://..." style="flex:1" inputmode="url" aria-label="Link to a document, syllabus or course page"><button class="btn-ghost btn-small" onclick="ikAddLink()">Read link</button></div>';
   const sources = '<div id="ik-sources" aria-live="polite">' + (k.sources.length ? '<div class="mt">' + k.sources.map(s => '<div class="topic-row"><span>' + (s.kind === 'link' ? '\u{1F517} ' : '\u{1F4C4} ') + E(s.name) + '<br>' + srcStatus(s) + '</span><button class="xbtn" onclick="ikRemoveSource(\'' + s.id + '\')" aria-label="Remove ' + E(s.name) + '">\u00D7</button></div>').join('') + '</div>' : '') + '</div>';
-  const goal = '<div class="ik-box"><h2 class="ik-h">What would you like this study plan to help you learn? <span class="opt">optional</span></h2><textarea id="ik-goal" oninput="draftIk(this)" data-k="goal" placeholder="Tell StudyMeadow your goal in your own words" maxlength="600">' + E(k.goal) + '</textarea>'
-    + '<div class="small mt">Examples (tap one to use it):</div><div class="ik-ex">' + EXAMPLES.map((e, i) => '<button type="button" class="chip ik-chip" onclick="ikExample(\'' + i + '\')">' + E(e) + '</button>').join('') + '</div></div>';
+  const goal = '<div class="ik-box"><h2 class="ik-h"' + (steerOn() ? ' id="ik-goalh"' : '') + '>What would you like this study plan to help you learn? <span class="opt">optional</span></h2><textarea id="ik-goal" oninput="draftIk(this)" data-k="goal" placeholder="Tell StudyMeadow your goal in your own words" maxlength="600"' + (steerOn() ? ' aria-describedby="ik-goalread"' : '') + '>' + E(k.goal) + '</textarea>' + (steerOn() ? '<div id="ik-goalread" aria-live="polite">' + goalReadHTML(k.goal) + '</div>' : '')
+    + '<div class="small mt">Examples (tap one to use it):</div><div class="ik-ex">' + examples().map((e, i) => '<button type="button" class="chip ik-chip" onclick="ikExample(\'' + i + '\')">' + E(e) + '</button>').join('') + '</div></div>';
   return {upload, link, sources, goal};
 }
 function materialsHTML() {
@@ -358,10 +369,10 @@ function newPlanHTML({subject,date,dateField,classBox,calendar,modules,added,mes
     + '<button class="btn-ghost" type="button" aria-expanded="' + linkOpen + '" aria-controls="p4-link">Add link</button></div>'
     + '<div id="p4-link"' + (linkOpen ? '' : ' hidden') + '><p class="small">Use a public course page or document. Read link sends its address to StudyMeadow’s reader service.</p>' + link + '</div>'
     + sources + added + '<div class="p4-note">PDF, Word, slides, text or images. 25 MB per file. ' + (root.StudyHallPremium ? root.StudyHallPremium.filesNote() : 'Files stay on this device.') + ' <a href="privacy.html" target="_blank" rel="noopener">Privacy policy</a></div>'
-    + messages + (easy && !setup ? '<div class="p4-when">' + dateField + calendar + '</div>' : '') + '<div class="p4-action">' + (ready ? '<div class="ik-ready">' + review + '</div>' : review) + '</div></div>'
+    + (steerOn() ? '<div class="ik-goalmain">' + goal + '</div>' : '') + messages + (easy && !setup ? '<div class="p4-when">' + dateField + calendar + '</div>' : '') + '<div class="p4-action">' + (ready ? '<div class="ik-ready">' + review + '</div>' : review) + '</div></div>'
     + '<div class="p4-extras">' + (easy || setup ? foldStart('date','Class details') + classBox + '</details>' : foldStart('date','Due date &amp; class details') + date + '</details>' + calendar)
     + (setup ? '' : foldStart('modules','Group topics by module') + modules + '</details>')
-    + foldStart('goal','Learning goal') + goal + '</details>' + (setup ? '' : options) + '</div>'
+    + (steerOn() ? '' : foldStart('goal','Learning goal') + goal + '</details>') + (setup ? '' : options) + '</div>'
     + '<div class="flex mt"><button class="btn-ghost" onclick="closeEditor()">Cancel</button></div></div>';
 }
 function bindPlan(form) {
@@ -424,8 +435,8 @@ function ikAddLink() {
     .catch(e => { s.status = 'error'; s.msg = e.message; }).then(() => { if (typeof draft !== 'undefined' && draft && draft.ik === k) repaint(); });
 }
 function ikRemoveSource(id) { const k = ikDraft(); if (!k) return; k.sources = k.sources.filter(s => s.id !== id); repaint(); }
-function ikExample(i) { const k = ikDraft(); if (!k) return; k.goal = EXAMPLES[+i] || ''; repaint(); const g = document.getElementById('ik-goal'); if (g) g.focus(); }
-function draftIk(el) { const k = ikDraft(); if (k) k[el.dataset.k] = el.value; }
+function ikExample(i) { const k = ikDraft(); if (!k) return; k.goal = examples()[+i] || ''; repaint(); const g = document.getElementById('ik-goal'); if (g) g.focus(); }
+function draftIk(el) { const k = ikDraft(); if (!k) return; k[el.dataset.k] = el.value; const r = el.dataset.k === 'goal' && document.getElementById('ik-goalread'); if (r) { const h = goalReadHTML(el.value); if (r.dataset.h !== h) { r.dataset.h = h; r.innerHTML = h; } } }
 
 /* ---------------- Review ---------------- */
 function flat(rv) { const out = []; rv.mods.forEach(m => m.items.forEach(id => { const it = rv.map[id]; if (it) out.push(it); })); return out; }
@@ -439,16 +450,37 @@ function rebuildMods(rv, keepOrder) {
   rv.map = {}; rv.all.forEach(i => { rv.map[i.id] = i; });
 }
 function dirName(d) { return { foundations: 'Build up from the foundations', standard: 'Balanced: your topics, with prerequisites offered', targeted: 'Targeted: skip what you know, focus on what you named', advanced: 'Advanced: skip the basics' }[d] || d; }
+/* A test date and study days written in the goal go into the empty fields of the plan. What the student set there stays, and what an earlier goal set is taken back. */
+function steerDraft(d, g, edit) {
+  if (edit && !goalChanged(d)) return;
+  const was = d.steered || {}, now = {}; if (was.endDate && d.endDate === was.endDate) d.endDate = ''; if (was.off && JSON.stringify(d.offDays) === was.off) d.offDays = [];
+  if (g.date && (!d.endDate || edit)) d.endDate = now.endDate = g.date;
+  if (g.off && root.flag('studyDays') && (!(d.offDays || []).length || edit)) { d.offDays = g.off; now.off = JSON.stringify(g.off); }
+  d.steered = now;
+}
+/* What the student asked for in so many words. In a plan that exists it is applied when the goal text changed, whatever was set before; in a new plan it fills what is still at its default. */
+function steerTweaks(g) {
+  const out = []; if (g.balance) out.push({ k: 'learnBalance', v: g.balance, why: 'you asked for it' });
+  if (g.review) { out.push({ k: 'reviewAmount', v: 'Heavy', why: 'you are reviewing' }); if (g.videos <= 0) out.push({ k: 'mode', v: 'Review', why: 'you already learned this, so videos are shorter' }); }
+  return out;
+}
+const goalChanged = d => (((state.subjects.find(x => x.id === d.id) || {}).goal || {}).text || '') !== String((d.ik || {}).goal || '').replace(/\s+/g, ' ').trim();
+function steerHTML(rv) {
+  const c = steerOn() && rv.steer && rv.steer.chips; if (!c || !c.length) return '';
+  const d = draft || {}, out = rv.all.filter(i => i.auto === 'scope' && !i.include).length, date = c.some(x => x.k === 'date') && d.endDate;
+  return '<div class="ik-steerbox" role="note"><b>Following your goal</b><ul class="ik-steer">' + c.map(x => '<li>' + E(x.t + (x.k === 'date' && date ? ' (' + dayText(d.endDate) + ')' : '')) + '</li>').join('') + '</ul>' + (out ? '<div class="small">' + plural(out, 'topic') + ' outside it ' + (out === 1 ? 'is' : 'are') + ' left out. You can add ' + (out === 1 ? 'it' : 'them') + ' back under “Left out because of your goal”.</div>' : '') + '</div>';
+}
 function goalTweaks(rv) {
   const g = rv.goal, d = (typeof draft !== 'undefined' && draft) || {}, out = [];
-  const set = (k, v, why) => { if ((d[k] || 'Balanced') === 'Balanced') out.push({ k, v, why }); };
-  if (g.direction === 'advanced' || g.exam) set('learnBalance', 'More Practice', g.direction === 'advanced' ? 'you want advanced problems' : 'you mentioned an exam');
+  const DEF = { mode: 'Exam', reviewAmount: 'Moderate' }, set = (k, v, why) => { const was = DEF[k] || 'Balanced'; if ((d[k] || was) === was) out.push({ k, v, why, ...(DEF[k] ? { was } : {}) }); };
+  const s = steerOn() && rv.steer; if (s) steerTweaks(s).forEach(t => set(t.k, t.v, t.why));
+  if (s && s.balance) { /* the student's own words win over a guess */ } else if (g.direction === 'advanced' || g.exam) set('learnBalance', 'More Practice', g.direction === 'advanced' ? 'you want advanced problems' : 'you mentioned an exam');
   else if (g.direction === 'foundations') set('learnBalance', 'More Videos', 'you are building up from the foundations, so each topic starts with more explanation');
   if (g.conceptual) set('vocabBalance', 'More Concepts / Word Problems', 'you want to understand the concepts, not just memorize');
   else if (g.memorize) set('vocabBalance', 'More Vocab / Practice Problems', 'you mentioned memorizing');
   return out;
 }
-const TWEAK_NAME = { learnBalance: { 'More Practice': 'more practice than watching', 'More Videos': 'more watching than practice' }, vocabBalance: { 'More Concepts / Word Problems': 'more concepts and word problems', 'More Vocab / Practice Problems': 'more definitions and drills' } };
+const TWEAK_NAME = { mode: { Review: 'a review plan' }, reviewAmount: { Heavy: 'more review time' }, learnBalance: { 'More of Both': 'more videos and more practice', 'Mostly Practice': 'mostly practice', 'Mostly Videos': 'mostly videos', 'More Practice': 'more practice than watching', 'More Videos': 'more watching than practice' }, vocabBalance: { 'More Concepts / Word Problems': 'more concepts and word problems', 'More Vocab / Practice Problems': 'more definitions and drills' } };
 function tooLong(text) {
   if (!coverageOn()) return false;
   let long = false;
@@ -489,6 +521,29 @@ function confirmReplacement(d, proceed, approved) {
   });
   return true;
 }
+/* Only the weeks, chapters or exam the goal asks for. The material is read twice: once as a whole and once only the asked part. What is only in the whole is
+   left out but stays on the page, one tick away. Premium's list is not read again: each topic is found back in the file by its quote. */
+function steered(g, ask, x) {
+  if (!g.scope && !g.skip && !g.exam) return ask(x);
+  const G = root.StudyHallGoal, what = g.scope ? G.scopeText(g.scope) : g.skip ? G.scopeText(g.skip) : 'exam ' + g.exam, why = g.skip && !g.scope ? 'You asked to leave out ' + what + '.' : g.exam ? 'Not in the part for ' + what + '.' : 'Not in ' + what + '.';
+  const typedLines = x.typedText.split('\n').map(t => ({ t })), typedCut = G.inScope(typedLines, g), cuts = x.good.map(s => G.inScope(s.lines, g)), found = cuts.concat(typedCut).filter(Boolean);
+  const pick = (l, c) => c ? l.filter((_, i) => c.keep[i]) : l, tell = (p, m) => { p.warnings.unshift(m); return p; };
+  if (!found.length) { const p = ask(x); return g.exam ? p : tell(p, 'Your goal names ' + what + ', but StudyMeadow found no ' + (g.scope || g.skip).unit + ' numbers in what you added, so nothing was left out. Untick what you do not need.'); }
+  if (!found.some(c => c.some)) return tell(ask(x), 'Your goal names ' + what + ', but what you added only has ' + (g.scope || g.skip).unit + ' ' + G.listText(found[0].seen) + ', so nothing was left out. Check your goal or untick what you do not need.');
+  const leave = it => { it.include = false; it.auto = 'scope'; it.skippedWhy = why + ' Tick it to add it back.'; }, all = ask(x);
+  if (x.ai) {
+    const norm = t => String(t || '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim(), index = x.good.map((s, i) => ({ c: cuts[i], l: s.lines.map(l => norm(l.t)) }));
+    all.items.forEach(it => { if (!it.include || it.origin !== 'material') return; const hits = (it.from || []).map(f => norm(f.quote)).filter(q => q.length > 2).flatMap(q => index.flatMap(s => s.l.map((l, i) => s.c && l.includes(q) ? s.c.keep[i] : null).filter(v => v !== null))); if (hits.length && !hits.includes(true)) leave(it); });
+    return all.items.some(i => i.include) ? all : tell(ask(x), 'StudyMeadow could not tell which topics belong to ' + what + ', so nothing was left out. Untick what you do not need.');
+  }
+  const typedText = pick(typedLines, typedCut).map(l => l.t).join('\n'), part = ask({ typedText, typed: typedCut ? I.parseList(typedText, { coverage: coverageOn() }) : x.typed, good: x.good.map((s, i) => ({ ...s, lines: pick(s.lines, cuts[i]) })).filter(s => s.lines.length) });
+  if (!part.items.some(i => i.include && i.status === 'ok' && i.origin !== 'existing')) return tell(all, 'StudyMeadow could not find topics for ' + what + ', so nothing was left out. Untick what you do not need.');
+  const names = new Set(part.items.map(i => i.name.toLowerCase())), ids = new Set(part.items.filter(i => i.origin !== 'prereq').flatMap(i => i.nodeIds || []));
+  all.items.forEach(it => { if (it.status !== 'ok' || !it.include || it.locked || it.origin === 'prereq' || it.origin === 'existing' || names.has(it.name.toLowerCase()) || ((it.nodeIds || []).length && it.nodeIds.every(n => ids.has(n)))) return; leave(it); part.items.push(it); });
+  part.items = part.items.filter(it => !(it.origin === 'prereq' && part.items.some(o => o.auto === 'scope' && (o.nodeIds || []).some(n => (it.nodeIds || []).includes(n)))));
+  if (!part.deadline) part.deadline = all.deadline;
+  return part;
+}
 function startReview(choice, approved) {
   const d = draft; if (!d) return; const k = ikDraft(); let edit = !!d.isEdit;
   const goodNow = k.sources.filter(s => s.status === 'ok');
@@ -512,7 +567,8 @@ function startReview(choice, approved) {
   if (split) { Object.assign(d, { apart, isEdit: false, id: null, name: apart.to, topics: [], materials: [], topicDays: {}, mods: {}, autoFill: !!root.flag('autoDays') }); name = apart.to; edit = false; }
   const sbj = edit ? state.subjects.find(x => x.id === d.id) : null;
   const existing = sbj ? (sbj.topics || []).map(t => ({ name: t, module: (sbj.topicMeta && sbj.topicMeta[t] && sbj.topicMeta[t].module) || '' })) : [];
-  const p = I.buildProposal({ ai: (choice && choice.ai) || null, coverage: coverageOn(), existing, typed, typedText, sources: good.map(s => ({ name: s.name, kind: s.kind, lines: s.lines, partial: partly(s) })), goal: k.goal, course: k.course, subject: k.subject, planName: name, today: root.todayISO() });
+  const steer = steerOn() ? readGoal(k.goal) : null, ask = x => I.buildProposal({ ai: (choice && choice.ai) || null, coverage: coverageOn(), existing, typed: x.typed, typedText: x.typedText, sources: x.good.map(s => ({ name: s.name, kind: s.kind, lines: s.lines, partial: partly(s) })), goal: k.goal, course: k.course, subject: k.subject, planName: name, today: root.todayISO() });
+  const p = steer ? steered(steer, ask, { typed, typedText, good, ai: !!(choice && choice.ai) }) : ask({ typed, typedText, good });
   if (coverageOn()) {
     for (const src of good) {
       if (src.warning) p.warnings.push(src.name + ' was only partly read. ' + src.warning);
@@ -530,7 +586,8 @@ function startReview(choice, approved) {
   p.items.forEach(it => { if (it.origin === 'typed' || it.origin === 'interpreted') { const m = (d.mods || {})[it.orig] || (typedSet.has(it.orig) ? pm : ''); if (m) it.modName = m; } });
   /* "Apply it": practice on the real file, when the goal is about completing those problems */
   if (p.goal.applied) good.filter(s => s.kind === 'file').slice(0, 3).forEach(s => p.items.push({ id: 'ap' + uid(), name: ('Apply it: ' + s.name.replace(/\.[a-z0-9]+$/i, '')).slice(0, 70), orig: '', origin: 'applied', status: 'ok', include: true, nodeIds: [], note: 'Practice on the real problems in your file, once the skills above are in place.', conf: 'med', count: 0, from: [{ src: s.name, quote: '' }] }));
-  const rv = { items: p.items, all: p.items, goal: p.goal, ctx: p.ctx, warnings: p.warnings, deadline: p.deadline, empty: p.empty, notes: [], touched: false, depthExtra: 0, edit, srcs: k.sources.map(s => ({ name: s.name, kind: s.kind, status: s.status, msg: s.msg })), failed: bad.length, hasMaterial: good.length > 0, mods: [], map: {}, name, order: (choice && choice.ai && choice.order) || '' };
+  const rv = { ...(steer ? { steer: { balance: steer.balance, review: steer.review, videos: steer.videos, chips: steer.chips } } : {}), items: p.items, all: p.items, goal: p.goal, ctx: p.ctx, warnings: p.warnings, deadline: p.deadline, empty: p.empty, notes: [], touched: false, depthExtra: 0, edit, srcs: k.sources.map(s => ({ name: s.name, kind: s.kind, status: s.status, msg: s.msg })), failed: bad.length, hasMaterial: good.length > 0, mods: [], map: {}, name, order: (choice && choice.ai && choice.order) || '' };
+  if (steer) steerDraft(d, steer, edit);
   /* keep what the student typed in order unless something else (material, goal) calls for reordering */
   const reorder = !edit && ((good.length > 0 && !p.sourceOrder) || !!p.goal.text || p.items.some(i => i.auto === 'prereq' && i.include));
   rv.keepTyped = !reorder; rebuildMods(rv, !reorder);
@@ -546,7 +603,7 @@ function persist(approved) {
     if (!current || (root.flag('aiPlans') && current.raw && !matches(slots.get(d), current) && !matches(approved, current) && savedDraft(current)?.rv)) return;
     const raw = JSON.stringify({
       rv: { ...rv, map: undefined, items: undefined, all: coverageOn() ? rv.all.map(it => ({ ...it, from: it.from?.slice(0, 3) })) : rv.all },
-      draft: { name: d.name, apart: d.apart, endDate: d.endDate, mode: d.mode, difficulty: d.difficulty, topicsPerDay: d.topicsPerDay, dayMins: d.dayMins, ...(d.autoFill ? { offDays: d.offDays, tw: d.tw } : {}), learnBalance: d.learnBalance, vocabBalance: d.vocabBalance, reviewAmount: d.reviewAmount, ik: { subject: d.ik.subject, course: d.ik.course, goal: d.ik.goal } }
+      draft: { name: d.name, apart: d.apart, endDate: d.endDate, mode: d.mode, difficulty: d.difficulty, topicsPerDay: d.topicsPerDay, dayMins: d.dayMins, ...(d.autoFill || d.steered ? { offDays: d.offDays, tw: d.tw } : {}), ...(d.steered ? { steered: d.steered } : {}), learnBalance: d.learnBalance, vocabBalance: d.vocabBalance, reviewAmount: d.reviewAmount, ik: { subject: d.ik.subject, course: d.ik.course, goal: d.ik.goal } }
     });
     storage().setItem(current.key, raw);
     slots.set(d, { key: current.key, raw });
@@ -741,11 +798,11 @@ function calmHTML(rv, inc, mods, warns, x) {
   const fold = (key, title, body) => body ? (root.planFlow?.() && !rv.edit ? foldStart(key, title) : '<details class="p4-fold" data-ikfold="fold:' + key + '"' + (folds.get('fold:' + key) ? ' open' : '') + '><summary>' + title + '</summary>') + body + '</details>' : '';
   const x2 = directionHTML(x);
   return '<div class="ik-calm"><h1>Review your topics</h1>' + separateNotice(inc) + '<p class="ik-lead">' + (rv.edit ? 'Nothing is changed yet. Check the new topics, then update your plan.' : 'Nothing is scheduled yet. Untick anything you don’t need, then build your schedule.') + (order ? ' <span>' + order + '</span>' : '') + '</p>'
-    + foundHTML(rv, inc) + (alert ? cover : '') + failedHTML(rv) + (rv.warnings || []).map(w => '<div class="notice">' + E(w) + '</div>').join('') + attentionHTML(rv)
+    + steerHTML(rv) + foundHTML(rv, inc) + (alert ? cover : '') + failedHTML(rv) + (rv.warnings || []).map(w => '<div class="notice">' + E(w) + '</div>').join('') + attentionHTML(rv)
     + orderHTML(warns)
     + modHTML + '<div class="flex mt" style="gap:8px;margin-bottom:16px"><button class="btn-ghost btn-small" onclick="ikNewModule()">+ New module</button></div>'
     + fold('aside', 'Not topics: dates, rules and notes (' + nAside + ')', asideHTML(rv))
-    + fold('optional', (rv.all.some(i => i.origin === 'prereq' && isOptional(i)) ? 'Optional prerequisites' : 'Left out because of your goal') + ' (' + nOpt + ')', nOpt ? optionalHTML(rv) : '')
+    + fold('optional', (rv.all.some(i => i.origin === 'prereq' && isOptional(i)) ? (steerOn() && rv.all.some(i => i.auto === 'scope' && !i.include) ? 'Left out because of your goal, and optional prerequisites' : 'Optional prerequisites') : 'Left out because of your goal') + ' (' + nOpt + ')', nOpt ? optionalHTML(rv) : '')
     + fold('preview', 'Schedule preview', alert ? '' : cover) + fold('files', 'Compare with your files', (rv.edit ? '' : comparisonHTML(inc.length)) + x.srcs) + fold('direction', 'Learning direction', x2)
     + (pending ? '<p class="notice">Resolve or remove the topics under Needs your decision before building.</p>' : '') + errHTML()
     + (rv.planNote ? '<div class="notice ik-picknote" role="note">' + E(rv.planNote) + '</div>' : '') /* too much work, a raised pace: seen before the plan is built */
@@ -788,11 +845,11 @@ function flatHTML(rv, inc, warns, x) {
   else if (duplicateSelection(inc)) alert = '<div class="notice" role="alert">Two selected topics have the same name. Rename one or deselect a repeat.</div>';
   return '<div class="ik-calm ik-flat">' + (rv.edit ? '' : '<div class="p4-bar"><button class="btn-ghost btn-small tf-back" onclick="ikBack()">&lsaquo; Back</button><span>Step 2 of 3</span></div>') + '<h1>Review your topics</h1>' + separateNotice(inc)
     + '<p class="ik-lead">' + (rv.edit ? 'Nothing is changed yet. Check the new topics, then update your plan.' : 'Keep the topics you need. You choose your study days next.') + (order ? ' <span>' + order + '</span>' : '') + '</p>'
-    + (rv.edit ? foundHTML(rv, inc) : emptyHTML(rv, inc)) + alert + failedHTML(rv) + (rv.warnings || []).map(w => '<div class="notice">' + E(w) + '</div>').join('') + attentionHTML(rv) + orderHTML(warns)
+    + steerHTML(rv) + (rv.edit ? foundHTML(rv, inc) : emptyHTML(rv, inc)) + alert + failedHTML(rv) + (rv.warnings || []).map(w => '<div class="notice">' + E(w) + '</div>').join('') + attentionHTML(rv) + orderHTML(warns)
     + '<section class="ik-mod card" aria-label="Topics"><div class="ik-fhead"><b>Topics</b><span class="small">' + inc.length + ' selected</span></div>' + rows.map((it, ii) => flatItem(rv, it, ii, ii === rows.length - 1)).join('')
     + '<div class="flex mt ik-fadd"><input id="ik-add-' + m.id + '" placeholder="Add a topic" aria-label="Add a topic"><button class="btn-ghost btn-small" onclick="ikAddTopic(\'' + m.id + '\')">Add</button></div></section>'
     + fold('aside', 'Not topics: dates, rules and notes (' + nAside + ')', asideHTML(rv))
-    + fold('optional', (rv.all.some(i => i.origin === 'prereq' && isOptional(i)) ? 'Optional prerequisites' : 'Left out because of your goal') + ' (' + nOpt + ')', nOpt ? optionalHTML(rv) : '')
+    + fold('optional', (rv.all.some(i => i.origin === 'prereq' && isOptional(i)) ? (steerOn() && rv.all.some(i => i.auto === 'scope' && !i.include) ? 'Left out because of your goal, and optional prerequisites' : 'Optional prerequisites') : 'Left out because of your goal') + ' (' + nOpt + ')', nOpt ? optionalHTML(rv) : '')
     + fold('files', 'Compare with your files', (rv.edit ? '' : comparisonHTML(inc.length, true)) + x.srcs) + fold('direction', 'Learning direction', directionHTML(x))
     + (pending ? '<p class="notice">Resolve or remove the topics under Needs your decision before you go on.</p>' : '') + errHTML() + note
     + '<div class="card ik-foot"><div><b>' + plural(inc.length, 'topic') + '</b> selected.</div><div class="flex mt" style="gap:8px;flex-wrap:wrap">'
@@ -832,7 +889,7 @@ function toStep(step) { const rv = R(); rv.step = step; draft.err = ''; persist(
 function ikNext() {
   const rv = R(), d = draft; if (!rv || !d) return; const inc = included(rv); if (!readyToBuild(rv, d, inc)) return;
   /* What the goal suggests is filled in here, so the student sees it and can change it. Going back and forth takes the earlier suggestion out first. */
-  (d.tw || []).forEach(t => { if (d[t.k] === t.v) d[t.k] = 'Balanced'; }); d.tw = goalTweaks(rv); d.tw.forEach(t => { d[t.k] = t.v; });
+  (d.tw || []).forEach(t => { if (d[t.k] === t.v) d[t.k] = t.was || 'Balanced'; }); d.tw = goalTweaks(rv); d.tw.forEach(t => { d[t.k] = t.v; });
   guessLevels(inc); toStep('setup');
 }
 function ikSetupBack() { if (R()) toStep(''); }
@@ -1025,7 +1082,7 @@ function ikBuild() {
   if (sb0 && !(sb0.topics || []).every(t => names.some(n => n.toLowerCase() === t.toLowerCase()))) { d.err = 'Something would remove an existing topic, so nothing was changed.'; repaint(); return; }
   // savePlan can refuse. The draft then goes back to how it was, so names from this review are not read as typed topics next time.
   const was = { ...d, materials: [...d.materials] };
-  const setup = inSetup(rv), tw = rv.edit ? [] : setup ? (d.tw || []).filter(t => d[t.k] === t.v) : goalTweaks(rv); tw.forEach(t => { d[t.k] = t.v; });
+  const setup = inSetup(rv), tw = rv.edit ? (steerOn() && rv.steer && goalChanged(d) ? steerTweaks(rv.steer) : []) : setup ? (d.tw || []).filter(t => d[t.k] === t.v) : goalTweaks(rv); tw.forEach(t => { d[t.k] = t.v; });
   if (setup) d.topicLevels = levelsOf(inc);
   if (!flatOn()) d.topicDays = pickedTopicDays(rv.mods.flatMap(m => m.items.map(id => rv.map[id])).filter(i => i && i.include && i.status === 'ok'));
   const k = d.ik; d.topics = names; d.mods = modFor; const files = k.sources.filter(s => s.kind === 'file' && s.file).map(s => s.file);

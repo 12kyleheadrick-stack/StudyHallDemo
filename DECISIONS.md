@@ -1,5 +1,11 @@
 # Decision and knowledge log
 
+## 2026-12-24 · The goal box steers the plan (flag `goalSteer`, off)
+
+- Kyle asked that students can describe what the schedule should do, for example "teach me weeks 6-8 only".
+- Free browser rules, and the page shows what was understood. Rejected for now: sending the goal to the Premium AI reader, because it changes the consent wording and needs Kyle's yes.
+- Topics outside the asked part are unticked, not deleted. Without week numbers in the material nothing is guessed.
+
 ## 2026-12-24 · Days fill themselves (flag `autoDays`, off)
 
 - Kyle asked for: only topics on the review screen, days only after all schedule choices, no "topics per day", and more time for longer and harder topics.
