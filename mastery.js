@@ -103,7 +103,7 @@
     rescore(s, t, a, n);
   }
   /* Only marks of questions this set really has: after a change of level a set can be shorter than the marks that were kept. */
-  function firstPct(a, n) { var f = a.mFirst || {}; return n ? Math.floor(Object.keys(f).filter(function (k) { return f[k] && +k < n; }).length / n * 100) : 0; }
+  function firstPct(a, n) { var f = a.mFirst || {}, k = 0; for (var i = 0; i < n; i++) if (f[i]) k++; return n ? Math.floor(k / n * 100) : 0; }
   function rescore(s, t, a, n) { var pct = firstPct(a, n), m = mOf(s, t); if (pct > (+m.best || 0)) m.best = pct; }
 
   /* ---- video progress from the iframe's postMessage events ---- */
