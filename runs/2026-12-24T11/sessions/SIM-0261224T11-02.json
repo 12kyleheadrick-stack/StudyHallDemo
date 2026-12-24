@@ -1,0 +1,110 @@
+{
+ "persona": {
+  "key": "own-way-answers",
+  "journey": "own-way-answers",
+  "label": "Student who types answers their own way",
+  "age": 21,
+  "tech": 3,
+  "patience": 3,
+  "focus": "practice",
+  "device": "desktop",
+  "hours": 2,
+  "messy": 0,
+  "subjects": [
+   "Algebra"
+  ],
+  "id": "SIM-0261224T11-02",
+  "name": "Imani",
+  "planName": "Algebra",
+  "topicsText": "factoring\nsystems of equations\nquadratic formula\ninequalities",
+  "daysToDeadline": 53,
+  "seed": 66786137
+ },
+ "device": "desktop",
+ "steps": [
+  {
+   "name": "first impression",
+   "ok": true,
+   "ms": 2293,
+   "clicks": 0,
+   "newFindings": 0
+  },
+  {
+   "name": "get a plan",
+   "ok": true,
+   "ms": 670,
+   "clicks": 0,
+   "newFindings": 0
+  },
+  {
+   "name": "type answers their own way",
+   "ok": false,
+   "error": "locator.click: Timeout 30000ms exceeded.",
+   "ms": 30349,
+   "clicks": 0,
+   "newFindings": 1
+  }
+ ],
+ "findings": [
+  {
+   "sev": "bug",
+   "kind": "step-failed",
+   "area": "type answers their own way",
+   "text": "While trying to \"type answers their own way\": locator.click: Timeout 30000ms exceeded."
+  }
+ ],
+ "pageErrors": [],
+ "clicks": 0,
+ "gaveUp": false,
+ "probes": {
+  "first-screen": {
+   "horizontalOverflow": false,
+   "controls": 7,
+   "smallTargets": [],
+   "unnamedControls": [],
+   "inputsWithoutLabel": 0,
+   "imagesNoAlt": 0,
+   "lowContrast": [],
+   "minFontPx": 12,
+   "visibleTextChars": 513
+  }
+ },
+ "startedAt": 1798129622212,
+ "loadMs": 2209,
+ "firstScreenButtons": 5,
+ "totalMs": 33312,
+ "review": {
+  "label": "AI-GENERATED SIMULATED FEEDBACK — not a real student review",
+  "draft": false,
+  "rating": 3,
+  "short": "★★★☆☆ While trying to \"type answers their own way\": locator.click: Timeout 30000ms exceeded. That's the problem. Creating a plan was fine. I do not have time to fight an app.",
+  "favoriteFeature": "creating a plan",
+  "biggestFrustration": "While trying to \"type answers their own way\": locator.click: Timeout 30000ms exceeded.",
+  "mostImportantSuggestion": "See the step name and error in the finding.",
+  "wouldContinue": "maybe",
+  "answers": {
+   "1 liked most": "Creating a plan worked smoothly for me.",
+   "2 disliked": "While trying to \"type answers their own way\": locator.click: Timeout 30000ms exceeded.",
+   "3 confused": "Nothing confused me in the parts I tried.",
+   "4 unnecessary": "Nothing felt unnecessary in what I used.",
+   "5 hard to find": "Everything I looked for was findable.",
+   "6 worked well": "creating a plan.",
+   "7 slow/frustrating": "type answers their own way took 30s",
+   "8 expected but missing": "Nothing I expected was missing in the parts I tried.",
+   "9 use again if": "If this got fixed: See the step name and error in the finding.",
+   "10 stop using if": "It keeps breaking or loses my work.",
+   "11 would change": "See the step name and error in the finding.",
+   "12 recommend": "Maybe, once the rough spots are smoothed out."
+  },
+  "completedSteps": "2/3",
+  "liked": [
+   "Creating a plan worked smoothly."
+  ],
+  "disliked": [
+   "While trying to \"type answers their own way\": locator.click: Timeout 30000ms exceeded."
+  ],
+  "suggestions": [
+   "See the step name and error in the finding."
+  ]
+ }
+}
