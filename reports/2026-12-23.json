@@ -1,0 +1,23 @@
+{
+ "date": "2026-12-23",
+ "sessions": 16,
+ "attempted": 16,
+ "avgRating": 4.875,
+ "bugCount": 0,
+ "counts": {
+  "P0": 0,
+  "P1": 0,
+  "P2": 0,
+  "P3": 1
+ },
+ "issues": [
+  {
+   "key": "no-hours|settings",
+   "kind": "no-hours",
+   "title": "Could not find where to set daily study hours",
+   "p": "P3",
+   "count": 2,
+   "types": 1
+  }
+ ]
+}
