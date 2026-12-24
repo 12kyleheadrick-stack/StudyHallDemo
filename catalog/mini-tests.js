@@ -46,9 +46,10 @@
     const set = new Set(); let last = null, range = false;
     text.replace(/(\d+)|(-|–|to|through)/g, (_, n, r) => { if (r) { range = true; return ''; } n = +n; if (range && last != null) span(Math.min(last, n), Math.max(last, n)).forEach(x => set.add(x)); else set.add(n); last = n; range = false; return ''; });
     /* "7 times table up to 10": the first number is the table, the second how far it goes */
-    const far = m[1] && m[3] ? m[3].match(/\d+/g).map(Number) : [], lo = far.length > 1 ? Math.min(...far) : 1, hi = far.length ? Math.max(1, ...far) : 12;
+    const far = m[1] && m[3] ? m[3].match(/\d+/g).map(Number) : [], lo = far.length > 1 ? Math.min(...far) : 1, top = far.length ? Math.max(1, ...far) : 12;
     if (!far.length && m[4] && last < 12) span(last, 12).forEach(x => set.add(x));
-    if (!far.length && m[2] && set.size === 1) span(Math.min(2, last), last).forEach(x => set.add(x));
+    const upTo = !far.length && m[2] && set.size === 1; if (upTo) span(Math.min(2, last), last).forEach(x => set.add(x)); /* "up to 5": neither number is above 5 */
+    const hi = upTo ? Math.max(1, last) : top;
     return { re: root.MINI_TESTS.facts.cat.re, drill: drills([...set].sort((a, b) => a - b), lo, cap ? Math.max(lo, Math.min(hi, Math.floor(100 / Math.max(1, ...set)))) : hi) };
   };
 })(typeof window !== 'undefined' ? window : globalThis);
