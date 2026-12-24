@@ -5,6 +5,9 @@
 - Kyle asked that students can describe what the schedule should do, for example "teach me weeks 6-8 only".
 - Free browser rules, and the page shows what was understood. Rejected for now: sending the goal to the Premium AI reader, because it changes the consent wording and needs Kyle's yes.
 - Topics outside the asked part are unticked, not deleted. Without week numbers in the material nothing is guessed.
+- The first review found negations read backwards ("everything but week 3" kept only week 3). `scopes` now reads the words right before each part, and an unclear sentence is read as nothing: a missing choice costs a click, a wrong one costs the exam.
+- In Edit plan a choice made on the same screen wins over a changed goal, and "exam in 1 week" counts from the day it was written (`goal.at`).
+- Known limits: English only; weeks and chapters in one wish cannot both be followed (the box says so); "focus on" is read as "only" unless the goal also says to cover everything.
 
 ## 2026-12-24 · Days fill themselves (flag `autoDays`, off)
 
