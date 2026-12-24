@@ -1335,3 +1335,22 @@ html .card.form.p4 .p4-entry>.p4-names{margin-top:7px}
 .ik-steer li{padding:5px 12px;border:1px solid var(--accent-light);border-radius:999px;background:color-mix(in srgb,var(--accent-light) 14%,var(--card));font-size:14px;font-weight:600}
 .ik-steerbox{margin:var(--s3) 0;padding:var(--s3);border:1px solid var(--border);border-radius:var(--r);background:var(--panel)}
 .ik-steerbox .small{margin-top:var(--s2)}
+/* ===== mini practice tests (flag miniTests) ===== */
+.mq-bar{display:flex;gap:3px;margin-top:var(--s2)}
+.mq-bar i{flex:1 1 0;height:6px;border-radius:3px;background:var(--border)}
+.mq-bar i.right{background:#1F8A4C}
+.mq-bar i.wrong{background:var(--danger)}
+.mq-mark{font-size:14px;font-weight:700}
+.mini label.mq-key{font-weight:700;border-color:#1F8A4C}
+.mini fieldset:disabled label{cursor:default}
+.mini .fb{flex:1 1 200px;min-width:0}
+/* The feedback line stays in the page while it is empty (no size, not display:none), so screen readers announce the first message. */
+.mini .fb:empty{flex:0 0 0;padding:0;margin:0;border:0;min-height:0}
+.mini .fb:focus{outline:none}
+.mini .fb:focus-visible{outline:2px solid var(--accent-light);outline-offset:2px}
+html.design2 .mq-right .fb{border-left:4px solid #1F8A4C}
+html.design2 .mq-wrong .fb{border-left:4px solid var(--danger)}
+.mq-end{margin-top:var(--s4)}
+.mq-type{display:flex;gap:var(--s2);align-items:stretch;margin-top:var(--s2)}
+.mq-type input{flex:1 1 0;min-width:0;max-width:420px}
+.mq-type+.flex:has(.fb:empty){margin-top:0;min-height:0}
