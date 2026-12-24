@@ -40,7 +40,8 @@
     after: rx('\\b(?:everything|all(?: \\w+)?|anything|stuff|material|topics?|content|start(?:ing)?|begin(?:ning)?) (?:after|past)\\s*(?:the\\s+)?$'), since: rx('\\b(?:(?:start|begin)(?:ning|ing)?(?: (?:me|it|the plan|the schedule|studying))?(?: off)? (?:from|at|on|in)|starting with|beginning with|everything (?:from|since)|(?:teach|show|take) me from)\\s*(?:the\\s+)?$'), startWith: rx('\\bstart (?:me |off )?with\\s*(?:the\\s+)?$')
   };
   const COVER_ALL = /\b(?:cover|teach|include|do|review|keep|learn|study|see|want|need)\s+(?:me\s+)?(?:everything|all of it|the rest|the whole thing|all the (?:material|chapters|weeks|units|topics))\b(?!\s+(?:up|through|thru|until|till|before|after|from|since|in|for|about|on|but|except|to)\b)|\beverything else\b|\bthe rest too\b/i;
-  const MORE_WISH = /\b(?:review|practi[cs]e|videos?|quiz|exam|test|refresh|questions?|problems?)\b/i;
+  /* an exam alone is no wish for the known part: "I already know chapter 1. My exam is in a week" */
+  const MORE_WISH = /\b(?:review|practi[cs]e|videos?|refresh|questions?|problems?|(?:quiz|test) me|(?:exam|test|quiz|midterm|final)(?: is)? (?:on|about|over|covers) (?:it|them|this|that|these|those|both))\b/i;
   const CARD = ['one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'];
   /* usual typos, and numbers in words next to a unit: "weks six to eight", "the first 3 chapters", "the 3rd week" */
   function plain(t) {
@@ -151,7 +152,7 @@
     out.scope = take; out.skip = drop;
     /* "I failed exam 1, get me ready for exam 2": the one still to come. Two at once ("exams 1 and 2") cannot be followed. */
     const exams = [...t.matchAll(new RegExp('\\b(?:' + EXAM + ')s?\\s*#?(\\d{1,2})\\b(?!\\s*(?:st|nd|rd|th|days?|weeks?|months?|questions?|(?:' + MON + ')\\b|[/:]\\d))(\\s*(?:-|and|&|to)\\s*#?\\d)?', 'ig'))].filter(m => !/\b(?:failed|took|passed|bombed|did|finished|aced|had|got|after|since|done with|not|don['’]?t|won['’]?t|isn['’]?t|unlike)\b[^.;,!?]*$/i.test(t.slice(0, m.index))), ex = exams[0];
-    if (ex && !take && !exams.some(m => m[2]) && new Set(exams.map(m => m[1])).size === 1) out.exam = +ex[1];
+    if (ex && !take && !exams.some(m => m[2]) && new Set(exams.map(m => m[1])).size === 1) { out.exam = +ex[1]; out.quiz = /^quiz/i.test(ex[0]); }
     const noNoun = t.replace(/\breview (?:packets?|sheets?|guides?|slides?|sessions?|questions?|problems?)\b/ig, ' ');
     const learned = /\b(?:already|i(?:['’]?ve)?) (?:have )?(?:already )?(?:learn(?:ed|t)|studied|covered|went over|know|understand|did|took|taken)\s+(?:most of |all of |all )?(?:it|this|that|them|these|those|everything|all|most|the (?:material|content|topics?|stuff|class|course|unit|chapters?|lessons?))\b|\balready (?:learn(?:ed|t)|studied|covered) (?:in class\b|$)/i.test(noNoun);
     const again = /\b(?:i(?:['’]?m| am)? (?:just |only |mostly )?reviewing|(?:just|only|need to|want to|a|quick|to|me) (?:a )?(?:quick )?(?:review|recap|refresher?)|brush(?:ing)? up|refresh my|recap)\b/i.test(noNoun);
@@ -178,7 +179,7 @@
     if (out.review) add('review', 'Review, not new learning');
     const BAL = { 'More of Both': 'More videos and more practice', 'Mostly Practice': 'Mostly practice', 'Mostly Videos': 'Mostly videos', 'More Practice': 'More practice', 'More Videos': 'More videos' }; if (out.balance) add('balance', BAL[out.balance]);
     if (w) add('date', 'Finish ' + w.said);
-    if (out.off) add('days', out.off.length === 5 && !out.off.includes(0) ? 'Study on weekends only' : out.off.join() === '0,6' ? 'No studying on weekends' : out.off.length > 3 ? 'Study on ' + [0, 1, 2, 3, 4, 5, 6].filter(n => !out.off.includes(n)).map(n => cap(DAYS[n]) + 's').join(' and ') + ' only' : 'No studying on ' + out.off.map(n => cap(DAYS[n]) + 's').join(' and '));
+    if (out.off) add('days', out.off.join() === '1,2,3,4,5' ? 'Study on weekends only' : out.off.join() === '0,6' ? 'No studying on weekends' : out.off.length > 3 ? 'Study on ' + [0, 1, 2, 3, 4, 5, 6].filter(n => !out.off.includes(n)).map(n => cap(DAYS[n]) + 's').join(' and ') + ' only' : 'No studying on ' + out.off.map(n => cap(DAYS[n]) + 's').join(' and '));
     return out;
   }
 
@@ -200,10 +201,11 @@
       const keep = l.map((x, i) => { if (x) now = x; else if (/^\s*(?:appendix|grading|grade breakdown|polic(?:y|ies)|attendance|office hours|textbook|required (?:text|materials)|academic integrity|references|index|glossary)\b/i.test(String(lines[i].t))) now = null; const hit = !!now && now.some(n => scope.nums.includes(n)); return goal.scope ? hit : !hit; }); return { keep, seen, some: keep.some(Boolean), all: keep.every(Boolean) };
     }
     if (goal.exam) { /* a class schedule with its exams in it: what comes between the exam before and this one */
-      const at = lines.map((l, i) => { const c = cellsOf(l), parts = (c || [String(l.t).replace(/^[\s*•-]*(?:(?:week|wk|day|class|lecture)\s*\d+|[\d/]{3,10}|[a-z]{3,9}\.? \d{1,2})\s*[:–—-]?\s*/i, '')]).map(x => new RegExp('^(?:unit |midterm )?' + EXAM + '\\s*#?(\\d{1,2})\\b', 'i').exec(x.trim())), m = parts.find(Boolean); return m && String(l.t).trim().split(/\s+/).length <= 14 ? [+m[1], i] : null; }).filter(Boolean);
-      const me = at.find(x => x[0] === goal.exam); if (!me || at.filter(x => x[0] === goal.exam).length > 1) return null; const before = at.filter(x => x[1] < me[1]).pop(), from = before ? before[1] + 1 : 0;
+      const at = lines.map((l, i) => { const c = cellsOf(l), parts = (c || [String(l.t).replace(/^[\s*•-]*(?:(?:week|wk|day|class|lecture)\s*\d+|[\d/]{3,10}|(?!exam|test|quiz|midterm|final)[a-z]{3,9}\.? \d{1,2})\s*[:–—-]?\s*/i, '')]).map(x => new RegExp('^(?:unit |midterm )?' + EXAM + '\\s*#?(\\d{1,2})\\b', 'i').exec(x.trim())), m = parts.find(Boolean); return m && String(l.t).trim().split(/\s+/).length <= 14 ? [+m[1], i, /quiz/i.test(m[0])] : null; }).filter(Boolean);
+      /* a quiz between two exams does not end the part the next exam is about */
+      const mine = at.filter(x => x[0] === goal.exam && x[2] === !!goal.quiz), me = mine[0]; if (mine.length !== 1) return null; const before = at.filter(x => x[1] < me[1] && (goal.quiz || !x[2])).pop(), from = before ? before[1] + 1 : 0;
       const rows = labels(lines, 'week').map((x, i) => x || /^\s*(?:\d{1,2}\/\d{1,2}|(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.? \d{1,2})\b/i.test(String(lines[i].t))), n = (a, b) => rows.slice(a, b).filter(Boolean).length; if (n(from, me[1]) < 2 || n(me[1] + 1, lines.length) < 1) return null;
-      const keep = lines.map((_, i) => i >= from && i < me[1]); return { keep, seen: at.map(x => x[0]), some: true, all: false };
+      const keep = lines.map((_, i) => i >= from && i < me[1] && !at.some(x => x[1] === i)); return { keep, seen: at.map(x => x[0]), some: true, all: false };
     }
     return null;
   }

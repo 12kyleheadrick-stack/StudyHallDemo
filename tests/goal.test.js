@@ -50,6 +50,7 @@ const rows = [
   ['study, but not only on weekends', {}], ['I can\'t study on weekends or fridays', { off: '056' }], ['i can\'t study monday to wednesday', { off: '123' }],
   /* balance, exam number, days */
   ['no practice on weekends', { off: '06' }], ['not just videos, also practice', {}], ['more than just videos', {}], ['I failed exam 1, get me ready for exam 2', { exam: 2 }], ['exams 1 and 2', {}], ['only study monday and wednesday', { off: '02456' }], ['I can only study on tuesdays and thursdays', { off: '01356' }],
+  ['I already know chapter 1. My exam is in one week', { skip: 'chapter 1', date: '2026-12-31' }], ['I already know chapters 1-3 but my exam is on them', { only: 'chapters 1 to 3', review: 1 }], ['Only study on Sunday and Monday', { off: '23456' }], ['only study on Saturday and Sunday', { off: '12345' }],
   /* nothing to steer */
   ['', {}], ['Teach me everything I need to know to complete these calculus problems, including the foundational algebra skills.', {}], ['I have a biology exam coming up. Build a schedule that teaches me the material from the beginning.', {}], ['<img src=x onerror=alert(1)>', {}], ['week', {}], ['5 chapters', {}], ['World War 2', {}], ['Section 8 housing policy', {}]
 ];
@@ -67,6 +68,10 @@ ok('no such numbers: null, so nothing is guessed', G.inScope(L('Enzymes\nMitosis
 ok('other numbers only: nothing is kept, and the caller is told which there are', (r => !r.some && r.seen.join() === '1,2')(G.inScope(L('Week 1: A\nWeek 2: B'), G.read('weeks 6-8', T))));
 const X = 'Week 1: Atoms\nWeek 2: Bonds\nWeek 3: Exam 1\nWeek 4: Gases\nWeek 5: Acids\nWeek 6: Exam 2\nWeek 7: Salts';
 ok('exam 1: what comes before it', kept(X, 'prepare for exam 1') === 'Week 1: Atoms/Week 2: Bonds', kept(X, 'prepare for exam 1')); ok('exam 2: what comes between', kept(X, 'help me with test 2') === 'Week 4: Gases/Week 5: Acids', kept(X, 'help me with test 2'));
+const Q = 'Exam 1\nWeek 3: Bonds\nQuiz 1\nWeek 4: Gases\nWeek 5: Acids\nExam 2\nWeek 6: Salts';
+ok('a quiz between two exams does not cut the part short', kept(Q, 'prepare for exam 2') === 'Week 3: Bonds/Week 4: Gases/Week 5: Acids', kept(Q, 'prepare for exam 2'));
+ok('exam 1 and quiz 1 are not mixed up', kept('Week 1: Atoms\nWeek 2: Ions\nQuiz 1\nWeek 3: Bonds\nExam 1\nWeek 4: Gases', 'prepare for exam 1') === 'Week 1: Atoms/Week 2: Ions/Week 3: Bonds' && kept('Week 1: Atoms\nWeek 2: Ions\nQuiz 1\nWeek 3: Bonds\nExam 1\nWeek 4: Gases', 'help me with quiz 1') === 'Week 1: Atoms/Week 2: Ions');
+{ const days = t => G.read(t, T).chips.find(c => c.k === 'days').t; ok('the days shown are the days planned', /Sundays and Mondays only/.test(days('Only study on Sunday and Monday')) && /weekends only/.test(days('only study on Saturday and Sunday')), days('Only study on Sunday and Monday')); }
 ok('a study guide titled Exam 1 is used whole', G.inScope(L('Exam 1 study guide\nAtoms\nBonds\nGases'), G.read('exam 1', T)) === null);
 const t0 = Date.now(); for (const s of ['week '.repeat(120), 'chapter 1, '.repeat(55), '1'.repeat(600), 'only just '.repeat(60), 'more '.repeat(120)]) G.read(s, T); ok('odd text is read quickly', Date.now() - t0 < 300, Date.now() - t0);
 console.log(`\n${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);

@@ -458,16 +458,19 @@ function rebuildMods(rv, keepOrder) {
   rv.map = {}; rv.all.forEach(i => { rv.map[i.id] = i; });
 }
 function dirName(d) { return { foundations: 'Build up from the foundations', standard: 'Balanced: your topics, with prerequisites offered', targeted: 'Targeted: skip what you know, focus on what you named', advanced: 'Advanced: skip the basics' }[d] || d; }
+/* Takes back the date and days that a goal filled in, unless the student changed them since. */
+function unsteer(d, edit) {
+  const was = d.steered || {}, sb = edit ? savedPlan(d) || {} : {};
+  if (was.endDate && d.endDate === was.endDate) d.endDate = sb.endDate || ''; if (was.off && JSON.stringify(d.offDays || []) === was.off) d.offDays = (sb.offDays || []).slice();
+  d.steered = {};
+}
 /* A test date and study days written in the goal go into the empty fields of the plan. What the student set there stays, and what an earlier goal set is taken back. */
 function steerDraft(d, g, edit) {
-  if (edit && !goalChanged(d)) return;
-  const was = d.steered || {}, now = {}, sb = edit ? savedPlan(d) || {} : {}, J = x => JSON.stringify(x || []);
-  if (was.endDate && d.endDate === was.endDate) d.endDate = sb.endDate || ''; if (was.off && J(d.offDays) === was.off) d.offDays = (sb.offDays || []).slice();
+  unsteer(d, edit); const now = d.steered, sb = edit ? savedPlan(d) || {} : {}, J = x => JSON.stringify(x || []); if (edit && !goalChanged(d)) return;
   /* In a plan that exists, a new goal replaces what was saved, but not what the student just changed on the same screen. */
   const news = k => !edit || !g.changed || g.changed[k]; /* rewording the goal applies only what it now says differently */
   if (g.date && news('date') && (edit ? (d.endDate || '') === (sb.endDate || '') : !d.endDate)) d.endDate = now.endDate = g.date;
   if (g.off && news('off') && root.flag('studyDays') && (edit ? J(d.offDays) === J(sb.offDays) : !(d.offDays || []).length)) { d.offDays = g.off; now.off = J(g.off); }
-  d.steered = now;
 }
 /* What the student asked for in so many words. In a plan that exists it is applied when the goal text changed, except to choices changed in the same edit; in a new plan it fills what is still at its default. */
 const DEFAULTS = { learnBalance: 'Balanced', mode: 'Exam', reviewAmount: 'Moderate' }, untouched = (d, k) => (d[k] || DEFAULTS[k]) === ((savedPlan(d) || {})[k] || DEFAULTS[k]);
@@ -609,7 +612,7 @@ function startReview(choice, approved) {
   p.items.forEach(it => { if (it.origin === 'typed' || it.origin === 'interpreted') { const m = (d.mods || {})[it.orig] || (typedSet.has(it.orig) ? pm : ''); if (m) it.modName = m; } });
   /* "Apply it": practice on the real file, when the goal is about completing those problems */
   if (p.goal.applied) good.filter(s => s.kind === 'file').slice(0, 3).forEach(s => p.items.push({ id: 'ap' + uid(), name: ('Apply it: ' + s.name.replace(/\.[a-z0-9]+$/i, '')).slice(0, 70), orig: '', origin: 'applied', status: 'ok', include: true, nodeIds: [], note: 'Practice on the real problems in your file, once the skills above are in place.', conf: 'med', count: 0, from: [{ src: s.name, quote: '' }] }));
-  const rv = { ...(steer ? { steer: { since: steer.since, changed: edit ? steer.changed : null, order: !!p.inClassOrder, date: steer.date, off: steer.off, cut: p.goalCut || '', balance: steer.balance, review: steer.review, videos: steer.videos, chips: steer.chips } } : {}), items: p.items, all: p.items, goal: p.goal, ctx: p.ctx, warnings: p.warnings, deadline: p.deadline, empty: p.empty, notes: [], touched: false, depthExtra: 0, edit, srcs: k.sources.map(s => ({ name: s.name, kind: s.kind, status: s.status, msg: s.msg })), failed: bad.length, hasMaterial: good.length > 0, mods: [], map: {}, name, order: (choice && choice.ai && choice.order) || '' };
+  const rv = { ...(steer ? { steer: { since: steer.since, day: root.todayISO(), changed: edit ? steer.changed : null, order: !!p.inClassOrder, date: steer.date, off: steer.off, cut: p.goalCut || '', balance: steer.balance, review: steer.review, videos: steer.videos, chips: steer.chips } } : {}), items: p.items, all: p.items, goal: p.goal, ctx: p.ctx, warnings: p.warnings, deadline: p.deadline, empty: p.empty, notes: [], touched: false, depthExtra: 0, edit, srcs: k.sources.map(s => ({ name: s.name, kind: s.kind, status: s.status, msg: s.msg })), failed: bad.length, hasMaterial: good.length > 0, mods: [], map: {}, name, order: (choice && choice.ai && choice.order) || '' };
   if (steer) steerDraft(d, steer, edit);
   /* keep what the student typed in order unless something else (material, goal) calls for reordering */
   const reorder = !edit && (((good.length > 0 && !p.sourceOrder) || !!p.goal.text) && !p.inClassOrder || p.items.some(i => i.auto === 'prereq' && i.include));
@@ -1047,7 +1050,7 @@ function ikUseOptions(id) { const rv = R(); const it = find(id); if (!it) return
   rv.items = rv.all; rv.touched = false; rebuildMods(rv, rv.keepTyped && false); reapply(rv.goal.direction); }
 function ikKeep(id) { const it = find(id); if (!it) return; if (it.origin === 'typed' && it.status !== 'resource' && it.orig) nameRemember(it.orig, { k: 'keep', name: it.name }); it.status = 'ok'; it.include = true; it.note = it.status === 'resource' ? '' : 'Kept as you wrote it.'; it.options = []; const rv = R(); if (!rv.mods.some(m => m.items.includes(id))) { let m = rv.mods.find(x => x.name === 'Your topics'); if (!m) { m = { id: 'm' + (++IK.seq), name: 'Your topics', items: [] }; rv.mods.push(m); } m.items.push(id); } touch(); }
 function ikAccept(id) { const it = find(id); if (!it) return; const o = (it.options || [])[0]; if (!o) return ikKeep(id); const n = I.BY[o.id]; if (it.origin === 'typed' && it.orig) nameRemember(it.orig, { k: 'accept', name: n.name, nodeIds: [o.id] }); it.name = n.name; it.nodeIds = [o.id]; it.origin = 'interpreted'; ikKeep(id); it.note = 'You wrote “' + it.orig + '”. StudyMeadow read it as this.'; persist(); repaint(); }
-function ikBack() { if (!R()) return; if (daysOn()) noteDays(R().all); persist(); state.view = 'plan'; repaint(); }
+function ikBack() { if (!R()) return; if (daysOn()) noteDays(R().all); if (R().edit && steerOn()) unsteer(draft, true); /* the plan can be saved from that screen without another review */ persist(); state.view = 'plan'; repaint(); }
 function ikCancel() { IK.rv = null; clearSaved(draft); draft = null; root.go('dashboard'); }
 /* Remembered names: how this student renamed, accepted or kept a typed topic. Stays on this device only (never in plans, backups or accounts, never sent). */
 const NAMES_KEY = 'studyHallDemo_names', NAMES_MAX = 300;
@@ -1123,7 +1126,7 @@ function ikBuild() {
   const before = state.subjects.length; const saved = root.savePlan(); if (!saved || (!rv.edit && state.subjects.length === before)) { Object.assign(d, { mods: undefined }, was, { err: d.err }); repaint(); return; }
   if (!rv.edit && inc.some(i => i.premium)) saved.premium = { at: Date.now() };
   saved.course = (k.course || '').trim().slice(0, 60); saved.subjectArea = (k.subject || '').trim().slice(0, 60);
-  saved.goal = { text: rv.goal.text.slice(0, 600), direction: rv.goal.direction, reasons: rv.goal.reasons.slice(0, 4), tweaks: tw.map(t => ({ k: t.k, v: t.v })), at: (rv.steer && rv.steer.since) || (root.todayISO ? root.todayISO() : '') };
+  saved.goal = { text: rv.goal.text.slice(0, 600), direction: rv.goal.direction, reasons: rv.goal.reasons.slice(0, 4), tweaks: tw.map(t => ({ k: t.k, v: t.v })), at: (rv.steer && (rv.steer.since || rv.steer.day)) || (root.todayISO ? root.todayISO() : '') };
   names.forEach(n => { const x = meta[n]; if (!x) return; const m = root.metaOf(saved, n); m.src = x.src; if (x.why) m.why = x.why; if (x.from.length) m.from = x.from; if (x.nodes.length) m.nodes = x.nodes; });
   if (files.length && root.handleFiles) root.handleFiles(files, saved.materials, saved.id, true);
   root.save(); IK.rv = null; clearSaved(d); repaint();
