@@ -22,7 +22,9 @@ Tier M. Requested by Kyle on 2026-12-24. Cost: $0. The flag stays off until Kyle
 - No migration, and nothing runs on load. New plans get the optional field `autoFill: true`.
 - A plan without it keeps its own number of topics per day. Edit plan shows a tick box, "Fill my days automatically", unticked. Only ticking it and saving gives the unfinished topics new days. Finished work, study time and answers stay.
 - Saving an automatic plan without changing anything that affects the schedule leaves every day as it is (`fillKey`).
-- Rollback: set the flag to false. Plans keep the days they have. An automatic plan is then planned at 1 topic a day the next time it is saved.
+- A change that affects the schedule, such as another difficulty on a topic page, plans the unfinished topics again at the next save. As today, that also undoes moves made by hand.
+- A topic that is in progress is not divided again to make room. If its days no longer fit before the test, its parts share days.
+- Rollback: set the flag to false. Plans keep the days they have. An automatic plan is then planned at 1 topic a day the next time it is saved; answers, time and finished work stay.
 
 ## Acceptance check
 `tests/autodays.e2e.js`: no minutes lost, order kept, nothing on the review day or after the test when it can fit, days off and picked days respected, saving again changes nothing, finished work and time never lost, old plans unchanged with the flag on, and the three steps on desktop and a 390px phone.
