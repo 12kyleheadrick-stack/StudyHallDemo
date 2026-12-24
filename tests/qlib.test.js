@@ -14,7 +14,7 @@ const SKIP = ['geoproof', 'construct', 'prooftech', 'm_complex', 'm_topology', '
   'congruence', 'md_triproof', 'md_trianglecenters', 'm_geomdiff', 'invderiv', 'invtrigderiv', 'm_ode2', 'ml_ode2', 'm_laplace', 'ml_laplace', 'm_pde', 'm_limit', 'm_timeseries', 'md_geomdist', 'm_oprs', 'mp_optim'];
 (async () => {
   const b = await chromium.launch(); const p = await b.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
-  await p.goto('file://' + path.resolve(process.argv[2] || 'index.html'));
+  await p.goto('file://' + path.resolve(process.argv[2] || 'index.html') + '?flag=miniTests:off');
   let pass = 0, fail = 0; const ok = (n, c, d) => { if (c) pass++; else { fail++; console.log('FAIL ' + n + (d ? '  [' + String(d).slice(0, 300) + ']' : '')); } };
   const r = await p.evaluate((SKIP) => {
     const out = { bad: [], gens: 0, qs: 0, entries: 0, uncovered: [], stolen: [], shadowed: [] };

@@ -133,7 +133,7 @@ const LEGACY = S => Object.fromEntries(Object.entries(S).map(([name, T]) => [nam
   [undefined, 1].forEach(qv => [0, 1].forEach(practiceSet => { const a = { id: 'old1', topic, practiceSet, correct: { 0: true, 3: true } }; if (qv) a.qv = qv; const x = JSON.stringify(questionsFor(a, { id: 'x', name, topics: [topic], schedule: {} })); for (let i = 0; i < x.length; i++) h = (h * 33 ^ x.charCodeAt(i)) >>> 0; })); return [topic, h.toString(36)]; }))]));
 (async () => {
   const b = await chromium.launch(); const p = await b.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
-  await p.goto('file://' + path.resolve(process.argv.slice(2).find(a => a[0] !== '-') || 'index.html'));
+  await p.goto('file://' + path.resolve(process.argv.slice(2).find(a => a[0] !== '-') || 'index.html') + '?flag=miniTests:off');
   let pass = 0, fail = 0; const ok = (n, c, d) => { if (c) pass++; else { fail++; console.log('FAIL ' + n + (d ? '  [' + String(d).slice(0, 400) + ']' : '')); } };
   const got = await p.evaluate(W => W.map(([c, t]) => { const s = { id: 'x', name: c, topics: [t] }, m = materialOf(s, t); return { math: !!m.cat || !!(m.e && m.e.k === 'math'), has: hasPractice(s, t) || !!kbFor(s, t), text: m.cat ? m.cat.re.source : m.e ? m.e.mod + ' ' + m.e.t.map(x => x[0]).join(' ') : '' }; }), WANT);
   WANT.filter(w => w[2][0] === '!').forEach(([c, t, w]) => { const g = got[WANT.findIndex(x => x[0] === c && x[1] === t)]; ok(`${c} / ${t} does not get ${w.slice(1)}`, w === '!math' ? !g.math : !g.text.includes(w.slice(1)), g.text); });
@@ -188,7 +188,7 @@ const LEGACY = S => Object.fromEntries(Object.entries(S).map(([name, T]) => [nam
     const c = await b.newContext(); /* only the first load is given data; the second must find what the first one saved. Over http: Chromium can forget file:// storage on a quick reload, with the live version too */
     const page = path.resolve(process.argv.slice(2).find(a => a[0] !== '-') || 'index.html'), TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css' };
     const sv = require('http').createServer((rq, rs) => { const f = path.join(path.dirname(page), path.normalize(decodeURIComponent(rq.url.split('?')[0]))); fs.readFile(f, (e, d) => { if (e) { rs.writeHead(404); return rs.end(); } rs.writeHead(200, { 'content-type': TYPES[path.extname(f)] || 'application/octet-stream' }); rs.end(d); }); });
-    await new Promise(done => sv.listen(0, '127.0.0.1', done)); const home = 'http://127.0.0.1:' + sv.address().port + '/' + path.basename(page);
+    await new Promise(done => sv.listen(0, '127.0.0.1', done)); const home = 'http://127.0.0.1:' + sv.address().port + '/' + path.basename(page) + '?flag=miniTests:off';
     const seed = JSON.stringify({ subjects: [plan], quickTasks: [], settings: {}, logged: {} });
     const q = await c.newPage(); await q.addInitScript(v => { if (!sessionStorage.getItem('seeded')) { sessionStorage.setItem('seeded', '1'); localStorage.setItem('studyHallDemo_v1', v); } }, seed);
     const read = async first => { await q.goto(home); const r = await q.evaluate(first => { const s = state.subjects[0], by = id => Object.values(s.schedule).flat().find(a => a.id === id); if (first) { by('rl0').correct[1] = true; Object.assign(by('rl4'), { correct: { 3: true }, qv: 2 }); save(); } return JSON.stringify(Object.values(s.schedule).flat().filter(a => /^rl/.test(a.id)).map(a => [a.id, a.qv || 0, a.correct, questionsFor(a, s).map(x => x.q)])); }, first); return r; };
@@ -203,7 +203,7 @@ const LEGACY = S => Object.fromEntries(Object.entries(S).map(([name, T]) => [nam
   { const plans = [...new Set(WANT.map(w => w[0]))].map((name, i) => { const topics = [...new Set(WANT.filter(w => w[0] === name).map(w => w[1]).concat(['Functions', 'Linear functions', 'Trig functions', 'Function of the kidney', 'Functions of two variables']))];
       return { id: 'load' + i, name, topics, cards: [], materials: [], topicMeta: {}, mode: 'topics', difficulty: 'Moderate', endDate: '2099-01-31', schedule: { '2099-01-01': topics.map((t, j) => ({ id: 'l' + i + '_' + j, type: 'Practice', topic: t, durationMin: 20, done: false, practiceSet: 0 })) } }; });
     const c = await b.newContext(); await c.addInitScript(v => localStorage.setItem('studyHallDemo_v1', v), JSON.stringify({ subjects: plans, quickTasks: [], settings: {}, logged: {} }));
-    const q = await c.newPage(), bad = []; q.on('pageerror', e => bad.push(e.message)); await q.goto('file://' + path.resolve(process.argv.slice(2).find(a => a[0] !== '-') || 'index.html'));
+    const q = await c.newPage(), bad = []; q.on('pageerror', e => bad.push(e.message)); await q.goto('file://' + path.resolve(process.argv.slice(2).find(a => a[0] !== '-') || 'index.html') + '?flag=miniTests:off');
     const seen = await q.evaluate(() => ({ html: document.getElementById('app').innerHTML.length, plans: typeof state === 'undefined' ? 0 : state.subjects.length })).catch(e => ({ html: 0, plans: 0, e: e.message }));
     ok('the app opens with every one of these topics already saved', !bad.length && seen.html > 500 && seen.plans === plans.length, bad.join(' | ') + ' ' + JSON.stringify(seen)); await c.close(); }
   /* standard lesson titles (tests/lesson-titles.json): the material of each was read and approved. A change fails here until someone reads the new match and runs this file with --update. */

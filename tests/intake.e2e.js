@@ -21,7 +21,7 @@ const goalFound = 'Create a schedule that teaches me the foundational algebraic 
     p.on('pageerror', e => p.errs.push('pageerror: ' + e.message)); p.on('console', m => { const t = m.text(); if ((m.type() === 'error' || m.type() === 'warning') && !/^Warning: /.test(t) && !/standardFontDataUrl|favicon/.test(t)) p.errs.push(m.type() + ': ' + t.slice(0, 200)); });
     p.on('dialog', d => { p.errs.push('browser dialog'); d.dismiss(); }); p.ctx = ctx; all.push(p);
     await p.route(WORKER + '/link**', async r => { const u = new URL(r.request().url()).searchParams.get('url'); const h = (routes || {})[u]; if (!h) return r.fulfill({ status: 200, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' }, body: JSON.stringify({ ok: false, reason: 'unreachable' }) }); if (h.json) return r.fulfill({ status: 200, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' }, body: JSON.stringify(h.json) }); return r.fulfill({ status: 200, contentType: 'application/octet-stream', headers: { 'Access-Control-Allow-Origin': '*', 'Access-Control-Expose-Headers': 'X-Source-Type', 'X-Source-Type': h.bin }, body: h.body }); });
-    await p.goto(base + qs); return p;
+    await p.goto(base + (qs || '?') + (qs ? '&' : '') + 'flag=goalSteer:off'); return p; /* the goal box that steers has its own suite, goal.e2e.js */
   };
   const st = p => p.evaluate(() => JSON.parse(localStorage.getItem('studyHallDemo_v1') || '{"subjects":[]}'));
   const settle = async p => { await p.waitForFunction(() => { const e = document.getElementById('ik-sources'); return !e || !/Reading|Getting the page reader/.test(e.innerText); }, null, { timeout: 30000 }); };

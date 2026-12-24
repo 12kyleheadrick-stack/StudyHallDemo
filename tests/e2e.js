@@ -3,7 +3,7 @@
 // Prints PASS/FAIL lines and exits 1 if anything failed.
 const { chromium } = require('playwright'); const fs = require('fs'); const path = require('path'); const os = require('os');
 function copyTestSite(src, dest) {
-  for (const f of ['app.js', 'sync.js', 'accounts.js', 'mastery.js', 'intake.js', 'premium.js', 'premium-state.js', 'premium-pay.js', 'intake-ui.js', 'style.css',
+  for (const f of ['app.js', 'sync.js', 'accounts.js', 'mastery.js', 'intake.js', 'goal.js', 'premium.js', 'premium-state.js', 'premium-pay.js', 'intake-ui.js', 'style.css',
     'icons', 'vendor/poppins.woff2', 'vendor/nunito.woff2', 'catalog']) {
     fs.cpSync(path.join(src, f), path.join(dest, f), { recursive: true });
   }
@@ -32,7 +32,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     p.on('pageerror', e => p.errs.push('pageerror: ' + e.message));
     p.on('console', m => { if (m.type() === 'error' || m.type() === 'warning') p.errs.push(m.type() + ': ' + m.text().slice(0, 160)) });
     p.on('dialog', d => { p.errs.push('browser dialog: ' + d.type()); d.dismiss() });
-    p.ctx = ctx; errsAll.push(p); await p.goto(target + (/\?/.test(target) ? '' : '?flag=design2:off&flag=themes:off&flag=autoDays:off')); return p;
+    p.ctx = ctx; errsAll.push(p); await p.goto(target + (/\?/.test(target) ? '' : '?flag=design2:off&flag=themes:off&flag=miniTests:off&flag=autoDays:off')); return p;
   };
   const addPlan = async (p, name, topics, extra = {}) => {
     await p.evaluate(([name, topics, extra]) => { goAdd(); draft.name = name; draft.topics = topics; Object.assign(draft, extra); savePlan(); }, [name, topics, extra]);
