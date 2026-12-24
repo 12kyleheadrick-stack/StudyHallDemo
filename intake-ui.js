@@ -654,10 +654,11 @@ function goalAnswer(p, ai, g) {
   const no = new Set(ai.filter(t => t.wanted === false).map(t => t.name.toLowerCase())); let cut = 0;
   p.items.forEach(it => { if (it.locked || !it.include || it.origin !== 'material' || !no.has(String(it.orig || it.name).toLowerCase())) return; it.include = false; it.auto = 'scope'; it.skippedWhy = 'Premium read that your goal does not ask for this. Tick it to add it back.'; cut++; });
   /* A skill that is already in the list (from the files or typed) moves to its place in the learning order; the others are added. */
-  const same = n => i => i.origin !== 'prereq' && [i.name, i.orig].some(x => String(x || '').toLowerCase() === n), add = [];
-  g.basics.forEach((b, rank) => { const hit = p.items.filter(same(b.name.toLowerCase())), it = hit.find(i => i.include && !i.locked); if (it) it.rank = rank; if (it || b.listed || hit.some(i => i.locked)) return;
+  const same = n => i => i.origin !== 'prereq' && [i.name, i.orig].some(x => String(x || '').toLowerCase() === n), add = [], idle = [];
+  g.basics.forEach((b, rank) => { const hit = p.items.filter(same(b.name.toLowerCase())), free = hit.filter(i => !i.locked && i.status === 'ok'), it = free.find(i => i.include) || free[0]; if (it) { it.rank = rank; if (!it.include) idle.push(it.name); } if (it || b.listed || hit.some(i => i.locked)) return;
     const r = I.interpretEntry(b.name, p.ctx); add.push({ rank, id: 'p' + uid(), name: b.name, orig: b.name, origin: 'prereq', status: 'ok', include: true, auto: '', nodeIds: r.status === 'ok' ? r.nodeIds || [] : [], conf: 'med', count: 0, from: [], note: '“' + b.for + '” needs this.' }); });
   if (add.length) { const named = new Set(add.map(a => a.name.toLowerCase())); for (let i = p.items.length - 1; i >= 0; i--) if (p.items[i].origin === 'prereq' && named.has(p.items[i].name.toLowerCase())) p.items.splice(i, 1); p.items.unshift(...add); }
+  if (idle.length) p.warnings.unshift('Your goal needs ' + idle.join(', ') + ', but your files leave ' + (idle.length === 1 ? 'it' : 'them') + ' out or are unclear. Tick ' + (idle.length === 1 ? 'it' : 'them') + ' if you want to study ' + (idle.length === 1 ? 'it' : 'them') + '.');
   if (g.found === 'none' || (g.found === 'part' && (g.missing || !g.basics.length))) p.warnings.unshift(g.found === 'none' ? 'Your files do not have what your goal asks for' + (g.missing ? ' (' + g.missing + ')' : '') + ', so nothing was left out. Add a file that has it, or change your goal.' : g.missing ? 'Your files do not have everything your goal asks for. Not found: ' + g.missing + '.' : 'Your files may not have everything your goal asks for.');
   p.inClassOrder = true; p.goalCut = cut ? 'done' : ''; return p;
 }

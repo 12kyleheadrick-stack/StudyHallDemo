@@ -479,8 +479,8 @@ export function cleanTopics(raw, sources) {
 export function cleanGoal(a, rows) {
   const key = t => plain(t, 120).toLowerCase(), names = new Map(rows.map(r => [key(r.name), r.name])), want = new Set((Array.isArray(a.topics) ? a.topics : []).filter(t => t && t.wanted !== false).map(t => key(t.name))), basics = new Map(); let added = 0;
   for (const b of Array.isArray(a.basics) ? a.basics : []) {
-    const name = plain(b && b.name, 80), k = key(name), by = names.get(key(b && b.for)); if (name.length < 2 || !/\p{L}/u.test(name) || !by || basics.has(k)) continue;
-    if (names.has(k)) { if (k !== key(by)) { want.add(k); basics.set(k, { name: names.get(k), for: by, listed: true }); } } else if (added < MAX_BASICS) { added++; basics.set(k, { name, for: by }); }
+    const k = key(b && b.name), name = names.get(k) || plain(b && b.name, 80), by = names.get(key(b && b.for)); if (name.length < 2 || !/\p{L}/u.test(name) || !by || basics.has(k) || basics.has(key(name))) continue;
+    if (names.has(k)) { if (k !== key(by)) { want.add(k); basics.set(k, { name, for: by, listed: true }); } } else if (added < MAX_BASICS) { added++; basics.set(key(name), { name, for: by }); }
   }
   let found = FOUND.includes(a.found) ? a.found : 'part'; const asked = s => rows.some(r => want.has(key(r.name)) && r.status === s);
   if (basics.size && found === 'none') found = 'part';
