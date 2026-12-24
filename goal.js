@@ -60,7 +60,7 @@
     for (let m; (m = head.exec(t));) {
       const unit = unitOf(m[1]), nums = new Set([+m[3]]); let last = +m[3], at = m.index + m[0].length;
       for (let r; (r = next.exec(t.slice(at)));) { if (r[2] && (unitOf(r[2]) !== unit || !/^(?:-|–|—|to|thru|through|until|till)$/i.test(r[1]))) break; /* a part named with its own word is read on its own: "chapter 5, chapter 4 is done" */ const n = +r[3]; if (/^(?:-|–|—|to|thru|through|until|till)$/i.test(r[1]) && n > last && n - last < LAST) for (let i = last; i <= n; i++) nums.add(i); else nums.add(n); last = n; at += r[0].length; }
-      const before = t.slice(0, m.index), gap = t.slice(end, m.index), sentence = gap.split(/[.;!?\n]/).pop(), fresh = !prev || sentence !== gap, joined = !fresh && /^[\s,&]*(?:(?:and|or|also|plus|then|as well as|even)\b[\s,]*)*(?:the\s+)?$/i.test(gap);
+      const before = t.slice(0, m.index), gap = t.slice(end, m.index), sentence = gap.split(/[.;!?\n]/).pop(), fresh = prev === null || sentence !== gap, joined = !fresh && /^[\s,&]*(?:(?:and|or|also|plus|then|as well as|even)\b[\s,]*)*(?:the\s+)?$/i.test(gap);
       const clause = sentence.split(/,|\b(?:but|however|then|so|just|only|instead|because|since i)\b|\band\s+(?=(?:teach|do|study|show|give|start|cover|focus|learn|help|include|want|need|review|go|i|i'm|make|have|also)\b)/i).pop();
       let kind = 'take', open = 0; head.lastIndex = at; const o = onward.exec(t.slice(at)); if (o) { open = 1; at += o[0].length; }
       const tail = t.slice(at), onlyAfter = /^\s*(?:material |stuff |content |topics? |please )?(?:only\b|and (?:nothing else|that'?s it)\b)/i.test(tail);
@@ -93,7 +93,7 @@
       if (open) upFrom(last).forEach(n => nums.add(n));
       /* "weeks 6-8 but not 7" */
       for (let r; (r = less.exec(t.slice(at)));) { at += r[0].length; const cut = [+r[1]]; let l = +r[1]; for (let q; (q = next.exec(t.slice(at))) && !q[2];) { const n = +q[3]; if (/^(?:-|–|—|to|thru|through|until|till)$/i.test(q[1]) && n > l) for (let i = l; i <= n; i++) cut.push(i); else cut.push(n); l = n; at += q[0].length; } if (kind === 'take' || kind === 'drop') cut.forEach(n => nums.delete(n)); }
-      head.lastIndex = at; end = at; prev = kind; const l = [...nums].filter(n => n > 0).sort((a, b) => a - b); if (joined && /^\s*(?:are|were)\b/i.test(rest) && (said === 'knew' || said === 'drop') && out.take.length) out[said].push(out.take.pop()); /* "weeks 1-3 and week 5 are done" */
+      head.lastIndex = at; end = at; prev = kind; const l = [...nums].filter(n => n > 0).sort((a, b) => a - b); if (/^\s*(?:and|&)\s*$/i.test(gap) && /^\s*(?:are|were)\b/i.test(rest) && (said === 'knew' || said === 'drop') && out.take.length) out[said].push(out.take.pop()); /* "weeks 1-3 and week 5 are done" */
       if (l.length) (kind ? out[kind] : first ? firsts : unread).push({ unit, nums: l, exam });
     }
     if (out.take.length) out.take.push(...firsts); /* "weeks 1-4 first, then weeks 5-8": both. Alone, "chapter 4 first" is an order, not a limit. */
