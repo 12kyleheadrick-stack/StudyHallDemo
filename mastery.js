@@ -100,9 +100,11 @@
     if (!active() || !n) return;
     a.mFirst = a.mFirst || {}; a.mMiss = a.mMiss || {};
     if (ok) { if (!a.mMiss[qi]) a.mFirst[qi] = true; } else a.mMiss[qi] = a.mMiss[qi] || true; /* a mini test counts the wrong tries here */
-    var pct = Math.floor(Object.keys(a.mFirst).length / n * 100);
-    var m = mOf(s, t); if (pct > (+m.best || 0)) m.best = pct;
+    rescore(s, t, a, n);
   }
+  /* Only marks of questions this set really has: after a change of level a set can be shorter than the marks that were kept. */
+  function firstPct(a, n) { var f = a.mFirst || {}; return n ? Math.floor(Object.keys(f).filter(function (k) { return f[k] && +k < n; }).length / n * 100) : 0; }
+  function rescore(s, t, a, n) { var pct = firstPct(a, n), m = mOf(s, t); if (pct > (+m.best || 0)) m.best = pct; }
 
   /* ---- video progress from the iframe's postMessage events ---- */
   function credit(s, t, cur, dv, dur) {
@@ -307,6 +309,6 @@
   api.active = active; api.hasPin = hasPin; api.locked = locked; api.gate = gate; api.canComplete = canComplete;
   api.blockToggle = blockToggle; api.blockBlock = blockBlock; api.onAnswer = onAnswer; api.askPin = askPin;
   api.topicBox = topicBox; api.card = card; api.chkAttr = chkAttr; api.cardNote = cardNote; api.embedQuery = embedQuery; api.iframeAttrs = iframeAttrs;
-  api.refresh = refresh; api.passPct = passPct;
+  api.refresh = refresh; api.passPct = passPct; api.firstPct = firstPct; api.rescore = rescore;
   root.StudyHallMastery = api;
 })(window);

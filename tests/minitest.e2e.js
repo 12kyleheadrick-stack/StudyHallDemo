@@ -44,6 +44,12 @@ let pass = 0, fail = 0; const ok = (n, c, d) => { if (c) { pass++; console.log('
     return { bad: bad.slice(0, 3), n: of('Times tables', 0).length, seven: of('7 times table', 0).length, hist: MINI_TESTS.facts.of('Table of contents') }; });
   ok('times tables: 20 questions, each answer multiplied out again', facts.n === 20 && !facts.bad.length && facts.hist === null, facts);
   ok('7 times table: 15 to 20 questions, all about 7', facts.seven >= 15 && facts.seven <= 20, facts.seven);
+  const names = await p.evaluate(() => { const s = { id: 's', name: 'Math', cards: [] }, out = {}; for (const t of ['Multiplication facts 0-12', 'times tables 2-20', 'times tables 10-15', '13 times table', 'Times tables up to 12', 'times tables (6-8)', '6, 7 and 9 times tables', 'Seven times table', '0 times table', 'Multiplication facts']) { const seen = new Set(), dup = [], odd = []; let n = 99;
+    for (let k = 0; k < 40; k++) { const q = questionsFor({ id: 'x', topic: t, practiceSet: k, level: 'Moderate' }, s), f = new Set(); n = Math.min(n, q.length); q.forEach(x => { const m = /^(\d+) x (\d+|\?) = (\d+|\?)$/.exec(x.q); if (!m) return odd.push(x.q); seen.add(+m[1]); const y = m[2] === '?' ? +x.ans : +m[2], key = [Math.min(+m[1], y), Math.max(+m[1], y)].join('x'); if (+m[1] * y !== (m[3] === '?' ? +x.ans : +m[3]) || (m[2] === '?' && m[1] === '0')) odd.push(x.q); if (f.has(key)) dup.push(key); f.add(key); }); }
+    out[t] = { tables: [...seen].sort((a, b) => a - b).join(), n, dup: dup.length, odd: odd.slice(0, 2) }; } return out; });
+  const span = (a, b) => Array.from({ length: b - a + 1 }, (_, i) => a + i).join(), wantT = { 'Multiplication facts 0-12': span(0, 12), 'times tables 2-20': span(2, 20), 'times tables 10-15': span(10, 15), '13 times table': '13', 'Times tables up to 12': span(2, 12), 'times tables (6-8)': '6,7,8', '6, 7 and 9 times tables': '6,7,9', 'Seven times table': '7', '0 times table': '0', 'Multiplication facts': span(2, 12) };
+  ok('times tables: exactly the tables the topic names, no impossible question', Object.keys(wantT).every(t => names[t].tables === wantT[t] && !names[t].odd.length && names[t].n >= (t[0] === '0' ? 12 : 15)), names);
+  ok('times tables: with three or more tables no question gives away another', Object.keys(wantT).every(t => wantT[t].split(',').length < 3 || !names[t].dup), names);
   const kb = await p.evaluate(() => { const bad = []; let least = 99, most = 0; KB.forEach(e => { const pool = (e.q || []).length + (e.t.length >= 3 ? e.t.length : 0); const s = { id: 's', name: 'x', topics: [], cards: [] }; const keep = kbFor; try { kbFor = () => e; const q = miniQuestions({ id: 'x', topic: 'T', practiceSet: 1 }, s, 'T', null, false); if (!q.length || q.length > 10 || new Set(q.map(x => x.q)).size !== q.length) bad.push(e.t[0][0] + ' ' + q.length); q.forEach(x => { const src = (e.q || []).find(y => y[0] === x.q), term = e.t.find(y => x.q.endsWith('? ' + y[1])); if (src ? x.opts[x.ans] !== src[1][src[2]] : !term || !e.t.some(y => y[1] === term[1] && y[0] === x.opts[x.ans])) bad.push('key ' + x.q); }); least = Math.min(least, q.length); most = Math.max(most, q.length); } finally { kbFor = keep; } }); return { bad: bad.slice(0, 5), least, most, n: KB.length }; });
   ok('library topics (' + kb.n + '): the test uses only hand-written questions, with their own key, 3 to 10 of them', !kb.bad.length && kb.least >= 3 && kb.most === 10, kb);
 
@@ -51,6 +57,7 @@ let pass = 0, fail = 0; const ok = (n, c, d) => { if (c) { pass++; console.log('
   let aid = await open(p, 'Times tables'), B = await blk(p, 'Times tables');
   ok('the screen shows all 20 questions', B.n === 20 && (await p.locator('.mini .mq').count()) === 20 && /20 questions/.test(await p.locator('#mh-' + aid).textContent()));
   await p.fill('#qa-' + aid + '-5', '55'); await type(p, aid, 0, '9999');
+  ok('the feedback line is in the page before its first message, so it is announced', await p.evaluate(id => getComputedStyle(document.getElementById('qf-' + id + '-7')).display !== 'none', aid));
   ok('first wrong try: no answer yet, one try left', /1 try left/.test(await fb(p, aid, 0)) && !(await fb(p, aid, 0)).includes(B.qs[0].ans + '.'));
   await type(p, aid, 0, '9998');
   ok('second wrong try: the answer shows and the question is closed', (await fb(p, aid, 0)).includes('The answer is ' + B.qs[0].ans + '.') && (await p.locator('#qa-' + aid + '-0').count()) === 0);
@@ -90,8 +97,26 @@ let pass = 0, fail = 0; const ok = (n, c, d) => { if (c) { pass++; console.log('
   ok('lock on: no "same questions again" once answers were shown', (await p.locator('text=Same questions again').count()) === 0);
 
   ok('lock on: practice that reached the pass mark is finished', best < 80 || after.a.done === true, after.a);
+  // the first-try rule cannot be walked around by asking the same questions again
+  await p.evaluate(() => { const s = state.subjects[0]; s.topicMeta.Mitosis.mastery.best = 0; const a = topicBlocks(s, 'Mitosis').Practice[0].a; a.done = false; newSet(a.id); }); B = await blk(p, 'Mitosis');
+  for (let i = 0; i < B.n; i++) { await pick(i, false); await pick(i, true); } const set0 = (await blk(p, 'Mitosis')).a.practiceSet;
+  ok('lock on: every question right on the second try scores 0% and does not finish', (await p.evaluate(() => state.subjects[0].topicMeta.Mitosis.mastery.best)) === 0 && !(await blk(p, 'Mitosis')).a.done && (await p.locator('text=Same questions again').count()) === 0 && (await p.locator('text=Finish test').count()) === 0);
+  await p.evaluate(id => retryPractice(id), aid); const again = await blk(p, 'Mitosis');
+  ok('lock on: asking again gives another set, never the same page of answers', again.a.practiceSet === set0 + 1 && JSON.stringify(again.qs) !== JSON.stringify(B.qs));
+  const mix = await p.evaluate(() => { const s = state.subjects[0], a = topicBlocks(s, 'Mitosis').Practice[0].a, base = Object.fromEntries(kbPool(kbFor(s, 'Mitosis'), s, 'Mitosis').map(q => [q.q, q.opts[q.ans]])); let bad = 0, moved = 0; for (let k = 1; k < 9; k++) questionsFor({ ...a, practiceSet: k }, s).forEach((q, i) => { if (q.opts[q.ans] !== base[q.q]) bad++; if (q.ans !== questionsFor({ ...a, practiceSet: 0 }, s).find(x => x.q === q.q)?.ans) moved++; }); return { bad, moved }; });
+  ok('a repeated test mixes its choices and keeps every key right', !mix.bad && mix.moved > 10, mix);
+  // marks past the end of a test that got shorter do not count
+  const over = await p.evaluate(() => { const s = state.subjects[0], a = { mFirst: { 0: true, 1: true, 8: true, 9: true } }; return StudyHallMastery.firstPct(a, 8); }); ok('lock on: marks past the end of the test do not raise the score', over === 25, over);
+  // two devices, half of the test each
+  await p.evaluate(() => { newSet(topicBlocks(state.subjects[0], 'Mitosis').Practice[0].a.id); }); B = await blk(p, 'Mitosis');
+  const two = await p.evaluate(n => { const s = state.subjects[0]; s.topicMeta.Mitosis.mastery.best = 0; save(); const copy = () => JSON.parse(JSON.stringify(state)), base = copy(), A = copy(), C = copy(), half = Math.floor(n / 2);
+    const mark = (st, from, to) => { const a = Object.values(st.subjects[0].schedule).flat().find(x => x.type === 'Practice' && x.topic === 'Mitosis'); a.qv = 3; a.correct = {}; a.mFirst = {}; for (let i = from; i < to; i++) { a.correct[i] = true; a.mFirst[i] = true; } }; mark(A, 0, half); mark(C, half, n);
+    const m = StudyHallSync.merge({ state: base }, { state: A }, { state: C }).state; const a = Object.values(m.subjects[0].schedule).flat().find(x => x.type === 'Practice' && x.topic === 'Mitosis'); const mine = topicBlocks(s, 'Mitosis').Practice[0].a; Object.assign(mine, { qv: a.qv, correct: a.correct, mFirst: a.mFirst, started: true }); save(); render(); return { n: Object.keys(a.correct).length, done: !!mine.done }; }, B.n);
+  ok('two devices, half each: all marks are combined and the test offers Finish', two.n === B.n && !two.done && (await p.locator('text=Finish test').count()) === 1, two);
+  await p.click('text=Finish test'); after = await blk(p, 'Mitosis'); ok('Finish test completes it and gives the score to the lock', after.a.done === true && (await p.evaluate(() => state.subjects[0].topicMeta.Mitosis.mastery.best)) === 100 && (await p.locator('text=Finish test').count()) === 0);
+  await p.evaluate(() => { newSet(topicBlocks(state.subjects[0], 'Mitosis').Practice[0].a.id); });
   // below the pass mark: nothing is finished, and the lock stays
-  await p.click('.mq-end button'); B = await blk(p, 'Mitosis'); await p.evaluate(() => { state.subjects[0].topicMeta.Mitosis.mastery.best = 0; topicBlocks(state.subjects[0], 'Mitosis').Practice[0].a.done = false; save(); });
+  B = await blk(p, 'Mitosis'); await p.evaluate(() => { state.subjects[0].topicMeta.Mitosis.mastery.best = 0; topicBlocks(state.subjects[0], 'Mitosis').Practice[0].a.done = false; save(); });
   for (let i = 0; i < B.n; i++) for (let k = 0; k < 3; k++) await pick(i, false);
   after = await blk(p, 'Mitosis'); ok('lock on: a failed test does not finish the practice or unlock it', !after.a.done && await p.evaluate(() => !StudyHallMastery.gate(state.subjects[0], 'Mitosis').practiceOk));
 

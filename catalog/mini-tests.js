@@ -6,6 +6,14 @@
    would put those marks beside other questions, so a change needs a new version number in questionVersion() (app.js). */
 (function (root) {
   'use strict';
+  const span = (lo, hi) => Array.from({ length: hi - lo + 1 }, (_, i) => lo + i);
+  /* Multiplication facts of these tables. With three or more tables each fact comes once (`fact`), so one question never gives away another. A missing factor is never asked for table 0, where every number fits. */
+  function drills(tables, lo, hi) {
+    const some = tables.filter(x => x > 0), pick = (r, l) => l[Math.floor(r() * l.length)], fact = (x, y) => tables.length > 2 ? Math.min(x, y) + 'x' + Math.max(x, y) : '';
+    const say = r => { const x = pick(r, tables), y = lo + Math.floor(r() * (hi - lo + 1)); return { q: x + ' x ' + y + ' = ?', ans: String(x * y), fact: fact(x, y) }; };
+    const miss = r => { const x = pick(r, some), y = lo + Math.floor(r() * (hi - lo + 1)); return { q: x + ' x ? = ' + x * y, ans: String(y), fact: fact(x, y) }; };
+    return some.length ? [say, miss] : [say];
+  }
   root.MINI_TESTS = {
     DEFAULT: 8, POOL_MAX: 10,
     sizes: [
@@ -24,18 +32,19 @@
       ['differential equation|', 4], ['(taylor|maclaurin)', 4], ['power series|', 4], ['alternating series|', 4], ['multiple integrals', 4], ['vector calculus', 4], ['eigen', 4],
       ['mathematical induction', 4], ['trig(onometric)?[- ]sub', 3], ['surfaces? (areas? )?of', 3]
     ],
-    /* Times tables: the library has whole-number arithmetic, but no plain multiplication facts. `topic` is tested on the student's wording, in math and unnamed plans. */
-    facts: { topic: /^(the )?((\d{1,2}(s|'s)? )?times tables?( facts)?|multiplication (facts|tables?))( (for |of )?(\d{1,2}(s|'s)?)?( ?(-|to|and|through) ?\d{1,2}s?)?)?$/i,
-      cat: { re: /^times table practice$/, drill: [
-        (r, L) => { const a = 2 + Math.floor(r() * 11), b = 2 + Math.floor(r() * 11); return { q: a + ' x ' + b + ' = ?', ans: String(a * b) }; },
-        (r, L) => { const a = 2 + Math.floor(r() * 11), b = 2 + Math.floor(r() * 11); return { q: a + ' x ? = ' + a * b, ans: String(b) }; }] } }
+    /* Times tables: the library has whole-number arithmetic, but no plain multiplication facts. The wording is tested in math and unnamed plans. */
+    facts: { cat: { re: /^times table practice$/, drill: drills(span(2, 12), 2, 12) } }
   };
-  /* "7 times table" drills that table; "times tables 6 to 9" drills those; the plain name drills 2 to 12 */
-  const F = root.MINI_TESTS.facts;
-  F.of = function (topic) {
-    if (!F.topic.test(topic)) return null;
-    const n = (String(topic).match(/\d+/g) || []).map(Number).filter(x => x >= 1 && x <= 12); if (!n.length) return F.cat;
-    const lo = Math.min(...n), hi = n.length > 1 ? Math.max(...n) : lo, a = r => lo + Math.floor(r() * (hi - lo + 1)), b = r => 1 + Math.floor(r() * 12);
-    return { re: F.cat.re, drill: [r => { const x = a(r), y = b(r); return { q: x + ' x ' + y + ' = ?', ans: String(x * y) }; }, r => { const x = a(r), y = b(r); return { q: x + ' x ? = ' + x * y, ans: String(y) }; }] };
+  /* "7 times table" drills that table, "times tables 6 to 9" and "6, 7 and 9 times tables" drill those, "up to 10" drills 2 to 10, and the plain name drills 2 to 12. null: not a times-table topic */
+  const WORDS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'];
+  const NUMS = "\\d{1,2}(?:['’]?s)?(?: ?(?:-|–|to|through|, ?and|and|&|,) ?\\d{1,2}(?:['’]?s)?)*";
+  const NAME = new RegExp('^(?:the )?(?:(' + NUMS + ') )?(?:times tables?(?: facts)?|multiplication (?:facts|tables?))(?: (?:(?:for|of|from) )?(up to |through )?(?:the )?(' + NUMS + '))?$');
+  root.MINI_TESTS.facts.of = function (topic) {
+    const t = String(topic).toLowerCase().replace(/[()]/g, ' ').replace(new RegExp('\\b(' + WORDS.join('|') + ')\\b', 'g'), w => WORDS.indexOf(w)).replace(/\s+/g, ' ').trim(), m = NAME.exec(t);
+    if (!m) return null; const text = m[3] || m[1]; if (!text) return root.MINI_TESTS.facts.cat;
+    const set = new Set(); let last = null, range = false;
+    text.replace(/(\d+)|(-|–|to|through)/g, (_, n, r) => { if (r) { range = true; return ''; } n = +n; if (range && last != null) span(Math.min(last, n), Math.max(last, n)).forEach(x => set.add(x)); else set.add(n); last = n; range = false; return ''; });
+    if (m[2] && set.size === 1) span(Math.min(2, last), last).forEach(x => set.add(x));
+    return { re: root.MINI_TESTS.facts.cat.re, drill: drills([...set].sort((a, b) => a - b), 1, 12) };
   };
 })(typeof window !== 'undefined' ? window : globalThis);
