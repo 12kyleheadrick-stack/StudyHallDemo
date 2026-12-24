@@ -13,7 +13,7 @@ const VID = { id: 'dQw4w9WgXcQ', title: 'Mitosis lesson', channel: 'Test', durat
   const mk = async (qs, { seed = true } = {}) => {
     const ctx = await b.newContext({ viewport: { width: 1000, height: 1000 } }); const p = await ctx.newPage();
     p.on('pageerror', e => errs.push(e.message)); p.on('console', m => { if (m.type() === 'error' && !/ERR_FAILED|Failed to load resource/.test(m.text())) errs.push(m.text().slice(0, 160)); });
-    await p.route(/workers\.dev|youtube/, r => r.abort()); await p.goto(URL0 + (qs || ''));
+    await p.route(/workers\.dev|youtube/, r => r.abort()); await p.goto(URL0 + (qs || '') + ((qs || '').includes('?') ? '&' : '?') + 'flag=miniTests:off');
     if (seed) await p.evaluate(v => { goAdd(); draft.name = 'Biology'; draft.topics = ['Mitosis', 'Photosynthesis', 'Cell cycle', 'My made up topic', 'Meiosis']; savePlan(); go('dashboard'); const s = state.subjects[0]; applyVideo(s, 'Mitosis', v, true); save(); }, VID);
     return p;
   };
