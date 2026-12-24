@@ -386,7 +386,7 @@ If the material gives only chapter numbers and no topic names, use "Chapter 3" a
 In a table, | separates the cells of one row. If a schedule or outline lists the topics, use its entries and do not add broader versions from the course description or learning outcomes.
 order "stated": the material gives a study sequence, such as a weekly schedule, dates, lecture numbers or an instruction. List the topics in exactly that sequence, even when chapter numbers are then out of order.
 order "numbers": there is no such sequence. List the topics from the lowest chapter or section number to the highest, or as written if they have no numbers.
-unit: the chapter, unit or module the topic belongs to, spelled the same for all of its topics. Use the material's own unit name if it has one. If topics only have section numbers, write "Chapter N: " and 2 to 5 plain words for what those topics cover, for example "Chapter 3: Derivative rules". If there are no numbers, use a short plain group name that fits this course.
+unit: the subject group the topic belongs to, spelled the same for all of its topics. Use the material's own chapter, unit or module name if it has one. If topics only have section numbers, write "Chapter N: " and 2 to 5 plain words for what those topics cover, for example "Chapter 3: Derivative rules". If there are no such names or numbers, or the material is only divided by calendar, write 1 to 5 plain words for what neighboring topics share, such as "Linear equations", and put topics from several weeks in one group when they share a subject. Never use a week, day, class, lecture or exam number, or a date, as the unit.
 section: the topic's section number exactly as printed, such as "3.2", or "" if it has none.
 status "included": the material clearly says to study it, teaches it in the schedule, or tests it. This includes topics students must learn on their own because class does not cover them.
 status "excluded": the material says it is not covered, not tested, moved, cancelled, optional, or belongs to an earlier or later test than the one described.
@@ -422,6 +422,24 @@ export function orderTopics(rows, order) {
   }
   return out;
 }
+/* A week or a date says when a class meets, not what a topic is about, and the plan sets its own dates. "Week 3: Graphing" becomes "Graphing".
+   A group with only a calendar label takes the name of its first topic. "Class 1 levers", "Decimals 2" and "May 4th movement" are subjects and stay. */
+const NUM = '(?:\\d+|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen)(?!\\w|\\.\\d|[-\u2013\u2014]\\p{L})'; // not the 3 of "3-D" or "3.1"
+const range = one => NUM + '(?:[-\u2013\u2014]' + NUM + '|(?:\\s+[-\u2013\u2014]\\s*|[-\u2013\u2014]\\s+|\\s*[&,/]\\s*)' + NUM + (one ? '(?!\\s+(?!(?:to|and|through|of)\\s+' + NUM + ')\\p{L})' : '') + '|\\s+(?:to|and|through|of)\\s+' + NUM + ')*(?![-\u2013\u2014]' + NUM + ')', RANGE = range(true); // one way to read each dash, or a bad label takes seconds; "Week 3 - 5 kingdoms" is week 3, "Weeks 1 - 3 Cells" is three weeks
+const DAY_NAME = '(?:mon|tues?|wed(?:nes)?|thu(?:rs?)?|fri|sat(?:ur)?|sun)(?:day)?', MONTH = '(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\\.?';
+const DATE = '(?:' + DAY_NAME + '[.,]?\\s+)?(?:' + MONTH + ' ?\\d{1,2}(?:st|nd|rd|th)?(?:,? 20\\d\\d)?(?!,? \\d{4})|\\d{1,2} ' + MONTH + '(?:,? 20\\d\\d)?(?!,? \\d{4})|\\d{1,2}/\\d{1,2}(?:/\\d{2,4})?|20\\d\\d-\\d\\d-\\d\\d)', DATES = DATE + '(?:\\s*(?:[-\u2013\u2014]|to)\\s*(?:' + DATE + '|\\d{1,2}(?:,? 20\\d\\d)?))?';
+const END = '(?=\\s*(?:$|[:;&|,()\u2013\u2014-]|\\.(?:\\s|$)))', MEETING = '(?:(?:weeks|wks\\.?|lectures|sessions|meetings) ?#?' + range(false) + '|(?:week|wk\\.?|lecture|session|meeting) ?#?' + RANGE + ')';
+const CALENDAR = new RegExp('^(?:' + MEETING + '|(?:days?|class(?:es)?|exams?|tests?|midterms?|quiz(?:zes)?) ?#?' + RANGE + END + '|(?:week of )?' + DATES + END + ')', 'iu');
+const CALENDAR_AFTER = new RegExp('\\s*(?:\\((?:' + MEETING + '|(?:week of )?' + DATES + ')\\)|[-\u2013\u2014:|,]\\s*' + MEETING + ')$', 'iu');
+export function subjectUnit(unit) {
+  const after = t => t.replace(/^\s*(?:[:;&|,.]|[\u2013\u2014-]+|and(?=\s+weeks?\s+\d))?\s*/i, ''); // one mark only: "Week 3: (x + 2)" and "Week 3: -2x" keep the subject's own signs
+  let u = unit;
+  while (CALENDAR.test(u)) {
+    u = after(u.replace(CALENDAR, '')); const note = /^\(([^()]*)\)/.exec(u); if (!note) continue;
+    if (!note[1].replace(CALENDAR, '').trim()) u = after(u.slice(note[0].length)); else if (note[0] === u) u = note[1].trim(); // "(Jan 12)" goes, "(Cells)" is the subject
+  }
+  return u.replace(CALENDAR_AFTER, '');
+}
 export function cleanTopics(raw, sources) {
   const texts = sources.map(s => loose(s.text)), out = new Map();
   for (const t of Array.isArray(raw) ? raw : []) {
@@ -434,7 +452,10 @@ export function cleanTopics(raw, sources) {
     const key = name.toLowerCase(); if (!out.has(key)) out.set(key, row); else if (out.get(key).status !== row.status) out.get(key).status = 'uncertain';
     if (out.size >= MAX_TOPICS) break;
   }
-  return [...out.values()];
+  const rows = [...out.values()], first = new Map();
+  for (const r of rows) { const u = subjectUnit(r.unit); if (r.unit && !u && (!first.has(r.unit) || (r.status === 'included' && first.get(r.unit).status !== 'included'))) first.set(r.unit, r); }
+  for (const r of rows) r.unit = subjectUnit(r.unit) || (first.has(r.unit) ? plain(first.get(r.unit).name, 60) : '');
+  return rows;
 }
 export async function readSyllabus(env, course, sources, fetchFn, worst) {
   const ac = new AbortController(), timer = setTimeout(() => ac.abort(), 60000);

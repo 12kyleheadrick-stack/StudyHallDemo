@@ -1,6 +1,7 @@
 {
   "autodaysPassed": 54,
   "materialPassed": 510,
+  "minitestPassed": 57,
   "_note": "Minimums only. Raise these when you add tests or library content. Lowering a number means a test or entry was removed: that needs Kyle's approval and a note in DECISIONS.md.",
   "e2ePassed": 273,
   "hostingPassed": 20,
@@ -34,7 +35,7 @@
   "dashboardPassed": 192,
   "autonomyPassed": 90,
   "welcomePassed": 33,
-  "premiumPassed": 126,
+  "premiumPassed": 127,
   "premiumStatePassed": 48,
   "premiumPayPassed": 336,
   "billingPassed": 118,
