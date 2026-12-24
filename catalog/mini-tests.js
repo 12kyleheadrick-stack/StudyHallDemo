@@ -42,7 +42,7 @@
   root.MINI_TESTS.facts.of = function (topic) {
     const square = s0 => { const end = (/ (within|to|up to|under) 100$/.exec(s0) || [''])[0], s = s0.slice(0, s0.length - end.length); return ( (s.match(/\b(\d+) ?x ?\1\b/g) || []).length === 1 ? s.replace(/^(\d+) ?x ?\1 (.+)$/, '$2 up to $1').replace(/(?:(?:up )?to |through )?\b(\d+) ?x ?\1$/, 'up to $1') : s.replace(/\b(\d+) ?x ?\1\b/g, '$1')) + end; }; /* "12 x 12 times tables": all tables up to 12 */
     const t = square(String(topic).toLowerCase().replace(/[()]/g, ' ').replace(/^(practi[cs]e|practi[cs]ing|learn(ing)?|memoriz(e|ing)|review) /, '').replace(/×/g, 'x').replace(/(\d+) ?x ?(tables?)/, '$1 x $2').replace(/-(times?) /, ' $1 ').replace(/(tables?|facts) ?[:–—-] ?/, '$1 ').replace(/ (to|up to) 144$/, '').replace(new RegExp('\\b(' + WORDS.join('|') + ')\\b', 'g'), w => WORDS.indexOf(w)).replace(/\s+/g, ' ').trim()), cap = / (within|to|up to|under) 100$/.test(t), m = NAME.exec(cap ? t.replace(/ (within|to|up to|under) 100$/, '') : t);
-    if (!m) return null; const text = m[1] || m[3]; if (!text) return cap ? { re: root.MINI_TESTS.facts.cat.re, drill: drills(span(2, 10), 2, 10) } : root.MINI_TESTS.facts.cat; /* "within 100": 10 x 10 at most */
+    if (!m) return null; const text = m[1] || m[3]; if (!text) return cap ? { re: root.MINI_TESTS.facts.cat.re, drill: drills(span(2, / under 100$/.test(t) ? 9 : 10), 2, 10) } : root.MINI_TESTS.facts.cat; /* "within 100": 10 x 10 at most */
     const set = new Set(); let last = null, range = false;
     text.replace(/(\d+)|(-|–|to|through)/g, (_, n, r) => { if (r) { range = true; return ''; } n = +n; if (range && last != null) span(Math.min(last, n), Math.max(last, n)).forEach(x => set.add(x)); else set.add(n); last = n; range = false; return ''; });
     /* "7 times table up to 10": the first number is the table, the second how far it goes */
@@ -50,6 +50,6 @@
     if (!far.length && m[4] && last < 12) span(last, 12).forEach(x => set.add(x));
     const upTo = !far.length && m[2] && set.size === 1; if (upTo) span(Math.min(2, last), last).forEach(x => set.add(x)); /* "up to 5": neither number is above 5 */
     const hi = upTo ? Math.max(1, last) : top;
-    return { re: root.MINI_TESTS.facts.cat.re, drill: drills([...set].sort((a, b) => a - b), lo, cap ? Math.max(lo, Math.min(hi, Math.floor(100 / Math.max(1, ...set)))) : hi) };
+    return { re: root.MINI_TESTS.facts.cat.re, drill: drills([...set].sort((a, b) => a - b), lo, cap ? Math.max(lo, Math.min(hi, Math.floor((/ under 100$/.test(t) ? 99 : 100) / Math.max(1, ...set)))) : hi) };
   };
 })(typeof window !== 'undefined' ? window : globalThis);
