@@ -12,7 +12,7 @@ let pass = 0, fail = 0; const ok = (n, c, d) => { if (c) { pass++; console.log('
   const mk = async ({ lock = false, end = null, perDay = 1, topics = ['Alpha', 'Beta', 'Gamma', 'Delta', 'Epsilon'] } = {}) => {
     const ctx = await b.newContext({ viewport: { width: 1000, height: 1000 } }); const p = await ctx.newPage();
     p.on('pageerror', e => errs.push(e.message)); p.on('console', m => { if (m.type() === 'error' && !/ERR_FAILED|Failed to load resource/.test(m.text())) errs.push(m.text().slice(0, 160)); });
-    await p.route(/workers\.dev|youtube/, r => r.abort()); await p.goto(URL0);
+    await p.route(/workers\.dev|youtube/, r => r.abort()); await p.goto(URL0 + '?flag=autoDays:off'); /* plans with a pace of their own; tests/autodays.e2e.js covers the others */
     await p.evaluate(([topics, end, perDay, lock]) => {
       goAdd(); draft.name = 'Order'; draft.topics = topics; draft.topicsPerDay = perDay; if (end != null) draft.endDate = addDays(todayISO(), end); savePlan(); go('dashboard');
       if (lock) { state.settings.masteryLock = { on: true, pct: 80, pin: { s: 'x', h: 'y' } }; save(); }

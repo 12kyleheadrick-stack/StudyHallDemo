@@ -93,7 +93,8 @@ function score(expected, actual) {
           }
           return route.abort();
         });
-        await p.goto(q.url);
+        /* 'typed' also walks through the one-page form with all its options: that is the way back when autoDays is off */
+        await p.goto(q.url+(c.id==='typed'?'?flag=autoDays:off':''));
         await btn('Create my plan').click();
         if (c.id==='typed') await exerciseForm(p,btn,check);
         await p.fill('#planName', c.plan);
@@ -114,7 +115,7 @@ function score(expected, actual) {
           check(/sign[- ]in|log in|login|private/i.test(row.source.msg) && !await p.locator('#ik-build').count(),'login handling');
         } else {
           await (c.type==='typed'?btn('Review topics'):p.locator('.ik-ready button')).click();
-          const build=p.locator('#ik-build');
+          const build=p.locator(c.id==='typed'?'#ik-build':'#ik-next');
           await build.waitFor();
           check(await p.evaluate(()=>!state.subjects.length),'saved before confirmation');
           row.review = await p.locator('.ik-mod .ik-item:not(.ik-off) .ik-name').evaluateAll(items=>items.map(i=>i.value));
@@ -145,6 +146,7 @@ function score(expected, actual) {
             check(await build.isEnabled(),'build disabled');
             if (await build.isEnabled()) {
               await build.click();
+              if (c.id!=='typed') await p.locator('#ik-build').click();
               await p.waitForFunction(()=>state.subjects.length===1);
               if (c.type!=='typed') check(await p.waitForFunction(()=>state.subjects[0].materials.length===1).then(()=>true,()=>false),'upload or link not kept in Materials');
               await p.reload();

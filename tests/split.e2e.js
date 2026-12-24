@@ -4,7 +4,7 @@
 // Optional: SPLIT_SHOTS=<folder> also saves screenshots.
 const path = require('path'); const Q = require('./lib/qa'); const t = Q.counter(); const check = t.ok;
 (async () => {
-  const qa = await Q.start(process.argv[2]); const shots = process.env.SPLIT_SHOTS;
+  const qa = await Q.start(process.argv[2], { off: ['autoDays'] }); const shots = process.env.SPLIT_SHOTS;
   const p = await qa.newPage('', Q.fullState()); await qa.prime(p); const ev = (f, a) => p.evaluate(f, a);
   await ev(() => {
     window.D = n => addDays(todayISO(), n);

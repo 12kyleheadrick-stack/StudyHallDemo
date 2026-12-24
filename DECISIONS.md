@@ -1,6 +1,6 @@
 # Decision and knowledge log
 
-## 2026-12-24 · Days fill themselves (flag `autoDays`, off)
+## 2026-12-24 · Days fill themselves (flag `autoDays`, on)
 
 - Kyle asked for: only topics on the review screen, days only after all schedule choices, no "topics per day", and more time for longer and harder topics.
 - Saved plans are not rewritten. A new optional field marks plans that fill their own days; older plans keep their pace until the student ticks a box in Edit plan. Rejected: switching every plan at its next save, because renaming a plan would then move all its topics.
@@ -8,7 +8,7 @@
 - How hard a topic is starts as a guess from the catalog's course levels, shown on the setup step so the student can change it. Nothing else is guessed.
 - Saving without a change that matters leaves the days alone (`fillKey`), so topics moved by hand stay.
 - Two independent QA rounds failed the first versions. Dividing topics without being asked made an old weakness common: replanning dropped the answers of extra practice parts. Now a block with answers or recorded time is never dropped (`resumeParts`, `keepProgress`), also with the flag off, so a topic put on fewer days can show several practice parts on one day. `copyProgress` also carries first tries and misses.
-- Before the flag is turned on: seven scenarios in `tests/premium.e2e.js` use the old review controls and need versions for the new steps.
+- Turned on 2026-12-24 after Kyle approved the screenshots. Rollback: set `autoDays` to false; plans made meanwhile open and save as ordinary plans. The suites for plans with a pace of their own and for the review with modules (`e2e`, `move`, `split`, `calendar`, `quality-plan`, `intake`) run with the flag off, so the way back stays tested. `phase4`, `premium`, `student` and `autodays` run the new steps.
 - Week and day names from a class sheet are never saved as modules. Unit names are, because video search uses them.
 - A topic with any finished block is planned around it (`resumeParts`), also when it was never divided: a finished video used to move with its unfinished practice. Found by Codex; 400 random plans now check it.
 - By Kyle's request there is no topics-per-day control for older plans either. They keep their saved pace, the box under "Days" says what it is, and ticking it lets the days fill themselves. Not a lost setting: nothing saved changes.
