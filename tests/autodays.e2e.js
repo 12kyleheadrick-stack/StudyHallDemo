@@ -80,16 +80,16 @@ const path = require('path'); const Q = require('./lib/qa'); const t = Q.counter
   check('a started topic on two days still finishes before the test, and the review day stays free', near.n === 2 && near.s === '0:zq0' && near.same && !/1:/.test(near.f) && near.sec === 120, JSON.stringify(near));
 
   const spread = await ev(() => {
-    const bad = [], r = rnd(31);
+    const bad = [], r = rnd(31); let used = 0;
     for (let k = 0; k < 400; k++) {
       const n = 2 + r(8), lv = {}; for (let i = 0; i < n; i++) lv[i] = ['Easy', 'Moderate', 'Hard'][r(3)];
       const s = mk(n, lv, { endDate: r(3) ? D(r(12)) : '', offDays: r(3) ? [] : [r(7)] }); s.endDate = s.endDate && addDays(s.endDate, 4); generateSchedule(s); if (s.endDate) s.endDate = addDays(s.endDate, -4); const o = {}; Object.keys(s.schedule).forEach(d => { o[addDays(d, -3)] = s.schedule[d]; }); s.schedule = o;
       Object.values(s.schedule).flat().forEach(a => { if (r(4) === 0) { a.done = true; a.doneAt = todayISO(); a.actualSec = 50; } }); const min = s.topics.map(t => total(s, t)).join(), fin = m => JSON.stringify(Object.keys(m).sort().map(d => [d, m[d].filter(a => a.done)]).filter(x => x[1].length)), doneAt = fin(o); if (!overdueTopics(s).length) continue;
-      const res = spreadPlan(s), at = k + ' '; if (!res.moved) continue;
+      const res = spreadPlan(s), at = k + ' '; const room = (s.endDate && s.endDate >= todayISO() ? learnDays(s, todayISO(), s.endDate).days.length : 1); if (!res.moved) { if (room) bad.push(at + 'nothing moved'); continue; } used++;
       if (s.topics.map(t => total(s, t)).join() !== min) bad.push(at + 'minutes'); if (fin(s.schedule) !== doneAt) bad.push(at + 'finished moved');
       if (overdueTopics(s).length) bad.push(at + 'still overdue'); if (/topics? a day|per day/.test(res.msg)) bad.push(at + res.msg);
       const ld = s.endDate && s.endDate >= todayISO() ? learnDays(s, todayISO(), s.endDate) : null, end = Object.keys(s.schedule).filter(d => s.schedule[d].some(a => !a.done)).sort().pop(); if (ld && ld.days.length && end > ld.days[ld.days.length - 1]) bad.push(at + 'late');
-    } return bad; });
+    } if (used < 150) bad.push('only ' + used + ' cases moved work'); return bad; });
   check('400 plans with missed days spread again: nothing lost, finished work stays, done before the review day', spread.length === 0, spread.slice(0, 6).join(' | ') + ' (' + spread.length + ')');
   const sure = await ev(() => { const s = mk(4, { 0: 'Hard' }, { endDate: D(12) }); generateSchedule(s); const o = {}; Object.keys(s.schedule).forEach(d => { o[addDays(d, -3)] = s.schedule[d]; }); s.schedule = o; const r = spreadPlan(s); return { moved: r.moved, n: r.n, late: overdueTopics(s).length, past: Object.keys(s.schedule).some(d => d < D(0) && s.schedule[d].length) }; });
   check('missed work that fits is always moved', sure.moved && sure.n >= 3 && !sure.late && !sure.past, JSON.stringify(sure));
@@ -100,6 +100,8 @@ const path = require('path'); const Q = require('./lib/qa'); const t = Q.counter
   check('400 plans changed after some work is done: every finished block keeps its day, minutes and time', fixed.length === 0, fixed.slice(0, 8).join() + ' (' + fixed.length + ')');
   const own = await ev(() => { const s = mk(2, {}, { endDate: D(12) }); metaOf(s, 'zq0').days = 3; generateSchedule(s); const o = {}; Object.keys(s.schedule).forEach(d => { o[addDays(d, -4)] = s.schedule[d]; }); s.schedule = o; s.endDate = D(3); spreadPlan(s); return { days: on(s, 'zq0').length, cut: s.topicMeta.zq0.cut !== undefined }; });
   check('days the student chose stay apart when missed work is spread, even with too few days left', own.days === 3 && own.cut, JSON.stringify(own));
+  const uneven = await ev(() => { const s = mk(2, {}, { dayMins: { [D(1)]: 30, [D(2)]: 180 } }); generateSchedule(s); return { days: Object.keys(s.schedule).filter(d => s.schedule[d].length).sort().map(d => dayGap(d, todayISO())).join(), second: on(s, 'zq1').length }; });
+  check('picked days of very different length: what fits stays inside them, the second topic whole on the long day', uneven.days === '1,2' && uneven.second === 1, JSON.stringify(uneven));
   check('Mastery lock: the next topic waits for the last day of a hard one', await ev(() => { const keep = state.settings.masteryLock; state.settings.masteryLock = { on: true, pct: 80, pin: { s: 'x', h: 'y' } }; const s = mk(4, { 0: 'Hard' }, { endDate: D(5) }); generateSchedule(s); const lock = MAS.active(), ok = on(s, 'zq1')[0] >= on(s, 'zq0').slice(-1)[0]; state.settings.masteryLock = keep; return lock && ok; }));
   check('picked days: a topic longer than the hours is divided, and only picked days are used', await ev(() => { const s = mk(3, {}, { dayMins: { [D(1)]: 30, [D(2)]: 30, [D(4)]: 30, [D(5)]: 30, [D(7)]: 30, [D(8)]: 30 } }); generateSchedule(s); return Object.keys(s.schedule).filter(d => s.schedule[d].length).every(d => pickedDays(s).map[d]) && s.topics.every(t => on(s, t).length === 2); }));
 
@@ -143,8 +145,8 @@ const path = require('path'); const Q = require('./lib/qa'); const t = Q.counter
   const cell = await det.evaluate(() => { const free = () => document.querySelector('.cal-day:not([disabled]):not(.on)'); if (!free()) calMove(1); return free().id; }); const note = () => det.locator('#ik-setnote').innerText(), n1 = await note(); await det.click('#' + cell); await det.waitForTimeout(60); const n2 = await note();
   const built = await det.evaluate(() => { const shown = document.getElementById('ik-setnote').innerText; ikBuild(); const s = state.subjects[state.subjects.length - 1]; return { shown, saved: planNote(s) }; });
   check('one preview in the setup step: it knows the difficulty, follows the calendar, and says what the saved plan says', same && n1 !== n2 && !!built.saved && built.shown.includes(built.saved), JSON.stringify({ same, n1, n2, built }));
-  const names = await det.evaluate(() => ['Unit conversions', 'Class imbalance', 'Parts of speech', 'Week 2', 'Unit 3: Cells', 'Week', 'Unit IV - Genetics', 'Week3'].map(StudyHallIntakeUI._unitName).join('|'));
-  check('only a counted week or unit is cut from a module name', names === 'Unit conversions|Class imbalance|Parts of speech||Cells||Genetics|', names);
+  const names = await det.evaluate(() => ['Unit conversions', 'Class imbalance', 'Parts of speech', 'Week 2', 'Unit 3: Cells', 'Week', 'Unit IV - Genetics', 'Week3', 'Class I antiarrhythmics', 'Class II: Limits'].map(StudyHallIntakeUI._unitName).join('|'));
+  check('only a counted week or unit is cut from a module name', names === 'Unit conversions|Class imbalance|Parts of speech||Cells||Genetics||Class I antiarrhythmics|Limits', names);
   await det.close();
 
   /* ---- a class sheet by weeks ---- */
