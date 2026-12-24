@@ -1,0 +1,89 @@
+{
+ "persona": {
+  "key": "keyboard-plan",
+  "journey": "keyboard-plan",
+  "label": "Student who makes a plan with the keyboard only",
+  "age": 26,
+  "tech": 4,
+  "patience": 4,
+  "focus": "plan",
+  "device": "desktop",
+  "hours": 2,
+  "messy": 0,
+  "subjects": [
+   "Statistics"
+  ],
+  "id": "SIM-0261224T03-03",
+  "name": "Priya",
+  "planName": "Statistics",
+  "topicsText": "exponents, quadratic formula, domain and range, inequalities, linear equations",
+  "daysToDeadline": 56,
+  "seed": 960714282
+ },
+ "device": "desktop",
+ "steps": [
+  {
+   "name": "first impression",
+   "ok": true,
+   "ms": 2332,
+   "clicks": 0,
+   "newFindings": 0
+  },
+  {
+   "name": "make a plan with the keyboard",
+   "ok": true,
+   "ms": 1928,
+   "clicks": 0,
+   "newFindings": 0
+  }
+ ],
+ "findings": [],
+ "pageErrors": [],
+ "clicks": 0,
+ "gaveUp": false,
+ "probes": {
+  "first-screen": {
+   "horizontalOverflow": false,
+   "controls": 7,
+   "smallTargets": [],
+   "unnamedControls": [],
+   "inputsWithoutLabel": 0,
+   "imagesNoAlt": 0,
+   "lowContrast": [],
+   "minFontPx": 12,
+   "visibleTextChars": 513
+  }
+ },
+ "startedAt": 1798102013504,
+ "loadMs": 2262,
+ "firstScreenButtons": 5,
+ "totalMs": 4260,
+ "review": {
+  "label": "AI-GENERATED SIMULATED FEEDBACK — not a real student review",
+  "draft": false,
+  "rating": 5,
+  "short": "★★★★★ Usable daily.",
+  "favoriteFeature": null,
+  "biggestFrustration": null,
+  "mostImportantSuggestion": null,
+  "wouldContinue": "yes",
+  "answers": {
+   "1 liked most": "Nothing stood out as a clear favorite this session.",
+   "2 disliked": "Nothing bothered me enough to mention.",
+   "3 confused": "Nothing confused me in the parts I tried.",
+   "4 unnecessary": "Nothing felt unnecessary in what I used.",
+   "5 hard to find": "Everything I looked for was findable.",
+   "6 worked well": "Little worked cleanly this session.",
+   "7 slow/frustrating": "Nothing felt slow.",
+   "8 expected but missing": "Nothing I expected was missing in the parts I tried.",
+   "9 use again if": "It already does what I need.",
+   "10 stop using if": "I would only stop if it started losing my plan.",
+   "11 would change": "No changes needed from this session.",
+   "12 recommend": "Yes, to friends who want something simple."
+  },
+  "completedSteps": "2/2",
+  "liked": [],
+  "disliked": [],
+  "suggestions": []
+ }
+}
