@@ -11,8 +11,8 @@
   const base = () => String((root.STUDYHALL_CONFIG || {}).videoApi || '').replace(/\/+$/, '');
   const acct = () => root.StudyHallAccounts;
   const day = t => new Date(t).toLocaleDateString(undefined, { month: 'long', day: 'numeric' });
-  const SENT = '<p class="small">Premium sends the text of your files to StudyMeadow’s server and to Anthropic, whose AI reads it. Leave out anything private. <a href="privacy.html" target="_blank" rel="noopener">Privacy policy</a></p>';
-  const COUNTS = '<p class="small">One plan is used each time Premium finds topics in your files, even if you do not build the plan.</p>';
+  const SENT = goal => '<p class="small">Premium sends the text of your files' + (goal ? ', your goal and how you like to study' : '') + ' to StudyMeadow’s server and to Anthropic, whose AI reads it. Leave out anything private. <a href="privacy.html" target="_blank" rel="noopener">Privacy policy</a></p>';
+  const COUNTS = goal => '<p class="small">One plan is used each time Premium finds topics in your files, even if you do not build the plan.' + (goal ? ' Reading again with a changed goal uses another one.' : '') + '</p>';
   const SORRY = '<p>The free reader can miss topics or pick the wrong ones. We’re sorry about that, and we’re working to improve it. Please check the list before you build your plan.</p>';
 
   async function call(path, body) {
@@ -22,8 +22,8 @@
   }
   const flat = s => String(s).normalize('NFKC').replace(/[|\s]+/g, ' ').toLowerCase().trim();
   /* The text the app read, with long paragraphs whole. Anything left out sets cut, so the student is told. The Worker takes at most 20 sources. */
-  function pack(sources) {
-    const enc = new TextEncoder(), size = t => Math.max(enc.encode(t).length, enc.encode(t.normalize('NFKC')).length); let left = MAX_BYTES, cut = false; const out = [];
+  function pack(sources, extra = '') {
+    const enc = new TextEncoder(), size = t => Math.max(enc.encode(t).length, enc.encode(t.normalize('NFKC')).length); let left = MAX_BYTES - (extra ? size(extra) + 100 : 0), cut = false; const out = [];
     for (const s of sources) {
       const lines = [];
       for (const l of s.lines) { if (l.row === null) continue; let t = l.row || (l.h ? '# ' : '') + (l.full || l.t); // row: a table row put back together (intake-ui.js)
@@ -66,12 +66,13 @@
   const moved = () => dialog('Your account changed', '<p>You signed out or switched accounts in another tab. Reload this page to continue.</p>', [{ label: 'Close', back: true }]);
 
   /* Asks before files are read. Returns false when there is nothing to ask. next({ai:null}) = free reader, next({ai:[...]}) = Premium answer. */
-  function gate({ draft, sources, course, apart, beforeRead, next }) {
+  function gate({ draft, sources, course, goal = '', prefs = '', apart, beforeRead, next }) {
     if (!aiOn() && !root.flag('detectorNotice')) return false;
     const uid = acct().accountId(), mine = () => !!uid && uid === acct().accountId();
-    const sent = pack(sources), key = JSON.stringify([course || '', sent.sources, uid || '']); let memo = seen.get(draft);
+    goal = goal.trim(); if (!goal) prefs = '';
+    const sent = pack(sources, goal && goal + ' '.repeat(200)), key = JSON.stringify([course || '', sent.sources, uid || '', ...(goal ? [goal] : [])]); let memo = seen.get(draft);
     if (!memo || memo.key !== key) seen.set(draft, memo = { key, id: crypto.randomUUID ? crypto.randomUUID() : 'r' + Date.now() + Math.random().toString(36).slice(2) });
-    if (memo.topics) { next({ ai: memo.topics, order: memo.order, cut: sent.cut }); return true; }
+    if (memo.topics) { next({ ai: memo.topics, order: memo.order, goal: memo.goal, cut: sent.cut }); return true; }
     if (memo.free) return false;
     const free = { label: 'Use the free reader', go: () => { memo.free = true; next({ ai: null }); } }, back = { label: 'Go back', back: true };
     if (!aiOn()) { dialog('Please check your topics', SORRY, [{ ...free, label: 'Continue' }, back]); return true; }
@@ -90,15 +91,16 @@
       try {
         if (trial) await call('/ai/trial', {});
         if (!mine()) throw Error('moved');
-        const r = await call('/ai/plan', { requestId: memo.id, consent: true, course: course || '', sources: sent.send.map(text => ({ text })) });
+        if (memo.prefs == null) memo.prefs = prefs; // as first sent: a retry repeats the same request, and changing them later is no reason to pay for another read
+        const r = await call('/ai/plan', { requestId: memo.id, consent: true, course: course || '', ...(goal ? { goal, prefs: memo.prefs } : {}), sources: sent.send.map(text => ({ text })) });
         if (!mine()) throw Error('moved');
         const texts = sent.sources.map(s => flat(s.text)), from = q => (sent.sources[Math.max(0, texts.findIndex(x => x.includes(flat(q))))] || sent.sources[0]).name;
-        memo.topics = r.topics.map(t => ({ name: t.name, status: t.status, quote: t.quote, unit: t.unit || '', src: from(t.quote) })); memo.order = r.order || '';
-        if (me !== live) return; closeNow(); next({ ai: memo.topics, order: memo.order, cut: sent.cut });
+        memo.topics = r.topics.map(t => ({ name: t.name, status: t.status, quote: t.quote, unit: t.unit || '', src: from(t.quote), ...(goal && r.goal ? { wanted: t.wanted !== false } : {}) })); memo.goal = (goal && r.goal) || null; memo.order = r.order || '';
+        if (me !== live) return; closeNow(); next({ ai: memo.topics, order: memo.order, goal: memo.goal, cut: sent.cut });
         if (r.usage && r.usage.limit) root.toast(r.usage.remaining + ' of ' + r.usage.limit + ' Premium plans left.');
       } catch (e) { if (e.message === 'conflict' || e.message === 'repeat_reserved') memo.id = 'r' + Date.now() + Math.random().toString(36).slice(2); if (me === live) { if (mine()) failed(e); else moved(); } }
     };
-    const offer = canStart => dialog('Want more accurate topics?', SORRY + '<p><b>Premium reads your files with AI and gives better results.</b> Try 3 plans free for 7 days. No card needed. The trial ends automatically.' + (root.flag('billing') ? ' A separate subscription costs $4.99 USD per month plus applicable tax for up to 20 plans.' : '') + '</p>' + (canStart ? COUNTS + APART + SENT : ''),
+    const offer = canStart => dialog('Want more accurate topics?', SORRY + '<p><b>Premium reads your files with AI and gives better results.</b> Try 3 plans free for 7 days. No card needed. The trial ends automatically.' + (root.flag('billing') ? ' A separate subscription costs $4.99 USD per month plus applicable tax for up to 20 plans.' : '') + '</p>' + (canStart ? COUNTS(goal) + APART + SENT(goal) : ''),
       [canStart ? { label: 'Start my free trial', keep: true, go: () => read(true) } : { label: 'Get 7 days free', keep: true, go: needAccount }, free, back]);
     const needAccount = () => dialog('Premium needs an account', '<p>Create an account or sign in from Settings, and confirm your email. Accounts are for ages 18 and up.</p><p>Then start your plan again. You will need to add your files again too.</p>', [{ label: 'Open Settings', go: () => root.go('settings') }, free, back]);
     if (!acct().active()) { offer(false); return true; }
@@ -109,7 +111,7 @@
       if (!mine()) return moved();
       if (s.tier === 'free') return s.trialAvailable ? offer(true) : dialog('Please check your topics', SORRY + '<p>Premium is unavailable.' + (root.flag('billing') ? ' Check Settings for your options.' : '') + '</p>', [free, back]);
       if (s.remaining === 0) { const short = s.short || { why: 'limit' }; return failed(Object.assign(new Error(short.why), { info: { ...s, ...short } })); } // short: plans are left, but the money for them is not
-      dialog('Read these files with Premium?', '<p>' + (s.limit ? 'You have <b>' + s.remaining + ' of ' + s.limit + '</b> Premium plans left.' : 'Developer account: no plan limit.') + '</p>' + (s.limit ? COUNTS : '') + APART + SENT, [{ label: 'Read with Premium', keep: true, go: () => read(false) }, free, back]);
+      dialog('Read these files with Premium?', '<p>' + (s.limit ? 'You have <b>' + s.remaining + ' of ' + s.limit + '</b> Premium plans left.' : 'Developer account: no plan limit.') + '</p>' + (s.limit ? COUNTS(goal) : '') + APART + SENT(goal), [{ label: 'Read with Premium', keep: true, go: () => read(false) }, free, back]);
     }, e => { if (me === live && closeNow) { if (mine()) failed(e); else moved(); } });
     return true;
   }
