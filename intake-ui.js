@@ -495,7 +495,7 @@ function steerHTML(rv) {
   return '<div class="ik-steerbox" role="note"><b>Following your goal</b><ul class="ik-steer">' + c.map(x => '<li>' + E(x.t + (x.k === 'date' && date ? ' (' + dayText(d.endDate) + ')' : '')) + '</li>').join('') + '</ul>' + (out ? '<div class="small">' + plural(out, 'topic') + (c.some(x => x.k === 'skip') ? ' in it ' : ' outside it ') + (out === 1 ? 'is' : 'are') + ' left out. You can add ' + (out === 1 ? 'it' : 'them') + ' back under “Left out because of your goal”.</div>' : '') + '</div>';
 }
 /* What Premium read in the goal about videos, practice and review. */
-const gaTweaks = rv => { const g = oneOn() && rv.ga; return g ? [['learnBalance', g.balance], ['reviewAmount', g.review]].filter(x => x[1] !== 'keep').map(([k, v]) => ({ k, v, why: 'your goal asks for it' })) : []; };
+const gaTweaks = rv => { const g = oneOn() && rv.ga, c = (rv.steer && rv.steer.changed) || { balance: true, review: true }; /* a reworded goal in Edit plan does not undo what the student set since */ return g ? [['learnBalance', g.balance, c.balance], ['reviewAmount', g.review, c.review]].filter(x => x[1] !== 'keep' && x[2]).map(([k, v]) => ({ k, v, why: 'your goal asks for it' })) : []; };
 function goalTweaks(rv) {
   const g = rv.goal, d = (typeof draft !== 'undefined' && draft) || {}, out = [];
   const DEF = { mode: 'Exam', reviewAmount: 'Moderate' }, set = (k, v, why) => { const was = DEF[k] || 'Balanced'; if (!out.some(o => o.k === k) && v !== was && (d[k] || was) === was) out.push({ k, v, why, ...(DEF[k] ? { was } : {}) }); };
@@ -604,6 +604,8 @@ function markExams(p, x) {
   if (!use.some(o => o.key !== 'rest' && o.n === on)) use.push({ key: 'all', name: 'The whole class', sub: '', n: on });
   return use;
 }
+/* "midterm 2" in the goal and "Exam 2" in the schedule are the same one. */
+const examKey = (list, want) => { const has = q => list.some(o => o.key === q), num = (/\d/.exec(want) || [])[0]; return has(want) ? want : num && has('exam ' + num) ? 'exam ' + num : num && has('midterm ' + num) ? 'midterm ' + num : ''; };
 /* Ticks what the chosen exam covers. Only ticks it made itself are taken back, so what the student changed by hand stays. */
 function applyExam(rv) {
   const e = rv.exam, o = e && e.list.find(q => q.key === e.pick);
@@ -683,7 +685,7 @@ function startReview(choice, approved) {
   const one = !ga && oneOn() && steer && !steer.scope && !steer.skip ? ask({ typed, typedText, good }) : null, exams = one && markExams(one, { typedText, good });
   const raw = ga ? ask({ typed, typedText, good }) : null, gaKey = ga ? root.StudyHallGoal.wantedExam(k.goal) : '', gaExams = gaKey ? markExams(raw, { typedText, good }) : null; /* only for the date of that exam */
   const p = ga ? goalAnswer(raw, choice.ai, ga) : exams ? one : steer ? steered(steer, ask, { typed, typedText, good, ai: !!(choice && choice.ai) }) : ask({ typed, typedText, good });
-  if (ga) p.goal = { ...I.parseGoal(k.goal, p.ctx), direction: p.goal.direction, known: [], weak: [], applied: false };
+  if (ga) p.goal = { ...I.parseGoal(k.goal, p.ctx), direction: p.goal.direction, reasons: [] };
   if (exams) { p.inClassOrder = true; p.warnings = p.warnings.filter(w => !/^(?:Your material gives more than one test date|We used the class schedule in)/.test(w)); }
   if (coverageOn()) {
     for (const src of good) {
@@ -704,10 +706,10 @@ function startReview(choice, approved) {
   if (p.goal.applied) good.filter(s => s.kind === 'file').slice(0, 3).forEach(s => p.items.push({ id: 'ap' + uid(), name: ('Apply it: ' + s.name.replace(/\.[a-z0-9]+$/i, '')).slice(0, 70), orig: '', origin: 'applied', status: 'ok', include: true, nodeIds: [], note: 'Practice on the real problems in your file, once the skills above are in place.', conf: 'med', count: 0, from: [{ src: s.name, quote: '' }] }));
   const rv = { ...(steer ? { steer: { since: steer.since, day: root.todayISO(), changed: edit ? steer.changed : null, order: !!p.inClassOrder, date: steer.date, off: steer.off, cut: p.goalCut || '', balance: steer.balance, review: steer.review, videos: steer.videos, chips: steer.chips } } : {}), items: p.items, all: p.items, goal: p.goal, ctx: p.ctx, warnings: p.warnings, deadline: p.deadline, empty: p.empty, notes: [], touched: false, depthExtra: 0, edit, srcs: k.sources.map(s => ({ name: s.name, kind: s.kind, status: s.status, msg: s.msg })), failed: bad.length, hasMaterial: good.length > 0, mods: [], map: {}, name, order: (choice && choice.ai && choice.order) || '', ...(ga ? { ga: { basics: ga.basics.length, balance: ga.balance, review: ga.review } } : {}) };
   if (steer) steerDraft(d, steer, edit);
-  if (gaExams) { rv.exam = { list: gaExams, pick: gaKey, deadline: rv.deadline }; examDate(rv); delete rv.exam; }
+  if (gaExams) { rv.exam = { list: gaExams, pick: examKey(gaExams, gaKey), deadline: rv.deadline }; examDate(rv); delete rv.exam; }
   if (oneOn() && !ga) {
-    const G = root.StudyHallGoal, want = G.wantedExam(k.goal), has = q => !!exams && exams.some(o => o.key === q), num = (/\d/.exec(want) || [])[0];
-    if (exams) { const pick = has(want) ? want : num && has('exam ' + num) ? 'exam ' + num : num && has('midterm ' + num) ? 'midterm ' + num : ''; rv.exam = { list: exams, pick, goal: pick, deadline: rv.deadline };
+    const G = root.StudyHallGoal, want = G.wantedExam(k.goal);
+    if (exams) { const pick = examKey(exams, want); rv.exam = { list: exams, pick, goal: pick, deadline: rv.deadline };
       if (rv.steer) rv.steer.chips = rv.steer.chips.filter(c => c.k !== 'exam'); if (want && !pick) rv.warnings.unshift('Your goal names ' + (want === 'final' ? 'the final' : want === 'midterm' ? 'the midterm' : want) + ', but StudyMeadow did not find it in your class schedule. Pick from the exams it found.'); }
     rv.behind = G.behind(k.goal);
     if (rv.exam || rv.behind) { refit(rv); examDate(rv); p.items = rv.all; }

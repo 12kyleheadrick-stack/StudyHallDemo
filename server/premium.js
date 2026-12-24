@@ -477,7 +477,7 @@ export function cleanGoal(a, rows) {
   const key = t => plain(t, 120).toLowerCase(), names = new Map(rows.map(r => [key(r.name), r.name])), want = new Set((Array.isArray(a.topics) ? a.topics : []).filter(t => t && t.wanted !== false).map(t => key(t.name))), basics = new Map();
   for (const b of Array.isArray(a.basics) ? a.basics : []) { const name = plain(b && b.name, 80), by = names.get(key(b && b.for)); if (name.length > 1 && /\p{L}/u.test(name) && by && !names.has(key(name)) && !basics.has(key(name)) && basics.size < MAX_BASICS) basics.set(key(name), { name, for: by }); }
   let found = FOUND.includes(a.found) ? a.found : 'part'; const asked = s => rows.some(r => want.has(key(r.name)) && r.status === s);
-  if (basics.size) found = found === 'none' ? 'part' : found; else if (!asked('included')) found = asked('uncertain') ? 'part' : 'none'; // nothing would stay ticked
+  if (basics.size) found = found === 'none' ? 'part' : found; else if (!asked('included')) found = asked('uncertain') || asked('excluded') ? 'part' : 'none'; // nothing would stay ticked
   const all = !basics.size && (found === 'none' || !asked('included')); for (const r of rows) r.wanted = all || want.has(key(r.name));
   return { found, missing: found === 'all' || (basics.size && a.found === 'none') ? '' : plain(a.missing, 120), basics: [...basics.values()], balance: BALANCE.includes(a.balance) ? a.balance : 'keep', review: REVIEW.includes(a.review) ? a.review : 'keep' };
 }
