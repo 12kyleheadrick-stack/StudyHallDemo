@@ -1,0 +1,209 @@
+{
+ "persona": {
+  "key": "techie",
+  "label": "Tech-comfortable student expecting advanced features",
+  "age": 20,
+  "tech": 5,
+  "patience": 4,
+  "focus": "explore",
+  "device": "desktop",
+  "hours": 3,
+  "messy": 0.1,
+  "power": true,
+  "edgeCases": true,
+  "subjects": [
+   "Computer Science",
+   "Linear Algebra"
+  ],
+  "id": "SIM-0261224T16-08",
+  "name": "Liam",
+  "planName": "Linear Algebra",
+  "topicsText": "quadratic formula, linear equations, domain and range, factoring",
+  "daysToDeadline": 51,
+  "seed": 730190943
+ },
+ "device": "desktop",
+ "steps": [
+  {
+   "name": "first impression",
+   "ok": true,
+   "ms": 1877,
+   "clicks": 0,
+   "newFindings": 0
+  },
+  {
+   "name": "get a plan",
+   "ok": true,
+   "ms": 4784,
+   "clicks": 6,
+   "newFindings": 0
+  },
+  {
+   "name": "look at today",
+   "ok": true,
+   "ms": 5,
+   "clicks": 0,
+   "newFindings": 0
+  },
+  {
+   "name": "flashcards",
+   "ok": true,
+   "ms": 1174,
+   "clicks": 7,
+   "newFindings": 0
+  },
+  {
+   "name": "settings",
+   "ok": true,
+   "ms": 193,
+   "clicks": 1,
+   "newFindings": 1
+  },
+  {
+   "name": "stress inputs",
+   "ok": true,
+   "ms": 1276,
+   "clicks": 4,
+   "newFindings": 0
+  },
+  {
+   "name": "stopwatch",
+   "ok": true,
+   "ms": 1722,
+   "clicks": 1,
+   "newFindings": 0
+  },
+  {
+   "name": "come back later",
+   "ok": true,
+   "ms": 702,
+   "clicks": 0,
+   "newFindings": 0
+  },
+  {
+   "name": "export data",
+   "ok": true,
+   "ms": 257,
+   "clicks": 2,
+   "newFindings": 0
+  }
+ ],
+ "findings": [
+  {
+   "sev": "friction",
+   "kind": "no-hours",
+   "area": "settings",
+   "text": "Could not find where to say how many hours per day are available."
+  }
+ ],
+ "pageErrors": [],
+ "clicks": 21,
+ "gaveUp": false,
+ "probes": {
+  "first-screen": {
+   "horizontalOverflow": false,
+   "controls": 7,
+   "smallTargets": [],
+   "unnamedControls": [],
+   "inputsWithoutLabel": 0,
+   "imagesNoAlt": 0,
+   "lowContrast": [],
+   "minFontPx": 12,
+   "visibleTextChars": 513
+  },
+  "plan-form": {
+   "horizontalOverflow": false,
+   "controls": 22,
+   "smallTargets": [],
+   "unnamedControls": [],
+   "inputsWithoutLabel": 0,
+   "imagesNoAlt": 0,
+   "lowContrast": [],
+   "minFontPx": 13,
+   "visibleTextChars": 706
+  },
+  "today": {
+   "horizontalOverflow": false,
+   "controls": 26,
+   "smallTargets": [],
+   "unnamedControls": [],
+   "inputsWithoutLabel": 0,
+   "imagesNoAlt": 0,
+   "lowContrast": [],
+   "minFontPx": 12,
+   "visibleTextChars": 575
+  },
+  "flashcards": {
+   "horizontalOverflow": false,
+   "controls": 23,
+   "smallTargets": [],
+   "unnamedControls": [],
+   "inputsWithoutLabel": 0,
+   "imagesNoAlt": 0,
+   "lowContrast": [],
+   "minFontPx": 13,
+   "visibleTextChars": 716
+  },
+  "settings": {
+   "horizontalOverflow": false,
+   "controls": 50,
+   "smallTargets": [],
+   "unnamedControls": [],
+   "inputsWithoutLabel": 0,
+   "imagesNoAlt": 0,
+   "lowContrast": [],
+   "minFontPx": 13,
+   "visibleTextChars": 2197
+  },
+  "long-names": {
+   "horizontalOverflow": false,
+   "controls": 19,
+   "smallTargets": [],
+   "unnamedControls": [],
+   "inputsWithoutLabel": 0,
+   "imagesNoAlt": 0,
+   "lowContrast": [],
+   "minFontPx": 13,
+   "visibleTextChars": 883
+  }
+ },
+ "startedAt": 1798149594646,
+ "loadMs": 1792,
+ "firstScreenButtons": 5,
+ "tasksOnToday": 2,
+ "totalMs": 11990,
+ "review": {
+  "label": "AI-GENERATED SIMULATED FEEDBACK — not a real student review",
+  "draft": false,
+  "rating": 4,
+  "short": "★★★★☆ Creating a plan is solid. Friction: could not find where to say how many hours per day are available. I would want: make hours discoverable from the plan or Today screen. Usable daily.",
+  "favoriteFeature": "creating a plan",
+  "biggestFrustration": "Could not find where to say how many hours per day are available.",
+  "mostImportantSuggestion": "Make hours discoverable from the plan or Today screen.",
+  "wouldContinue": "yes",
+  "answers": {
+   "1 liked most": "Creating a plan worked smoothly for me.",
+   "2 disliked": "Could not find where to say how many hours per day are available.",
+   "3 confused": "Nothing confused me in the parts I tried.",
+   "4 unnecessary": "Nothing felt unnecessary in what I used.",
+   "5 hard to find": "Everything I looked for was findable.",
+   "6 worked well": "creating a plan, the Today list, flashcards, the stopwatch, my plan still being there when I came back, export.",
+   "7 slow/frustrating": "Nothing felt slow.",
+   "8 expected but missing": "Could not find where to say how many hours per day are available.",
+   "9 use again if": "If this got fixed: Make hours discoverable from the plan or Today screen.",
+   "10 stop using if": "The friction above keeps happening.",
+   "11 would change": "Make hours discoverable from the plan or Today screen.",
+   "12 recommend": "Yes, to friends who want something simple."
+  },
+  "completedSteps": "9/9",
+  "liked": [
+   "Creating a plan worked smoothly."
+  ],
+  "disliked": [
+   "Could not find where to say how many hours per day are available."
+  ],
+  "suggestions": [
+   "Make hours discoverable from the plan or Today screen."
+  ]
+ }
+}
