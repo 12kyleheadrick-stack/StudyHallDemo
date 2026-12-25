@@ -43,15 +43,24 @@ const ONE_EXAMPLES = ['I already passed exam 1 and I am studying for exam 2.', S
 /* Suggest topics for me (flag aiTopics, Premium): the goal is a request and there are no files. */
 const suggestOn = () => !!(root.StudyHallPremium && root.StudyHallPremium.suggestOn && root.StudyHallPremium.suggestOn());
 const WISH_EXAMPLES = ['Teach me what the first 2 weeks of macroeconomics usually cover.', 'Help me become a better Java programmer.', 'Teach me the algebra I need before I start calculus.', 'I have a biology test on cells and genetics. Start from the beginning.'];
-const examples = () => suggestOn() && !((ikDraft() || {}).sources || []).length ? WISH_EXAMPLES : oneOn() ? ONE_EXAMPLES : steerOn() ? STEER_EXAMPLES : EXAMPLES;
+/* The request is the front door (flag askFirst): step 1 of a new plan is one box, "What do you want to learn?". Files, links and typed topics are added under it. */
+const askOn = () => !!(root.flag && root.flag('askFirst') && steerOn() && oneOn() && root.planFlow?.() && root.setupFlow?.());
+const ASK_EXAMPLES = ['Teach me macroeconomics.', 'Genetics and ecology. My test is in 2 weeks.', 'My algebra final, mostly practice problems.'];
+const ASK_WISHES = [WISH_EXAMPLES[0], WISH_EXAMPLES[1], 'I start calculus next month. Get me ready for it.', ASK_EXAMPLES[1]];
+/* What the request means before anything is pressed: StudyMeadow's own list has it (free), or Premium can write one. */
+const askList = k => askOn() && !k.sources.length ? I.catalogAsk(k.goal, root.todayISO()) : null;
+const examples = () => askOn() ? suggestOn() ? ASK_WISHES : ASK_EXAMPLES : suggestOn() && !((ikDraft() || {}).sources || []).length ? WISH_EXAMPLES : oneOn() ? ONE_EXAMPLES : steerOn() ? STEER_EXAMPLES : EXAMPLES;
 function goalReadHTML(text) {
-  if (!String(text || '').trim()) return '<div class="small">Say which weeks or chapters you need, when your test is, and what you want more or less of.</div>';
-  const g = readGoal(text), k = ikDraft(), alone = suggestOn() && !!k && !k.sources.length && (draft.isEdit ? !savedPlan(draft) || goalChanged(draft) : !(draft.topics || []).length) && !((document.getElementById('topicsInput') || {}).value || '').trim();
+  if (!String(text || '').trim()) return askOn() ? '' : '<div class="small">Say which weeks or chapters you need, when your test is, and what you want more or less of.</div>';
+  const g = readGoal(text), k = ikDraft(), alone = (suggestOn() || askOn()) && !!k && !k.sources.length && (draft.isEdit ? !savedPlan(draft) || goalChanged(draft) : !(draft.topics || []).length) && !((document.getElementById('topicsInput') || {}).value || '').trim();
   if (alone) { g.chips = g.chips.filter(c => !/^(?:scope|skip|exam|behind)$/.test(c.k)); g.unclear = false; } /* nothing to cut weeks or chapters from: they only help the AI pick topics */
   const day = c => c.k === 'date' ? c.t + ' (' + dayText(g.date) + ')' : c.t;
   const same = savedPlan(draft) && !goalChanged(draft), vague = g.unclear ? '<div class="small">You name more than one kind of part, such as weeks and chapters, so StudyMeadow cannot tell what to leave out. Name just one kind.</div>' : '';
-  return vague + (g.chips.length ? '<div class="small"><b>' + (same ? 'This plan was made with:' : 'Your plan will follow this:') + '</b></div><ul class="ik-steer">' + g.chips.map(c => '<li>' + E(day(c)) + '</li>').join('') + '</ul>'
-    : vague ? '' : alone ? '<div class="small">Premium can turn this into a list of topics.</div>' : '<div class="small">StudyMeadow will look for topics in this. To steer the plan, name weeks or chapters, a test date, or what you want more of.</div>');
+  const cat = alone && askList({ ...k, goal: text }), n = cat ? cat.topics.length : 0;
+  const how = !alone || !askOn() ? '' : cat ? '<div class="ask-how"><b>Free.</b> ' + (n ? 'StudyMeadow has ' + plural(n, 'topic') + ' for this.' : 'StudyMeadow has topics for this. You pick which ones.') + (suggestOn() ? ' <button type="button" class="ask-link" id="ik-suggest" onclick="ikSuggest()">Let Premium write the list instead</button>' : '') + '</div>'
+    : suggestOn() ? '<div class="ask-how"><b>Premium.</b> AI writes the topic list for this. You check it before anything is planned.</div>' : '<div class="ask-how">StudyMeadow has no ready list for this. Add a file or type your topics.</div>';
+  return how + vague + (g.chips.length ? '<div class="small"><b>' + (same ? 'This plan was made with:' : 'Your plan will follow this:') + '</b></div><ul class="ik-steer">' + g.chips.map(c => '<li>' + E(day(c)) + '</li>').join('') + '</ul>'
+    : vague ? '' : alone && askOn() ? '' : alone ? '<div class="small">Premium can turn this into a list of topics.</div>' : '<div class="small">StudyMeadow will look for topics in this. To steer the plan, name weeks or chapters, a test date, or what you want more of.</div>');
 }
 const E = s => root.esc ? root.esc(s) : String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const uid = () => 'k' + (++IK.seq) + Math.random().toString(36).slice(2, 5);
@@ -374,7 +383,21 @@ document.addEventListener('toggle', e => {
   const open = sections();
   if (el.open) open.add(el.dataset.section); else open.delete(el.dataset.section);
 }, true);
+/* Step 1 as one question. The names of the fields are those of the longer form, so everything after it works the same. */
+function askHTML({subject, classBox, added, messages}) {
+  const k = ikDraft(), linkOpen = sections().has('link'), typing = sections().has('mine') || (draft.topics || []).length > 0 || !!((planInputs.get(draft) || {}).topicsInput || '').trim(), {upload, link, sources} = materialFields(k, true);
+  return '<div class="p4-bar"><button class="btn-ghost btn-small tf-back" onclick="closeEditor()">&lsaquo; Back</button><span>Step 1 of 3</span></div>'
+    + '<div class="card form p4 ask"><div class="ask-main"><h1 id="ik-goalh">What do you want to learn?</h1>'
+    + '<textarea id="ik-goal" oninput="draftIk(this)" data-k="goal" maxlength="600" aria-labelledby="ik-goalh" aria-describedby="ik-goalread" placeholder="A class, a test, a skill, or what you need from your files">' + E(k.goal) + '</textarea>'
+    + '<div class="ask-add">' + upload + '<button class="btn-ghost" type="button" aria-expanded="' + linkOpen + '" aria-controls="p4-link">Add link</button><button class="btn-ghost" type="button" id="ask-mine" aria-expanded="' + typing + '" aria-controls="ask-topics">Type topics</button></div>'
+    + '<div id="p4-link"' + (linkOpen ? '' : ' hidden') + '><p class="small">Use a public course page or document. Read link sends its address to StudyMeadow’s reader service.</p>' + link + '</div>' + sources
+    + '<div id="ask-topics"' + (typing ? '' : ' hidden') + '><div class="p4-names"><label class="label" for="topicsInput">Topics</label><div class="small" id="topicHint" aria-live="polite"></div></div><textarea id="topicsInput" placeholder="Type or paste topics, separated by commas or new lines" aria-describedby="topicHint" oninput="topicHint(this)"></textarea>' + added + '</div>'
+    + '<div id="ik-goalread" aria-live="polite">' + goalReadHTML(k.goal) + '</div>' + messages
+    + '<div class="p4-action"><button class="btn" onclick="ikStartReview()">Make my topic list</button></div><div class="p4-note">You check the topics before anything is scheduled. ' + (root.StudyHallPremium ? root.StudyHallPremium.filesNote() : 'Files stay on this device.') + ' <a href="privacy.html" target="_blank" rel="noopener">Privacy policy</a></div></div>'
+    + '<aside class="ask-side"><h2>Try one of these</h2><ul>' + examples().map((e, i) => '<li><button type="button" class="ask-link" onclick="ikExample(\'' + i + '\')">' + E(e) + '</button></li>').join('') + '</ul>' + foldStart('date', 'Name and class <span class="opt">optional</span>') + subject + classBox + '</details></aside></div>';
+}
 function newPlanHTML({subject,date,dateField,classBox,calendar,modules,added,messages,options}) {
+  if (askOn()) return askHTML({subject, classBox, added, messages});
   const k = ikDraft(), linkOpen = sections().has('link');
   const {upload, link, sources, goal} = materialFields(k, true);
   const review = '<button class="btn" onclick="ikStartReview()">Review topics</button>';
@@ -405,13 +428,17 @@ function bindPlan(form) {
     if (panel.hidden) sections().delete('link');
     else { sections().add('link'); document.getElementById('ik-link').focus(); }
   });
+  const mine = document.getElementById('ask-mine'); if (mine) mine.addEventListener('click', () => {
+    const panel = document.getElementById('ask-topics'); panel.hidden = !panel.hidden; mine.setAttribute('aria-expanded', String(!panel.hidden));
+    if (panel.hidden) sections().delete('mine'); else { sections().add('mine'); document.getElementById('topicsInput').focus(); }
+  });
   const previous = planInputs.get(draft);
   if (previous) {
     for (const [id,value] of Object.entries(previous)) { const box = document.getElementById(id); if (box) box.value = value; }
     root.topicHint(document.getElementById('topicsInput'));
     planInputs.delete(draft);
   }
-  document.querySelector('#app .p4-sample').addEventListener('click', () => {
+  document.querySelector('#app .p4-sample')?.addEventListener('click', () => {
     const name = document.getElementById('planName'), topics = document.getElementById('topicsInput');
     if (name.value || topics.value || draft.topics.length || draft.ik.sources.length || document.getElementById('ik-link').value) return toast('Use an empty plan to try the example.');
     name.value = 'Biology'; topics.value = 'Mitosis, Photosynthesis, Cell respiration';
@@ -457,7 +484,7 @@ function ikAddLink() {
 }
 function ikRemoveSource(id) { const k = ikDraft(); if (!k) return; k.sources = k.sources.filter(s => s.id !== id); repaint(); }
 function ikExample(i) { const k = ikDraft(); if (!k) return; k.goal = examples()[+i] || ''; repaint(); const g = document.getElementById('ik-goal'); if (g) g.focus(); }
-function draftIk(el) { const k = ikDraft(); if (!k) return; k[el.dataset.k] = el.value; if (el.dataset.k === 'goal' && draft.err === ASK_FIRST) { draft.err = ''; const e = document.getElementById('planErr'); if (e) e.textContent = ''; } const r = el.dataset.k === 'goal' && document.getElementById('ik-goalread'); if (r) { const h = goalReadHTML(el.value); if (r.dataset.h !== h) { r.dataset.h = h; r.innerHTML = h; } } }
+function draftIk(el) { const k = ikDraft(); if (!k) return; k[el.dataset.k] = el.value; if (el.dataset.k === 'goal' && el.value.trim() && (draft.err === ASK_FIRST || draft.err === ASK_EMPTY)) { draft.err = ''; const e = document.getElementById('planErr'); if (e) e.textContent = ''; } const r = el.dataset.k === 'goal' && document.getElementById('ik-goalread'); if (r) { const h = goalReadHTML(el.value); if (r.dataset.h !== h) { r.dataset.h = h; r.innerHTML = root.hx(h); } } }
 
 /* ---------------- Review ---------------- */
 function flat(rv) { const out = []; rv.mods.forEach(m => m.items.forEach(id => { const it = rv.map[id]; if (it) out.push(it); })); return out; }
@@ -670,7 +697,8 @@ function goalAnswer(p, ai, g) {
   p.inClassOrder = true; p.goalCut = cut ? 'done' : ''; return p;
 }
 /* Topics typed after the goal change what the goal can do. */
-document.addEventListener('input', e => { if (e.target.id === 'topicsInput' && suggestOn()) { const g = document.getElementById('ik-goal'); if (g) draftIk(g); } });
+document.addEventListener('input', e => { if (e.target.id === 'topicsInput' && (suggestOn() || askOn())) { const g = document.getElementById('ik-goal'); if (g) draftIk(g); } });
+const ASK_EMPTY = 'Write what you want to learn, add a file or type your topics.';
 const ASK_FIRST = 'Write what you want to learn first, such as “the first 2 weeks of macroeconomics”.';
 function ikSuggest() {
   const d = draft, k = ikDraft(); if (!d || !k) return;
@@ -685,21 +713,29 @@ function startReview(choice, approved, asked) {
   const auto = !!d.autoName && d.name === d.autoName;
   if ((auto || !(d.name || '').trim()) && goodNow.length && !edit) { const f0 = goodNow.find(s => s.kind === 'file') || goodNow[0]; d.name = String(f0.name || 'My study plan').replace(/\.[a-z0-9]+$/i, '').replace(/[_-]+/g, ' ').trim().slice(0, 60) || 'My study plan'; if (d.wishes) d.autoName = d.name; const pn = document.getElementById('planName'); if (pn) pn.value = d.name; }
   const box0 = document.getElementById('topicsInput'), own = (!edit && (d.topics || []).length > 0) || !!(box0 && box0.value.trim());
+  /* Free first: a request that StudyMeadow's own topic list answers completely is not sent anywhere, unless a list for these words was already paid for. */
+  if (!choice && askOn() && !edit && !asked && !own && !k.sources.length) {
+    const words = (k.goal || '').trim(), paid = (d.wishes || []).some(w => w.key.includes(JSON.stringify(words))), cat = paid ? null : askList(k);
+    if (cat) choice = { ai: null, cat };
+    else if (!words || !suggestOn()) { d.err = words ? 'StudyMeadow has no ready topic list for this. Type your topics or add a file.' : ASK_EMPTY; if (words) sections().add('mine'); repaint(); const t = document.getElementById(words ? 'topicsInput' : 'ik-goal'); if (t) t.focus(); return; }
+  }
+  const cat = (choice && choice.cat) || null;
   const wish = !choice && suggestOn() && !k.sources.length && /\p{L}/u.test(k.goal || '') && (asked || (!edit && !own) || root.StudyHallPremium.suggested(d)), said = (choice && choice.wish) || null;
+  if (askOn() && !edit && !goodNow.length && (auto || !(d.name || '').trim()) && (cat || (own && !asked))) d.name = d.autoName = cat ? cat.title : (k.course || '').trim() || 'My study plan';
   if (said && (auto || !(d.name || '').trim())) d.name = d.autoName = said.title || 'My study plan';
   let name = (d.name || '').trim(); if (!name && !wish) { d.err = 'Enter a subject name.'; repaint(); const f = document.getElementById('planName'); if (f) f.focus(); return; }
-  const el = document.getElementById('topicsInput'); const typedText = edit ? (el ? el.value : '') : [(d.topics || []).join('\n'), el ? el.value : ''].join('\n');
+  const el = document.getElementById('topicsInput'); const typedText = cat ? cat.typed.join('\n') : edit ? (el ? el.value : '') : [(d.topics || []).join('\n'), el ? el.value : ''].join('\n');
   if (k.sources.some(s => s.status === 'reading')) { d.err = 'StudyMeadow is still reading your files. Wait a moment, then try again.'; repaint(); return; }
   const good = k.sources.filter(s => s.status === 'ok'); const bad = k.sources.filter(s => s.status === 'error');
   if (tooLong(typedText)) return;
-  const typed = I.parseList(typedText, {coverage: coverageOn()});
-  if (!wish && !said && !typed.length && !good.length && !(edit && (k.goal || '').trim() && (k.goal || '') !== ((state.subjects.find(x => x.id === d.id) || {}).goal || {}).text)) { d.err = edit ? 'Add a topic, a file or a link to bring in new topics. Your existing topics are not changed.' : 'Add at least one topic, a file or a link so StudyMeadow has something to work from.'; repaint(); const f = document.getElementById('topicsInput'); if (f) f.focus(); return; }
+  const typed = cat ? cat.typed : I.parseList(typedText, {coverage: coverageOn()});
+  if (!wish && !said && !cat && !typed.length && !good.length && !(edit && (k.goal || '').trim() && (k.goal || '') !== ((state.subjects.find(x => x.id === d.id) || {}).goal || {}).text)) { d.err = edit ? 'Add a topic, a file or a link to bring in new topics. Your existing topics are not changed.' : 'Add at least one topic, a file or a link so StudyMeadow has something to work from.'; repaint(); const f = document.getElementById('topicsInput'); if (f) f.focus(); return; }
   d.err = '';
   const apart = separatePlan(d);
   if (!choice && (good.length || wish) && root.StudyHallPremium) {
     const beforeRead = proceed => (!edit || apart) && confirmReplacement(d, current => { approved = current; proceed(); });
     const next = c => { if (draft === d) startReview(c, approved); };
-    if (root.StudyHallPremium.gate({ draft: d, sources: good, course: k.course, ...(wish ? { goal: k.goal, wish: { ...(({ kind, names }) => ({ kind, names }))(I.topicNames(k.goal, [k.course, k.subject, auto ? '' : name].filter(Boolean).join(' '))), asked, own } } : oneOn() ? { goal: k.goal || '', prefs: prefsText(d) } : {}), apart, beforeRead, next })) return;
+    if (root.StudyHallPremium.gate({ draft: d, sources: good, course: k.course, ...(wish ? { goal: k.goal, wish: { ...(({ kind, names }) => ({ kind, names }))(I.topicNames(k.goal, [k.course, k.subject, auto ? '' : name].filter(Boolean).join(' '))), asked, own } } : oneOn() ? { goal: k.goal || '', prefs: askOn() ? '' : prefsText(d) } : {}), apart, beforeRead, next })) return;
   }
   if (!name) { d.err = 'Enter a subject name.'; repaint(); return; }
   const split = apart && choice && choice.ai;
@@ -708,10 +744,11 @@ function startReview(choice, approved, asked) {
   const sbj = edit ? state.subjects.find(x => x.id === d.id) : null;
   const existing = sbj ? (sbj.topics || []).map(t => ({ name: t, module: (sbj.topicMeta && sbj.topicMeta[t] && sbj.topicMeta[t].module) || '' })) : [];
   const ga = oneOn() && choice && choice.ai && choice.goal || null; /* Premium read the goal too: its answer replaces the free rules about topics */
-  const steer = steerOn() ? readGoal(k.goal) : null, ask = x => I.buildProposal({ ai: (choice && choice.ai) || null, ...(said ? { suggested: true, kindHint: (kind => kind === 'other' ? '' : kind)(I.topicNames(k.goal, [k.course, k.subject, name, said.title].filter(Boolean).join(' ')).kind) } : {}), coverage: coverageOn(), existing, typed: x.typed, typedText: x.typedText, sources: x.good.map(s => ({ name: s.name, kind: s.kind, lines: s.lines, partial: partly(s) })), goal: ga || said ? '' : k.goal, course: k.course, subject: k.subject, planName: name, today: root.todayISO() });
+  const steer = steerOn() ? readGoal(k.goal) : null, ask = x => I.buildProposal({ ai: (choice && choice.ai) || (cat && cat.topics.length ? cat.topics.map(t => ({ name: t.name, unit: t.unit, status: 'included', quote: '', src: '' })) : null), ...(cat && cat.topics.length ? { suggested: true, kindHint: I.BY[cat.topics[0].id].kind } : {}), ...(said ? { suggested: true, kindHint: (kind => kind === 'other' ? '' : kind)(I.topicNames(k.goal, [k.course, k.subject, name, said.title].filter(Boolean).join(' ')).kind) } : {}), coverage: coverageOn(), existing, typed: x.typed, typedText: x.typedText, sources: x.good.map(s => ({ name: s.name, kind: s.kind, lines: s.lines, partial: partly(s) })), goal: ga || said ? '' : k.goal, course: k.course, subject: k.subject, planName: name, today: root.todayISO() });
   const one = !ga && !said && oneOn() && steer && !steer.scope && !steer.skip ? ask({ typed, typedText, good }) : null, exams = one && markExams(one, { typedText, good });
   const raw = ga ? ask({ typed, typedText, good }) : null, gaKey = ga ? root.StudyHallGoal.wantedExam(k.goal) : '', gaExams = gaKey ? markExams(raw, { typedText, good }) : null; /* only for the date of that exam */
   const p = ga ? goalAnswer(raw, choice.ai, ga) : exams ? one : steer && !said ? steered(steer, ask, { typed, typedText, good, ai: !!(choice && choice.ai) }) : ask({ typed, typedText, good });
+  if (cat) { const known = new Map(cat.topics.map(t => [t.name.toLowerCase(), t])); p.items.forEach(i => { const t = known.get(String(i.orig || i.name).toLowerCase()); if (t && i.origin === 'suggested') { Object.assign(i, { origin: 'catalog', nodeIds: [t.id] }); delete i.premium; } }); p.warnings.unshift('These topics come from StudyMeadow’s own list. It has not seen your class, so check them before you build your plan.'); }
   if (said) p.inClassOrder = true; /* the order the AI gave; what the goal names was already used to pick the topics */
   if (ga || said) p.goal = { ...I.parseGoal(k.goal, p.ctx), direction: p.goal.direction, reasons: [] };
   if (exams) { p.inClassOrder = true; p.warnings = p.warnings.filter(w => !/^(?:Your material gives more than one test date|We used the class schedule in)/.test(w)); }
@@ -779,7 +816,7 @@ function resumeCardHTML() { const s = savedDraft(); if (!s || !s.rv) return ''; 
 function ikResume() { const current = slot(); if (IK.rv && typeof draft !== 'undefined' && draft && (!root.flag('aiPlans') || matches(slots.get(draft), current))) { state.view = 'review'; repaint(); return; } const s = savedDraft(current); if (!s) return; resuming = true; try { root.goAdd(); ikDraft(); } finally { resuming = false; } const d = draft; slots.set(d, current); Object.assign(d, s.draft); d.ik = Object.assign({ sources: [], links: '' }, s.draft.ik); const rv = s.rv; rv.map = {}; rv.items = rv.all; rv.all.forEach(i => { rv.map[i.id] = i; }); IK.rv = rv; state.view = 'review'; repaint(); }
 function ikDiscard() { clearSaved(); IK.rv = null; repaint(); }
 
-const BADGE = { existing: ['Already in your plan', 'b-typed'], material: ['From your material', 'b-mat'], suggested: ['Suggested by AI', 'b-mat'], typed: ['You typed this', 'b-typed'], interpreted: ['Reworded by StudyMeadow', 'b-interp'], prereq: ['Suggested prerequisite', 'b-pre'], goal: ['From your goal', 'b-goal'], applied: ['Practice on your file', 'b-goal'] };
+const BADGE = { existing: ['Already in your plan', 'b-typed'], material: ['From your material', 'b-mat'], suggested: ['Suggested by AI', 'b-mat'], typed: ['You typed this', 'b-typed'], catalog: ['From StudyMeadow’s list', 'b-mat'], interpreted: ['Reworded by StudyMeadow', 'b-interp'], prereq: ['Suggested prerequisite', 'b-pre'], goal: ['From your goal', 'b-goal'], applied: ['Practice on your file', 'b-goal'] };
 /* Days for a topic (flag splitTopics). Topics already in a plan are changed in the plan editor. */
 const daysOn = () => !!(root.flag && root.flag('splitTopics'));
 function daysHTML(it) { return !daysOn() || it.locked ? '' : '<select class="ik-days" id="ik-d-' + it.id + '" onchange="ikDays(\'' + it.id + '\',this.value)" aria-label="Days for ' + E(it.name) + '">' + root.dayOpts(it.days || 1) + '</select>'; }
@@ -920,7 +957,7 @@ function calmItem(rv, it, mi, ii, mod) {
   const mods = rv.mods.map(m => '<option value="' + m.id + '"' + (m.id === mod.id ? ' selected' : '') + '>' + E(m.name) + '</option>').join('') + '<option value="__new">New module…</option>';
   return '<div class="ik-item' + (it.include ? '' : ' ik-off') + '" data-item="' + it.id + '"><div class="ik-row">' + cb
     + (it.locked ? '<span class="ik-name ik-locked">' + name + '</span>' : '<input class="ik-name" id="ik-n-' + it.id + '" value="' + name + '" onchange="ikName(\'' + it.id + '\',this.value)" aria-label="Topic name" maxlength="120">')
-    + (daysOn() && it.days > 1 ? '<span class="ik-badge b-mat">' + it.days + ' days</span>' : '') + (it.origin === 'material' || it.origin === 'suggested' ? '' : '<span class="ik-badge ' + b[1] + '">' + b[0] + '</span>')
+    + (daysOn() && it.days > 1 ? '<span class="ik-badge b-mat">' + it.days + ' days</span>' : '') + (['material', 'suggested', 'catalog'].includes(it.origin) ? '' : '<span class="ik-badge ' + b[1] + '">' + b[0] + '</span>')
     + '<button type="button" class="btn-ghost btn-small ik-edit" id="ik-e-' + it.id + '" aria-expanded="' + open + '" aria-label="' + (open ? 'Done editing ' : 'Edit ') + name + '" onclick="ikEdit(\'' + it.id + '\')">' + (open ? 'Done' : 'Edit') + '</button></div>'
     + (note ? '<div class="small ik-info">' + E(note) + '</div>' : '') + spellHTML(it)
     + (open ? (it.origin === 'suggested' ? '<div class="small ik-info">Suggested by AI.</div>' : '') + (found ? '<div class="small ik-info">' + (it.origin === 'material' ? 'From your material. ' : '') + 'Found: ' + found + '</div>' : '') + '<div class="ik-ctl"><button class="btn-ghost btn-small" onclick="ikUp(\'' + it.id + '\')" aria-label="Move ' + name + ' up"' + (mi === 0 && ii === 0 ? ' disabled' : '') + '>▲</button><button class="btn-ghost btn-small" onclick="ikDown(\'' + it.id + '\')" aria-label="Move ' + name + ' down">▼</button><select class="ik-mv" onchange="ikMoveTo(\'' + it.id + '\',this.value)" aria-label="Module for ' + name + '">' + mods + '</select>' + daysHTML(it)
@@ -986,7 +1023,7 @@ function flatItem(rv, it, ii, last) {
   return '<div class="ik-item' + (it.include ? '' : ' ik-off') + '" data-item="' + it.id + '"><div class="ik-row">'
     + (it.locked ? '' : '<input type="checkbox" class="ik-cb" ' + (it.include ? 'checked' : '') + ' onclick="ikToggle(\'' + it.id + '\')" aria-label="Include ' + name + '">')
     + (it.locked ? '<span class="ik-name ik-locked">' + name + '</span>' : '<input class="ik-name" id="ik-n-' + it.id + '" value="' + name + '" onchange="ikName(\'' + it.id + '\',this.value)" aria-label="Topic name" maxlength="120">')
-    + (['material', 'typed', 'suggested'].includes(it.origin) ? '' : '<span class="ik-badge ' + b[1] + '">' + b[0] + '</span>')
+    + (['material', 'typed', 'suggested', 'catalog'].includes(it.origin) ? '' : '<span class="ik-badge ' + b[1] + '">' + b[0] + '</span>')
     + '<button type="button" class="btn-ghost btn-small ik-edit" id="ik-e-' + it.id + '" aria-expanded="' + open + '" aria-label="' + (open ? 'Done editing ' : 'Edit ') + name + '" onclick="ikEdit(\'' + it.id + '\')">' + (open ? 'Done' : 'Edit') + '</button></div>'
     + (note ? '<div class="small ik-info">' + E(note) + '</div>' : '') + spellHTML(it)
     + (open ? (it.origin === 'suggested' ? '<div class="small ik-info">Suggested by AI.</div>' : '') + (found ? '<div class="small ik-info">' + (it.origin === 'material' ? 'From your material. ' : '') + 'Found: ' + found + '</div>' : '')

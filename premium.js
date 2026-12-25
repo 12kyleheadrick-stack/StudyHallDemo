@@ -10,6 +10,7 @@
   const E = s => root.esc(String(s));
   const aiOn = () => root.flag('aiPlans') && root.flag('coverage') && root.flag('accounts') && !!base();
   const suggestOn = () => aiOn() && root.flag('aiTopics');
+  const practiceOn = () => aiOn() && root.flag('aiPractice');
   const base = () => String((root.STUDYHALL_CONFIG || {}).videoApi || '').replace(/\/+$/, '');
   const acct = () => root.StudyHallAccounts;
   const day = t => new Date(t).toLocaleDateString(undefined, { month: 'long', day: 'numeric' });
@@ -135,6 +136,43 @@
     }, e => { if (me === live && closeNow) { if (mine()) failed(e); else moved(); } });
     return true;
   }
+  /* AI practice for one topic (flag aiPractice). Asks first, sends the topic, and gives the checked questions to done(). */
+  const DRILL = {
+    sent: '<p class="small">Premium sends the topic, its unit, your class name and any AI questions you already have for it to StudyMeadow’s server and to Anthropic, whose AI writes the questions. Your answers are not sent. <a href="privacy.html" target="_blank" rel="noopener">Privacy policy</a></p>',
+    label: '<p>AI can make mistakes. A second AI pass solves every question again, and only questions with the same answer both times are kept.</p>',
+    why: {
+      no_practice: () => 'Premium could not make reliable practice for this topic, so it shows none. This did not use up anything.',
+      limit: i => 'You have used the ' + i.limit + ' practice sets of your free trial. Your plans still work.',
+      member_cap: i => 'You have reached the practice limit for now.' + (i.resets < i.until ? ' It starts again on ' + day(i.resets) + '.' : '') + ' Practice you already have still works, and so do your plans.',
+      too_many: () => 'That is a lot of practice for one day. Try again tomorrow.',
+      too_many_failed: () => 'Premium could not make practice many times this month, so it is paused for your account until next month. Your plans still work.',
+      budget: () => 'AI practice is paused right now. Your plans still work.', off: () => 'AI practice is paused right now. Your plans still work.',
+      in_progress: () => 'Premium is still writing these questions. Wait a minute, then try again.',
+      premium_required: () => 'AI practice is part of Premium, and your account has no Premium right now.'
+    }
+  };
+  let drillRun = 0;
+  function practice({ topic, course, unit, level, avoid, again, done }) {
+    if (!practiceOn()) return;
+    const uid = acct().accountId(), mine = () => !!uid && uid === acct().accountId(), back = { label: 'Go back', back: true, go: () => { drillRun++; } }, title = again ? 'Write new questions with AI?' : 'Write practice with AI?';
+    const body = { requestId: crypto.randomUUID ? crypto.randomUUID() : 'r' + Date.now() + Math.random().toString(36).slice(2), consent: true, topic: String(topic).slice(0, 120), course: String(course).slice(0, 80), unit: String(unit).slice(0, 60), level, avoid: avoid.slice(0, 24).map(q => q.slice(0, 160)) };
+    const failed = e => dialog('No new questions', '<p>' + E((DRILL.why[e.message] || (() => 'Premium could not do this right now. Check your connection, or try again in a minute.'))(e.info || {})) + '</p>', [{ label: 'Close', back: true }]);
+    const send = async trial => {
+      if (!mine()) return moved(); const me = ++drillRun;
+      dialog('Writing and checking questions…', '<p role="status">This can take up to a minute.</p>', [back]);
+      try { if (trial) await call('/ai/trial', {}); if (!mine()) throw Error('moved'); const r = await call('/ai/practice', body); if (!mine()) { if (me === drillRun) moved(); return; } if (me === drillRun) closeNow(); done(r.questions, me !== drillRun); /* after Go back the set is paid for, so it is kept */ if (r.usage && r.usage.limit) root.toast(r.usage.remaining + ' of ' + r.usage.limit + ' trial practice sets left.'); }
+      catch (e) { if (me === drillRun) { if (mine()) failed(e); else moved(); } }
+    };
+    const about = '<p>For <b>' + E(topic) + '</b>, up to 8 questions.' + (again ? ' They replace the ones you have now, and your marks on those.' : '') + '</p>';
+    const needAccount = () => dialog('Premium needs an account', '<p>Create an account or sign in from Settings, and confirm your email. Accounts are for ages 18 and up.</p>', [{ label: 'Open Settings', go: () => root.go('settings') }, back]);
+    if (!acct().active() || !acct().verified()) return needAccount();
+    const me = ++drillRun; dialog('Checking your account…', '<p role="status">One moment.</p>', [back]);
+    call('/ai/status').then(s => {
+      if (me !== drillRun || !closeNow) return; if (!mine()) return moved();
+      if (s.tier === 'free') return s.trialAvailable ? dialog('Try AI practice free', about + '<p>Premium is free for 7 days, with 3 plans and 3 practice sets. No card needed. The trial ends automatically.</p>' + DRILL.label + DRILL.sent, [{ label: 'Start my free trial', keep: true, go: () => send(true) }, back]) : failed(Object.assign(new Error('premium_required'), { info: s }));
+      dialog(title, about + DRILL.label + (s.tier === 'trial' ? '<p class="small">Your trial has 3 practice sets.</p>' : '') + DRILL.sent, [{ label: 'Write questions', keep: true, go: () => send(false) }, back]);
+    }, e => { if (me === drillRun && closeNow) { if (mine()) failed(e); else moved(); } });
+  }
   /* The last paid answer of this tab. An answer that comes after Go back opens no review, so a reload would lose it. The key holds the account, so nobody else gets it. */
   const LAST = 'studyHallDemo_lastask';
   const lastWish = key => { try { const w = JSON.parse(sessionStorage.getItem(LAST) || 'null'); return w && w.key === key && Array.isArray(w.topics) ? w : null; } catch (e) { return null; } };
@@ -226,5 +264,5 @@
     load(refresh ? 'refresh' : 'status');
   });
 
-  root.StudyHallPremium = { settings, returning, gate, suggestOn, suggested, takeAsk, filesNote, pack };
+  root.StudyHallPremium = { settings, returning, gate, practice, practiceOn, suggestOn, suggested, takeAsk, filesNote, pack };
 })(window);
