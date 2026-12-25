@@ -384,31 +384,25 @@
     if (session && host.loadedOk && !host.loadedOk()) dropBase();
     if (session && deleting(session)) ui.err = deleting(session) === 'half' ? HALF_DELETED : NOT_FINISHED;
     if (session) {
-      /* Until this first check ends, nothing may upload: the combine question is not known yet. */
+      /* Until this first check ends, nothing may upload: the combine question is not known yet. If the account cannot be reached the check is simply tried again (every 15 s, then every minute), and the guard stays on: no upload, and no question that might offer to replace plans with an empty account. */
       ui.starting = true;
-      setTimeout(function () {
+      var tries = 0;
+      var startCheck = function () {
         if (!session) { ui.starting = false; return; }
-        var owner = session, unsure = function () { return !!(session === owner && hasData(host.getState()) && !getEngine().baseExists()); };
-        var finish = function () { ui.starting = false; };
+        var owner = session, unsure = function () { return !!(session === owner && hasWork(host.getState()) && !getEngine().baseExists()); };
+        var again = function () { if (current(owner)) setTimeout(startCheck, ++tries < 4 ? 15000 : 60000); else ui.starting = false; };
         lookup().then(function (ok) {
-          if (!ok) { finish(); if (host.unverified) host.unverified(); host.render(); return null; }
+          if (!ok) { ui.starting = false; if (host.unverified) host.unverified(); host.render(); return null; }
           /* After a reload the question is gone from memory: ask again when both this device and the account hold plans and nothing has been combined yet. */
           return backend.get(session.uid).then(function (remote) {
-            finish();
+            ui.starting = false;
             if (!current(owner)) return null;
             if (remote && unsure()) { ui.choice = true; host.render(); return null; }
             return syncNow({ force: true, adoptAlways: !getEngine().baseExists() });
-          }, function () {
-            /* The account could not be read: assume the question is still open rather than risk an upload without it. */
-            finish();
-            if (current(owner) && unsure()) { ui.choice = true; host.render(); }
-          });
-        }, function () {
-          /* The check itself failed (offline, say): same rule, keep the question open instead of risking an upload. */
-          finish();
-          if (current(owner) && session.emailVerified && unsure()) { ui.choice = true; host.render(); }
-        }).then(null, function () { finish(); });
-      }, 1200);
+          }, again);
+        }, again).then(null, again);
+      };
+      setTimeout(startCheck, 1200);
     }
     return api;
   }

@@ -491,15 +491,24 @@ const guestState = (name, id = 'g1') => ({ subjects: [subj(id, name)], quickTask
     { const Z3 = await openChoice(); let fails = 1; await Z3.context().route('**/documents/users/**', r => { if (r.request().method() === 'GET' && fails-- > 0) return r.abort(); return r.fallback(); });
       await Z3.reload(); await Z3.waitForSelector('#navSet'); await Z3.click('#navSet');
       await Z3.evaluate(() => { Object.defineProperty(document, 'hidden', { value: true, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); }); // leaving the tab right away
-      await Z3.waitForSelector('text=Combine both', { timeout: 15000 }); await Z3.waitForTimeout(1500);
+      await Z3.waitForSelector('text=Combine both', { timeout: 40000 }); await Z3.waitForTimeout(1500);
       ok('reloading when the cloud cannot be read still asks before any upload', fails < 0 || fails === 0 ? srv9.docs.u1.blob === cloud : false);
       ok('no page errors when the cloud read fails at startup', Z3.errs.length === 0, Z3.errs.join(' | ')); }
     { const Z4 = await openChoice(); let lf = 1; await Z4.context().route('**/accounts:lookup**', r => { if (lf-- > 0) return r.abort(); return r.fallback(); });
       await Z4.reload(); await Z4.waitForSelector('#navSet'); await Z4.click('#navSet');
       await Z4.evaluate(() => { Object.defineProperty(document, 'hidden', { value: true, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); });
-      await Z4.waitForSelector('text=Combine both', { timeout: 15000 }); await Z4.waitForTimeout(1500);
+      await Z4.waitForSelector('text=Combine both', { timeout: 40000 }); await Z4.waitForTimeout(1500);
       ok('reloading when the account check fails still asks before any upload', lf <= 0 && srv9.docs.u1.blob === cloud);
       ok('no page errors when the account check fails at startup', Z4.errs.length === 0, Z4.errs.join(' | ')); }
+    { const srvA = fakeFirebase(); const N = await open(browser, srvA, { seed: guestState('Chemistry', 'g4') }); await settings(N); await signUp(N, 'nia@example.com');
+      await N.waitForSelector('text=Add my plans'); await N.click('text=Add my plans'); await N.waitForSelector('text=I have verified my email');
+      Object.values(srvA.users)[0].verified = true; // confirmed elsewhere; this device has plans and the account has no cloud copy yet
+      let nf = 1; await N.context().route('**/documents/users/**', r => { if (r.request().method() === 'GET' && nf-- > 0) return r.abort(); return r.fallback(); });
+      await N.reload(); await N.waitForSelector('#navSet'); await N.click('#navSet'); await N.waitForTimeout(4000);
+      ok('an unreadable cloud at startup never offers to replace plans with an empty account', !(await text(N)).includes('Use my account copy only') && !srvA.docs.u1);
+      for (let i = 0; i < 600 && !srvA.docs.u1; i++) await N.waitForTimeout(100);
+      ok('once the cloud can be read again the plans upload normally', !!srvA.docs.u1 && (await stateOf(N)).subjects.some(s => s.name === 'Chemistry'));
+      ok('no page errors when the cloud is unreadable and empty', N.errs.length === 0, N.errs.join(' | ')); }
     ok('no page errors in the unanswered-question flows', Z.errs.length === 0 && Z2.errs.length === 0, Z.errs.concat(Z2.errs).join(' | ')); }
   const allErrs = [A, B, C, D, E].flatMap(p => p.errs); ok('no page errors during account flows', allErrs.length === 0, allErrs.join(' | '));
   await browser.close(); staticServer.close(); console.log(`${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);
