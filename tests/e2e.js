@@ -221,7 +221,7 @@ ok('app has no available-time code left', !/availab/i.test(fs.readFileSync(path.
   ok('schedule days have a clear weekday + date heading', await page.locator('.day .day-title .day-wd').count() >= 1 && /^\w+$/.test((await page.locator('.day .day-wd').first().innerText()).trim()) && await page.locator('.day .day-md').count() >= 1);
   // plan page
   await page.evaluate(() => openSubject(state.subjects[0].id));
-  ok('plan tabs sit at the top of the plan page and there is no Today’s work section or Topics tab', await page.evaluate(() => { const tabs = document.querySelector('[role=tablist]'); const names = [...tabs.querySelectorAll('[role=tab]')].map(x => x.textContent); return tabs.getBoundingClientRect().top < 330 && !document.querySelector('.today') && !names.includes('Topics') && names.join() === 'Schedule,Flashcards,Quizzes,Materials' }));
+  ok('plan tabs sit at the top of the plan page and there is no Today’s work section or Topics tab', await page.evaluate(() => { const tabs = document.querySelector('[role=tablist]'); const names = [...tabs.querySelectorAll('[role=tab]')].map(x => x.textContent); return tabs.getBoundingClientRect().top < 330 && !document.querySelector('.today') && !names.includes('Topics') && names.join() === 'Schedule,Notes,Flashcards,Quizzes,Materials' }));
   ok('day picker is sticky under the timer and the tab bar scrolls away', await page.evaluate(() => getComputedStyle(document.querySelector('.daynav')).position === 'sticky' && getComputedStyle(document.querySelector('[role=tablist]')).position !== 'sticky'));
   { // Schedule tab: one continuous page, bounded to the plan's dates, day changer follows the scroll
     const pg = await mk(); const topics = Array.from({ length: 44 }, (_, i) => 'Topic ' + (i + 1));

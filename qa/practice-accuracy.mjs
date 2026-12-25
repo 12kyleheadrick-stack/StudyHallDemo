@@ -21,7 +21,7 @@ export async function run(key, topics, fetchFn = fetch, at = 6, say = console.lo
     rows.push({ ...t, ok: r.ok, cost: r.cost, seconds: Math.round((Date.now() - t0) / 1000), ...(r.counts || {}), questions: r.questions || [], dropped: r.dropped || [] });
     say(rows.length + '/' + topics.length + '  ' + t.topic + ': ' + (r.ok ? r.questions.length + ' questions kept of ' + r.counts.written : r.empty ? 'no reliable set' : 'request failed') + ', $' + (r.cost / 1e6).toFixed(4));
   } };
-  await Promise.all(Array.from({ length: at }, worker)); return { spentUsd: spent / 1e6, sets: rows.filter(r => r.ok).length, of: topics.length, kept: rows.reduce((n, r) => n + r.questions.length, 0), rows };
+  await Promise.all(Array.from({ length: at }, worker)); return { spentUsd: spent / 1e6, sets: rows.filter(r => r.ok).length, tried: rows.length, skipped: topics.length - rows.length, of: topics.length, kept: rows.reduce((n, r) => n + r.questions.length, 0), rows };
 }
 const hidden = question => new Promise(done => { const i = process.stdin; process.stdout.write(question); let s = ''; i.setRawMode(true); i.resume(); i.setEncoding('utf8'); i.on('data', d => { for (const c of d) { if (c === '\r' || c === '\n') { i.setRawMode(false); i.pause(); process.stdout.write('\n'); return done(s.trim()); } if (c === '\u0003') process.exit(1); s = c === '\u007f' || c === '\b' ? s.slice(0, -1) : s + c; } }); });
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
@@ -29,5 +29,5 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   if (!process.env.ANTHROPIC_API_KEY && !process.stdin.isTTY) { console.error('Run this in a terminal window, so it can ask for the key.'); process.exit(1); }
   const key = process.env.ANTHROPIC_API_KEY || await hidden('Paste the Anthropic API key (it stays hidden) and press Enter: ');
   const r = await run(key, TOPICS.slice(0, +arg('topics', 60))); writeFileSync(out, JSON.stringify(r, null, 1));
-  console.log('\nSpent $' + r.spentUsd.toFixed(3) + '. ' + r.sets + ' of ' + r.of + ' topics got a set, ' + r.kept + ' questions. Saved in ' + out);
+  console.log('\nSpent $' + r.spentUsd.toFixed(3) + '. ' + r.sets + ' of ' + r.tried + ' topics tried got a set, ' + (r.skipped ? r.skipped + ' were skipped to stay under the limit, ' : '') + r.kept + ' questions. Saved in ' + out);
 }

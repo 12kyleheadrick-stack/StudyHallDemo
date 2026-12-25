@@ -355,7 +355,9 @@ export class Ledger {
     if (old && old.state === 'done') return { error: 'conflict' }; // a finished set is never written again under its id: no text is stored, so that would be a new set for free
     const plans = trial ? v.remaining * READ_PRICE : 0;
     if (!a.dev && trial) {
-      if (d.sets + Object.values(d.jobs).filter(j => j.from === from && running(j)).length >= TRIAL_SETS) return { error: 'limit', limit: TRIAL_SETS, resets: v.resets, until: v.until };
+      /* a set that looks lost after 3 minutes can still arrive, so it keeps its place for 15 */
+      if (d.sets < TRIAL_SETS && d.sets + Object.values(d.jobs).filter(j => j.from === from && j.state === 'held' && a.now - j.at < 15 * MIN).length >= TRIAL_SETS) return { error: 'in_progress' };
+      if (d.sets >= TRIAL_SETS) return { error: 'limit', limit: TRIAL_SETS, resets: v.resets, until: v.until };
       if (!u.money || u.money.from !== from) u.money = { from, spent: 0, held: 0 };
       if (u.money.spent + u.money.held + plans + a.worst > TRIAL_CAP) return { error: 'member_cap', resets: v.resets, until: v.until };
     } else if (!a.dev) {
