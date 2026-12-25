@@ -1,10 +1,14 @@
-# Project status (generated 2026-12-15, do not edit by hand)
+# Project status (generated 2026-12-24, do not edit by hand)
 
-### In progress (2)
+### In progress (4)
 - **T-20261213-2pzd** [in_progress] Design and build AI team system (owner: developer)
 - **T-20261214-jg06** [in_progress] Pharmacology and nursing catalog topics (17) have no vocabulary or practice (owner: developer)
-### In QA (0)
-_none_
+- **T-20261221-bh4o** [in_progress] Premium student screens behind premiumPay: mark, pause rules, trial, account deletion, buying (owner: developer)
+- **T-20261224-65mn** [in_progress] Topics first, then days that fill themselves (flag autoDays, off) (owner: developer)
+### In QA (3)
+- **T-20261218-22uo** [in_qa] Verify the Phase 4 prototype on fresh course material and preserve affirmative exam clauses (owner: developer)
+- **T-20261218-miy7** [in_qa] Enable the approved Phase 4 first-plan form and release both intake changes by PR (owner: developer)
+- **T-20261219-2s0h** [in_qa] Premium syllabus reader, 20-plan allowance, reader notice and developer dashboard, all switched off (owner: developer)
 ### Needs rework (0)
 _none_
 ### Awaiting approval (0)
@@ -23,7 +27,7 @@ _none_
 - **T-20261214-4bhy** [proposed] Replace custom color picker with ~20 fixed themes (light/dark/auto), flag themes (owner: build)
 - **T-20261214-arl2** [proposed] New research-inspired welcome page (flag welcome2) (owner: build)
 - **T-20261214-jgbv** [proposed] Duplicate stems across KB entries (21) and 'both/all of the above' ambiguity (20): add integrity checks (owner: developer)
-### Done (7)
+### Done (17)
 - **T-20261213-m03y** [done] Fix top 6 simulated-student UX issues (tap targets, Today timer, nav, hours/day, empty practice, a11y name) (owner: build)
 - **T-20261214-01rl** [done] Print stylesheet for plan and schedule (CSS only) (owner: developer)
 - **T-20261214-05jb** [done] Keep first corrupt-state backup instead of overwriting; warn if backup write fails (owner: developer)
@@ -31,5 +35,15 @@ _none_
 - **T-20261214-ryc7** [done] Autonomous Development Mode for the AI team (activation, usage-aware scheduler, checkpoints, stop time, private dashboard, final report) (owner: build)
 - **T-20261214-tpi3** [done] Test countdown and on-track status per plan (no new stored data) (owner: developer)
 - **T-20261215-hpri** [done] Mobile Application Development Team (Thread 7) + first mobile audit (owner: coordinator)
+- **T-20261216-2xog** [done] Quiet Meadow background for working pages, especially dashboard and schedule (owner: developer)
+- **T-20261216-yyyu** [done] Meadow theme and student attention preview with book logo and simulation fixes (owner: developer)
+- **T-20261217-6s8r** [done] Topic first dashboard and compact mobile schedule (owner: developer)
+- **T-20261217-fol1** [done] Enable the approved Topic first layout by default (owner: developer)
+- **T-20261217-v4za** [done] Enable approved offline coverage with the Meadow landscape across screens (owner: developer)
+- **T-20261218-a29e** [done] Phase 4 mobile audit and first-plan prototype (owner: developer)
+- **T-20261218-zhm8** [done] Integrate Phase 4 first-plan design and verify topic detection (owner: developer)
+- **T-20261221-fry6** [done] Local dashboard Meadow Guide and developer preview (owner: developer)
+- **T-20261222-qs6x** [done] Prevent a late account refresh from restoring an old sign-in across tabs (owner: developer)
+- **T-20261222-sp7i** [done] Protect the 20 Premium reads across renewals and simultaneous purchases (owner: developer)
 
 Pending approvals: 0. Open blockers: 2 (1 need Kyle). Open recommendations: 11. Unread notifications: 1.

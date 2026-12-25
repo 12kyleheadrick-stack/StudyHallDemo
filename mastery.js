@@ -95,17 +95,20 @@
     return null;
   }
 
-  /* ---- practice: score = questions answered right on the first try ---- */
+  /* ---- practice: score = questions answered right on the first try. In a mini test too, although it gives 3 tries (Kyle, 2026-12-24). ---- */
   function onAnswer(s, t, a, qi, ok, n) {
     if (!active() || !n) return;
     a.mFirst = a.mFirst || {}; a.mMiss = a.mMiss || {};
-    if (ok) { if (!a.mMiss[qi]) a.mFirst[qi] = true; } else a.mMiss[qi] = true;
-    var pct = Math.floor(Object.keys(a.mFirst).length / n * 100);
-    var m = mOf(s, t); if (pct > (+m.best || 0)) m.best = pct;
+    if (ok) { if (!a.mMiss[qi]) a.mFirst[qi] = true; } else a.mMiss[qi] = a.mMiss[qi] || true; /* a mini test counts the wrong tries here */
+    rescore(s, t, a, n);
   }
+  /* Only marks of questions this set really has: after a change of level a set can be shorter than the marks that were kept. */
+  function firstPct(a, n) { var f = a.mFirst || {}, k = 0; for (var i = 0; i < n; i++) if (f[i]) k++; return n ? Math.floor(k / n * 100) : 0; }
+  function rescore(s, t, a, n) { var pct = firstPct(a, n), m = mOf(s, t); if (pct > (+m.best || 0)) m.best = pct; }
 
   /* ---- video progress from the iframe's postMessage events ---- */
   function credit(s, t, cur, dv, dur) {
+    if (D.paused?.(s)) return; /* a view-only plan records nothing; an older app.js from the browser cache has no such check */
     var m = mOf(s, t); m.vids = m.vids || {};
     var r = m.vids[cur.id] = m.vids[cur.id] || { sec: 0, dur: 0 };
     var was = r.dur > 0 && r.sec >= r.dur * WATCH_FRAC;
@@ -288,8 +291,10 @@
       });
     },
     mlApprove: function (sid, t) {
+      var plan = function () { return D.state().subjects.filter(function (x) { return x.id === sid; })[0]; };
+      if (D.refuse?.(plan())) return;
       askPin('Parent approval for “' + t + '”. Enter the PIN.', function () {
-        var s = D.state().subjects.filter(function (x) { return x.id === sid; })[0]; if (!s) return;
+        var s = plan(); if (!s || D.refuse?.(s)) return;
         mOf(s, t).parent = true; D.save(); D.render(); D.toast('Approved. The topic can be checked off.');
       });
     }
@@ -304,6 +309,6 @@
   api.active = active; api.hasPin = hasPin; api.locked = locked; api.gate = gate; api.canComplete = canComplete;
   api.blockToggle = blockToggle; api.blockBlock = blockBlock; api.onAnswer = onAnswer; api.askPin = askPin;
   api.topicBox = topicBox; api.card = card; api.chkAttr = chkAttr; api.cardNote = cardNote; api.embedQuery = embedQuery; api.iframeAttrs = iframeAttrs;
-  api.refresh = refresh; api.passPct = passPct;
+  api.refresh = refresh; api.passPct = passPct; api.firstPct = firstPct; api.rescore = rescore;
   root.StudyHallMastery = api;
 })(window);

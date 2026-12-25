@@ -13,7 +13,7 @@ const VID = { id: 'dQw4w9WgXcQ', title: 'Mitosis lesson', channel: 'Test', durat
   const mk = async (qs, { seed = true } = {}) => {
     const ctx = await b.newContext({ viewport: { width: 1000, height: 1000 } }); const p = await ctx.newPage();
     p.on('pageerror', e => errs.push(e.message)); p.on('console', m => { if (m.type() === 'error' && !/ERR_FAILED|Failed to load resource/.test(m.text())) errs.push(m.text().slice(0, 160)); });
-    await p.route(/workers\.dev|youtube/, r => r.abort()); await p.goto(URL0 + (qs || ''));
+    await p.route(/workers\.dev|youtube/, r => r.abort()); await p.goto(URL0 + (qs || '') + ((qs || '').includes('?') ? '&' : '?') + 'flag=miniTests:off');
     if (seed) await p.evaluate(v => { goAdd(); draft.name = 'Biology'; draft.topics = ['Mitosis', 'Photosynthesis', 'Cell cycle', 'My made up topic', 'Meiosis']; savePlan(); go('dashboard'); const s = state.subjects[0]; applyVideo(s, 'Mitosis', v, true); save(); }, VID);
     return p;
   };
@@ -155,10 +155,15 @@ const VID = { id: 'dQw4w9WgXcQ', title: 'Mitosis lesson', channel: 'Test', durat
   ok('existing fields survive: topic data of Mitosis is unchanged', before.indexOf('"complete":true') > 0);
 
   // ---- 390px phone: layout holds
-  const ctx = await b.newContext({ viewport: { width: 390, height: 800 } }); const ph2 = await ctx.newPage(); ph2.on('pageerror', e => errs.push(e.message)); await ph2.route(/workers\.dev|youtube/, r => r.abort()); await ph2.goto(URL0 + '?flag=masterylock:on');
+  const ctx = await b.newContext({ viewport: { width: 390, height: 800 }, serviceWorkers: 'block' }); const ph2 = await ctx.newPage(); ph2.on('pageerror', e => errs.push(e.message)); await ph2.route(/workers\.dev|youtube/, r => r.abort()); await ph2.goto(URL0 + '?flag=masterylock:on');
   await ph2.evaluate(v => { goAdd(); draft.name = 'Biology'; draft.topics = ['Mitosis', 'Photosynthesis']; savePlan(); applyVideo(state.subjects[0], 'Mitosis', v, true); }, VID);
   await setup(ph2); await ph2.click('text=I saved it'); await ph2.evaluate(() => openTopic(state.subjects[0].id, 'Mitosis')); await ph2.waitForSelector('#mlBox');
   ok('390px: no horizontal scroll with the lock box', await ph2.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+  // ---- right after an update the browser can pair this file with an app.js it kept from before, which has no view-only plans
+  await ph2.route(/\/app\.js/, r => { const js = fs.readFileSync(path.join(root, 'app.js'), 'utf8'), old = js.replace(',paused:planPaused,refuse:refusePaused', ''); if (old === js) errs.push('older app.js: nothing was removed'); return r.fulfill({ contentType: 'text/javascript', body: old }); });
+  await ph2.reload(); await ph2.evaluate(() => openTopic(state.subjects[0].id, 'Mitosis')); await ph2.evaluate(id => { playVideo(id); window.__t = 1000000; StudyHallMastery._now = () => window.__t; }, VID.id); await ph2.waitForSelector('iframe[data-ml]');
+  for (let i = 0; i < 4; i++) { await ph2.evaluate(() => { window.__t += 1000; }); await msg(ph2, { event: 'infoDelivery', info: { currentTime: i, playerState: 1, duration: 100 } }); }
+  ok('with an older app.js video progress still counts', (((await meta(ph2, 'Mitosis')).mastery || {}).vids || {})[VID.id]?.sec === 3);
   if (process.env.SHOTS) { fs.mkdirSync(process.env.SHOTS, { recursive: true }); await ph2.screenshot({ path: path.join(process.env.SHOTS, 'topic-phone.png') }); await p.screenshot({ path: path.join(process.env.SHOTS, 'settings-desktop.png') }); }
 
   ok('no page errors', errs.length === 0, errs.join(' | '));

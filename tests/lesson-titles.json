@@ -1,0 +1,575 @@
+{
+ "Algebra 1, Algebra 2, Finals": {
+  "practice: two-step|multi-step equations": [
+   "Solving one-step equations; Solving equations with variables on both sides; Linear equations; Two-step equations; Multi-step equations",
+   "No solution and infinite solutions; Identity and no solution; Solving for x; Equations with fractions; Equations with parentheses; Forms of linear equations",
+   "Modeling with linear equations"
+  ],
+  "practice: rearrang|literal equations": [
+   "Solving literal equations; Rewriting formulas; Literal equations and formulas; Literal equations; Rearranging formulas"
+  ],
+  "practice: inequal|absolute|sign chart": [
+   "Solving absolute value equations; Graphing absolute value functions; Solving compound inequalities; Graphing linear inequalities",
+   "Solving inequalities by graphing; Solving multi-step inequalities; Absolute value inequalities; Inequalities; Linear inequalities; Absolute value",
+   "Absolute value equations; Interval notation; Compound inequalities; Absolute value graphs; Linear inequalities in two variables",
+   "Absolute value inequalities word problems; Inequality word problems; Graphing inequalities; Absolute value functions"
+  ],
+  "practice: system|simultaneous": [
+   "Graphing systems of inequalities; Solving systems by graphing; Solving systems by substitution; Solving systems by elimination; Applications of systems",
+   "Solving systems with matrices; Linear systems word problems; Systems of nonlinear equations; Systems of equations; Linear systems; Cramer's rule; Row reduction",
+   "Three-variable systems; Systems of three equations; Systems of linear equations; Systems of equations word problems; Substitution method; Elimination method",
+   "Systems of inequalities"
+  ],
+  "practice: ^line equation practice$": [
+   "Writing linear equations; Writing equations in slope-intercept form; Writing equations in point-slope form; Graphing lines in slope-intercept form",
+   "Graphing lines in standard form; Linear functions; Point-slope; Slope intercept; Slope-intercept; Standard form of a line; Standard form of a linear equation",
+   "Slope as rate of change; Finding slope and y-intercept; Finding the equation of a line; Equation of a line; Equations of lines; Writing equations of lines",
+   "Writing the equation of a line; Graphing linear functions; Transformations of linear functions; Linear word problems; Modeling with linear functions"
+  ],
+  "practice: parallel and perpendicular": [
+   "Writing equations of parallel and perpendicular lines; Equations of parallel and perpendicular lines; Slope of parallel lines; Slope of perpendicular lines",
+   "Perpendicular and parallel lines; Perpendicular lines; Parallel lines"
+  ],
+  "practice: ^slope practice$": [
+   "Finding slope from two points; Slope from a graph; Rate of change and slope; Slope of a line; Parallel and perpendicular slopes; Average rate of change; Slope",
+   "Average rate of change over an interval; Slope formula; Undefined slope; Positive and negative slope; Finding the slope; Graphing slope",
+   "Average rate of change of a function"
+  ],
+  "practice: ^variation practice$": [
+   "Direct variation; Joint variation; Inverse variation; Direct and inverse variation; Direct variation word problems"
+  ],
+  "practice: scatterplots": [
+   "Line of best fit; Scatter plots and trend lines; Scatter plots; Correlation coefficient; Causation vs correlation; Residuals; Line of regression"
+  ],
+  "practice: ^polynomial operation practice$": [
+   "Adding and subtracting polynomials; Multiplying polynomials; Special products; Polynomials; Trinomials; Binomials; Monomials; Degree and leading coefficient",
+   "Leading coefficient test; FOIL; Exponents and polynomials; Adding polynomials; Naming polynomials; Multiplying binomials; Polynomial identities"
+  ],
+  "practice: factor": [
+   "Factoring trinomials; Factoring by grouping; Factoring difference of squares; Greatest common factor; Factoring out the GCF; Factoring completely",
+   "Solving equations by factoring; Solving quadratic equations by factoring; Factoring; Sum and difference of cubes; Factoring sum and difference of cubes",
+   "Perfect square trinomials; Difference of squares; GCF; LCM; GCF and LCM; Factoring quadratics; Factoring by GCF; Factoring special products",
+   "Factoring ax^2+bx+c; Solving by factoring"
+  ],
+  "practice: quadratic|completing|polynomial": [
+   "Solving polynomial equations; Solving quadratic equations by graphing; Solving by completing the square; Solving with the quadratic formula",
+   "Using the discriminant; Vertex form of a quadratic; Standard form of a quadratic; Characteristics of quadratic functions",
+   "Transformations of quadratic functions; Quadratic word problems; Complex solutions of quadratics; Polynomial functions; Graphing polynomial functions",
+   "End behavior; Fundamental theorem of algebra; Finding zeros of polynomials; Roots of polynomials; Rational root theorem; Parabolas; Quadratic inequalities",
+   "Polynomial inequalities; Quadratic functions and their graphs; Graphing quadratics; Quadratic equations; Quadratics; Quadratic functions; Quadratic regression",
+   "Completing the square with circles; Graphing parabolas; Multiplicity; Rational inequalities; Solving quadratics; Solving quadratic equations",
+   "Solving quadratics by completing the square; Quadratic applications; Quadratic graphs; Quadratic models; Quadratic transformations; Finding the vertex",
+   "Roots of quadratics; Zeros of quadratics; Discriminant and nature of roots; Quadratics with complex solutions; Completing the square; Graphing polynomials",
+   "Polynomial equations; Polynomial roots; Zeros of polynomials"
+  ],
+  "practice: exponential|growth|decay|compound": [
+   "Comparing linear, quadratic and exponential models; Comparing linear and exponential functions; Exponential functions; Graphing exponential functions",
+   "Solving exponential equations; Exponential decay; Exponential growth functions; Geometric sequences as exponential functions; Exponential equations",
+   "Exponential regression; Half-life; Exponential growth and decay word problems; Doubling time; Exponential growth and decay; Exponential models",
+   "Exponential word problems; Growth and decay; Comparing functions"
+  ],
+  "practice: exponent|power|radical": [
+   "Zero and negative exponents; Negative exponents; Multiplying powers; Dividing powers; Power of a power; Rational exponents; Graphing radical functions",
+   "Adding and subtracting radicals; Multiplying radicals; Rationalizing denominators; Squares and cubes; Radicals; Radical expressions; Cube roots; Exponents",
+   "Radical functions; Rational exponents and radicals; Simplifying radicals; Simplifying exponents; Exponent rules; Product rule for exponents",
+   "Quotient rule for exponents; Power rule for exponents; Zero exponent; Fractional exponents; Exponent laws; Simplifying expressions with exponents",
+   "Exponents and radicals; Square root functions; Cube root functions; Adding radicals; Radical expressions and equations"
+  ],
+  "practice: ^scientific notation": [
+   "Scientific notation"
+  ],
+  "practice: arithmetic sequences|geometric sequences|recursive|recurrenc": [
+   "Arithmetic sequences as linear functions; Recursive formulas; Explicit formulas; Arithmetic sequences; Geometric sequences; Arithmetic and geometric sequences",
+   "Recursive sequences"
+  ],
+  "practice: domain": [
+   "Domain and range; Domain; Domain and range from graphs"
+  ],
+  "practice: evaluat|function notation|^functions?$": [
+   "Function notation; Evaluating functions; Functions; Writing and evaluating expressions"
+  ],
+  "practice: piecewise": [
+   "Piecewise functions; Piecewise graphs; Step functions; Graphing piecewise functions"
+  ],
+  "practice: compos|decompos|inverse": [
+   "Inverse functions; Composition of functions; Composite functions; Inverse functions and composition"
+  ],
+  "practice: understanding functions|graph interpretation|interpreting gr": [
+   "Operations on functions; Interpreting graphs; Vertical line test; One-to-one functions; Relations; Relations and functions; Input output tables",
+   "Function tables; Greatest integer function; Function or not a function"
+  ],
+  "practice: transform|shift|reflect": [
+   "Transformations of functions; Transformations; Reflections; Function transformations; Parent functions; Function families"
+  ],
+  "practice: polar form|complex number|operations with complex": [
+   "Imaginary numbers; Complex numbers; Operations with complex numbers; Complex conjugates; Complex number operations"
+  ],
+  "practice: ^polynomial division practice$": [
+   "Remainder theorem; Synthetic division; Factor theorem; Polynomial long division; Remainder and factor theorem; Synthetic and long division"
+  ],
+  "practice: ^rational expression practice$": [
+   "Simplifying rational expressions; Multiplying rational expressions; Adding rational expressions; Rational expressions; Complex fractions",
+   "Rational expressions and functions; Adding and subtracting rational expressions; Dividing rational expressions"
+  ],
+  "practice: ^rational equation practice$": [
+   "Solving rational equations; Rational equations"
+  ],
+  "practice: ^radical equation practice$": [
+   "Solving radical equations; Radical equations"
+  ],
+  "practice: \\blogs?\\b|logarithm|\\bln\\b": [
+   "Logarithms; Logarithmic functions; Solving logarithmic equations; Natural logarithms; Change of base; Properties of logarithms; Logarithmic equations",
+   "Converting between exponential and logarithmic form; Expanding logarithms; Condensing logarithms; Logs; Natural log; Solving log equations",
+   "Graphing logarithmic functions; Solving exponential equations with logarithms; Logarithm rules; Laws of logarithms; Exponential and logarithmic functions",
+   "Exponential and logarithmic equations; Solving exponential and logarithmic equations; Exponential regression models"
+  ],
+  "practice: summation|riemann|sigma|series|binomial": [
+   "Sequences and series; Arithmetic series; Infinite geometric series; Sigma notation; Series; Series and sequences; Arithmetic and geometric series",
+   "Geometric series; Sum of a series; Sigma notation and series"
+  ],
+  "practice: ^expansion practice$": [
+   "Binomial theorem"
+  ],
+  "practice: combinatorics|counting techniques|^permutations?( and combin": [
+   "Permutations and combinations; Permutations; Combinations; Fundamental counting principle; Combinations and permutations"
+  ],
+  "practice: conditional probability|bayes' theorem|tree diagrams": [
+   "Conditional probability"
+  ],
+  "practice: probab|sample spaces": [
+   "Compound probability; Probability; Experimental probability; Theoretical probability; Independent and dependent events; Mutually exclusive events",
+   "Probability of compound events"
+  ],
+  "practice: standard deviation": [
+   "Standard deviation; Measures of spread; Mean absolute deviation; Variance"
+  ],
+  "practice: normal distribution|z-scores|empirical rule": [
+   "Normal distribution; The normal distribution; Normal distributions; Normal curve; Z-scores; Bell curve"
+  ],
+  "practice: trig|unit circle|\\bsine\\b|cosine|\\bangles?\\b": [
+   "Unit circle; Radian measure; Trigonometric identities; Graphing sine and cosine; Trig functions; Trig identities; Angles; Sine cosine and tangent; SOH CAH TOA",
+   "Trig ratios; Radians and degrees; Amplitude and period; Double angle formulas; Inverse trig functions; Trigonometry; Unit circle values",
+   "Graphing trig functions; Trig equations; Solving trig equations; Pythagorean identities"
+  ],
+  "practice: matrices": [
+   "Matrices; Determinants; Multiplying matrices; Inverse matrices; Augmented matrices; Matrix operations; Matrix multiplication"
+  ],
+  "practice: conic|ellipse|hyperbola": [
+   "Ellipses; Hyperbolas; Conic sections; Conics; Graphing conics; Focus and directrix"
+  ],
+  "practice: order of operations": [
+   "Order of operations; PEMDAS"
+  ],
+  "practice: variables and expressions|distributive|simplifying expressio": [
+   "Combining like terms; Distributive property; Translating expressions; Properties of real numbers; Variables; Like terms; Two-variable equations",
+   "Evaluating algebraic expressions; Algebraic expressions; Solving two-variable equations; Writing expressions; Properties of operations",
+   "Commutative and associative properties"
+  ],
+  "practice: percent(s|ages?)\\b|percent change|percent applications": [
+   "Percent of change; Percents; Percent increase and decrease; Markup and discount; Sales tax and tip; Tax and tip; Equations with decimals; Percent word problems"
+  ],
+  "practice: ratios and proportions|^ratios?$|proportional relationships|": [
+   "Unit rates; Ratios and proportions; Ratios; Proportions; Similar triangles; Proportional relationships; Constant of proportionality; Unit rate",
+   "Cross multiplication; Scale factor; Scale drawings"
+  ],
+  "practice: mean, median and mode|quartile|displaying data|box plots|his": [
+   "Mean, median and mode; Box plots; Histograms; Mean and median; Measures of center; Measures of variability; Measures of central tendency",
+   "Range and interquartile range; Finding the mean; Dot plots; Stem and leaf plots; Mean median mode; Mean median mode range; Box and whisker plots; Quartiles",
+   "Outliers"
+  ],
+  "practice: two-way tables": [
+   "Two-way tables"
+  ],
+  "practice: model|word problem|setting up|one variable": [
+   "Word problems; Consecutive integer problems"
+  ],
+  "practice: pythag|distance|triangle|midpoint": [
+   "Distance and midpoint; Triangles; Right triangles; Special right triangles; Pythagorean theorem and right triangles; Types of triangles; Triangle sum theorem",
+   "Distance and midpoint formula; Distance between two points; Midpoint of a segment; Distance problems"
+  ],
+  "practice: ^asymptote practice$": [
+   "Rational functions; Holes and asymptotes; Vertical asymptotes; Graphing rational functions; Asymptotes"
+  ],
+  "practice: square roots|squares and square": [
+   "Square roots; Simplifying square roots"
+  ],
+  "practice: rational|fraction": [
+   "Fractions; Rational and irrational numbers; Adding fractions; Dividing fractions; Fraction operations; Mixed numbers; Decimals to fractions",
+   "Multiplying and dividing fractions"
+  ],
+  "practice: place value|decimal operations|^decimals?$": [
+   "Decimals; Rounding decimals"
+  ],
+  "practice: integers|negative numbers": [
+   "Integers; Adding integers; Multiplying integers; Adding and subtracting integers; Number line"
+  ],
+  "practice: intercept|zeros?\\b|linear": [
+   "Intercepts; Linear or nonlinear; Zeros of a function; X and y intercepts; Finding x and y intercepts"
+  ],
+  "practice: area|volume|surface|perimeter|geometry": [
+   "Area; Volume; Area of triangles; Volume of prisms; Volume of a sphere; Volume and surface area; Volumes of prisms and cylinders; Area and perimeter",
+   "Area of circles; Perimeter and area; Volume of solids"
+  ],
+  "none": [
+   "Statistics; Expressions; Equations; Sampling; Number problems; Box method; Sum and difference formulas; Perpendicular bisector; Checking solutions",
+   "Properties of equality; Classifying numbers; Data analysis; Data and statistics; Interpreting data; Solving matrix equations; Synthetic substitution; Rates",
+   "Intro to algebra; Algebra basics; Triangle inequality"
+  ],
+  "practice: rounding|estimation and number sense": [
+   "Rounding to the nearest ten; Rounding numbers"
+  ],
+  "practice: confidence interval|t-interval": [
+   "Margin of error"
+  ],
+  "practice: random variables|expected value": [
+   "Expected value"
+  ],
+  "practice: common probability distributions": [
+   "Binomial probability"
+  ],
+  "practice: equation of a circle|circle theorems": [
+   "Equation of a circle; Equations of circles; Graphing circles"
+  ],
+  "practice: vertex form|graphing parabolas": [
+   "Vertex and axis of symmetry; Vertex of a parabola"
+  ],
+  "practice: critical points and extrema": [
+   "Maximum and minimum values; Increasing and decreasing intervals"
+  ],
+  "practice: difference quotient|derivative|rate of change|slope": [
+   "Difference quotient"
+  ],
+  "practice: unit conversion|dimensional analysis": [
+   "Dimensional analysis; Unit conversion; Converting units"
+  ],
+  "practice: loans|annuities|simple interest|compound interest": [
+   "Simple interest; Compound interest; Continuous compound interest"
+  ],
+  "practice: types of numbers": [
+   "Number sets; Real number system; Prime factorization; Real numbers; Ordering real numbers"
+  ],
+  "practice: mixture, work": [
+   "Age problems; Mixture problems; Coin problems; Work rate problems"
+  ],
+  "practice: ^sets?\\b|set (notation|operations|theory)|venn": [
+   "Set builder notation; Union and intersection; Venn diagrams"
+  ],
+  "math: Function": [
+   "Range"
+  ],
+  "practice: ^continuity": [
+   "Continuous and discrete functions"
+  ],
+  "practice: \\beven\\b|\\bodd\\b|symmetr": [
+   "Even odd functions; Symmetry"
+  ],
+  "practice: whole number|regrouping|long division": [
+   "Long division"
+  ],
+  "practice: partial[- ]fraction": [
+   "Partial fractions"
+  ],
+  "practice: law of sines|law of cosines": [
+   "Law of sines; Law of cosines; Law of sines and cosines"
+  ],
+  "practice: coordinate plane": [
+   "Coordinate plane; Plotting points; Quadrants; Translations; Dilations; Rotations"
+  ]
+ },
+ "Algebra 1, Algebra 2": {
+  "practice: ^line equation practice$": [
+   "Horizontal and vertical lines"
+  ],
+  "practice: equation of a circle|circle theorems": [
+   "Circles"
+  ],
+  "practice: arithmetic sequences|geometric sequences|recursive|recurrenc": [
+   "Sequences"
+  ],
+  "practice: scatterplots": [
+   "Correlation"
+  ],
+  "practice: vectors in mathematics|vector operations|dot product|cross p": [
+   "Vectors"
+  ],
+  "practice: evaluat|function notation|^functions?$": [
+   "Evaluating formulas"
+  ],
+  "practice: variables and expressions|distributive|simplifying expressio": [
+   "Properties of numbers"
+  ],
+  "practice: intercept|zeros?\\b|linear": [
+   "Linear applications"
+  ],
+  "practice: quadratic|completing|polynomial": [
+   "Projectile motion problems"
+  ],
+  "practice: combinatorics|counting techniques|^permutations?( and combin": [
+   "Counting principles"
+  ],
+  "none": [
+   "Variation"
+  ],
+  "practice: understanding functions|graph interpretation|interpreting gr": [
+   "Interpreting functions; Building functions"
+  ]
+ },
+ "Finals": {
+  "none": [
+   "Horizontal and vertical lines; Circles; Sequences; Correlation; Evaluating formulas; Properties of numbers; Linear applications; Counting principles",
+   "Interpreting functions; Building functions; Anatomical terminology; Muscles of the head and neck; Male reproductive anatomy; Female reproductive anatomy",
+   "Membrane potential; Muscles; Nerves; Eyes; Ears; Breathing; Abdominal quadrants; Skin cancer; Muscles of the arm; Muscles of the leg; Taste; Smell",
+   "Taste and smell; Hearing and balance; Vision; Sensory system; The eye; The ear"
+  ],
+  "physics: Vector": [
+   "Vectors"
+  ],
+  "physics: Displacement": [
+   "Projectile motion problems"
+  ],
+  "biology: Natural selection": [
+   "Variation"
+  ],
+  "biology: Synovial joint": [
+   "Muscle power"
+  ],
+  "physics: Work": [
+   "Lever systems"
+  ],
+  "psychology: Neuron": [
+   "Lobes of the brain; Somatic nervous system"
+  ],
+  "physics: Density": [
+   "Hydrostatic pressure"
+  ]
+ },
+ "A&P 1": {
+  "biology: Anatomical position": [
+   "Anatomical terminology; Abdominal quadrants"
+  ],
+  "biology: Biceps brachii": [
+   "Muscles of the head and neck; Muscles of the arm; Muscles of the leg"
+  ],
+  "biology: Ovulation": [
+   "Male reproductive anatomy; Female reproductive anatomy"
+  ],
+  "biology: Resting potential": [
+   "Membrane potential"
+  ],
+  "biology: Synovial joint": [
+   "Muscles"
+  ],
+  "biology: Neuron": [
+   "Nerves; Somatic nervous system"
+  ],
+  "biology: Cornea": [
+   "Eyes; Vision; The eye"
+  ],
+  "biology: Tympanic membrane": [
+   "Ears; Hearing and balance; The ear"
+  ],
+  "biology: Trachea": [
+   "Breathing"
+  ],
+  "biology: Tumor": [
+   "Skin cancer"
+  ],
+  "biology: Retina": [
+   "Taste; Smell; Taste and smell"
+  ],
+  "biology: Transduction": [
+   "Sensory system"
+  ],
+  "none": [
+   "Muscle power; Lever systems; Hydrostatic pressure"
+  ],
+  "biology: Cerebrum": [
+   "Lobes of the brain"
+  ]
+ },
+ "Finals, A&P 1": {
+  "none": [
+   "Introduction to anatomy and physiology; Pancreas; Diabetes; Electrolytes; Fluid balance; Water balance; Fluids and electrolytes; Body fluids; Surface anatomy",
+   "Nose; Lung capacity; Control of breathing; Mouth; Teeth; Colon; Mechanical digestion; Metabolic rate; Micturition; Water; Inorganic compounds",
+   "Sodium potassium pump; Glands; Membranes; Serous membranes; Planes and sections; Body regions; Organ systems; Hair; Nails; Bone fractures; Fractures; Calcium",
+   "Pelvis; Arthritis; Facial muscles; Neuroglia; Pain; Touch; Stress response; Aging; Feedback mechanisms; Hierarchy of the body; Disease; Nutrition; Cell parts",
+   "Cell anatomy; Cell physiology; Anatomical directions; Body systems; Organ systems overview; Anatomy vs physiology; Embryology; Electrolyte balance",
+   "Fluid compartments; Body fluid compartments; Capillary pressure; Dehydration"
+  ],
+  "biology: Homeostasis": [
+   "Levels of organization; Calcium homeostasis; Cellular level of organization; Chemical level of organization; Homeostasis and feedback"
+  ],
+  "biology: Negative feedback": [
+   "Homeostasis; Feedback loops; Positive feedback; Homeostatic imbalance; Homeostasis and feedback loops"
+  ],
+  "biology: Carbohydrate": [
+   "Chemistry of life; Organic compounds; Proteins; Carbohydrates; Lipids; Nucleic acids; Macromolecules; Biological molecules"
+  ],
+  "biology: Enzyme": [
+   "Enzymes; Enzymes and metabolism"
+  ],
+  "biology: Organelle": [
+   "Cells; Cell organelles; Mitochondria; Nucleus; Ribosomes; The cell; Cell structure"
+  ],
+  "biology: Selectively permeable": [
+   "Cell membrane; Diffusion and osmosis; Active transport; Osmosis; Tonicity; Cell transport"
+  ],
+  "biology: Mitosis": [
+   "Cell cycle; Mitosis; Cell division"
+  ],
+  "biology: Transcription": [
+   "Protein synthesis; RNA; Transcription and translation"
+  ],
+  "biology: Anatomical position": [
+   "Tissues; Epithelial tissue; Connective tissue; Muscle tissue; Nervous tissue; Body cavities; Body planes; Directional terms; Muscle tissue types; Tissue types",
+   "Four tissue types; Types of epithelium; Epithelium; Connective tissue types; Histology; Anatomical position; Body planes and cavities; Medical terminology"
+  ],
+  "biology: Epidermis": [
+   "Skin; Layers of the skin; Integumentary system; Epidermis; Dermis; Hair and nails; Sweat glands; Burns; Melanin; Skin anatomy; Skin structure; Skin layers",
+   "Accessory structures of the skin; Skin glands"
+  ],
+  "biology: Axial skeleton": [
+   "Bones; Bone tissue; Bone tissue and structure; Axial skeleton; Appendicular skeleton; Skull bones; Vertebral column; Bone growth and remodeling",
+   "Skeletal system; Osteoblasts; Osteoclasts; Bone remodeling; Long bones; Bones of the skull; Bones of the hand; Bones of the foot; Ribs; Bone structure",
+   "Bone anatomy; Bone markings; Bone formation; Bone development; Bone cells; Bone growth; Types of bones; Cranial bones; Facial bones; Skull; Vertebrae",
+   "Thoracic cage; Upper limb bones; Lower limb bones; Skeletal system overview; Bone classification"
+  ],
+  "biology: Synovial joint": [
+   "Joints; Types of joints; Muscle contraction; Sliding filament theory; Neuromuscular junction; Muscle fiber types; Muscular system; Cardiac muscle",
+   "Synovial joints; Cartilage; Ligaments; Tendons; Tendons and ligaments; Sarcomere; Actin and myosin; Skeletal muscle; Smooth muscle; Muscle names",
+   "Muscle fatigue; Motor units; Motor unit; Muscle anatomy; Muscle physiology; Muscle contraction steps; Muscle fibers; Types of muscle; Major muscles",
+   "Muscle groups; Muscle movements; Muscle origins and insertions; Joint movements; Types of synovial joints; Articulations"
+  ],
+  "biology: Neuron": [
+   "Neurons; Action potential; Synapses; Spinal cord; Reflex arcs; Nerve signal; Nerve impulse conduction; Nervous system; Neurotransmitters; Synaptic transmission",
+   "Glial cells; Myelin; Myelin sheath; Blood-brain barrier; Spinal nerves; Sympathetic nervous system; Parasympathetic nervous system; Autonomic nervous system",
+   "Nervous system overview; Divisions of the nervous system; Central nervous system; Peripheral nervous system; Neuron structure and function; Neuron anatomy",
+   "Nerve cells; Action potentials; Synapse; Neurotransmission; Spinal cord anatomy; Cardiac action potential"
+  ],
+  "biology: Resting potential": [
+   "Resting membrane potential; Graded potentials"
+  ],
+  "psychology: Neuron": [
+   "Brain anatomy; Brain; Brain regions; Parts of the brain"
+  ],
+  "biology: Cerebral cortex": [
+   "Cranial nerves; Cerebrum; Cerebellum; Brainstem; Hypothalamus; Meninges; Cerebrospinal fluid; Hypothalamus and pituitary"
+  ],
+  "biology: Retina": [
+   "Special senses; Eye anatomy; Ear anatomy; Retina; Rods and cones; Cochlea; Special senses anatomy"
+  ],
+  "biology: Hormone": [
+   "Hormones; Pituitary gland; Thyroid gland; Adrenal glands; Negative feedback; Endocrine system; Insulin; Cortisol; Parathyroid gland; Growth hormone",
+   "Positive and negative feedback; Endocrine glands; Pancreatic hormones; Adrenal hormones"
+  ],
+  "biology: Artery": [
+   "Blood; Blood types; Blood cells; Red blood cells; White blood cells; Hemostasis; Heart anatomy; Cardiac cycle; Electrical conduction of the heart",
+   "Blood vessels; Blood pressure; Blood pressure regulation; Blood flow; Blood flow through the heart; Blood volume; Blood volume and pressure; Heart; Arteries",
+   "Veins; Cardiovascular system; Heart chambers; Heart valves; Coronary circulation; Pulmonary circulation; Systemic circulation; Cardiac output; ECG; EKG; Pulse",
+   "Arteries and veins; Capillaries; Capillary exchange; Blood clotting; Plasma; Platelets; Hemoglobin; ABO blood groups; Blood composition; Components of blood",
+   "Regulation of blood volume; Blood sugar regulation; Cardiovascular system overview; The heart; Structure of the heart; Heart and blood vessels; Heart sounds",
+   "Blood pressure and flow; Blood and lymph; Blood physiology; Blood typing; Formed elements; White blood cell types; Cardiac physiology; Pulmonary circuit"
+  ],
+  "biology: Pathogen": [
+   "Lymph nodes; Immunity; Innate and adaptive immunity; Antibodies; Immune system; Lymph; Spleen; Tonsils; Thymus; T cells; B cells; Vaccines; Inflammation",
+   "Allergies; Autoimmune disease; Pathogens; Lymphatic system; Lymphatic and immune system; Adaptive immunity; Innate immunity; Immune response; Edema"
+  ],
+  "biology: Trachea": [
+   "Lungs; Gas exchange; Pulmonary ventilation; Respiratory volumes; Oxygen transport; Surface area of the lungs; Respiratory system; Trachea; Bronchi; Alveoli",
+   "Diaphragm; Respiratory anatomy; Respiratory physiology; Gas transport; Respiratory system anatomy; Lung anatomy; Lung volumes and capacities",
+   "Oxygen and carbon dioxide transport; Oxygen-hemoglobin dissociation curve"
+  ],
+  "biology: Mechanical digestion": [
+   "Digestion; Stomach; Small intestine; Liver; Liver and gallbladder; Digestive system; Esophagus; Large intestine; Gallbladder; Bile; Peristalsis",
+   "Absorption of nutrients; Digestive enzymes; Chemical digestion; Digestive anatomy; Digestive physiology; Accessory organs; GI tract; Digestive tract",
+   "Digestion and absorption"
+  ],
+  "biology: Metabolism": [
+   "Metabolism; Metabolism and nutrition; Vitamins and minerals; Body temperature regulation; Thermoregulation; Muscle metabolism; Nutrition and metabolism"
+  ],
+  "biology: ATP": [
+   "Cellular respiration; Respiration; ATP; Glycolysis; Krebs cycle; Electron transport chain"
+  ],
+  "biology: Kidney": [
+   "Kidneys; Nephron; Urine formation; Glomerular filtration; Urinary system; Tubular reabsorption; Renin angiotensin system; Kidney anatomy; Kidney function",
+   "Nephron structure; Urinary anatomy; Renal physiology; Urine production"
+  ],
+  "chemistry: Acid": [
+   "Acids, bases and pH; Acids and bases; pH; pH and buffers; pH balance; Acid base balance; Buffer systems; Buffers; Acid-base regulation; Acidosis",
+   "Osmoregulation"
+  ],
+  "biology: Ovulation": [
+   "Ovaries; Testes; Sperm; Uterus; Testosterone; Estrogen; Male reproductive system; Female reproductive system"
+  ],
+  "biology: Gonads": [
+   "Menstrual cycle; Reproductive system; Spermatogenesis; Oogenesis; Placenta; Fertilization; Puberty; Reproductive anatomy; Reproductive hormones; Ovarian cycle",
+   "Fertilization and development"
+  ],
+  "biology: Zygote": [
+   "Pregnancy; Fetal development; Embryonic development; Lactation"
+  ],
+  "biology: Gene": [
+   "Heredity; Genetics; Genetics and heredity"
+  ],
+  "biology: Nephron": [
+   "Bladder; Ureters"
+  ],
+  "biology: Pituitary gland": [
+   "Aldosterone; ADH; Pineal gland; Hormone regulation; Hormone action; Mechanisms of hormone action; Pituitary hormones; Thyroid hormones; Antidiuretic hormone"
+  ],
+  "chemistry: Proton": [
+   "Atoms and molecules; Atoms and ions"
+  ],
+  "chemistry: Valence electrons": [
+   "Chemical bonds"
+  ],
+  "biology: Polarity": [
+   "Properties of water"
+  ],
+  "biology: Meiosis": [
+   "Meiosis"
+  ],
+  "biology: Nucleotide": [
+   "DNA; DNA replication"
+  ],
+  "biology: Rough ER": [
+   "Endocytosis and exocytosis"
+  ],
+  "biology: Cytoskeleton": [
+   "Cytoskeleton"
+  ],
+  "biology: Diffusion": [
+   "The cell membrane; Membrane transport; Passive transport"
+  ],
+  "biology: Inflammation": [
+   "Wound healing"
+  ],
+  "biology: Osteoblast": [
+   "Compact bone; Spongy bone"
+  ],
+  "biology: Humerus": [
+   "Pelvic girdle; Pectoral girdle"
+  ],
+  "biology: Motor neuron": [
+   "Spinal reflexes"
+  ],
+  "biology: Reflex arc": [
+   "Insulin and glucagon; Reflexes"
+  ],
+  "biology: Prenatal care": [
+   "Labor and delivery"
+  ],
+  "chemistry: Pressure": [
+   "Gas laws"
+  ],
+  "biology: Transduction": [
+   "Sensory receptors"
+  ],
+  "chemistry: Colligative property": [
+   "Osmotic pressure"
+  ],
+  "biology: Electrolyte": [
+   "Hyponatremia"
+  ]
+ }
+}

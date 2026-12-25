@@ -18,7 +18,9 @@ function fullState(over = {}) {
   s.quickTasks = [{ id: 'qt1', text: 'Read chapter 4', done: false }, { id: 'qt2', text: 'Email teacher', done: true }];
   return Object.assign(s, over);
 }
-async function start(indexArg) {
+/* off: flags switched off for this suite, for the ones that test plans with a pace of their own (older plans, and the way back if a flag is switched off). */
+const flagsOff = names => { const f = JSON.parse(localStorage.getItem('studyHallDemo_flags') || '{}'); names.forEach(n => { if (!(n in f)) f[n] = false; }); localStorage.setItem('studyHallDemo_flags', JSON.stringify(f)); };
+async function start(indexArg, { off = [] } = {}) {
   const indexPath = path.resolve(indexArg || path.join(__dirname, '..', '..', 'index.html')); const root = path.dirname(indexPath);
   const srv = http.createServer((req, res) => { const f = path.join(root, decodeURIComponent(req.url.split('?')[0]).replace(/\/$/, '/index.html')); if (!f.startsWith(root) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { res.writeHead(404); return res.end('nf'); } res.writeHead(200, { 'content-type': mime[path.extname(f)] || 'application/octet-stream' }); fs.createReadStream(f).pipe(res); });
   await new Promise(r => srv.listen(0, '127.0.0.1', r)); const url = 'http://127.0.0.1:' + srv.address().port + '/index.html'; const browser = await chromium.launch(); const errors = [];
@@ -27,6 +29,7 @@ async function start(indexArg) {
     const ctx = await browser.newContext(Object.assign({ viewport: { width: 1000, height: 1200 }, serviceWorkers: 'block' }, opts)); const p = await ctx.newPage();
     p.on('pageerror', e => errors.push(e.message)); p.on('console', m => { if (m.type() === 'error' && !/ERR_FAILED|Failed to load resource|net::/.test(m.text())) errors.push(m.text().slice(0, 200)); });
     await p.route(/workers\.dev|youtube|googleapis|firebase|gstatic/, r => r.abort());
+    if (off.length) await ctx.addInitScript(flagsOff, off);
     if (seed) await p.addInitScript(s => { if (!localStorage.getItem('studyHallDemo_v1')) localStorage.setItem('studyHallDemo_v1', JSON.stringify(s)); }, seed);
     await p.goto(url + (query || '')); await p.waitForFunction(() => typeof state !== 'undefined' && document.querySelector('#app') && document.querySelector('#app').children.length > 0);
     return p;

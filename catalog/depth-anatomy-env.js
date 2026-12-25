@@ -1,4 +1,4 @@
-/* StudyHall topic catalog: anatomy and physiology, environmental science, sociology and organic chemistry depth (finer-grained units, high school, AP and first-year college). Levels: 1 introductory, 2 standard, 3 intermediate, 4 advanced. See intake.js (addCatalog) for the format. */
+/* StudyMeadow topic catalog: anatomy and physiology, environmental science, sociology and organic chemistry depth (finer-grained units, high school, AP and first-year college). Levels: 1 introductory, 2 standard, 3 intermediate, 4 advanced. See intake.js (addCatalog) for the format. */
 (function (root) {
 const I = root.StudyHallIntake || require('../intake.js');
 I.addCatalog('biology', `
@@ -24,6 +24,7 @@ ad_lymph|Lymphatic system and immunity organs|2|Lymphatic system|lymph|lymph nod
 ad_airway|Respiratory anatomy, ventilation and gas transport|2|Respiratory system|respiratory|nasal cavity;pharynx;larynx;trachea;bronchi;bronchioles;alveoli anatomy;pleura;tidal volume;vital capacity;surfactant;partial pressure;oxygen-hemoglobin dissociation;respiratory control
 ad_gi|Digestive organs, enzymes and absorption|2|Digestive system|digestive|esophagus;stomach;small intestine anatomy;duodenum;jejunum;ileum;large intestine;liver;gallbladder;pancreas digestive;salivary glands;chyme;bile;villi;enzymes of digestion;peristalsis
 ad_nephron|The nephron, urine formation and kidney function|3|Urinary system|urinary|nephron;glomerulus;bowman's capsule;proximal tubule;loop of henle;distal tubule;collecting duct;filtration;reabsorption;secretion;ureter;bladder;urethra;gfr;countercurrent multiplier
+# one entry for both sexes: its vocabulary covers ovaries and ovulation as well as testes and spermatogenesis
 ad_repromale|Male and female reproductive anatomy and hormones|2|Reproductive system|reproductive|testes;sperm;ovaries;uterus;fallopian tubes;menstrual cycle;ovulation;fsh and lh;testosterone;estrogen;progesterone;spermatogenesis;oogenesis;fertilization;prostate
 ad_embryo2|Prenatal development, pregnancy and birth|2|Reproductive system|development|zygote;embryo;fetus;placenta;umbilical cord;implantation;trimesters;amniotic fluid;parturition;lactation;teratogens;gestation
 ad_homeo2|Homeostasis, feedback and body temperature|2|Anatomy and physiology|homeostasis|negative feedback;positive feedback;thermoregulation;set point;hypothalamus homeostasis;blood glucose regulation;osmoregulation;receptor and effector

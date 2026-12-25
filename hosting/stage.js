@@ -5,7 +5,7 @@
 // Stops with an error if a page, sw.js, the manifest, the styles or the scripts load a local file that was not copied.
 const fs = require('fs'); const path = require('path');
 const ROOT = path.resolve(__dirname, '..');
-const SITE = ['index.html', 'app.js', 'sync.js', 'accounts.js', 'mastery.js', 'intake.js', 'premium.js', 'intake-ui.js', 'admin.html', 'admin.js', 'admin.css', 'privacy.html', 'terms.html', 'style.css', 'sw.js', 'manifest.webmanifest', 'icons', 'vendor', 'catalog'];
+const SITE = ['index.html', 'app.js', 'sync.js', 'accounts.js', 'mastery.js', 'intake.js', 'goal.js', 'premium.js', 'premium-state.js', 'premium-pay.js', 'intake-ui.js', 'admin.html', 'admin.js', 'admin.css', 'privacy.html', 'terms.html', 'style.css', 'sw.js', 'manifest.webmanifest', 'icons', 'vendor', 'catalog'];
 const CLOUDFLARE = ['_headers', '_redirects', '404.html']; // from hosting/
 
 function filesIn(dir, rel = '') {

@@ -12,7 +12,7 @@ Nothing here is implemented unless marked. Each item lists the fields requested.
 
 ## Compatibility assessment (required before any replacement)
 Copy this into the PR description and fill it in. A change that improves one part and breaks another is not done.
-| Question | StudyHall answer to check |
+| Question | StudyMeadow answer to check |
 |---|---|
 | Dependent components | Which of `state`, `generateSchedule`, `render` views, timer, `KB`/`QLIB`, flashcards use it? (`grep` the function and its data) |
 | API contracts | Worker request `?subject&topic&level&desc` and response `{items:[{id,title,channel,thumb,durationSec,description,embeddable}]}`; `cleanVideo` on the client; `vocabApi` POST shape |

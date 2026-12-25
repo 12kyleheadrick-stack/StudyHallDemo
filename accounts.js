@@ -34,8 +34,8 @@
   }
   function setDeleting(s, value) { try { if (value) store(s.shared).setItem(deletingKey(s), value); else store(s.shared).removeItem(deletingKey(s)); } catch (e) {} }
   function deletionRunning(s) { var since = Date.now() - Number(deleting(s).replace('busy ', '')); return since >= 0 && since < 60000; }
-  var HALF_DELETED = 'Your cloud copy was removed but the account was not, so syncing is paused. Sign out, sign in again, then delete again.';
-  var NOT_FINISHED = 'Deleting your account did not finish, so syncing is paused. Sign out and sign in again. Then delete it again, or keep using it.';
+  var HALF_DELETED = 'Your cloud copy was removed but the account was not, so syncing is paused. Save a backup file in Settings first. Then sign out, sign in again and delete again.';
+  var NOT_FINISHED = 'Deleting your account did not finish, so syncing is paused. Save a backup file in Settings first. Then sign out and sign in again. After that, delete it again, or keep using it.';
   var NO_ROOM = 'Nothing was deleted. This browser has no room to keep your plans after the account is gone. Tap "Save a backup file" in Settings first, or press the button again to delete the account and its plans.';
   function clearSession() { try { if (current(session)) store(session.shared).removeItem(SESSION_KEY); } catch (e) {} session = null; engine = null; }
 
@@ -77,6 +77,16 @@
   function fsErr(r) { var st = (r.json.error || {}).status, e = new Error('firestore ' + r.status); e.code = (r.status === 409 || st === 'ABORTED' || st === 'FAILED_PRECONDITION') ? 'conflict' : (r.status === 429 || st === 'RESOURCE_EXHAUSTED') ? 'quota' : 'error'; return e; }
 
   function deviceId() { try { var d = root.localStorage.getItem('studyHallDemo_device'); if (!d) { d = Math.random().toString(36).slice(2, 10); root.localStorage.setItem('studyHallDemo_device', d); } return d; } catch (e) { return ''; } }
+  /* Deleting an account must never leave a subscription running, and only the server knows if there is one. Answers 'none', 'stopped' (it will not renew) or null (no usable answer). */
+  function askPremium(what, token, ms) {
+    var base = String((root.STUDYHALL_CONFIG || {}).videoApi || '').replace(/\/+$/, ''), stop = new AbortController(), t = setTimeout(function () { stop.abort(); }, ms);
+    return fetch(base + '/premium/' + what, { method: 'POST', headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' }, body: '{}', redirect: 'error', cache: 'no-store', signal: stop.signal })
+      .then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { return j && j.nothing === true ? 'none' : j && (j.renews === false || j.ok === true) ? 'stopped' : null; }).catch(function () { return null; })
+      .then(function (x) { clearTimeout(t); return x; });
+  }
+  var removing = null; /* the sign-in whose account this tab is deleting right now. Until that ends, nothing else can be done with the account here: a sign-out in between would lose the plans. */
+  var slow = false, noCopy = false, OTHER_TAB = 'This account is already being deleted in another tab. If that tab is closed, try again in a minute.';
+  var NOT_STOPPED = 'Nothing was deleted. We could not make sure that Premium stops renewing. Try again in a few minutes, or email studymeadow.helpdesk@gmail.com.';
   function getEngine() { var owner = session; if (!engine) engine = S.createEngine({ manualCommit: true, valid: function () { return current(owner) && !deleting(owner); }, backend: backend, uid: session.uid, store: store(session.shared), deviceId: deviceId() }); return engine; }
   var hasData = function (st) { return !!(st && st.subjects && st.subjects.length); };
   var hasWork = function (st) { return hasData(st) || ['quickTasks', 'assignments'].some(function (k) { return (st[k] || []).length; }) || Object.keys(st.activity || {}).length > 0; };
@@ -110,7 +120,7 @@
         if (eng.commit) eng.commit(merged, !host.isSaved || host.isSaved());
         if (host.synced) host.synced();
       }
-      var s = getEngine().status().status; ui.msg = s === 'ok' ? 'Synced just now.' : ''; ui.err = s === 'paused' ? 'Syncing is paused for today (free limit reached). Your plans are safe on this device.' : s === 'toobig' ? 'Your plans are too big to sync. They are safe on this device. Use Export under Data to keep a copy.' : s === 'offline' ? 'Offline or busy. Saved on this device; will retry.' : '';
+      var s = getEngine().status().status; ui.msg = s === 'ok' ? 'Synced just now.' : ''; ui.err = s === 'paused' ? 'Syncing is paused for today (free limit reached). Your plans are safe on this device.' : s === 'toobig' ? 'Your plans are too big to sync. They are safe on this device. Press "Save a backup file" in Settings to keep a copy.' : s === 'offline' ? 'Offline or busy. Saved on this device; will retry.' : '';
       host.render(); return merged;
     });
   }
@@ -205,6 +215,8 @@
     },
     signOut: function () { return signOut(); },
     del: function () {
+      if (removing) return;
+      if (deletionRunning(session)) { ui.confirmDelete = false; ui.msg = ''; ui.err = OTHER_TAB; host.render(); return; }
       if (!ui.confirmDelete) { ui.confirmDelete = true; host.render(); return; }
       /* Set the plans aside before anything is deleted, away from the guest plans so nobody else is offered them. If there is no room, say so and let the student decide. */
       var sess = session, cloudGone = false, drop = sess.shared, KEEP = 'studyHallDemo_v1_keep_' + sess.uid, saved = null, agreed = ui.err === NO_ROOM;
@@ -213,20 +225,32 @@
         catch (e) { saved = null; if (!agreed) { ui.msg = ''; ui.err = NO_ROOM; host.render(); return; } drop = true; }
       }
       var forget = function () { try { root.localStorage.removeItem(KEEP); } catch (e) {} };
-      ui.confirmDelete = false; ui.err = ''; ui.busy = true; host.render();
+      /* Before Premium is sold nobody can have a subscription, so a missing answer changes nothing. After that, nothing is deleted without one. premiumSold in app.js remembers that for good: members stay when the flags are turned off again. */
+      var sold = typeof root.flag === 'function' && (!!(root.STUDYHALL_CONFIG || {}).premiumSold || root.flag('billing') || root.flag('premiumPay')), premium = null, token;
+      removing = sess; slow = false; noCopy = drop; var mark = ''; var slowly = setTimeout(function () { slow = true; if (removing === sess) host.render(); }, 20000); ui.confirmDelete = ui.confirmSignOut = false; ui.err = ui.msg = ''; ui.busy = true; host.render();
       /* One fresh token, taken before anything is removed, does both steps. A sign-in in another tab must not stop this halfway: that would leave a login without its data. */
       return refresh(true).then(function (t) {
-        setDeleting(sess, 'busy ' + Date.now());
+        token = t; return askPremium('cancel', t, sold ? 20000 : 5000);
+      }).then(function (answer) {
+        var t = token; premium = answer; if (sold && !premium) { var e = new Error('premium'); e.premium = true; throw e; }
+        requireCurrent(sess); /* nothing is gone yet: if another tab changed accounts during the question, stop here */
+        if (deletionRunning(sess)) { var other = new Error('other tab'); other.tab = true; throw other; }
+        mark = 'busy ' + Date.now(); setDeleting(sess, mark);
         return fetch(docUrl(sess.uid), { method: 'DELETE', headers: { Authorization: 'Bearer ' + t } }).then(function (r) {
           if (!r.ok && r.status !== 404) throw new Error('delete ' + r.status);
           cloudGone = true;
-          return post(IT + 'accounts:delete?key=' + encodeURIComponent(cfg.apiKey), { idToken: t });
+          var login = function () { return post(IT + 'accounts:delete?key=' + encodeURIComponent(cfg.apiKey), { idToken: t }); };
+          /* No answer: it may have worked, so ask once more. A login that is gone is what we wanted. */
+          return login().catch(function (e) { if (e && e.code) throw e; return login(); }).catch(function (e) { if (!e || e.code !== 'USER_NOT_FOUND') throw e; });
         });
       })
         .then(function () {
+          clearTimeout(slowly); removing = null;
+          if (session !== sess) { forget(); setDeleting(sess, ''); return; } /* the locked card and signOut() prevent this. If it ever happens, what is on screen belongs to someone else: leave every stored plan alone */
+          if (sold || premium === 'stopped') askPremium('leave', token, 20000).then(function (ok) { if (!ok) askPremium('leave', token, 20000); }); /* ends it now. Renewal is already off, so nothing waits for this */
           var kept = typeof root.flag === 'function' && root.flag('aiPlans') ? ' If you used Premium, a small record of it stays for about a year (see the privacy policy).' : '';
           var lost = '', put = function (text) { try { root.localStorage.setItem(S.keys.guest, text); return true; } catch (e) { return false; } };
-          var clear = function () { try { store(sess.shared).removeItem(S.keys.account(sess.uid)); store(sess.shared).removeItem('studyHallDemo_backup_' + S.keys.account(sess.uid)); store(sess.shared).removeItem(S.keys.base(sess.uid)); store(sess.shared).removeItem(S.keys.account(sess.uid) + '_corrupt_backup'); if (root.dropCopies) root.dropCopies(S.keys.account(sess.uid)); } catch (e) {} };
+          var clear = function () { try { store(sess.shared).removeItem(S.keys.account(sess.uid)); store(sess.shared).removeItem('studyHallDemo_premium_' + sess.uid); store(sess.shared).removeItem('studyHallDemo_backup_' + S.keys.account(sess.uid)); store(sess.shared).removeItem(S.keys.base(sess.uid)); store(sess.shared).removeItem(S.keys.account(sess.uid) + '_corrupt_backup'); if (root.dropCopies) root.dropCopies(S.keys.account(sess.uid)); } catch (e) {} };
           if (!drop) {
             var latest = plansToKeep(host.getState()); forget(); /* its room is what the guest plans now need */
             if (!put(latest)) { clear(); if (!put(latest)) { put(saved); lost = ' Changes made while the account was being deleted could not be kept.'; } }
@@ -235,14 +259,14 @@
           var msg = 'Your account and cloud data were deleted. ' + (sess.shared ? 'Plans from this shared session were not kept.' : drop ? 'Its plans were not kept on this device.' : 'Plans on this device were kept.') + lost + kept;
           ui.busy = false; return signOut(true, msg).then(function () { setDeleting(sess, ''); });
         }, function (e) {
-          forget(); ui.busy = false; ui.msg = ''; setDeleting(sess, cloudGone ? 'half' : '');
-          ui.err = nice(e && e.code) + ' ' + (cloudGone ? HALF_DELETED : 'Your account was not deleted.'); host.render();
+          var moved = !cloudGone && !current(sess); clearTimeout(slowly); removing = null; if (!(e && e.tab)) forget(); ui.busy = false; ui.msg = ''; if (cloudGone || (mark && deleting(sess) === mark)) setDeleting(sess, cloudGone ? 'half' : ''); /* never the mark of a deletion that runs in another tab */
+          ui.err = e && e.tab ? OTHER_TAB : moved ? 'Your sign-in changed in another tab, so this tab stopped deleting the account.' + (premium === 'stopped' ? ' Premium will not renew.' : '') : e && e.premium ? NOT_STOPPED : nice(e && e.code) + ' ' + (cloudGone ? HALF_DELETED : 'Your account was not deleted.') + (premium === 'stopped' ? ' Premium will not renew.' : ''); host.render();
         });
     }
   };
   function account(kind, sharedArg, isNew) {
     var em = ((document.getElementById('acctEmail') || {}).value || '').trim(), pw = (document.getElementById('acctPw') || {}).value || '', shared = (document.getElementById('acctShared') || {}).checked;
-    if (isNew && !(document.getElementById('acctAge') || {}).checked) { ui.err = 'Accounts are for people 18 or older. Tick the box to confirm, or keep using StudyMeadow without an account (no sign-in needed).'; host.render(); return; }
+    if (isNew && !(document.getElementById('acctAge') || {}).checked) { ui.err = 'Accounts are for people 18 or older. Tick the box to confirm that and that you have read the privacy policy, or keep using StudyMeadow without an account (no sign-in needed).'; host.render(); return; }
     if (!em || !pw) { ui.err = 'Enter your email and password.'; host.render(); return; }
     ui.busy = true; ui.err = ''; ui.msg = 'Working...'; host.render();
     var previous = readSession();
@@ -273,7 +297,7 @@
       clearSession(); ui = { busy: false, msg: message || 'Signed out.', err: '', choice: null, confirmDelete: false, addGuest: false, confirmSignOut: false };
       host.switchStore(root.localStorage, S.keys.guest, null); tidy(); host.render(); /* tidy last: closing the account's screens must not write anything back */
     };
-    if (!session) return Promise.resolve();
+    if (!session || removing) return Promise.resolve();
     if (skipSync) { done(); return Promise.resolve(); }
     var sess = session, tries = 3;
     if (host.pauseTimer) host.pauseTimer(); /* a running timer is not synced: record its time first */
@@ -286,7 +310,7 @@
     var saving = session.emailVerified ? round() : Promise.resolve(false);
     saving.then(function (clean) { if (late && clean && current(sess) && ui.confirmSignOut) { ui.confirmSignOut = false; ui.err = ''; host.render(); } });
     return Promise.race([saving, slow]).then(function (clean) {
-      if (!current(sess)) return;
+      if (removing || !current(sess)) return; /* a deletion that began while this waited goes first */
       var saved = clean && !deleting(sess), kept = !sess.shared && (!host.isSaved || host.isSaved()); /* kept: this browser stores the latest changes and keeps them */
       /* on a shared computer sign-out deletes the local copy: never do that silently if the latest edits are not in the cloud */
       var agreed = (getEngine().base() || {}).state || {}; /* what the account had last: deleting all of it is a change too */
@@ -301,6 +325,7 @@
     var h = '<div class="card" style="max-width:640px" id="acctCard"><h2>Account and sync</h2>';
     if (!ready()) return h + '<div class="small">Accounts are not configured on this site.</div></div>';
     if (session && !current(session)) return h + (ui.err ? '<p role="alert">' + e(ui.err) + '</p>' : '') + '<p role="alert">Your sign-in changed in another tab. Sync is paused. Save any edits on this device before reloading.</p></div>';
+    if (removing) return h + '<div class="small" role="status">Deleting your account. ' + (slow ? 'This is taking longer than usual. You can reload this page' + (noCopy ? '.' : ': your plans stay on this device.') : 'Keep this page open.') + '</div><div class="flex mt"><button class="btn btn-small" disabled>Sign out</button><button class="btn btn-small" disabled>Delete my account</button></div></div>';
     if (ui.err) h += '<div class="small" role="alert" style="color:#d33">' + e(ui.err) + '</div>';
     if (ui.msg) h += '<div class="small" role="status">' + e(ui.msg) + '</div>';
     if (ui.resetCode) h += '<div class="panel mt"><b>Choose a new password</b><div class="mt"><label class="label" for="acctNewPw">New password</label><input id="acctNewPw" type="password" autocomplete="new-password" ' + inp + '></div><div class="flex mt"><button class="btn" onclick="acct(\'newPassword\')"' + (ui.busy ? ' disabled' : '') + '>Set new password</button></div></div>';
@@ -314,12 +339,12 @@
       else if (!session.emailVerified) h += '<div class="flex mt"><button class="btn" onclick="acct(\'verified\')">I have verified my email</button><button class="btn btn-small" onclick="acct(\'resend\')">Send email again</button></div><div class="small mt">Tap the link in the email, then come back here. This page checks by itself, so there is nothing to copy. If the link page says "already used", that is fine: your email is probably confirmed already.</div><details class="more mt"><summary>Still not confirmed?</summary><div class="small mt">Right-click the link in the email, choose "Copy link address", paste it here and press Confirm.</div><div class="flex mt"><input id="acctLink" type="text" placeholder="Paste the verification link here" aria-label="Verification link from the email" style="max-width:320px;width:100%"><button class="btn btn-small" onclick="acct(\'pasteLink\')">Confirm</button></div></details>';
       else h += '<div class="flex mt"><button class="btn" onclick="acct(\'sync\')"' + (ui.busy ? ' disabled' : '') + '>Sync now</button></div>';
       h += '<div class="flex mt"><button class="btn btn-small" onclick="acct(\'signOut\')">Sign out</button><button class="btn btn-small" onclick="acct(\'del\')">' + (ui.confirmDelete ? 'Really delete my account and cloud data?' : 'Delete my account') + '</button></div>';
+      if (ui.confirmDelete && root.flag('premiumPay')) h += '<p class="small mt">Paid time that is left is lost, and plans made with Premium on this device become view only.</p>';
     } else {
       h += '<div class="small">Optional. Sign in to keep your plans on every device (accounts are for ages 18 and up). Without an account, StudyMeadow works fully and stays on this browser only.</div>';
       h += '<div class="mt"><label class="label" for="acctEmail">Email</label><input id="acctEmail" type="email" autocomplete="username" ' + inp + '></div><div class="mt"><label class="label" for="acctPw">Password</label><input id="acctPw" type="password" autocomplete="current-password" ' + inp + '></div>';
       h += '<label class="flex mt" style="flex-wrap:nowrap;align-items:flex-start"><input type="checkbox" id="acctShared" style="width:14px;height:14px;flex:none;margin-top:4px"> This is a shared computer (keep nothing here after I sign out)</label>';
-      h += '<label class="flex mt" style="flex-wrap:nowrap;align-items:flex-start"><input type="checkbox" id="acctAge" style="width:14px;height:14px;flex:none;margin-top:4px"> I am 18 or older (needed to create an account)</label>';
-      h += '<div class="small mt">By creating an account you agree to the <a href="privacy.html" target="_blank" rel="noopener">privacy policy and terms</a>.</div>';
+      h += '<label class="flex mt" style="flex-wrap:nowrap;align-items:flex-start"><input type="checkbox" id="acctAge" style="width:14px;height:14px;flex:none;margin-top:4px"> <span>I am 18 or older and have read the <a href="privacy.html" target="_blank" rel="noopener">privacy policy</a> (needed to create an account)</span></label>';
       h += '<div class="flex mt"><button class="btn" onclick="acct(\'signIn\')"' + (ui.busy ? ' disabled' : '') + '>Sign in</button><button class="btn btn-small" onclick="acct(\'signUp\')"' + (ui.busy ? ' disabled' : '') + '>Create account</button><button class="btn btn-small" onclick="acct(\'reset\')">Forgot password</button></div>';
     }
     return h + '</div>';
@@ -370,6 +395,6 @@
     if (session) setTimeout(function () { if (!session) return; lookup().then(function (ok) { if (ok) { return syncNow({ force: true, adoptAlways: !getEngine().baseExists() }); } if (host.unverified) host.unverified(); host.render(); }, function () {}); }, 1200);
     return api;
   }
-  var api = { init: init, storage: storage, card: card, act: function (a, b) { if (session && !current(session)) { host.render(); return; } var f = acts[a]; if (f) return f(b); }, changed: function () { if (session && session.emailVerified) schedule(); }, accountId: function () { return current(session) ? session.uid : null; }, active: function () { return current(session); }, verified: function () { return !!(current(session) && session.emailVerified); }, token: function () { return refresh(false); }, wantsSettings: function () { return !!(ui.verifyCode || ui.resetCode); } };
+  var api = { uid: function () { return session && session.uid; }, store: function () { return session && store(session.shared); }, init: init, storage: storage, card: card, act: function (a, b) { if (removing) return; if (session && !current(session)) { host.render(); return; } var f = acts[a]; if (f) return f(b); }, changed: function () { if (session && session.emailVerified) schedule(); }, accountId: function () { return current(session) ? session.uid : null; }, active: function () { return current(session); }, verified: function () { return !!(current(session) && session.emailVerified); }, token: function () { return refresh(false); }, wantsSettings: function () { return !!(ui.verifyCode || ui.resetCode); } };
   root.StudyHallAccounts = api;
 })(window);

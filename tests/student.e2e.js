@@ -4,7 +4,7 @@
 const Q = require('./lib/qa'); const t = Q.counter();
 const build = async (p, name, topics) => {
   await p.evaluate(() => goAdd()); await p.fill('#planName', name); await p.fill('#topicsInput', topics);
-  await p.getByRole('button', { name: /review topics/i }).first().click(); await p.waitForSelector('#ik-build');
+  await p.getByRole('button', { name: /review topics/i }).first().click(); await p.click('#ik-next'); await p.waitForSelector('#ik-build');
 };
 const stored = p => p.evaluate(() => JSON.parse(localStorage.getItem('studyHallDemo_v1')));
 const names = s => s.subjects.map(x => x.name).sort().join(',');
@@ -26,6 +26,8 @@ const names = s => s.subjects.map(x => x.name).sort().join(',');
   const stale = await tab(ctx); await stale.evaluate(() => { if (typeof onOtherTab === 'function') window.removeEventListener('storage', onOtherTab); });
   await a.evaluate(() => { const s = state.subjects.find(x => x.name === 'Chemistry'); toggleTopic(s.id, s.topics[0]); });
   await stale.evaluate(() => { const s = state.subjects.find(x => x.name === 'History'); toggleTopic(s.id, s.topics[0]); });
+  // The browser hands a save to the other tabs a moment later, so wait for it to arrive. A tick that is really lost never arrives.
+  await until(a, () => { const all = JSON.parse(localStorage.getItem('studyHallDemo_v1')).subjects; return all.length === 2 && all.every(s => s.topicMeta[s.topics[0]]?.complete); });
   let st = await stored(a); const done = n => { const s = st.subjects.find(x => x.name === n); return !!s.topicMeta[s.topics[0]]?.complete; };
   t.ok('tabs: a tab that missed the update still keeps topics ticked in the other tab', done('Chemistry') && done('History'));
   await a.evaluate(() => { const s = state.subjects.find(x => x.name === 'History'); state.subjects = state.subjects.filter(x => x !== s); save(); });
@@ -81,7 +83,7 @@ const names = s => s.subjects.map(x => x.name).sort().join(',');
 
   // ---- keyboard
   for (const key of ['Enter', 'Space']) { p = await qa.newPage('', null); await build(p, 'Stats', 'mean median mode, standard deviation'); await p.focus('#ik-build'); await p.keyboard.press(key); await p.waitForTimeout(300); t.ok('keyboard: ' + key + ' on "Build my schedule" builds it', await p.evaluate(() => state.subjects.length === 1 && state.view === 'dashboard')); await p.context().close(); }
-  p = await qa.newPage('', null); await build(p, 'Stats', 'mean median mode'); await p.evaluate(() => { const i = document.querySelector('[id^="ik-add-"]'); for (let d = i.closest('details'); d; d = d.parentElement.closest('details')) d.open = true; });
+  p = await qa.newPage('', null); await build(p, 'Stats', 'mean median mode'); await p.evaluate(() => { ikSetupBack(); const i = document.querySelector('[id^="ik-add-"]'); for (let d = i.closest('details'); d; d = d.parentElement.closest('details')) d.open = true; });
   await p.locator('[id^="ik-add-"]').first().fill('variance'); await p.locator('[id^="ik-add-"]').first().press('Enter'); await p.waitForTimeout(200);
   t.ok('keyboard: Enter in "Add a topic" still adds the topic', await p.locator('input[aria-label="Include Variance"], input[aria-label="Include variance"]').count() === 1); await p.context().close();
 

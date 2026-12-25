@@ -1,4 +1,4 @@
-/* StudyHall topic catalog: physics, chemistry and engineering-physics depth part 2 (AP Physics 1, 2 and C units, general and analytical chemistry chapters). Levels: 1 introductory, 2 standard, 3 intermediate, 4 advanced. See intake.js (addCatalog) for the format. */
+/* StudyMeadow topic catalog: physics, chemistry and engineering-physics depth part 2 (AP Physics 1, 2 and C units, general and analytical chemistry chapters). Levels: 1 introductory, 2 standard, 3 intermediate, 4 advanced. See intake.js (addCatalog) for the format. */
 (function (root) {
 const I = root.StudyHallIntake || require('../intake.js');
 I.addCatalog('physics', `

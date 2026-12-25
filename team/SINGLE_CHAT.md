@@ -27,6 +27,12 @@ Claude picks the model per piece of work when it starts a subagent (the Agent to
 | Independent review of changes | **Codex** (different vendor) | The lead verifies its findings |
 Rules: a small model never has the last word on anything touching accounts, sync, payments, security or saved data. Haiku and Sonnet work is accepted only after tests pass and a bigger model has looked at the diff. Effort stays at the default that the effortless plugin picks; no high, xhigh or max unless Kyle asks. The model of Kyle's own Desktop chat is set in the app (a tool call cannot switch it): the main chat coordinates and hands heavy thinking to the right subagent. Out of allowance on one model: drop to the next, say so, never switch to API billing.
 
+## How much review a change gets (Kyle, 2026-12-23)
+- **Saved data, accounts, sync, security, payments:** full independent QA and a full Codex pass. If Codex keeps failing it, ask Kyle; never pass it yourself.
+- **Everything else:** at most two Codex rounds. Fix what matters, then pass minor leftovers with a note in the PR. If a review goes in circles on something important, ask Kyle before spending more on it.
+- Keep pull requests small, so they pass in one go.
+- The merge guard still decides by file and content. When it asks for a full pass on a low-risk change, Kyle's typed "merge without Codex" is what clears it.
+
 ## Limits and outages (no silent skipping, no paid fallback)
 - Codex usage limit: exit code 3, recorded as LIMITED, message says nothing was skipped. Claude keeps working on other things, saves a checkpoint and retries after the reset. If it blocks a merge, Kyle gets one line with the choice to wait or to say "merge without Codex" (Claude then records `waive` with his words). Independent qa-reviewer is required in any case.
 - Codex signed out or missing, API-key sign-in, no VERDICT line, crash or timeout: exit 4, counts as not reviewed.

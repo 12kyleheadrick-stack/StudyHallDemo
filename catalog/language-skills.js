@@ -1,4 +1,4 @@
-/* StudyHall topic catalog: English and writing, world languages, and study skills / test preparation.
+/* StudyMeadow topic catalog: English and writing, world languages, and study skills / test preparation.
    English and language levels: 1 beginner, 2 intermediate, 3 advanced / AP, 4 college. See intake.js (addCatalog) for the format.
    "study" topics (study techniques, SAT, ACT, AP exam strategy, graduate entrance tests) are found for any class when typed. */
 (function (root) {

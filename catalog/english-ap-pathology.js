@@ -1,4 +1,4 @@
-/* StudyHall topic catalog: AP English language and literature skills (kind english) and general pathology (kind biology). See intake.js (addCatalog). */
+/* StudyMeadow topic catalog: AP English language and literature skills (kind english) and general pathology (kind biology). See intake.js (addCatalog). */
 (function (root) {
 const I = root.StudyHallIntake || require('../intake.js');
 I.addCatalog('english', `

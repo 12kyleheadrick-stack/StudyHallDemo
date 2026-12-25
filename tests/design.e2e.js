@@ -12,7 +12,7 @@ const contrast = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y
     const ctx = await b.newContext({ viewport: vp }); const p = await ctx.newPage();
     p.on('pageerror', e => errs.push(e.message)); p.on('console', m => { if (m.type() === 'error' && !/ERR_FAILED/.test(m.text())) errs.push(m.text().slice(0, 160)); });
     await p.route(/workers\.dev/, r => r.abort());
-    await p.goto(url + '?flag=design2:off&flag=themes:off'); await p.goto(url + (qs || '')); return p;
+    await p.goto(url + '?flag=design2:off&flag=themes:off&flag=miniTests:off&flag=listDay:off'); await p.goto(url + (qs || '')); return p;
   };
   const seed = p => p.evaluate(() => { goAdd(); draft.name = 'Biology'; draft.topics = ['Mitosis', 'Cell cycle', 'Meiosis']; savePlan(); go('dashboard'); });
   const info = p => p.evaluate(() => { const cs = getComputedStyle(document.body), h = document.querySelector('h1'); const a = getComputedStyle(document.documentElement).getPropertyValue('--accent-strong').trim();

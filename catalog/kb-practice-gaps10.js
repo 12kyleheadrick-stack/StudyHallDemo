@@ -1,4 +1,4 @@
-/* StudyHall built-in vocabulary and practice questions: public health, biomechanics, motor learning, religious studies, reproductive system (night shift, 2026-12-14). Hand-written; appended to window.KB_EXTRA. */
+/* StudyMeadow built-in vocabulary and practice questions: public health, biomechanics, motor learning, religious studies, reproductive system (night shift, 2026-12-14). Hand-written; appended to window.KB_EXTRA. */
 (function (root) {
 (root.KB_EXTRA = root.KB_EXTRA || []).push(
 {k:"biology",re:/^public health and epidemiology$/i,mod:"Public health and epidemiology",desc:"How diseases are counted, compared and prevented in populations.",

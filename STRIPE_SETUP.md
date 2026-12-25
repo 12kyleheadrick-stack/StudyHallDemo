@@ -22,7 +22,7 @@ Expect studymeadow-test for sandbox and studyhall-youtube-proxy with SALES_ENABL
 ## Sandbox first
 
 1. Select the existing sandbox in Stripe Dashboard. Verify the recurring monthly USD 4.99 price matches STRIPE_PRICE_ID in wrangler.test.toml. Verify Managed Payments, exclusive tax and cancellation at period end.
-2. In Developers or Workbench, open API keys, then Create restricted key for your own integration. Name it StudyMeadow sandbox. Grant write for Checkout Sessions, Subscriptions and Customer portal, read for Invoices, Payment Intents, Charges and Disputes. Verify invoice payments can be read. Leave unrelated permissions off. Store the new test secret securely in a password manager.
+2. In Developers or Workbench, open API keys, then Create restricted key for your own integration. Name it StudyMeadow sandbox. Grant write for Checkout Sessions, Subscriptions and Customer portal, read for Invoices, Payment Intents, Charges, Disputes and Prices. Verify invoice payments can be read. Leave unrelated permissions off. Store the new test secret securely in a password manager.
 3. In Workbench > Webhooks, select the existing destination or create one for your account with snapshot events. Use https://studymeadow-test.12kyleheadrick.workers.dev/stripe/webhook and API version 2025-03-31.basil where available. Subscribe to the following events.
 
 ```

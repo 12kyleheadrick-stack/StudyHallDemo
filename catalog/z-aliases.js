@@ -1,4 +1,4 @@
-/* StudyHall topic catalog: extra wording for topics that already exist (loaded last; see intake.js addAliases).
+/* StudyMeadow topic catalog: extra wording for topics that already exist (loaded last; see intake.js addAliases).
    Each line: topic id | alias;alias;... These are the ways real course outlines and textbook contents word a topic, found with tests/coverage.js --list.
    Keep an alias specific: a very common single word would attach the topic to unrelated text. */
 (function (root) {
@@ -316,6 +316,13 @@ I.addAliases(`
 lg_es_vocab|clothing and shopping vocabulary;weather and seasons;telling time and daily routine
 ec_personal|budgeting basics;buying a car;renting vs buying a home;renting versus buying a home;taxes and paychecks;insurance types
 digestive|digestive organs
+# ---- Anatomy and physiology, the short names students type ----
+joints|joints;the joints;joints and articulations
+urinary|kidneys;the kidneys;kidney function
+respiratory|lungs;the lungs;lungs and breathing;respiratory gas exchange
+skeletal|bones;bone tissue;bones of the skull;bones of the body;skull bones;bone growth;bone remodeling
+ad_eye|human eye;eye anatomy
+ad_ear|human ear;ear anatomy
 `);
 // Phrases a topic must not match (found by probing pasted lines).
 I.addExclusions(`

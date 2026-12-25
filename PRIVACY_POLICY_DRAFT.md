@@ -2,7 +2,7 @@
 
 **Status: draft written by Claude, not legal advice, not published, not reviewed by a lawyer.** Do not put this on the site or open student accounts until a qualified reviewer has checked it (COPPA, FERPA, state student-privacy and consumer laws were not verified; see ACCOUNTS_AND_SYNC_PLAN.md section 8). Items in [brackets] are open.
 
-Operator: **Kyle Headrick** (individual). Contact: studyhall.helpdesk@gmail.com.
+Operator: **Kyle Headrick** (individual). Contact: studymeadow.helpdesk@gmail.com.
 Effective date: [DATE]. Last updated: [DATE].
 
 ## 1. What StudyMeadow is

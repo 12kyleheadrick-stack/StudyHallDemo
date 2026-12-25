@@ -15,7 +15,7 @@ const { chromium } = require('playwright'); const path = require('path');
     (window.KB_ALIASES || []).forEach(r => { if (!KB.some(e => e.re.test(r[1]) && e.k !== 'math') && !KB.some(e => e.re.test(r[1]))) out.unresolved.push(r[1]); });
     [['Computer Science', 'Loops'], ['Computer Science', 'Variables'], ['Biology', 'Cells'], ['Biology', 'Proteins'], ['Chemistry', 'Equilibrium'], ['Physics', 'Optics'], ['World History', 'Ancient Rome'], ['Economics', 'Monopoly'], ['Psychology', 'Stress'], ['AP Government', 'The Supreme Court']]
       .forEach(([n, t]) => { if (!kbFor({ name: n, topics: [] }, t)) out.missing.push(n + ' / ' + t); });
-    [['Algebra', 'Functions'], ['Algebra', 'Variables'], ['Biology', 'Loops'], ['Chemistry', 'Stress'], ['My study plan', 'Loops'], ['Physics', 'Monopoly']]
+    [['Algebra', 'Functions'], ['Algebra', 'Variables'], ['Biology', 'Loops'], ['Chemistry', 'Stress'], ['My study plan', 'Stress on beams'], ['Physics', 'Monopoly']]
       .forEach(([n, t]) => { if (kbFor({ name: n, topics: [] }, t)) out.leaked.push(n + ' / ' + t); });
     return out;
   });

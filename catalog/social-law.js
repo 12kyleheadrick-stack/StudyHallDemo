@@ -1,4 +1,4 @@
-/* StudyHall topic catalog: sociology and anthropology (kind psych), linguistics (kind lang), criminal justice and law (kind gov),
+/* StudyMeadow topic catalog: sociology and anthropology (kind psych), linguistics (kind lang), criminal justice and law (kind gov),
    plus a few psychology topics that outlines list on their own. Levels: 1 intro, 2 standard, 3 advanced / second course, 4 college. See intake.js (addCatalog). */
 (function (root) {
 const I = root.StudyHallIntake || require('../intake.js');

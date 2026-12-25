@@ -1,4 +1,4 @@
-/* StudyHall: extra generated practice for math topics that had none (night shift, window 1).
+/* StudyMeadow: extra generated practice for math topics that had none (night shift, window 1).
    Each entry is {re, drill:[...], word:[...]} like QLIB in app.js. Every generator builds the question AND its answer from the same random numbers,
    so nothing is invented text: only arithmetic. Answers are numbers or fractions (the answer check accepts 1/2 or 0.5).
    app.js calls window.QLIB_EXTRA(helpers) once and appends the result AFTER the older QLIB entries, so older matches keep priority.
@@ -791,5 +791,104 @@
   (r, L) => { const p = ri(r, 1, 4), q = ri(r, 1, 4), t = ri(r, 1, 4); return { q: 'u = (' + p + ', ' + q + ') and v = (k, ' + (p * t) + '). Find k so that u . v = 0.', ans: fr(-q * t, 1) }; }],
   word: [(r, L) => { const a = ri(r, 1, 6), b = ri(r, 1, 6), c = ri(r, 1, 6), d = ri(r, 1, 6); return { q: 'A force of (' + a + ', ' + b + ') N moves an object by (' + c + ', ' + d + ') m. How many joules of work (force dot displacement)?', ans: String(a * c + b * d) }; },
     (r, L) => { const t = pick(r, TR), k = ri(r, 1, 3); return { q: 'A plane\'s velocity is (' + (t[0] * k) + ', ' + (t[1] * k) + ') km/h. What is its speed?', ans: String(t[2] * k) }; }] },
+/* ---------- used only through catalog/material.js, for topics whose name finds the wrong practice above ---------- */
+{ re: /^slope practice$/, info: { module: 'Algebra', desc: 'How steep a line is: how much y changes for each step in x.', key: ['slope = rise / run = (y₂ − y₁) / (x₂ − x₁)', 'In y = mx + b, m is the slope.', 'A horizontal line has slope 0. A vertical line has no slope.'] }, drill: [
+  (r, L) => { const x = ri(r, 0, 5), y = ri(r, 0, L), d = ri(r, 1, 5), m = pick(r, [-3, -2, -1, 1, 2, 3, 4]); return { q: 'Find the slope of the line through (' + x + ', ' + y + ') and (' + (x + d) + ', ' + (y + m * d) + ').', ans: String(m) }; },
+  (r, L) => { const x = ri(r, 0, 5), y = ri(r, 0, L), d = ri(r, 2, 6), e = ri(r, 1, L); return { q: 'Find the slope of the line through (' + x + ', ' + y + ') and (' + (x + d) + ', ' + (y + e) + '). Give a reduced fraction or whole number.', ans: fr(e, d) }; },
+  (r, L) => { const m = ri(r, 2, L), b = ri(r, 1, L); return { q: 'What is the slope of the line y = ' + m + 'x + ' + b + '?', ans: String(m) }; },
+  (r, L) => { const y = ri(r, 1, L), x = ri(r, 0, 4); return { q: 'What is the slope of the horizontal line through (' + x + ', ' + y + ') and (' + (x + 3) + ', ' + y + ')?', ans: '0' }; }],
+  word: [(r, L) => { const m = ri(r, 2, L), a = ri(r, 5, 30), t = ri(r, 2, 6); return { q: 'A plant is ' + a + ' cm tall in week 1 and ' + (a + m * t) + ' cm tall in week ' + (1 + t) + '. What is its average rate of change in cm per week?', ans: String(m) }; },
+    (r, L) => { const run = pick(r, [8, 10, 12, 20]), rise = ri(r, 1, 6); return { q: 'A ramp rises ' + rise + ' feet over a horizontal distance of ' + run + ' feet. What is its slope? Give a reduced fraction.', ans: fr(rise, run) }; }] },
+{ re: /^line equation practice$/, info: { module: 'Algebra', desc: 'Write and read the equation of a line in its three common forms.', key: ['Slope-intercept form: y = mx + b', 'Point-slope form: y − y₁ = m(x − x₁)', 'Standard form: Ax + By = C, with slope −A/B', 'Set y = 0 to find where the line crosses the x-axis.'] }, drill: [
+  (r, L) => { const m = ri(r, 2, L), b = ri(r, 1, L); return { q: 'What is the y-intercept of y = ' + m + 'x + ' + b + '?', ans: String(b) }; },
+  (r, L) => { const m = ri(r, 2, 6), x = ri(r, 1, 5), b = ri(r, 1, L); return { q: 'A line has slope ' + m + ' and passes through (' + x + ', ' + (m * x + b) + '). What is its y-intercept?', ans: String(b) }; },
+  (r, L) => { const m = ri(r, 2, L), x = ri(r, 1, 5), y = ri(r, 1, L); return { q: 'A line is y - ' + y + ' = ' + m + '(x - ' + x + '). What is its slope?', ans: String(m) }; },
+  (r, L) => { const b = ri(r, 2, 5), k = ri(r, 2, 5), a = b * k, c = b * ri(r, 1, L); return { q: 'Write ' + a + 'x + ' + b + 'y = ' + c + ' in the form y = mx + b. What is m?', ans: String(-k) }; },
+  (r, L) => { const m = ri(r, 2, L), k = ri(r, 1, L); return { q: 'Where does y = ' + m + 'x - ' + (m * k) + ' cross the x-axis? Give the x-value.', ans: String(k) }; }],
+  word: [(r, L) => { const m = ri(r, 2, L), b = ri(r, 5, 30), x = ri(r, 2, 9); return { q: 'A gym costs $' + b + ' to join and $' + m + ' per visit, so y = ' + m + 'x + ' + b + '. What is the total cost of ' + x + ' visits in dollars?', ans: String(m * x + b) }; },
+    (r, L) => { const m = ri(r, 2, L), b = ri(r, 5, 30), t = ri(r, 2, 6); return { q: 'A tank holds ' + b + ' liters at the start and ' + (b + m * t) + ' liters after ' + t + ' minutes. It fills at a steady rate. How many liters are added each minute?', ans: String(m) }; }] },
+{ re: /^rational expression practice$/, info: { module: 'Algebra', desc: 'Fractions with polynomials in them. Factor first, then cancel factors that match.', key: ['Only cancel whole factors, never single terms.', 'x-values that make the denominator 0 are not allowed, even after cancelling.', 'Add with a common denominator.'] }, drill: [
+  (r, L) => { const a = ri(r, 2, L); return { q: 'Simplify (x^2 - ' + (a * a) + ')/(x - ' + a + ') for x not equal to ' + a + '. The result is x + what number?', ans: String(a) }; },
+  (r, L) => { const a = ri(r, 1, L), b = a + ri(r, 1, L); return { q: 'Simplify (x^2 + ' + (a + b) + 'x + ' + (a * b) + ')/(x + ' + a + '). The result is x + what number?', ans: String(b) }; },
+  (r, L) => { const a = ri(r, 1, L); return { q: 'Which x-value is NOT allowed in ' + ri(r, 2, 9) + '/(x - ' + a + ')?', ans: String(a) }; },
+  (r, L) => { const a = ri(r, 1, L), b = ri(r, 1, L); return { q: 'Add ' + a + '/x + ' + b + '/x. The result is what number over x?', ans: String(a + b) }; }],
+  word: [(r, L) => { const c = ri(r, 2, L), x = ri(r, 2, 9); return { q: 'A rectangle has area x^2 + ' + c + 'x and width x. What is its length when x = ' + x + '?', ans: String(x + c) }; },
+    (r, L) => { const n = ri(r, 2, 9), f = n * ri(r, 2, 9), c = ri(r, 2, L); return { q: 'Printing n shirts costs (' + f + ' + ' + c + 'n)/n dollars per shirt. What is the cost per shirt when n = ' + n + '?', ans: String(f / n + c) }; }] },
+{ re: /^rational equation practice$/, info: { module: 'Algebra', desc: 'Equations with the variable in a denominator.', key: ['Multiply every term by the common denominator.', 'Solve the equation that is left.', 'Reject any answer that makes a denominator 0.'] }, drill: [
+  (r, L) => { const x = ri(r, 2, L), k = ri(r, 2, 9); return { q: 'Solve ' + (x * k) + '/x = ' + k + '.', ans: String(x) }; },
+  (r, L) => { const a = ri(r, 1, L), x = a + ri(r, 1, L), k = ri(r, 2, 6); return { q: 'Solve ' + ((x - a) * k) + '/(x - ' + a + ') = ' + k + '.', ans: String(x) }; },
+  (r, L) => { const x = ri(r, 2, L), a = ri(r, 2, 6), b = ri(r, 1, 6); return { q: 'Solve ' + (a * x) + '/x + ' + b + ' = ' + (a + b) + '.', ans: String(x) }; },
+  (r, L) => { const b = ri(r, 2, 6), x = b * ri(r, 1, 5), c = ri(r, 1, 6); return { q: 'Solve x/' + b + ' + ' + c + ' = ' + (x / b + c) + '.', ans: String(x) }; }],
+  word: [(r) => { const t = pick(r, [[3, 6, 2], [4, 12, 3], [6, 12, 4], [10, 15, 6], [5, 20, 4]]); return { q: 'One pump fills a pool in ' + t[0] + ' hours and another in ' + t[1] + ' hours. Working together, how many hours do they take?', ans: String(t[2]) }; },
+    (r, L) => { const v = ri(r, 2, 9) * 5, t = ri(r, 2, 6); return { q: 'A driver covers ' + (v * t) + ' km in ' + t + ' hours. Solve ' + (v * t) + '/x = ' + t + ' for the speed x in km/h.', ans: String(v) }; }] },
+{ re: /^asymptote practice$/, info: { module: 'Functions', desc: 'Lines a rational function gets close to, and the holes in its graph.', key: ['Vertical asymptote: a factor of the denominator is still there after cancelling, at the x-value that makes it 0.', 'Hole: the factor cancels out of the denominator completely.', 'Same degree on top and bottom: the horizontal asymptote is the ratio of the leading coefficients.', 'Larger degree below: the horizontal asymptote is y = 0.'] }, drill: [
+  (r, L) => { const a = ri(r, 1, L); return { q: 'The vertical asymptote of y = ' + ri(r, 2, 9) + '/(x - ' + a + ') is x = what number?', ans: String(a) }; },
+  (r, L) => { const k = ri(r, 2, 9), c = ri(r, 1, L); return { q: 'The horizontal asymptote of y = ' + k + 'x/(x + ' + c + ') is y = what number?', ans: String(k) }; },
+  (r, L) => { const a = ri(r, 2, L), b = a + ri(r, 1, L); return { q: 'At what x-value does y = (x - ' + a + ')(x + 1)/((x - ' + a + ')(x - ' + b + ')) have a hole?', ans: String(a) }; },
+  (r, L) => { const k = ri(r, 1, L), a = ri(r, 1, L); return { q: 'The horizontal asymptote of y = 1/(x - ' + a + ') + ' + k + ' is y = what number?', ans: String(k) }; }],
+  word: [(r, L) => { const c = ri(r, 2, L + 5), f = ri(r, 5, 40) * 10; return { q: 'The average cost of making n items is ' + c + ' + ' + f + '/n dollars. What value does it approach as n gets very large?', ans: String(c) }; },
+    (r, L) => { const k = ri(r, 2, L + 5), c = ri(r, 1, 9); return { q: 'A drug level is ' + k + 't/(t + ' + c + ') mg after t hours. What level does it approach over time (in mg)?', ans: String(k) }; }] },
+{ re: /^variation practice$/, info: { module: 'Algebra', desc: 'How two quantities change together.', key: ['Direct variation: y = kx, so y/x stays the same.', 'Inverse variation: y = k/x, so xy stays the same.', 'Find k from the pair you know, then use it for the other.'] }, drill: [
+  (r, L) => { const k = ri(r, 2, L), x = ri(r, 2, 6), z = ri(r, 7, 12); return { q: 'y varies directly with x, and y = ' + (k * x) + ' when x = ' + x + '. Find y when x = ' + z + '.', ans: String(k * z) }; },
+  (r, L) => { const x = ri(r, 2, 6), z = x + ri(r, 1, 4), k = ri(r, 1, L); return { q: 'y varies inversely with x, and y = ' + (z * k) + ' when x = ' + x + '. Find y when x = ' + z + '.', ans: String(x * k) }; },
+  (r, L) => { const k = ri(r, 2, L), x = ri(r, 2, 9); return { q: 'y varies directly with x, and y = ' + (k * x) + ' when x = ' + x + '. What is the constant of variation k?', ans: String(k) }; },
+  (r, L) => { const y = ri(r, 2, L), x = ri(r, 2, 9); return { q: 'y varies inversely with x, and y = ' + y + ' when x = ' + x + '. What is the constant k = xy?', ans: String(x * y) }; }],
+  word: [(r, L) => { const w = ri(r, 9, 20), h = ri(r, 2, 6); return { q: 'Pay varies directly with hours. ' + h + ' hours pay $' + (w * h) + '. How many dollars do ' + (h + 3) + ' hours pay?', ans: String(w * (h + 3)) }; },
+    (r) => { const t = pick(r, [[4, 6, 8], [3, 8, 6], [2, 12, 8], [5, 6, 10], [4, 9, 6]]); return { q: 'The time for a job varies inversely with the number of workers. ' + t[0] + ' workers take ' + t[1] + ' hours. How many hours do ' + t[2] + ' workers take?', ans: String(t[0] * t[1] / t[2]) }; }] },
+{ re: /^angle practice$/, info: { module: 'Geometry', desc: 'Pairs of angles that add up to a known total or are equal.', key: ['Complementary angles add to 90°. Angles on a straight line add to 180°.', 'Vertical angles are equal.', 'The angles of a triangle add to 180°.', 'Parallel lines: corresponding and alternate angles are equal, same-side interior angles add to 180°.'] }, drill: [
+  (r) => { const a = ri(r, 10, 80); return { q: 'Two angles are complementary. One is ' + a + ' degrees. What is the other, in degrees?', ans: String(90 - a) }; },
+  (r) => { const a = ri(r, 20, 160); return { q: 'Two angles form a straight line. One is ' + a + ' degrees. What is the other, in degrees?', ans: String(180 - a) }; },
+  (r) => { const a = ri(r, 25, 80), b = ri(r, 25, 80); return { q: 'Two angles of a triangle are ' + a + ' and ' + b + ' degrees. What is the third angle, in degrees?', ans: String(180 - a - b) }; },
+  (r) => { const a = ri(r, 30, 150); return { q: 'Two lines cross. One angle is ' + a + ' degrees. What is the angle directly opposite it (its vertical angle), in degrees?', ans: String(a) }; },
+  (r) => { const a = ri(r, 30, 150); return { q: 'Parallel lines are cut by a transversal. An angle is ' + a + ' degrees. What is its same-side interior angle, in degrees?', ans: String(180 - a) }; }],
+  word: [(r) => { const a = ri(r, 30, 75); return { q: 'A ladder makes a ' + a + ' degree angle with the level ground and leans on a vertical wall. What angle does it make with the wall, in degrees?', ans: String(90 - a) }; },
+    (r) => { const a = ri(r, 20, 80); return { q: 'An isosceles triangle roof has two equal base angles of ' + a + ' degrees. What is the angle at the top, in degrees?', ans: String(180 - 2 * a) }; }] },
+{ re: /^circle measure practice$/, info: { module: 'Geometry', desc: 'Circumference, area, arcs and sectors of a circle.', key: ['Circumference = 2πr = πd', 'Area = πr²', 'An arc or sector is the fraction (angle / 360°) of the whole circle.'] }, drill: [
+  (r, L) => { const a = ri(r, 2, L + 3); return { q: 'A circle has radius ' + a + '. Its circumference is pi times what number?', ans: String(2 * a) }; },
+  (r, L) => { const a = ri(r, 2, L + 3); return { q: 'A circle has radius ' + a + '. Its area is pi times what number?', ans: String(a * a) }; },
+  (r, L) => { const a = ri(r, 2, L) * 2; return { q: 'A circle has diameter ' + a + '. Its area is pi times what number?', ans: String(a * a / 4) }; },
+  (r) => { const n = pick(r, [2, 3, 4, 6]), a = n * ri(r, 1, 4); return { q: 'A circle has radius ' + a + '. An arc has a central angle of ' + (360 / n) + ' degrees. Its length is pi times what number?', ans: fr(2 * a, n) }; },
+  (r) => { const n = pick(r, [2, 3, 4, 6]), a = ri(r, 2, 9); return { q: 'A sector has radius ' + a + ' and a central angle of ' + (360 / n) + ' degrees. Its area is pi times what number?', ans: fr(a * a, n) }; }],
+  word: [(r, L) => { const a = ri(r, 5, 20) * 2; return { q: 'A bike wheel has a diameter of ' + a + ' inches. In one full turn it rolls pi times how many inches?', ans: String(a) }; },
+    (r, L) => { const a = ri(r, 2, 9); return { q: 'A sprinkler waters a full circle with a radius of ' + a + ' meters. The watered area is pi times how many square meters?', ans: String(a * a) }; }] },
+{ re: /^polynomial operation practice$/, info: { module: 'Algebra', desc: 'Adding, subtracting and multiplying polynomials.', key: ['Add or subtract only like terms (same power of x).', 'FOIL: (a + b)(c + d) = ac + ad + bc + bd', '(x + a)(x + b) = x² + (a + b)x + ab', '(x + a)² = x² + 2ax + a²'] }, drill: [
+  (r, L) => { const a = ri(r, 1, L), b = ri(r, 1, L); return { q: 'Multiply (x + ' + a + ')(x + ' + b + ') and combine like terms. What is the coefficient of x?', ans: String(a + b) }; },
+  (r, L) => { const a = ri(r, 2, L), b = ri(r, 2, L); return { q: 'Multiply (x - ' + a + ')(x + ' + b + '). What is the constant term?', ans: String(-a * b) }; },
+  (r, L) => { const a = ri(r, 2, 5), b = ri(r, 1, L), c = ri(r, 2, 5), d = ri(r, 1, L); return { q: 'Multiply (' + a + 'x + ' + b + ')(' + c + 'x + ' + d + ') and combine like terms. What is the coefficient of x?', ans: String(a * d + b * c) }; },
+  (r, L) => { const a = ri(r, 2, L); return { q: 'Expand (x + ' + a + ')^2. What is the coefficient of x?', ans: String(2 * a) }; },
+  (r, L) => { const a = ri(r, 2, L), b = ri(r, 2, L), c = ri(r, 1, L), d = ri(r, 1, L); return { q: 'Subtract: (' + a + 'x^2 + ' + c + 'x) - (' + b + 'x^2 - ' + d + 'x). What is the coefficient of x in the answer?', ans: String(c + d) }; }],
+  word: [(r, L) => { const a = ri(r, 2, L), b = ri(r, 2, L); return { q: 'A garden is (x + ' + a + ') meters long and (x + ' + b + ') meters wide. Its area is x^2 + kx + ' + (a * b) + '. What is k?', ans: String(a + b) }; },
+    (r, L) => { const a = ri(r, 2, L), b = ri(r, 2, L); return { q: 'A rectangle has sides (x + ' + a + ') and (2x + ' + b + '). Its perimeter is 6x plus what number?', ans: String(2 * (a + b)) }; }] },
+{ re: /^polynomial division practice$/, info: { module: 'Algebra', desc: 'Dividing polynomials, and what the remainder tells you.', key: ['Remainder theorem: dividing f(x) by x − c leaves the remainder f(c).', 'Factor theorem: x − c is a factor when f(c) = 0.', 'Synthetic division: bring down, multiply by c, add, repeat.'] }, drill: [
+  (r, L) => { const a = ri(r, 1, L), b = ri(r, 1, L), c = ri(r, 1, 4); return { q: 'What is the remainder when x^2 + ' + a + 'x + ' + b + ' is divided by x - ' + c + '?', ans: String(c * c + a * c + b) }; },
+  (r, L) => { const a = ri(r, 2, 5), b = ri(r, 1, L), c = ri(r, 1, 3); return { q: 'What is the remainder when ' + a + 'x^3 + ' + b + ' is divided by x + ' + c + '?', ans: String(b - a * c * c * c) }; },
+  (r, L) => { const p = ri(r, 1, L), c = ri(r, 2, L); return { q: 'Divide x^2 + ' + (p + c) + 'x + ' + (p * c) + ' by x + ' + c + '. The answer is x plus what number?', ans: String(p) }; },
+  (r, L) => { const c = ri(r, 1, 4), a = ri(r, 1, L); return { q: 'x - ' + c + ' is a factor of x^2 + ' + a + 'x + k. What is k?', ans: String(-(c * c + a * c)) }; },
+  (r, L) => { const a = ri(r, 2, 6), b = ri(r, 1, L), c = ri(r, 2, 4); return { q: 'Use synthetic division to divide ' + a + 'x^2 + ' + b + 'x + 1 by x - ' + c + '. The quotient is ' + a + 'x plus what number?', ans: String(b + a * c) }; }],
+  word: [(r, L) => { const w = ri(r, 2, L), l = ri(r, 1, L); return { q: 'A rectangle has area x^2 + ' + (w + l) + 'x + ' + (w * l) + ' and width x + ' + w + '. Its length is x plus what number?', ans: String(l) }; },
+    (r, L) => { const c = ri(r, 1, 5), b = ri(r, 1, L); return { q: 'A model for profit is f(x) = x^2 + ' + b + 'x. Dividing f(x) by x - ' + c + ' leaves a remainder equal to f(' + c + '). What is it?', ans: String(c * c + b * c) }; }] },
+{ re: /^radical equation practice$/, info: { module: 'Algebra', desc: 'Solving equations with the variable under a root.', key: ['Get the root alone on one side first.', 'Square both sides to remove a square root, cube both sides for a cube root.', 'Check every answer: squaring can add solutions that do not work.'] }, drill: [
+  (r, L) => { const a = ri(r, 1, L), b = ri(r, 2, 9); return { q: 'Solve for x: sqrt(x + ' + a + ') = ' + b, ans: String(b * b - a) }; },
+  (r, L) => { const a = ri(r, 1, L), b = ri(r, 2, 9); return { q: 'Solve for x: sqrt(x) + ' + a + ' = ' + (a + b), ans: String(b * b) }; },
+  (r, L) => { const a = ri(r, 2, 5), b = ri(r, 1, 4) * a; return { q: 'Solve for x: sqrt(' + a + 'x) = ' + b, ans: String(b * b / a) }; },
+  (r, L) => { const a = ri(r, 1, L), b = ri(r, 2, 4); return { q: 'Solve for x: cube root of (x - ' + a + ') = ' + b, ans: String(b * b * b + a) }; },
+  (r, L) => { const x = ri(r, 2, 9); return { q: 'Solve sqrt(x + ' + (x * x - x) + ') = x. Only one solution works when you check it. What is it?', ans: String(x) }; }],
+  word: [(r, L) => { const s = ri(r, 3, 12); return { q: 'The side of a square is sqrt(A), where A is its area. The side is ' + s + ' cm. What is A in square cm?', ans: String(s * s) }; },
+    (r, L) => { const t = ri(r, 2, 6); return { q: 'A dropped object falls d meters in t = sqrt(d / 5) seconds. How many meters does it fall in ' + t + ' seconds?', ans: String(5 * t * t) }; }] },
+{ re: /^expansion practice$/, info: { module: 'Algebra', desc: 'Expanding a power of a binomial.', key: ['The coefficients of (a + b)ⁿ are row n of Pascal\'s triangle.', 'The term with bᵏ is C(n, k)·aⁿ⁻ᵏ·bᵏ.', '(a + b)ⁿ has n + 1 terms.'] }, drill: [
+  (r, L) => { const n = ri(r, 3, 7), k = ri(r, 1, n - 1); return { q: 'What is the coefficient of x^' + k + ' in (x + 1)^' + n + '?', ans: String(Cn(n, k)) }; },
+  (r, L) => { const n = ri(r, 3, 12); return { q: 'How many terms does (a + b)^' + n + ' have when it is expanded and like terms are combined?', ans: String(n + 1) }; },
+  (r, L) => { const n = ri(r, 4, 9), k = ri(r, 2, n - 2); return { q: 'Evaluate the binomial coefficient C(' + n + ', ' + k + ').', ans: String(Cn(n, k)) }; },
+  (r, L) => { const n = ri(r, 3, 5), a = ri(r, 2, 4); return { q: 'What is the coefficient of x^' + (n - 1) + ' in (x + ' + a + ')^' + n + '?', ans: String(n * a) }; },
+  (r, L) => { const n = ri(r, 3, 6); return { q: 'One row of Pascal\'s triangle has ' + (n + 1) + ' numbers and starts 1, ' + n + '. What is the sum of all numbers in that row?', ans: String(Math.pow(2, n)) }; }],
+  word: [(r, L) => { const n = ri(r, 4, 8), k = ri(r, 2, n - 2); return { q: 'In how many ways can you choose ' + k + ' of ' + n + ' books? It is the same number as the x^' + k + ' coefficient of (x + 1)^' + n + '.', ans: String(Cn(n, k)) }; },
+    (r, L) => { const a = ri(r, 2, 5); return { q: 'A cube with side x grows by ' + a + ' on every side, so its volume is (x + ' + a + ')^3. What is the coefficient of x^2?', ans: String(3 * a) }; }] },
+{ re: /^power rule practice$/, info: { module: 'Calculus', desc: 'The derivative of a power of x.', key: ['d/dx xⁿ = n·xⁿ⁻¹', 'A constant factor stays in front. The derivative of a constant is 0.', 'Write √x as x^(1/2) first.'] }, drill: [
+  (r, L) => { const n = ri(r, 3, 6); return { q: 'f(x) = x^' + n + '. Find f\'(1).', ans: String(n) }; },
+  (r, L) => { const a = ri(r, 2, L), n = ri(r, 2, 4), x = ri(r, 1, 3); return { q: 'f(x) = ' + a + 'x^' + n + '. Find f\'(' + x + ').', ans: String(a * n * Math.pow(x, n - 1)) }; },
+  (r, L) => { const a = ri(r, 2, 6), b = ri(r, 2, L), x = ri(r, 1, 4); return { q: 'f(x) = ' + a + 'x^2 + ' + b + 'x + ' + ri(r, 1, 9) + '. Find f\'(' + x + ').', ans: String(2 * a * x + b) }; },
+  (r) => { const s = ri(r, 2, 6); return { q: 'f(x) = sqrt(x). Find f\'(' + (s * s) + ').', ans: fr(1, 2 * s) }; }],
+  word: [(r, L) => { const a = ri(r, 2, 6), t = ri(r, 1, 5); return { q: 'A ball rolls ' + a + 't^2 meters in t seconds. What is its speed at t = ' + t + ' (m/s)?', ans: String(2 * a * t) }; },
+    (r, L) => { const x = ri(r, 2, 9); return { q: 'A square has side x cm and area x^2. How fast does the area grow per cm of side when x = ' + x + '?', ans: String(2 * x) }; }] },
   ].map(clean);
 };

@@ -16,11 +16,12 @@ const goalFound = 'Create a schedule that teaches me the foundational algebraic 
   await new Promise(r => server.listen(0, r)); const base = 'http://localhost:' + server.address().port + '/index.html';
   const b = await chromium.launch(); const all = [];
   const openPage = async (opts = {}, qs = '', routes) => {
-    const ctx = await b.newContext(Object.assign({ viewport: { width: 1200, height: 1000 } }, opts)); const p = await ctx.newPage(); p.errs = [];
+    const ctx = await b.newContext(Object.assign({ viewport: { width: 1200, height: 1000 } }, opts)); /* The review with modules, which is what autoDays off shows. The flat review is covered by phase4 (38 real sheets), premium and autodays. */
+    await ctx.addInitScript(() => { const f = JSON.parse(localStorage.getItem('studyHallDemo_flags') || '{}'); if (!('autoDays' in f)) { f.autoDays = false; localStorage.setItem('studyHallDemo_flags', JSON.stringify(f)); } }); const p = await ctx.newPage(); p.errs = [];
     p.on('pageerror', e => p.errs.push('pageerror: ' + e.message)); p.on('console', m => { const t = m.text(); if ((m.type() === 'error' || m.type() === 'warning') && !/^Warning: /.test(t) && !/standardFontDataUrl|favicon/.test(t)) p.errs.push(m.type() + ': ' + t.slice(0, 200)); });
     p.on('dialog', d => { p.errs.push('browser dialog'); d.dismiss(); }); p.ctx = ctx; all.push(p);
     await p.route(WORKER + '/link**', async r => { const u = new URL(r.request().url()).searchParams.get('url'); const h = (routes || {})[u]; if (!h) return r.fulfill({ status: 200, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' }, body: JSON.stringify({ ok: false, reason: 'unreachable' }) }); if (h.json) return r.fulfill({ status: 200, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' }, body: JSON.stringify(h.json) }); return r.fulfill({ status: 200, contentType: 'application/octet-stream', headers: { 'Access-Control-Allow-Origin': '*', 'Access-Control-Expose-Headers': 'X-Source-Type', 'X-Source-Type': h.bin }, body: h.body }); });
-    await p.goto(base + qs); return p;
+    await p.goto(base + (qs || '?') + (qs ? '&' : '') + 'flag=goalSteer:off'); return p; /* the goal box that steers has its own suite, goal.e2e.js */
   };
   const st = p => p.evaluate(() => JSON.parse(localStorage.getItem('studyHallDemo_v1') || '{"subjects":[]}'));
   const settle = async p => { await p.waitForFunction(() => { const e = document.getElementById('ik-sources'); return !e || !/Reading|Getting the page reader/.test(e.innerText); }, null, { timeout: 30000 }); };
@@ -529,6 +530,10 @@ const goalFound = 'Create a schedule that teaches me the foundational algebraic 
     await review(q);
     const page = await q.innerText('#app');
     ok('coverage: missing pages and slides are identified by file at review', /Mixed\.pdf was only partly read[^]*?pages 3-10/.test(page) && /Slides\.pptx was only partly read[^]*?slide 2/.test(page),page.slice(0,900));
+    for (const [blank, want] of [[0, 1], [8, 0]]) { /* a test date is offered only from a file that was read to its end */
+      const d = await mk({}, '?flag=coverage:on'); await newPlan(d, 'Dates'); const first = [{ t: 'Exam on December 14, 2099' }, { t: 'Mitosis' }, { t: 'Photosynthesis' }, { t: 'Enzymes' }, ...dense];
+      await upload(d, 'Dates.pdf', F.pdf([first, dense, ...Array.from({ length: blank }, () => [{ t: ' ' }])]), 'application/pdf'); await review(d);
+      ok('coverage: a test date is ' + (want ? 'offered from a whole file' : 'not offered from a file that was only partly read'), await d.locator('.ik-date').count() === want && /only partly read/.test(await d.innerText('#app')) === !want, (await d.innerText('#app')).slice(0, 500)); await d.ctx.close(); }
     const rows = await items(q);
     ok('coverage: Roman letters and hyphens in topic names survive extraction', ['IV medications','Medications','X-rays'].every(t=>rows.some(i=>i.on && i.name===t)),rows.map(i=>i.name));
     await q.ctx.close();
@@ -594,9 +599,10 @@ const goalFound = 'Create a schedule that teaches me the foundational algebraic 
     await newPlan(q, 'Pharmacology', { typed: 'NUR 310 Pharmacology - Fall\nInstructor: Dr. K. Bell, Office hours Tue 2-4\nWeek 1 Pharmacokinetics and pharmacodynamics\nWeek 2 Autonomic nervous system drugs\nWeek 6 Anticoagulants, antiplatelets\nWeek 8 NO CLASS - Fall break\nGrading: Exams 75%, quizzes 25%\nAcademic integrity: see handbook' });
     await review(q); let rows = await items(q); const real = ['Week 1 Pharmacokinetics and pharmacodynamics', 'Week 2 Autonomic nervous system drugs', 'Week 6 Anticoagulants', 'Antiplatelets'];
     ok('pasted syllabus: only the topics are ticked', JSON.stringify(rows.filter(r => r.on).map(r => r.name).sort()) === JSON.stringify(real.slice().sort()), JSON.stringify(rows.filter(r => r.on).map(r => r.name)));
-    ok('pasted syllabus: the other lines are still on the screen, unticked', ['Instructor: Dr. K. Bell', 'Office hours Tue 2-4', 'Week 8 NO CLASS - Fall break', 'Grading: Exams 75%', 'Academic integrity: see handbook'].every(n => rows.some(r => r.name === n && !r.on)), JSON.stringify(rows.map(r => r.name)));
-    ok('pasted syllabus: it says why', (await q.innerText('#app')).includes('This looks like course information, not a topic'));
-    const back = rows.find(r => r.name === 'Academic integrity: see handbook'); await q.locator('.ik-mod [data-item="' + back.id + '"] .ik-cb').click();
+    const left = await q.locator('.ik-aside').evaluateAll(l => l.map(e => ({ id: e.dataset.item, name: e.querySelector('b').textContent, on: e.querySelector('input').checked })));
+    ok('pasted syllabus: the other lines are kept in their own list under the topics, unticked', ['Instructor: Dr. K. Bell', 'Office hours Tue 2-4', 'Week 8 NO CLASS - Fall break', 'Grading: Exams 75%', 'Academic integrity: see handbook'].every(n => left.some(r => r.name === n && !r.on) && !rows.some(r => r.name === n)), JSON.stringify(left.map(r => r.name)));
+    ok('pasted syllabus: it says why', (await q.locator('.ik-aside').first().textContent()).includes('This looks like course information, not a topic'));
+    const back = left.find(r => r.name === 'Academic integrity: see handbook'); await q.locator('.ik-aside[data-item="' + back.id + '"] .ik-cb').click();
     ok('pasted syllabus: one tick brings a line back', (await items(q)).find(r => r.id === back.id).on); await q.locator('.ik-mod [data-item="' + back.id + '"] .ik-cb').click();
     await build(q); const t = (await st(q)).subjects[0].topics; ok('pasted syllabus: only the ticked topics are saved and scheduled', JSON.stringify(t.slice().sort()) === JSON.stringify(real.slice().sort()), JSON.stringify(t));
     await q.ctx.close();

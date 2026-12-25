@@ -1,4 +1,4 @@
-/* StudyHall topic catalog: biology, chemistry and physics depth (finer-grained units, high school and AP style). Levels: 1 introductory, 2 standard, 3 intermediate, 4 advanced. See intake.js (addCatalog) for the format. */
+/* StudyMeadow topic catalog: biology, chemistry and physics depth (finer-grained units, high school and AP style). Levels: 1 introductory, 2 standard, 3 intermediate, 4 advanced. See intake.js (addCatalog) for the format. */
 (function (root) {
 const I = root.StudyHallIntake || require('../intake.js');
 I.addCatalog('biology', `
@@ -36,7 +36,7 @@ cd_subatomic|Protons, neutrons, electrons and atomic number|1|Atomic structure|a
 cd_quantum|Quantum numbers, orbitals and the periodic table blocks|3|Atomic structure|econfig|quantum numbers;s p d f orbitals;aufbau principle;pauli exclusion principle;hund's rule;orbital diagrams;noble gas configuration;periodic table blocks;spin quantum number
 cd_lewis|Lewis dot structures, resonance and formal charge|2|Bonding|covalent|lewis dot structure;octet rule;resonance structures;formal charge;exceptions to the octet rule;expanded octet;lone pairs;double and triple bonds
 cd_polarity|Electronegativity, bond polarity and molecular polarity|2|Bonding|bonding|electronegativity;polar covalent bond;nonpolar covalent bond;dipole moment;polar molecules;bond dipole;ionic vs covalent character
-cd_hybrid|Hybridization, sigma and pi bonds|3|Bonding|vsepr|sp3;sp2;sp hybridization;sigma bond;pi bond;hybrid orbitals;valence bond theory;bond angles;linear;trigonal planar;tetrahedral
+cd_hybrid|Hybridization, sigma and pi bonds|3|Bonding|vsepr|sp3;sp2;sp hybridization;sigma bond;pi bond;hybrid orbitals;valence bond theory;bond angles;linear geometry;linear molecules;trigonal planar;tetrahedral
 cd_percent|Percent yield, percent composition and limiting reagents|2|Stoichiometry|stoich|percent yield;theoretical yield;actual yield;percent composition;limiting reagent;excess reagent;mass-to-mass stoichiometry
 cd_gaslaws|Boyle's, Charles's and the combined and ideal gas laws|2|Gases|gases|boyle's law;charles's law;gay-lussac's law;combined gas law;ideal gas law;avogadro's law;stp;partial pressure;dalton's law;gas pressure units
 cd_solpercent|Concentration units: molarity, molality and percent|2|Solutions|solutions|molality;mass percent;ppm;parts per million;mole fraction;concentration units;dilution;stock solution
