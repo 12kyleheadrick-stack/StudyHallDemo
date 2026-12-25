@@ -113,19 +113,31 @@
       }
       for (i = e; i > 0; i--) out.push([as - i, bs - i]);
     };
-    /* the lines of x that are not in o, by the line of o they stand before, and which lines of o are still in x */
-    var against = function (o, x) { var r = { add: [], has: [] }, at = 0, from = 0; pairs(o, x).concat([[o.length, x.length]]).forEach(function (p) { r.add[at] = x.slice(from, p[1]); r.has[p[0]] = true; at = p[0] + 1; from = p[1] + 1; }); return r; };
-    var O = lines(base), W = against(O, lines(w)), L2 = against(O, lines(l)), out = [];
-    /* New lines are compared between two lines of the common copy that both sides still have, not only at the same place: if one side also changed the line above, the same new line stands at another place there.
-       Lines without a partner go in the order of their places in the common copy. */
-    var a = [], b = [], add = function (to, from, g) { (from || []).forEach(function (x) { to.push([x, g]); }); }, text = function (x) { return x[0]; };
-    for (var g = 0; g <= O.length; g++) {
-      add(a, W.add[g], g); add(b, L2.add[g], g); if (g < O.length && !(W.has[g] && L2.has[g])) continue;
+    /* Compares x with the common copy o. add: the new lines, by the line of o they stand before. has: the lines of o still in x. inside: places in the middle of a replaced part.
+       A part replaced by as many lines as it had is taken line by line, so every new line has its exact place. */
+    var against = function (o, x) {
+      var r = { add: [], has: [], inside: [] }, at = 0, from = 0, g;
+      pairs(o, x).concat([[o.length, x.length]]).forEach(function (p) {
+        if (p[1] - from === p[0] - at) for (g = at; g < p[0]; g++) r.add[g] = [x[from + g - at]];
+        else { r.add[at] = x.slice(from, p[1]); for (g = at + 1; g < p[0]; g++) r.inside[g] = true; }
+        r.has[p[0]] = true; at = p[0] + 1; from = p[1] + 1; });
+      return r;
+    };
+    var O = lines(base), W = against(O, lines(w)), L2 = against(O, lines(l)), out = [], a = [], b = [];
+    var add = function (to, from, g) { (from || []).forEach(function (x) { to.push([x, g]); }); }, text = function (x) { return x[0]; };
+    /* The new lines of both sides for the same part of the common copy: equal ones once, the others in the order of their places. */
+    var put = function () {
       var x = 0, y = 0;
       pairs(a.map(text), b.map(text)).concat([[a.length, b.length]]).forEach(function (p) { while (x < p[0] || y < p[1]) out.push((y >= p[1] || x < p[0] && a[x][1] <= b[y][1] ? a[x++] : b[y++])[0]); if (x < a.length) out.push(a[x][0]); x++; y++; });
-      if (g < O.length) out.push(O[g]);
       a = []; b = [];
+    };
+    /* Two equal new lines are the same change only if they replace the same part. In different places the student wrote the line twice, and both stay. */
+    for (var g = 0; g <= O.length; g++) {
+      if (!W.inside[g] && !L2.inside[g]) put();
+      add(a, W.add[g], g); add(b, L2.add[g], g);
+      if (g < O.length && W.has[g] && L2.has[g]) { put(); out.push(O[g]); }
     }
+    put();
     return out.join('\n');
   }
   /* A schedule block holds groups of fields that only mean something together. Each group comes from one side as a whole. The questions of a practice block follow from SET (and its id and topic). */
