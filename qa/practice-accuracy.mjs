@@ -18,7 +18,7 @@ export async function run(key, topics, fetchFn = fetch, at = 6, say = console.lo
   const worker = async () => { while (next < topics.length) {
     const t = topics[next], ask = practiceAsk(t), worst = practiceWorst(ask); if (spent + held + worst > STOP) return; next++; held += worst; const t0 = Date.now();
     const r = await writePractice({ ANTHROPIC_API_KEY: key }, ask, fetchFn); held -= worst; spent += r.cost;
-    rows.push({ ...t, ok: r.ok, cost: r.cost, seconds: Math.round((Date.now() - t0) / 1000), ...(r.counts || {}), questions: r.questions || [], dropped: r.dropped || [] });
+    rows.push({ ...t, ok: r.ok, cost: r.cost, seconds: Math.round((Date.now() - t0) / 1000), ...(r.counts || {}), questions: r.questions || [], dropped: r.dropped || [], unused: r.unused || [] }); // dropped: the second pass did not agree. unused: it did, but the set was too small, or already full
     say(rows.length + '/' + topics.length + '  ' + t.topic + ': ' + (r.ok ? r.questions.length + ' questions kept of ' + r.counts.written : r.empty ? 'no reliable set' : 'request failed') + ', $' + (r.cost / 1e6).toFixed(4));
   } };
   await Promise.all(Array.from({ length: at }, worker)); return { spentUsd: spent / 1e6, sets: rows.filter(r => r.ok).length, tried: rows.length, skipped: topics.length - rows.length, of: topics.length, kept: rows.reduce((n, r) => n + r.questions.length, 0), rows };

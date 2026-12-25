@@ -2,7 +2,7 @@
 // Usage: node tests/practice.test.mjs   -> prints "N passed, M failed"
 import worker, { PremiumLedger } from '../server/youtube-proxy.js';
 import { Ledger, PRACTICE_CAP, TRIAL_SETS, SETS_PER_DAY, TRIAL_CAP, MEMBER_CAP, MAX_BYTES, SALE_ROOM, worstCase, addMonths, cost } from '../server/premium.js';
-import { practiceAsk, practiceWorst, writeBody, checkBody, cleanQuestions, agreed, CHECK_BYTES, DRILL_OUT, WRITE, KEEP } from '../server/practice.js';
+import { practiceAsk, practiceWorst, writePractice, writeBody, checkBody, cleanQuestions, agreed, CHECK_BYTES, DRILL_OUT, WRITE, KEEP } from '../server/practice.js';
 import { Store, memberFacts, memberUser } from './lib/ledger-store.mjs';
 import { jwk, token } from './lib/tokens.mjs';
 import assert from 'node:assert';
@@ -100,6 +100,8 @@ await t('a trial and a member get a set through the whole Worker, each paid from
     assert.equal((await call(env, ask(), tok)).status, 409, 'the same id again'); assert.equal(calls.length, 2); } });
 await t('a wrong marked answer never reaches the student', async () => { reset(); const keep = write; write = write.map((q, i) => i < 4 ? { ...q, answer: 'B' } : q); const { j } = await call(mkEnv(), ask(), boss); write = keep; assert.deepEqual(j.questions.map(q => +q.q.match(/\d+/)[0]), [5, 6, 7, 8, 9, 10]); });
 await t('fewer than 4 sure questions: no set, and the money is still counted', async () => { reset(); check = a => a.map((x, i) => i < 3 ? x : { ...x, answer: 'unsure' }); const env = mkEnv(), r = await call(env, ask(), boss); assert.equal(r.j.error, 'no_practice'); const m = env.store.m.get(M); assert.deepEqual([m.spent, m.held, m.setsFailed], [2 * cost(1000, 4000), 0, 1]); });
+await t('a set that is thrown away still shows its questions to the accuracy test, never to a student', async () => { reset(); check = a => a.map((x, i) => i < 3 ? x : { ...x, answer: 'unsure' }); const w = await writePractice({ ANTHROPIC_API_KEY: 'k' }, practiceAsk(ask()), globalThis.fetch); assert.deepEqual([w.ok, w.questions, w.unused.length, w.dropped.length], [false, undefined, 3, 7]);
+  reset(); check = a => a.map((x, i) => i < 3 ? x : { ...x, answer: 'unsure' }); const r = await call(mkEnv(), ask(), boss); assert.deepEqual(Object.keys(r.j).sort(), ['error', 'usage']); reset(); const all = await writePractice({ ANTHROPIC_API_KEY: 'k' }, practiceAsk(ask()), globalThis.fetch); assert.deepEqual([all.questions.length, all.unused.length, all.dropped.length], [8, 2, 0]); });
 await t('nothing written: the second request is not made', async () => { reset(); const keep = write; write = []; const r = await call(mkEnv(), ask(), boss); write = keep; assert.equal(r.j.error, 'no_practice'); assert.equal(calls.length, 1); });
 await t('if a request fails, no unchecked question is shown and the highest price is counted', async () => { reset(); fail = k => k === 2; const env = mkEnv(), r = await call(env, ask(), boss), a = practiceAsk(ask()), m = env.store.m.get(M); assert.equal(r.j.error, 'unreadable'); assert.ok(!r.j.questions); assert.equal(m.spent, cost(1000, 4000) + cost(CHECK_BYTES + 3000, DRILL_OUT)); assert.ok(m.spent <= practiceWorst(a)); });
 await t('a question with an explanation that is too long is left out, never cut', () => { assert.equal(cleanQuestions([Q(1, { why: 'x'.repeat(496) + ' not' })]).length, 1); assert.equal(cleanQuestions([Q(1, { why: 'x'.repeat(497) + ' not' })]).length, 0); assert.equal(cleanQuestions([Q(1, { why: '   ' })]).length, 0); });
