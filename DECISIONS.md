@@ -789,3 +789,12 @@ Kyle allowed work on saved data as long as it makes the data safer and never lea
 - Found by the independent review and fixed: generated math reached a chemistry topic ("Mixtures and separation techniques"), and combined topics ("Brain and spinal cord") lost half their content.
 - Rejected: changing the rows of `materialOf()` (every saved test and card would move), and loosening word patterns.
 - Tested by putting generated answers back into their questions with a separate small calculator (`tests/focus.test.js`), not only by shape.
+
+## 2026-12-25 - Launch check, batch 4: Chemistry and Biology practice that fits the topic
+- The same change as batch 3 for Chemistry and Biology. New hand-written sets in `catalog/focus-science.js`, and calculations in `catalog/focus-chem.js` (moles, limiting reactants, gas laws, pH, half-life and so on).
+- A chemistry calculation set may stand in for a hand-written broad set. That is allowed only for the subjects in its `kinds`, so algebra sets still never reach a chemistry topic.
+- No new question version was needed: a chemistry or biology test answered since batch 3 was stored as version 3 or 4, because there was no closer set to differ from.
+- Common topics that had no practice have some now (rows in `catalog/material.js`): succession, dihybrid crosses, flowers, unit conversions in chemistry, resonance, pOH, heat of formation, light and spectra.
+- Whole-chapter topics ("Acids and bases", "Photosynthesis") and topics that name several things keep the broad set.
+- Every calculated answer is worked out a second time in `tests/focus.test.js` from the text of the question alone.
+- Found by the independent review and fixed: typing "+2" for a charge or "40 g" for a mass was marked wrong (`units` in `typedNum`), 13 topics got a wrong set ("Mass-energy equivalence" matched "valence"), and rows in `catalog/material.js` changed old practice of topics that already had some. Those rows now match only names that had nothing; a comparison with the live version over question versions 0 to 4 shows no other change.

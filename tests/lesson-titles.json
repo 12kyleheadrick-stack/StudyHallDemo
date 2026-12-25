@@ -320,7 +320,7 @@
    "Interpreting functions; Building functions; Anatomical terminology; Muscles of the head and neck; Male reproductive anatomy; Female reproductive anatomy",
    "Membrane potential; Muscles; Nerves; Eyes; Ears; Breathing; Abdominal quadrants; Skin cancer; Muscles of the arm; Muscles of the leg; Taste; Smell",
    "Taste and smell; Hearing and balance; Vision; Sensory system; The eye; The ear; Pancreas; Electrolytes; Fluid balance; Fluids and electrolytes; Body fluids",
-   "Electrolyte balance"
+   "Electrolyte balance; Organ systems"
   ],
   "physics: Vector": [
    "Vectors"
@@ -381,24 +381,27 @@
   "biology: Transduction": [
    "Sensory system"
   ],
+  "biology: Pituitary gland": [
+   "Pancreas"
+  ],
+  "biology: Intracellular fluid": [
+   "Electrolytes; Fluid balance; Fluids and electrolytes; Body fluids; Electrolyte balance"
+  ],
   "none": [
    "Muscle power; Lever systems; Hydrostatic pressure"
   ],
   "biology: Cerebrum": [
    "Lobes of the brain"
   ],
-  "biology: Pituitary gland": [
-   "Pancreas"
-  ],
-  "biology: Intracellular fluid": [
-   "Electrolytes; Fluid balance; Fluids and electrolytes; Body fluids; Electrolyte balance"
+  "biology: Circulatory system": [
+   "Organ systems"
   ]
  },
  "Finals, A&P 1": {
   "none": [
    "Introduction to anatomy and physiology; Diabetes; Water balance; Surface anatomy; Nose; Lung capacity; Control of breathing; Mouth; Teeth; Colon",
    "Mechanical digestion; Metabolic rate; Micturition; Water; Inorganic compounds; Sodium potassium pump; Glands; Membranes; Serous membranes; Planes and sections",
-   "Body regions; Organ systems; Hair; Nails; Bone fractures; Fractures; Calcium; Pelvis; Arthritis; Facial muscles; Neuroglia; Pain; Touch; Stress response; Aging",
+   "Body regions; Hair; Nails; Bone fractures; Fractures; Calcium; Pelvis; Arthritis; Facial muscles; Neuroglia; Pain; Touch; Stress response; Aging",
    "Feedback mechanisms; Hierarchy of the body; Disease; Nutrition; Cell parts; Cell anatomy; Cell physiology; Anatomical directions; Body systems",
    "Organ systems overview; Anatomy vs physiology; Embryology; Fluid compartments; Body fluid compartments; Capillary pressure; Dehydration"
   ],

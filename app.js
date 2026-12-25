@@ -336,7 +336,7 @@ const KB=[
 /* Generated math practice from catalog/qlib-math.js. Built here, not next to QLIB, because kbFor() already needs the calculus entries while saved plans load. */
 const MATH_EXTRA=(()=>{try{return window.QLIB_EXTRA({gcd,fr,ri,sn}).map(c=>Object.assign(c,{info:c.info||null}))}catch(e){return[]}})();
 /* One closer set per algebra skill (catalog/focus-math.js), used by the '~name' rows of FOCUS. */
-const FOCUS_MATH=(()=>{try{return window.QLIB_FOCUS({gcd,fr,ri,sn})}catch(e){return[]}})();
+const FOCUS_MATH=[window.QLIB_FOCUS,window.QLIB_FOCUS_CHEM].flatMap(f=>{try{return f({gcd,fr,ri,sn})}catch(e){return[]}});
 /* Defined before saved plans load, because loading looks up the material of every topic (materialOf). */
 const QLIB=[
 {re:/factor/,drill:[
@@ -499,6 +499,7 @@ const NOT_UNITS=/^(pi|sqrt|root|half|halves|third|thirds|quarter|quarters|dozen|
 function typedNum(u,q){const text=String(q.q||'').toLowerCase();let s=String(u).trim().toLowerCase().replace(/[−–]/g,'-');
 let m=s.match(/^([a-z])\s*=\s*(.+)$/);if(m){if(!new RegExp('(^|[^a-z])'+m[1]+'([^a-z]|$)').test(text))return NaN;s=m[2]}
 s=s.replace(/^(-?)\s*\$\s*/,'$1');
+s=s.replace(/^\+\s*(?=[\d.])/,'');/* chemistry: a charge of 2+, and short units such as 40 g, 0.5 M or 9.2 kJ/mol */if(q.units){m=s.match(/^(\d+)([+-])$/);if(m)return +(m[2]==='-'?'-'+m[1]:m[1]);s=s.replace(/^(-?[\d.,]*\d)\s*(g|kg|mg|mols?|l|ml|m|atm|mmhg|k|j|kj|v|h|°c|cm\^3|(g|kj)\/(mol|ml|cm\^3)|mol\/(l|kg)|j\/\(?g(·|\*| )?°?c\)?)$/,'$1')}
 m=s.match(/^(.*\d)\s*%$/);if(m){const v=numVal(m[1]);return /%|percent/.test(text)?v:v/100}
 m=s.match(/^(-?[\d.,/ ]*\d)\s*([a-z]{2,}(?: [a-z]{2,})*)$/);if(m){const words=text.match(/[a-z]+/g)||[],has=w=>words.some(x=>x===w||x===w+'s'||x+'s'===w);if(!m[2].split(' ').every(w=>!NOT_UNITS.test(w)&&has(w)))return NaN;s=m[1].trim()}
 if(/^-?\d{1,3}(,\d{3})+(\.\d+)?$/.test(s))s=s.replace(/,/g,'');
@@ -1152,9 +1153,9 @@ function kbFor(s,t){const m=materialOf(s,t);return m.e||m.v||null}
 /* A closer set than the broad one of materialOf(), from the rows of FOCUS (catalog/focus.js): {cat} for generated math, {e} for a library entry, null when the broad set is right.
    A topic that names several things ("Heart and blood vessels") keeps the broad set. Only question versions 5 and 6 use this. */
 function focusOf(s,t){const k=bareTopic(t),key=JSON.stringify([planText(s),k]);if(focusSeen.has(key))return focusSeen.get(key);if(focusSeen.size>4000)focusSeen.clear();const m=findFocus(s,k);focusSeen.set(key,m);return m}
-function findFocus(s,k){const of=x=>{const m=materialOf(s,x);return m.cat||m.e},base=s&&of(k);if(!base||radicalKind(k))return null;const src=base.re.source,rows=(window.FOCUS||[]).filter(w=>src.startsWith(w[0])&&(w[2][0]==='~')===(QLIB.includes(base))),to=x=>(rows.find(w=>w[1].test(x))||[])[2],named=rows.some(w=>(w[1].exec(k)||[''])[0].length===k.length);if(!rows.length)return null;
+function findFocus(s,k){const of=x=>{const m=materialOf(s,x);return m.cat||m.e},base=s&&of(k);if(!base||radicalKind(k))return null;const src=base.re.source,math=QLIB.includes(base),calc=x=>FOCUS_MATH.find(c=>c.focus===x.slice(1)),rows=(window.FOCUS||[]).filter(w=>src.startsWith(w[0])&&(w[2][0]!=='~'?!math:math?!(calc(w[2])||{}).kinds:((calc(w[2])||{}).kinds||[]).includes(base.k))),to=x=>(rows.find(w=>w[1].test(x))||[])[2],named=rows.some(w=>(w[1].exec(k)||[''])[0].length===k.length);if(!rows.length)return null;
 const parts=k.split(/\s*(?:[,;&\/]|\band\b|\bvs\b\.?)\s*/i).filter(Boolean),all=new Set([to(k)].concat(parts.map(x=>to(x)||(parts.length>1&&!named&&!/^(\w+ing|structures?|functions?|anatomy|physiology|types?|parts|laws|rules|properties|components|composition|location|growth)$/i.test(x)?'broad':''))).filter(Boolean));if(all.size!==1)return null;
-const w=[...all][0],name=w.slice(1);if(w[0]==='~'){const cat=FOCUS_MATH.find(c=>c.focus===name);return cat?{cat}:null}const e=libEntry(w);return e&&e!==base?{e}:null}
+const w=[...all][0];if(w[0]==='~'){const cat=calc(w);return cat?{cat}:null}const e=libEntry(w);return e&&e!==base?{e}:null}
 /* '#name': an entry of catalog/focus.js. '=start': the library entry whose pattern starts like this. */
 function libEntry(w){return w[0]==='#'?KB.find(x=>x.focus===w.slice(1)):w[0]==='='?KB.find(x=>x.re.source.startsWith(w.slice(1))):null}
 /* Flashcards: the closer set too, except for a topic that already has cards of the broad set. */
