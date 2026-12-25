@@ -353,6 +353,7 @@ h1,h2{overflow-wrap:anywhere;min-width:0}
 @media (pointer:coarse){
 .nav .pill{min-height:44px;display:inline-flex;align-items:center}
 .btn-small,.timer .btn,.timer .btn-ghost,.chip{min-height:44px}
+a.btn,a.btn-ghost,label.btn,label.btn-ghost{display:inline-flex;align-items:center;justify-content:center}
 .tmenu summary,details.more summary,.fcrow summary,details:not(.tc-sec)>summary{min-height:44px;display:flex;align-items:center}
 .tmenu summary{display:inline-flex;padding:3px 14px}
 .xbtn{min-width:44px;min-height:44px;display:inline-flex;align-items:center;justify-content:center}
@@ -1409,13 +1410,23 @@ html.list-day .day-shut>.day-head{border-bottom:0}
 @media(min-width:1000px){
   html.list-day .wrap:has(.day-ld){max-width:1500px}
   html.list-day .day-ld{grid-template-columns:260px minmax(0,1fr)}
-  html.list-day .day-ld>.day-head{grid-column:1;grid-row:1/span 40;align-items:flex-start;flex-direction:column;border-bottom:0;border-right:1px solid var(--sd-edge);position:sticky;top:70px;align-self:start;background:transparent}
+  /* The date column is drawn on the day itself, so it is as tall as the day; the date in it stays in view while scrolling. */
+  html.list-day .day-ld{--ld-rail:color-mix(in srgb,var(--sd-card) 100%,#fff 6%);background:linear-gradient(90deg,var(--ld-rail) 259px,var(--sd-edge) 259px 260px,color-mix(in srgb,var(--sd-card) 55%,transparent) 260px)}
+  html.list-day[data-tone=light] .day-ld{--ld-rail:color-mix(in srgb,var(--sd-card) 100%,#000 4%)}
+  html.list-day .day-ld>.day-head{grid-column:1;grid-row:1/span 40;align-items:flex-start;flex-direction:column;flex-wrap:nowrap;border-bottom:0;position:sticky;top:calc(var(--tbh,56px) + var(--dnh,46px));align-self:start;background:transparent}
+  html.list-day .day-ld>.day-head>.grow{flex:none}
   html.list-day .day-ld>:not(.day-head){grid-column:2}
   html.list-day .day-ld article.tc:first-of-type{border-top:0}
   html.list-day .day-ld article.tc .act{width:calc(100% - 38px)}
 }
 @media(max-width:999px){html.list-day .day-ld article.tc .act{margin-left:0;width:100%}}
+/* Phones: the arrow, the date and the count keep their places, also when "Tomorrow" makes the date line long. */
+@media(max-width:999px){html.list-day .day-ld>.day-head{display:grid;grid-template-columns:32px minmax(0,1fr);gap:4px 8px}html.list-day .day-ld>.day-head>.grow{grid-column:2}}
+@media(max-width:600px){.pace-dot{display:block;height:0;overflow:hidden}}
+/* The round button covered the Start buttons on the right, and the checkboxes and day arrows on the left: in the middle there are only names. */
+body:has(.day-ld) .to-top{right:auto;left:calc(50% - 22px)}
 @media(max-width:600px){html.list-day .day-ld article.tc .act .chip{min-width:58px;font-size:12px}html.list-day .day-ld article.tc .act{gap:8px;padding:10px 2px}html.list-day .ld-go{margin-left:6px;padding:6px 10px}}
+html.list-day .day-today .day-head{border-left:0}
 html.list-day .ld-open{background:transparent;color:var(--text);border:1px solid var(--sd-edge);font-weight:600}
 html.list-day .day-ld article.tc .act .est{min-width:64px;text-align:right}
 
@@ -1423,7 +1434,7 @@ html.list-day .day-ld article.tc .act .est{min-width:64px;text-align:right}
 html.simple-day[data-tone=light]{--sd-card:rgba(226,242,244,.92);--sd-edge:#3b8190}
 html.simple-day[data-tone=light].sdpal-a{--sd-card:rgba(228,236,250,.92);--sd-edge:#4d6bb0}
 html.simple-day[data-tone=light].sdpal-c{--sd-card:rgba(238,232,250,.92);--sd-edge:#7c62b4}
-html.list-day[data-tone=light] .day-ld>.day-head{background:color-mix(in srgb,var(--sd-card) 100%,#000 4%)}
+@media(max-width:999px){html.list-day[data-tone=light] .day-ld>.day-head{background:color-mix(in srgb,var(--sd-card) 100%,#000 4%)}}
 html.list-day[data-tone=light] .day-today .day-head .day-wd,html.list-day[data-tone=light] .day-today .day-head .day-md{color:inherit}
 html.list-day[data-tone=light] .day-ld .week-label{color:var(--text)}
 
