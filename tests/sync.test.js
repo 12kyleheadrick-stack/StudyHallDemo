@@ -249,6 +249,11 @@ const backend = () => { const db = {}; let calls = 0; return { db, get calls() {
   // flag and inertness
   const app = fs.readFileSync(path.join(__dirname, '..', 'app.js'), 'utf8');
   // Since 2026-12-19 app.js may use the pure merge for two open tabs (flag tabSync). premiumMark only reads a plan's mark. Syncing over the network still goes only through accounts.js.
+  { const bg = backend(), e0 = S.createEngine({ backend: bg, uid: 'g', store: mem(), now: () => 5 }); let asked = 0;
+    bg.db.g = Object.assign(clone({ blob: await S.encode(env(mkState(), 1)), device: 'x', updatedAt: 'x', schema: 1 }), { rev: 1 }); const callsBefore = bg.calls;
+    const r = await e0.sync(mkState(), null, undefined, rec => { asked++; return !!rec; });
+    ok('sync guard: an account copy that appeared after the first look is not merged or uploaded', r === null && asked === 1 && bg.db.g.rev === 1 && bg.calls === callsBefore + 1, JSON.stringify([r, asked, bg.db.g.rev, bg.calls]));
+    const r2 = await e0.sync(mkState(), null, undefined, () => false); ok('sync guard that says go ahead still syncs', !!r2); }
   const used = [...new Set([...app.matchAll(/StudyHallSync\.(\w+)/g)].map(m => m[1]))].sort().join();
   ok('app.js uses only the pure merge from sync.js; network sync stays in accounts.js (behind the accounts flag)', used === 'SYNC_KEYS,keepMarks,merge,mergeText,premiumMark,textPlace' && !/createEngine/.test(app) && /flag\('accounts'\)/.test(app) && /flag\('tabSync'\)/.test(app), used);
   ok('sync.js makes no network calls', !/fetch\(|XMLHttpRequest|WebSocket/.test(fs.readFileSync(path.join(__dirname, '..', 'sync.js'), 'utf8')));

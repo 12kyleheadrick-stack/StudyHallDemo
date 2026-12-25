@@ -50,7 +50,8 @@
     if (!force && Date.now() < session.expiresAt) return Promise.resolve(session.idToken);
     return post(ST + '?key=' + encodeURIComponent(cfg.apiKey), 'grant_type=refresh_token&refresh_token=' + encodeURIComponent(session.refreshToken), true).then(function (j) { requireCurrent(owner); var n = fromAuth(j, owner.email); if (n.uid !== owner.uid) throw new Error('Account changed'); session.idToken = n.idToken; session.refreshToken = n.refreshToken || session.refreshToken; session.expiresAt = n.expiresAt; saveSession(); return session.idToken; });
   }
-  function lookup() { var owner = session; return refresh(true).then(function (t) { requireCurrent(owner); return post(IT + 'accounts:lookup?key=' + encodeURIComponent(cfg.apiKey), { idToken: t }); }).then(function (j) { requireCurrent(owner); var u = (j.users || [])[0] || {}; session.emailVerified = !!u.emailVerified; saveSession(); return session.emailVerified; }); }
+  var lookupSeq = 0; /* only the newest lookup may change the verified flag: an old answer that arrives late must not undo a newer one */
+  function lookup() { var owner = session, seq = ++lookupSeq; return refresh(true).then(function (t) { requireCurrent(owner); return post(IT + 'accounts:lookup?key=' + encodeURIComponent(cfg.apiKey), { idToken: t }); }).then(function (j) { requireCurrent(owner); var u = (j.users || [])[0] || {}; if (seq !== lookupSeq) return !!session.emailVerified; session.emailVerified = !!u.emailVerified; saveSession(); return session.emailVerified; }); }
 
   /* Firestore backend for the sync engine: users/{uid}. rev is the document's updateTime (used as the write precondition). */
   function docUrl(uid) { return FS + 'projects/' + encodeURIComponent(cfg.projectId) + '/databases/(default)/documents/users/' + encodeURIComponent(uid); }
@@ -101,12 +102,15 @@
       if (opts.force) { ui.msg = ''; ui.err = running ? 'Syncing is paused because this account was being deleted a moment ago. It starts again within a minute if the account still exists.' : deleting(session) === 'half' ? HALF_DELETED : NOT_FINISHED; host.render(); }
       return Promise.resolve(null);
     }
-    if (!current(session) || !session.emailVerified || ((ui.busy || ui.choice) && !opts.force)) return Promise.resolve(null);
+    /* While the student has not answered "combine or keep the account's plans" (or "add this device's plans?"), nothing is uploaded, even when asked to (sign out, Sync now). */
+    if (!current(session) || !session.emailVerified || ui.choice || ui.addGuest || ui.starting || (ui.busy && !opts.force)) return Promise.resolve(null);
     /* base first, then this device's plans including what another tab just stored: tabs store plans first and the base second, so the base read here is never the newer one */
     var sess = session, eng = getEngine(), base = eng.base && eng.base(); /* the checks are for a browser that still holds an older sync.js or app.js */ if (host.refresh) host.refresh();
     var before = snap(), beforeSt = JSON.parse(before), local = S.syncable(host.getState());
     if (opts.force) { ui.msg = 'Syncing...'; ui.err = ''; host.render(); }
-    return eng.sync(opts.local || local, base).then(function (merged) {
+    var held = false, guard = !opts.decided && !eng.baseExists() ? function (r) { if (r && !eng.baseExists() && hasWork(opts.local || local)) { held = true; return true; } return false; } : null;
+    return eng.sync(opts.local || local, base, undefined, guard).then(function (merged) {
+      if (held && current(sess)) { ui.choice = true; ui.msg = ''; host.render(); return null; }
       if (!current(sess)) return null; /* signed out or switched account while syncing: drop the result, never write it into someone else's storage */
       lastSync = Date.now();
       if (merged) {
@@ -158,16 +162,45 @@
     }
     if (host.pauseTimer) host.pauseTimer(key); /* a guest timer left running would count these hours for the guest */
     host.switchStore(st, key, local);
-    var owner = session;
+    var owner = session, mine = ++firstSeq; /* firstSeq: once a retry has started, an older first read may no longer change the account's status */
+    ui.starting = true; /* until the account has been read and the combine question decided, nothing uploads (not even on sign-out) */
+    setTimeout(function () { if (current(owner) && ui.starting) { firstSeq++; tries = 0; startCheck(owner); } }, 31000); /* a first read that never answers is tried again on its own */
     return lookup().then(function (ok) {
       requireCurrent(owner);
-      if (!ok) { ui.msg = 'We sent you a verification email. Do not click its link. Copy the link address from the email, paste it into the box below and press Confirm.'; host.render(); return null; }
+      if (!ok) { if (current(owner)) ui.starting = false; ui.msg = 'We sent you a verification email. Do not click its link. Copy the link address from the email, paste it into the box below and press Confirm.'; host.render(); return null; }
       return backend.get(session.uid).then(function (remote) {
+        if (current(owner)) ui.starting = false;
         requireCurrent(owner);
         if (remote && hasData(host.getState()) && !getEngine().baseExists()) { ui.choice = true; host.render(); return null; }
         return syncNow({ force: true });
+      }, function (e) {
+        /* The account could not be read, so the combine question cannot be asked yet: go back to "not confirmed" (nothing uploads), and the student tries again. */
+        if (current(owner) && mine === firstSeq) { session.emailVerified = false; saveSession(); }
+        throw e;
       });
-    });
+    }).then(null, function (e) { if (current(owner)) ui.starting = false; throw e; });
+  }
+  var tries = 0, firstSeq = 0;
+  function startCheck(owner) {
+    /* Bound to the login that was open at the reload: a retry never runs for another account. */
+    if (!current(owner)) return;
+    var unsure = function () { return !!(session === owner && hasWork(host.getState()) && !getEngine().baseExists()); };
+    var over = false; /* one attempt: it ends once, by an answer, an error or the 30 second limit */
+    var again = function () { if (over) return; over = true; clearTimeout(limit); if (current(owner)) setTimeout(function () { startCheck(owner); }, ++tries < 4 ? 15000 : 60000); };
+    var limit = setTimeout(again, 30000); /* a request that never answers must not block syncing for good */
+    lookup().then(function (ok) {
+      if (over) return null; over = true; clearTimeout(limit);
+      if (!ok) { if (current(owner)) { ui.starting = false; ui.busy = false; } if (host.unverified) host.unverified(); host.render(); return null; }
+      /* After a reload the question is gone from memory: ask again when both this device and the account hold plans and nothing has been combined yet. */
+      over = false; limit = setTimeout(again, 30000);
+      return backend.get(owner.uid).then(function (remote) {
+        if (over) return null; over = true; clearTimeout(limit);
+        if (!current(owner)) return null;
+        ui.starting = false; ui.busy = false;
+        if (remote && unsure()) { ui.choice = true; host.render(); return null; }
+        return syncNow({ force: true });
+      }, again);
+    }, again).then(null, again);
   }
   function fail(e) { ui.busy = false; ui.err = session && !current(session) ? '' : nice(e && e.code); ui.msg = ''; host.render(); }
 
@@ -203,11 +236,11 @@
       var em = (document.getElementById('acctEmail') || {}).value || ''; if (!em.trim()) { ui.err = 'Type your email above first.'; host.render(); return; }
       return post(IT + 'accounts:sendOobCode?key=' + encodeURIComponent(cfg.apiKey), { requestType: 'PASSWORD_RESET', email: em.trim() }).then(function () { ui.msg = 'If that email has an account, a reset link is on its way.'; ui.err = ''; host.render(); }, function (e) { if (e && e.code === 'EMAIL_NOT_FOUND') { ui.msg = 'If that email has an account, a reset link is on its way.'; ui.err = ''; host.render(); } else fail(e); });
     },
-    sync: function () { ui.confirmSignOut = false; return syncNow({ force: true }); },
+    sync: function () { ui.confirmSignOut = false; if (ui.choice || ui.addGuest || ui.starting) { host.render(); return Promise.resolve(null); } /* the question (or the first check after a reload) comes first: nothing uploads until it is answered */ return syncNow({ force: true }); },
     addGuest: function () { ui.addGuest = false; ui.busy = true; host.render(); return begin('add').then(function () { ui.busy = false; host.render(); }, fail); },
     skipGuest: function () { ui.addGuest = false; ui.busy = true; host.render(); return begin('skip').then(function () { ui.busy = false; host.render(); }, fail); },
     signOutAnyway: function () { return signOut(true, 'Signed out. Changes that were not saved to your account were discarded.'); },
-    combine: function () { ui.choice = null; return syncNow({ force: true }); },
+    combine: function () { ui.choice = null; return syncNow({ force: true, decided: true }); },
     cloud: function () {
       /* Nothing on this device counts, so nothing may look deleted: no base. This device's plans are replaced only once the account's have arrived: an empty list stored in between would look like deletions to another tab. */
       ui.choice = null; dropBase(); var sess = session;
@@ -307,7 +340,9 @@
     };
     /* A server that never answers must not hold the student here. The requests themselves go on, because a big upload on a slow line can take longer; a late answer still counts. */
     var late = false, slow = new Promise(function (done) { setTimeout(function () { late = true; done(false); }, WAIT_MS); });
-    var saving = session.emailVerified ? round() : Promise.resolve(false);
+    /* A reload's first check (a second or so) comes first: signing out in that moment waits for it instead of showing the unsaved-changes warning. */
+    var waitStart = function () { return new Promise(function (res) { var n = 0; (function chk() { if (!ui.starting || !current(sess) || ++n > 40) res(); else setTimeout(chk, 250); })(); }); };
+    var saving = session.emailVerified ? waitStart().then(function () { return current(sess) ? round() : false; }) : Promise.resolve(false);
     saving.then(function (clean) { if (late && clean && current(sess) && ui.confirmSignOut) { ui.confirmSignOut = false; ui.err = ''; host.render(); } });
     return Promise.race([saving, slow]).then(function (clean) {
       if (removing || !current(sess)) return; /* a deletion that began while this waited goes first */
@@ -382,7 +417,11 @@
     if (session && !deletionRunning(session)) { try { if (root.localStorage.getItem(S.keys.account(session.uid))) root.localStorage.removeItem('studyHallDemo_v1_keep_' + session.uid); } catch (e) {} }
     if (session && host.loadedOk && !host.loadedOk()) dropBase();
     if (session && deleting(session)) ui.err = deleting(session) === 'half' ? HALF_DELETED : NOT_FINISHED;
-    if (session) setTimeout(function () { if (!session) return; lookup().then(function (ok) { if (ok) { return syncNow({ force: true, adoptAlways: !getEngine().baseExists() }); } if (host.unverified) host.unverified(); host.render(); }, function () {}); }, 1200);
+    if (session) {
+      /* Until this first check ends, nothing may upload: the combine question is not known yet. If the account cannot be reached the check is simply tried again (every 15 s, then every minute), and the guard stays on: no upload, and no question that might offer to replace plans with an empty account. */
+      ui.starting = true;
+      var firstOwner = session; setTimeout(function () { startCheck(firstOwner); }, 1200);
+    }
     return api;
   }
   var api = { uid: function () { return session && session.uid; }, store: function () { return session && store(session.shared); }, init: init, storage: storage, card: card, act: function (a, b) { if (removing) return; if (session && !current(session)) { host.render(); return; } var f = acts[a]; if (f) return f(b); }, changed: function () { if (session && session.emailVerified) schedule(); }, accountId: function () { return current(session) ? session.uid : null; }, active: function () { return current(session); }, verified: function () { return !!(current(session) && session.emailVerified); }, token: function () { return refresh(false); }, wantsSettings: function () { return !!(ui.verifyCode || ui.resetCode); } };

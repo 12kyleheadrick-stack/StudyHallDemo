@@ -46,7 +46,7 @@ for (const [name, file] of [['minitest', 'minitest.e2e.js'], ['checkpoints', 'ch
 const regress = Object.keys(base).filter(k => k[0] !== '_' && counts[k] < base[k]).map(k => `${k}: ${counts[k]} is below baseline ${base[k]}`);
 const failed = checks.filter(c => !c.ok).map(c => c.name); const fails = checks.flatMap(c => c.out.split('\n').filter(l => /^FAIL/.test(l)));
 const rec = { date: new Date().toISOString(), counts, baseline: base, seconds: Object.fromEntries(checks.map(c => [c.name, c.seconds])), failedChecks: failed, regressions: regress };
-console.log(JSON.stringify(rec, null, 2)); fails.forEach(l => console.log(l));
+console.log(JSON.stringify(rec, null, 2)); fails.forEach(l => console.log(l)); checks.filter(c => !c.ok).forEach(c => console.log('--- last lines of ' + c.name + ' ---\n' + c.out.split('\n').slice(-15).join('\n')));
 const raised = Object.keys(base).filter(k => k[0] !== '_' && counts[k] > base[k]);
 if (raised.length) console.log('Note: ' + raised.map(k => `${k} ${counts[k]} > baseline ${base[k]}`).join(', ') + ' (raise tests/baseline.json)');
 if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, '### Test results\n```json\n' + JSON.stringify(rec, null, 2) + '\n```\n');

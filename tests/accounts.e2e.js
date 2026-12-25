@@ -12,6 +12,7 @@ const { fakeFirebase } = require('./lib/fake-firebase');
 const soon = (promise, what) => { let t; return Promise.race([promise, new Promise((_, no) => { t = setTimeout(() => no(new Error('the app never sent: ' + what)), 30000); })]).finally(() => clearTimeout(t)); };
 const subj = (id, name) => ({ id, name, topics: ['T-' + name], schedule: {}, cards: [], materials: [], topicMeta: {}, endDate: '2027-01-30', difficulty: 'Moderate', mode: 'topics' });
 const stateOf = p => p.evaluate(() => JSON.parse(JSON.stringify(state)));
+const pressVerified = async p => { await p.waitForSelector('text=I have verified my email'); await p.evaluate(() => { const b = document.querySelector('[data-a="verified"]'); if (b) b.click(); }); }; // a click by script: the button is redrawn while the page works, so a mouse click can keep missing it
 async function open(browser, srv, { query = '', seed } = {}) {
   const ctx = await browser.newContext({ viewport: { width: 900, height: 1000 } }); if (srv) await srv.attach(ctx);
   if (seed) await ctx.addInitScript(s => { if (!localStorage.getItem('__seeded')) { localStorage.setItem('studyHallDemo_v1', JSON.stringify(s)); localStorage.setItem('__seeded', '1'); } }, seed);
@@ -44,7 +45,7 @@ const guestState = (name, id = 'g1') => ({ subjects: [subj(id, name)], quickTask
   ok('age gate: no account without the 18+ box', (await text(A)).includes('18 or older') && Object.keys(srv.users).length === 0);
   await A.check('#acctAge'); await A.click('text=Create account'); await A.waitForSelector('text=Add my plans'); ok('a plan already on the device is only added after the student says so', Object.keys(srv.docs).length === 0); await A.click('text=Add my plans'); await A.waitForSelector('text=We sent you a verification email');
   ok('sign up creates the account and asks for email verification', Object.keys(srv.users).length === 1 && !srv.docs.u1);
-  srv.verify('ann@example.com'); await A.click('text=I have verified my email'); await A.waitForSelector('text=Sync now');
+  srv.verify('ann@example.com'); await pressVerified(A); await A.waitForSelector('text=Sync now');
   for (let i = 0; i < 100 && !srv.docs.u1; i++) await A.waitForTimeout(50); // "Sync now" shows before the upload has finished; give it up to 5 seconds
   ok('after verification the guest plan is uploaded to the cloud', !!srv.docs.u1);
   const guestKey = await A.evaluate(() => localStorage.getItem('studyHallDemo_v1'));
@@ -478,6 +479,83 @@ const guestState = (name, id = 'g1') => ({ subjects: [subj(id, name)], quickTask
     for (let i = 0; i < 100 && !srv4.docs.u1; i++) await P.waitForTimeout(50); // as above: "Sync now" shows before the upload has finished
     ok('pasting the email link verifies the account without opening the link page', Object.values(srv4.users)[0].verified === true && !!srv4.docs.u1);
     ok('no page errors in the paste flow', P.errs.length === 0, P.errs.join(' | ')); }
+  { const srv9 = fakeFirebase(); const X = await open(browser, srv9, { seed: guestState('Biology', 'g3') }); await settings(X); await signUp(X, 'ivy@example.com');
+    await X.waitForSelector('text=Add my plans'); await X.click('text=Add my plans'); await X.waitForSelector('text=I have verified my email'); Object.values(srv9.users)[0].verified = true; await pressVerified(X);
+    for (let i = 0; i < 100 && !srv9.docs.u1; i++) await X.waitForTimeout(50);
+    const cloud = srv9.docs.u1 && srv9.docs.u1.blob;
+    const openChoice = async () => { const Z = await open(browser, srv9, { seed: guestState('Physics', 'g2') }); await settings(Z); await signIn(Z, 'ivy@example.com'); await Z.waitForSelector('text=Add my plans'); await Z.click('text=Add my plans'); await Z.waitForSelector('text=Combine both'); return Z; };
+    const Z = await openChoice();
+    await Z.evaluate(() => { window.__acct = true; }); await Z.click('button:text-is("Sign out")'); await Z.waitForTimeout(3000);
+    ok('signing out while the combine question is open uploads nothing', !!cloud && srv9.docs.u1.blob === cloud);
+    const Z2 = await openChoice(); await Z2.reload(); await Z2.waitForSelector('#navSet'); await Z2.click('#navSet'); await Z2.waitForSelector('text=Combine both', { timeout: 15000 });
+    ok('reloading while the combine question is open asks again and uploads nothing', srv9.docs.u1.blob === cloud);
+    { const Z3 = await openChoice(); let fails = 1; await Z3.context().route('**/documents/users/**', r => { if (r.request().method() === 'GET' && fails-- > 0) return r.abort(); return r.fallback(); });
+      await Z3.reload(); await Z3.waitForSelector('#navSet'); await Z3.click('#navSet');
+      await Z3.evaluate(() => { Object.defineProperty(document, 'hidden', { value: true, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); }); // leaving the tab right away
+      await Z3.waitForSelector('text=Combine both', { timeout: 40000 }); await Z3.waitForTimeout(1500);
+      ok('reloading when the cloud cannot be read still asks before any upload', fails < 0 || fails === 0 ? srv9.docs.u1.blob === cloud : false);
+      ok('no page errors when the cloud read fails at startup', Z3.errs.length === 0, Z3.errs.join(' | ')); for (const c of [Z3]) await c.context().close().catch(() => {}); }
+    { const Z4 = await openChoice(); let lf = 1; await Z4.context().route('**/accounts:lookup**', r => { if (lf-- > 0) return r.abort(); return r.fallback(); });
+      await Z4.reload(); await Z4.waitForSelector('#navSet'); await Z4.click('#navSet');
+      await Z4.evaluate(() => { Object.defineProperty(document, 'hidden', { value: true, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); });
+      await Z4.waitForSelector('text=Combine both', { timeout: 40000 }); await Z4.waitForTimeout(1500);
+      ok('reloading when the account check fails still asks before any upload', lf <= 0 && srv9.docs.u1.blob === cloud);
+      ok('no page errors when the account check fails at startup', Z4.errs.length === 0, Z4.errs.join(' | ')); for (const c of [Z4]) await c.context().close().catch(() => {}); }
+    { const srvA = fakeFirebase(); const N = await open(browser, srvA, { seed: guestState('Chemistry', 'g4') }); await settings(N); await signUp(N, 'nia@example.com');
+      await N.waitForSelector('text=Add my plans'); await N.click('text=Add my plans'); await N.waitForSelector('text=I have verified my email');
+      Object.values(srvA.users)[0].verified = true; // confirmed elsewhere; this device has plans and the account has no cloud copy yet
+      let nf = 1; await N.context().route('**/documents/users/**', r => { if (r.request().method() === 'GET' && nf-- > 0) return r.abort(); return r.fallback(); });
+      await N.reload(); await N.waitForSelector('#navSet'); await N.click('#navSet'); for (let i = 0; i < 100 && nf > 0; i++) await N.waitForTimeout(200); await N.waitForTimeout(2500); // wait until the read really failed (a slow machine may not have asked yet)
+      ok('an unreadable cloud at startup never offers to replace plans with an empty account', nf <= 0 && !(await text(N)).includes('Use my account copy only') && !srvA.docs.u1, 'nf=' + nf + ' choice=' + (await text(N)).includes('Use my account copy only') + ' doc=' + !!srvA.docs.u1);
+      for (let i = 0; i < 600 && !srvA.docs.u1; i++) await N.waitForTimeout(100);
+      ok('once the cloud can be read again the plans upload normally', !!srvA.docs.u1 && (await stateOf(N)).subjects.some(s => s.name === 'Chemistry'));
+      ok('no page errors when the cloud is unreadable and empty', N.errs.length === 0, N.errs.join(' | ')); for (const c of [N]) await c.context().close().catch(() => {}); }
+    { const srvB = fakeFirebase(); const Xb = await open(browser, srvB, { seed: guestState('Biology', 'g3') }); await settings(Xb); await signUp(Xb, 'bo@example.com');
+      await Xb.waitForSelector('text=Add my plans'); await Xb.click('text=Add my plans'); await Xb.waitForSelector('text=I have verified my email'); Object.values(srvB.users)[0].verified = true; await pressVerified(Xb);
+      for (let i = 0; i < 100 && !srvB.docs.u1; i++) await Xb.waitForTimeout(50);
+      const cloudB = srvB.docs.u1 && srvB.docs.u1.blob;
+      const Yb = await open(browser, srvB, { seed: guestState('Physics', 'g2') }); await settings(Yb);
+      let bf = 1; await Yb.context().route('**/documents/users/**', r => { if (r.request().method() === 'GET' && bf-- > 0) return r.abort(); return r.fallback(); });
+      await signIn(Yb, 'bo@example.com'); await Yb.waitForSelector('text=Add my plans'); await Yb.click('text=Add my plans'); await Yb.waitForTimeout(3000);
+      const syncBtn = Yb.locator('#acctCard button:text-is("Sync now")'); if (await syncBtn.count()) await syncBtn.click(); await Yb.waitForTimeout(2000);
+      ok('a failed cloud read at sign-in lets nothing upload before the combine question', bf <= 0 && srvB.docs.u1.blob === cloudB);
+      await pressVerified(Yb); await Yb.waitForSelector('text=Combine both', { timeout: 15000 });
+      ok('trying again after a failed read at sign-in shows the combine question', srvB.docs.u1.blob === cloudB);
+      ok('no page errors in the failed-read sign-in flow', Yb.errs.length === 0, Yb.errs.join(' | ')); for (const c of [Yb]) await c.context().close().catch(() => {}); }
+    { const srvC = fakeFirebase(); const Pa = await open(browser, srvC, { seed: guestState('Biology', 'g3') }); await settings(Pa); await signUp(Pa, 'abe@example.com');
+      await Pa.waitForSelector('text=Add my plans'); await Pa.click('text=Add my plans'); await Pa.waitForSelector('text=I have verified my email'); Object.values(srvC.users)[0].verified = true; await pressVerified(Pa);
+      for (let i = 0; i < 100 && !srvC.docs.u1; i++) await Pa.waitForTimeout(50);
+      srvC.users.bee = { uid: 'bee', email: 'bee@example.com', pw: 'pw-123456', verified: true }; srvC.docs.bee = JSON.parse(JSON.stringify(srvC.docs.u1));
+      let pf = 1; await Pa.context().route('**/documents/users/u1**', r => { if (r.request().method() === 'GET' && pf-- > 0) return r.abort(); return r.fallback(); }); // account A's startup read fails
+      await Pa.reload(); await Pa.waitForSelector('#navSet'); await Pa.click('#navSet'); await Pa.waitForTimeout(2500);
+      await Pa.click('button:text-is("Sign out")'); await Pa.waitForSelector('button:text-is("Sign out anyway"), #acctEmail', { timeout: 15000 }); const any = Pa.locator('button:text-is("Sign out anyway")'); if (await any.count()) await any.click(); await Pa.waitForSelector('#acctEmail');
+      await signIn(Pa, 'bee@example.com'); await Pa.waitForTimeout(20000); // longer than A's 15 second retry
+      ok('no page errors when switching accounts during a retry', Pa.errs.length === 0, Pa.errs.join(' | ')); for (const c of [Pa]) await c.context().close().catch(() => {}); }
+    { const Zs = await open(browser, srv9, { seed: guestState('Physics', 'g2') }); await settings(Zs);
+      let held; const gate = new Promise(r => { held = r; }); let seen = false;
+      await Zs.context().route('**/documents/users/**', async r => { if (r.request().method() === 'GET' && !seen) { seen = true; await gate; } return r.fallback(); });
+      await signIn(Zs, 'ivy@example.com'); await Zs.waitForSelector('text=Add my plans'); await Zs.click('text=Add my plans');
+      for (let i = 0; i < 100 && !seen; i++) await Zs.waitForTimeout(50);
+      await Zs.click('button:text-is("Sign out")'); await Zs.waitForTimeout(500); held(); const anyZ = Zs.locator('button:text-is("Sign out anyway")'); if (await anyZ.count()) await anyZ.click(); await Zs.waitForSelector('#acctEmail'); await Zs.waitForTimeout(1500); // sign-out is finished before the cloud is checked
+      ok('signing out while the first account read is still pending uploads nothing', seen && srv9.docs.u1.blob === cloud);
+      ok('no page errors when signing out during the first account read', Zs.errs.length === 0, Zs.errs.join(' | ')); for (const c of [Zs]) await c.context().close().catch(() => {}); }
+    { const Zh = await openChoice(); let hung = 0; await Zh.context().route('**/documents/users/**', async r => { if (r.request().method() === 'GET' && hung++ === 0) return; /* never answered */ return r.fallback(); });
+      await Zh.reload(); await Zh.waitForSelector('#navSet'); await Zh.click('#navSet');
+      await Zh.waitForSelector('text=Combine both', { timeout: 70000 }); // the stuck read is given up after 30 s and tried again
+      ok('a startup read that never answers is retried, and the combine question still comes first', hung >= 2 && srv9.docs.u1.blob === cloud);
+      ok('no page errors when a startup read never answers', Zh.errs.length === 0, Zh.errs.join(' | ')); for (const c of [Zh]) await c.context().close().catch(() => {}); }
+    { const Zq = await open(browser, srv9, { seed: guestState('Physics', 'g2') }); await settings(Zq); let hung2 = 0;
+      let failOld; const oldRead = new Promise(res => { failOld = res; });
+      await Zq.context().route('**/documents/users/**', async r => { if (r.request().method() === 'GET' && hung2++ === 0) { await oldRead; return r.abort(); } /* answered only after the retry */ return r.fallback(); });
+      await signIn(Zq, 'ivy@example.com'); await Zq.waitForSelector('text=Add my plans'); await Zq.click('text=Add my plans');
+      await Zq.waitForSelector('text=Combine both', { timeout: 70000 }); // the stuck first read is given up and tried again without a reload
+      ok('a sign-in read that never answers is retried, and the combine question still comes first', hung2 >= 2 && srv9.docs.u1.blob === cloud);
+      await Zq.click('text=Combine both'); let synced2 = false; for (let i = 0; i < 60 && !synced2; i++) { await Zq.waitForTimeout(250); synced2 = (await Zq.locator('text=Synced just now').count()) > 0; }
+      ok('after a hung sign-in read, Combine both syncs (Sync now is not left disabled)', synced2);
+      failOld(); await Zq.waitForTimeout(1500); await Zq.click('button:text-is("Sync now")').catch(() => {}); await Zq.waitForTimeout(1000);
+      ok('an old read that fails after the retry succeeded does not mark the account unconfirmed', (await Zq.locator('text=Copy the link address').count()) === 0 && (await Zq.locator('text=Synced just now').count()) > 0);
+      ok('no page errors when a sign-in read never answers', Zq.errs.length === 0, Zq.errs.join(' | ')); for (const c of [Zq]) await c.context().close().catch(() => {}); }
+    ok('no page errors in the unanswered-question flows', Z.errs.length === 0 && Z2.errs.length === 0, Z.errs.concat(Z2.errs).join(' | ')); for (const c of [Z, Z2, X]) await c.context().close().catch(() => {}); }
   const allErrs = [A, B, C, D, E].flatMap(p => p.errs); ok('no page errors during account flows', allErrs.length === 0, allErrs.join(' | '));
   await browser.close(); staticServer.close(); console.log(`${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);
 })();
