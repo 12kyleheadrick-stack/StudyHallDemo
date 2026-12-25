@@ -147,21 +147,22 @@
       too_many: () => 'That is a lot of practice for one day. Try again tomorrow.',
       too_many_failed: () => 'Premium could not make practice many times this month, so it is paused for your account until next month. Your plans still work.',
       budget: () => 'AI practice is paused right now. Your plans still work.', off: () => 'AI practice is paused right now. Your plans still work.',
-      in_progress: () => 'Premium is still writing these questions. Wait a minute, then try again.',
+      in_progress: () => 'Premium is still writing the questions you asked for. Wait a minute, then try again.',
       premium_required: () => 'AI practice is part of Premium, and your account has no Premium right now.'
     }
   };
-  let drillRun = 0;
+  let drillRun = 0, writing = 0; // one set at a time: a second one could push out the first, which is paid for
   function practice({ topic, course, unit, level, avoid, again, done }) {
     if (!practiceOn()) return;
     const uid = acct().accountId(), mine = () => !!uid && uid === acct().accountId(), back = { label: 'Go back', back: true, go: () => { drillRun++; } }, title = again ? 'Write new questions with AI?' : 'Write practice with AI?';
     const body = { requestId: crypto.randomUUID ? crypto.randomUUID() : 'r' + Date.now() + Math.random().toString(36).slice(2), consent: true, topic: String(topic).slice(0, 120), course: String(course).slice(0, 80), unit: String(unit).slice(0, 60), level, avoid: avoid.slice(0, 24).map(q => q.slice(0, 160)) };
+    if (writing) return dialog('One moment', '<p>' + E(DRILL.why.in_progress()) + '</p>', [{ label: 'Close', back: true }]);
     const failed = e => dialog('No new questions', '<p>' + E((DRILL.why[e.message] || (() => 'Premium could not do this right now. Check your connection, or try again in a minute.'))(e.info || {})) + '</p>', [{ label: 'Close', back: true }]);
     const send = async trial => {
-      if (!mine()) return moved(); const me = ++drillRun;
+      if (!mine()) return moved(); const me = ++drillRun; writing++;
       dialog('Writing and checking questions…', '<p role="status">This can take up to a minute.</p>', [back]);
       try { if (trial) await call('/ai/trial', {}); if (!mine()) throw Error('moved'); const r = await call('/ai/practice', body); if (!mine()) { if (me === drillRun) moved(); return; } if (me === drillRun) closeNow(); done(r.questions, me !== drillRun); /* after Go back the set is paid for, so it is kept */ if (r.usage && r.usage.limit) root.toast(r.usage.remaining + ' of ' + r.usage.limit + ' trial practice sets left.'); }
-      catch (e) { if (me === drillRun) { if (mine()) failed(e); else moved(); } }
+      catch (e) { if (me === drillRun) { if (mine()) failed(e); else moved(); } } finally { writing--; }
     };
     const about = '<p>For <b>' + E(topic) + '</b>, up to 8 questions.' + (again ? ' They replace the ones you have now, and your marks on those in every part of this topic.' : '') + '</p>';
     const needAccount = () => dialog('Premium needs an account', '<p>Create an account or sign in from Settings, and confirm your email. Accounts are for ages 18 and up.</p>', [{ label: 'Open Settings', go: () => root.go('settings') }, back]);

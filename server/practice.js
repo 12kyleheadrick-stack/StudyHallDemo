@@ -47,7 +47,7 @@ const ASK_BYTES = 14000;
 export function practiceAsk(b) {
   const avoid = b.avoid === undefined ? [] : b.avoid; if (!Array.isArray(avoid) || avoid.length > AVOID_MAX || avoid.some(x => typeof x !== 'string')) return null;
   if (typeof b.topic !== 'string' || [b.course, b.unit].some(x => x !== undefined && typeof x !== 'string')) return null;
-  const topic = data(b.topic, TOPIC_MAX); if (!/\p{L}/u.test(topic)) return null;
+  if (!/\p{L}/u.test(line(b.topic, TOPIC_MAX).replace(/&(?:#?\w+);/g, ''))) return null; const topic = data(b.topic, TOPIC_MAX); // signs alone are no topic
   const ask = { topic, course: data(b.course, 80), unit: data(b.unit, 60), level: LEVELS.includes(b.level) ? b.level : 'Moderate', avoid: avoid.map(x => data(x, 160)).filter(Boolean) };
   return bytes(writeBody(ask).messages[0].content) > ASK_BYTES ? null : ask;
 }
