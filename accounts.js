@@ -160,10 +160,12 @@
     if (host.pauseTimer) host.pauseTimer(key); /* a guest timer left running would count these hours for the guest */
     host.switchStore(st, key, local);
     var owner = session;
+    ui.starting = true; /* until the account has been read and the combine question decided, nothing uploads (not even on sign-out) */
     return lookup().then(function (ok) {
       requireCurrent(owner);
-      if (!ok) { ui.msg = 'We sent you a verification email. Do not click its link. Copy the link address from the email, paste it into the box below and press Confirm.'; host.render(); return null; }
+      if (!ok) { ui.starting = false; ui.msg = 'We sent you a verification email. Do not click its link. Copy the link address from the email, paste it into the box below and press Confirm.'; host.render(); return null; }
       return backend.get(session.uid).then(function (remote) {
+        ui.starting = false;
         requireCurrent(owner);
         if (remote && hasData(host.getState()) && !getEngine().baseExists()) { ui.choice = true; host.render(); return null; }
         return syncNow({ force: true });
@@ -172,7 +174,7 @@
         if (current(owner)) { session.emailVerified = false; saveSession(); }
         throw e;
       });
-    });
+    }).then(null, function (e) { ui.starting = false; throw e; });
   }
   function fail(e) { ui.busy = false; ui.err = session && !current(session) ? '' : nice(e && e.code); ui.msg = ''; host.render(); }
 

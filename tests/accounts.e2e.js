@@ -530,6 +530,14 @@ const guestState = (name, id = 'g1') => ({ subjects: [subj(id, name)], quickTask
       await Pa.click('button:text-is("Sign out")'); await Pa.waitForTimeout(500); const any = Pa.locator('button:text-is("Sign out anyway")'); if (await any.count()) await any.click(); await Pa.waitForSelector('#acctEmail');
       await signIn(Pa, 'bee@example.com'); await Pa.waitForTimeout(20000); // longer than A's 15 second retry
       ok('no page errors when switching accounts during a retry', Pa.errs.length === 0, Pa.errs.join(' | ')); }
+    { const Zs = await open(browser, srv9, { seed: guestState('Physics', 'g2') }); await settings(Zs);
+      let held; const gate = new Promise(r => { held = r; }); let seen = false;
+      await Zs.context().route('**/documents/users/**', async r => { if (r.request().method() === 'GET' && !seen) { seen = true; await gate; } return r.fallback(); });
+      await signIn(Zs, 'ivy@example.com'); await Zs.waitForSelector('text=Add my plans'); await Zs.click('text=Add my plans');
+      for (let i = 0; i < 100 && !seen; i++) await Zs.waitForTimeout(50);
+      await Zs.click('button:text-is("Sign out")'); await Zs.waitForTimeout(1500); held();
+      ok('signing out while the first account read is still pending uploads nothing', seen && srv9.docs.u1.blob === cloud);
+      ok('no page errors when signing out during the first account read', Zs.errs.length === 0, Zs.errs.join(' | ')); }
     ok('no page errors in the unanswered-question flows', Z.errs.length === 0 && Z2.errs.length === 0, Z.errs.concat(Z2.errs).join(' | ')); }
   const allErrs = [A, B, C, D, E].flatMap(p => p.errs); ok('no page errors during account flows', allErrs.length === 0, allErrs.join(' | '));
   await browser.close(); staticServer.close(); console.log(`${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);
