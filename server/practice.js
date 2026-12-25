@@ -21,7 +21,7 @@ A question stands on its own: no picture, table, graph, passage, earlier questio
 Avoid questions whose answer depends on opinion, on what a teacher or textbook prefers, on this year's figures or on recent events. Avoid exact dates, statistics and quotations unless they are among the best-known facts of the topic.
 Mix them: some check the idea, most make the student use it. If the topic has calculations, at least half are calculations with numbers that work out by hand. If the topic is programming, use short code and ask what it does or what is wrong with it.
 Stay on the topic at the given level, as the class usually teaches it. No two questions ask for the same thing. If earlier_questions are given, write different ones.
-Write plain text: x^2, sqrt(3), 3/4, <=. No LaTeX, Markdown or tables. Everything is on one line, with one exception: code in a question goes on its own lines below the question, with every line break, indent and quote mark its language needs, so that it runs exactly as written. Indent with spaces, never tabs, and leave no space at the end of a line. In Java and C, text goes in double quotes, never single ones.
+Write plain text: sqrt(3), 3/4, <=. Write powers in math with raised characters: x², 10⁻³, eˣ, and x^(2/3) only where no raised character exists. In code, write powers and operators exactly as the language does. No LaTeX, Markdown or tables. Everything is on one line, with one exception: code in a question goes on its own lines below the question, with every line break, indent and quote mark its language needs, so that it runs exactly as written. Indent with spaces, never tabs, and leave no space at the end of a line. In Java and C, text goes in double quotes, never single ones.
 Call every formula and quantity by its right name, and make sure the formula gives exactly what the question asks for. For a database query, keep the number of rows it returns apart from the value it returns.
 A question reads as finished text: no drafts, corrections or remarks about these instructions.
 Choices are short and about equally long. Spread the right answer evenly over A, B, C and D, and do not begin a choice with its letter.
@@ -42,8 +42,8 @@ export const line = (s, n) => plain(s).replace(/\s+/g, ' ').trim().slice(0, n);
 const exact = s => plain(s).trim(); // choices and explanations keep every space: len("a  b") is not len("a b")
 /* A question keeps its lines, indents and blank lines, because code means nothing without them, and nothing inside it is ever rewritten: in most languages a text can run over several lines, so another space could mean another right answer. */
 const code = s => String(s == null ? '' : s).trim();
-/* The student cannot see a tab, a hidden character or a space at the end of a line, and they can change the right answer. Such a question is left out. */
-const hidden = (q, choices) => /[^\S\n]$/m.test(q) || [...q.split('\n'), ...choices.map(c => String(c == null ? '' : c).trim())].some(x => plain(x) !== x || /[\p{Cf}\p{Default_Ignorable_Code_Point}]/u.test(x));
+/* The student cannot see a tab, a hidden or unusual space, another hidden character or a space at the end of a line, and they can change the right answer. Such a question is left out. */
+const hidden = (q, choices) => / $/m.test(q) || [...q.split('\n'), ...choices.map(c => String(c == null ? '' : c).trim())].some(x => plain(x) !== x || /[^\S ]/.test(x) || /[\p{Cf}\p{Default_Ignorable_Code_Point}]/u.test(x));
 const FORGED = /^\s*(?:n \d+:|[A-D]\. )/m; // a line that would look like the next question, or a choice, in the second request
 const data = (s, n) => line(s, n).replace(/</g, '&lt;').replace(/>/g, '&gt;'); // cannot close its own tag
 const request = (system, schema, content) => ({ model: MODEL, max_tokens: DRILL_OUT, system, thinking: { type: 'adaptive' }, output_config: { effort: 'medium', format: { type: 'json_schema', schema } }, messages: [{ role: 'user', content }] });
