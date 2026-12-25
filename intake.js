@@ -1455,13 +1455,22 @@ function outlineLines(o) {
   return { lines: out, skipped, checkScope: false, outline: true };
 }
 
+/* What subject a written request is about, and the names of the topics the app knows in it. Premium gets the names so it uses them where they fit. */
+const CODING = /\b(?:java|javascript|typescript|python|c\+\+|c#|kotlin|sql|html|css|programm(?:er|ing)|cod(?:er|ing)|to code|software|web dev\w*)(?![\w+#])/i;
+function topicNames(goal, about) {
+  const texts = [goal, about].map(t => oneBreak(t || '').trim()).filter(Boolean); let kind = 'other';
+  for (const t of texts) { kind = kindOf(t); if (kind === 'other' && CODING.test(t)) kind = 'cs'; if (kind === 'other') { const hit = aliasHits(t, null).sort((a, b) => b.len - a.len)[0]; if (hit) kind = hit.node.kind; } if (kind !== 'other') break; }
+  const scope = histScope(texts.join(' ')), kinds = new Set([kind]); if (scope) kinds.scope = scope;
+  return { kind, names: kind === 'other' ? [] : [...new Set(NODES.filter(n => n.kind === kind && scopeOk(n, kinds)).map(n => n.name))].slice(0, 500) };
+}
+
 /* ---------------- Whole proposal ---------------- */
 let seq = 0; const nid = () => 'i' + (++seq) + Math.random().toString(36).slice(2, 5);
 /* input = {typed:[strings], sources:[{name,kind,lines|error}], goal:'', course:'', subject:'', planName:''} -> {items, mods, goal, notes, warnings} */
 function buildProposal(input) {
   input = Object.assign({}, input, { goal: input.goal && oneBreak(input.goal), typedText: input.typedText == null ? input.typedText : oneBreak(input.typedText), typed: (input.typed || []).map(oneBreak) });
   const coverage = input.coverage === true;
-  const ctxText = [input.course, input.subject, input.planName].filter(Boolean).join(' '); let ctxKind = kindOf(ctxText);
+  const ctxText = [input.course, input.subject, input.planName].filter(Boolean).join(' '); let ctxKind = (input.ai && input.kindHint) || kindOf(ctxText);
   const level = courseLevel(input.course || '') || courseLevel(input.planName || '');
   const baseCtx = { kind: ctxKind, level, course: clean1(input.course), hscope: histScope(ctxText) };
   const ok = (input.sources || []).filter(s => s.lines && s.lines.length).map(s => coverage && !input.ai && s.kind !== 'link' ? (own => Object.assign({}, s, { schedule: !!own, left: own && own.left, lines: tidySheet(own || s.lines, input.today) }))(scheduleIn(s.lines, input.today)) : s);
@@ -1543,8 +1552,9 @@ function buildProposal(input) {
   const ownKinds = kindsFor(ctxKind, baseCtx.hscope);
   if (input.ai) input.ai.forEach((t, i) => {
     const r = interpretEntry(t.name, ctx); r.nodeIds = (r.nodeIds || []).filter(id => !ownKinds || ownKinds.has(BY[id].kind));
-    const own = { seq: i, modName: t.unit || 'From your material' };
-    const it = add({ ...own, premium: 1, id: nid(), name: t.name, orig: t.name, origin: 'material', status: 'ok', include: t.status === 'included', nodeIds: r.status === 'ok' ? r.nodeIds : [], conf: t.status === 'uncertain' ? 'low' : 'high', count: 1,
+    if (input.suggested) { const same = NODES.find(n => n.name.toLowerCase() === t.name.toLowerCase() && (!ownKinds || ownKinds.has(n.kind))); if (same) { r.status = 'ok'; r.nodeIds = [same.id]; } } // the AI was given these names, so an equal name is that topic
+    const own = { seq: i, modName: t.unit || (input.suggested ? 'Suggested topics' : 'From your material') };
+    const it = add({ ...own, premium: 1, id: nid(), name: t.name, orig: t.name, origin: input.suggested ? 'suggested' : 'material', status: 'ok', include: t.status === 'included', nodeIds: r.status === 'ok' ? r.nodeIds : [], conf: t.status === 'uncertain' ? 'low' : 'high', count: 1,
       note: t.status === 'excluded' ? 'Your material seems to leave this out. Select it if you need it.' : t.status === 'uncertain' ? 'Your material is unclear about this. Select it if you need it.' : '', from: t.quote ? [{ src: t.src, quote: t.quote }] : [] });
     if (it.seq == null && !it.locked) { it.seq = i; it.modName = it.modName || own.modName; }
   });
@@ -1674,7 +1684,7 @@ function applyDirection(rv, goal, ctx, direction, depthExtra) {
   if (dir === 'advanced' || dir === 'targeted') {
     const maxLv = Math.max(0, ...targetIds.map(id => BY[id].lv));
     items.forEach(it => {
-      if (!(it.origin === 'material' || it.origin === 'goal') || !it.include || !it.nodeIds.length) return; const n = BY[it.nodeIds[0]];
+      if (!['material', 'suggested', 'goal'].includes(it.origin) || !it.include || !it.nodeIds.length) return; const n = BY[it.nodeIds[0]];
       const skip = dir === 'advanced' ? (n.lv <= maxLv - 3 && maxLv >= 4) || (n.lv <= 2 && maxLv >= 3) : known.has(n.id);
       if (skip && !(goal.weak || []).includes(n.id)) { it.include = false; it.auto = 'skip'; it.note0 = it.note; it.skippedWhy = dir === 'advanced' ? 'Skipped because you said you already know the basics. Tick it to add it back.' : 'Skipped because you said you already understand this. Tick it to add it back.'; }
     });
@@ -1747,7 +1757,7 @@ function compareSchedule(topics, schedule, deadline, complete, today) {
   return result;
 }
 
-const API = { oneBreak, TOPIC_CELL, compareSchedule, readOutline, addCatalog, addAliases, addExclusions, kindOf, courseLevel, NODES, BY, BROAD, parseList, interpretEntry, parseGoal, analyzeLines, buildProposal, applyDirection, arrange, ancestors, topoSort, prereqWarnings, sameTopic, hash, stripFiller, aliasHits, tokens, suggestSpelling, courseInfoEntries };
+const API = { oneBreak, topicNames, TOPIC_CELL, compareSchedule, readOutline, addCatalog, addAliases, addExclusions, kindOf, courseLevel, NODES, BY, BROAD, parseList, interpretEntry, parseGoal, analyzeLines, buildProposal, applyDirection, arrange, ancestors, topoSort, prereqWarnings, sameTopic, hash, stripFiller, aliasHits, tokens, suggestSpelling, courseInfoEntries };
 root.StudyHallIntake = API;
 if (typeof module !== 'undefined' && module.exports) module.exports = API;
 })(typeof window !== 'undefined' ? window : globalThis);
