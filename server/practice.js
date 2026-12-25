@@ -64,7 +64,7 @@ export function cleanQuestions(raw) {
     if (!r || !Array.isArray(r.choices) || r.choices.length !== 4) continue;
     const long = r.choices.some(c => exact(c).length > 200) || exact(r.question).length > 600 || exact(r.why).length > 500; if (long) continue; // cut text could change the answer or what explains it
     const q = exact(r.question), choices = r.choices.map(c => exact(c).replace(/^[A-D][.)]\s+/, '')), at = ['A', 'B', 'C', 'D'].indexOf(r.answer), why = exact(r.why), key = line(q, 600).toLowerCase();
-    if (q.length < 8 || at < 0 || choices.some(c => !c || LUMP.test(c)) || new Set(choices).size !== 4 || out.has(key) || [q, why, ...choices].some(s => LINK.test(s))) continue;
+    if (q.length < 8 || !why || at < 0 || choices.some(c => !c || LUMP.test(c)) || new Set(choices).size !== 4 || out.has(key) || [q, why, ...choices].some(s => LINK.test(s))) continue;
     const turn = out.size % 3 + 1; out.set(key, { q, choices: choices.map((_, i) => choices[(i + turn) % 4]), answer: (at - turn + 4) % 4, why });
     if (out.size >= WRITE) break;
   }
