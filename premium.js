@@ -86,7 +86,7 @@
     goal = goal.trim(); if (!goal) prefs = '';
     const sent = pack(sources, goal && goal + ' '.repeat(200)), key = JSON.stringify([course || '', sent.sources, uid || '', ...(goal ? [goal] : []), ...(wish ? ['wish', wish.kind || ''] : [])]); let memo = seen.get(draft);
     /* Paid suggestions stay with the draft (intake-ui.js saves it), so a reload, Back or going back to earlier words never asks for them twice. */
-    const had = wish && ((draft.wishes || []).find(w => w.key === key) || lastWish(key)); if (had && !(draft.wishes || []).includes(had)) draft.wishes = [...(draft.wishes || []), had].slice(-5);
+    const had = wish && ((draft.wishes || []).find(w => w.key === key) || (!apart && lastWish(key))); /* apart: the student must first hear that a separate plan is made */ if (had && !(draft.wishes || []).includes(had)) draft.wishes = [...(draft.wishes || []), had].slice(-5);
     if (had) { next({ ai: had.topics, order: '', goal: null, cut: false, wish: had.wish }); return true; }
     if (!memo || memo.key !== key) seen.set(draft, memo = { key, id: crypto.randomUUID ? crypto.randomUUID() : 'r' + Date.now() + Math.random().toString(36).slice(2) });
     if (memo.topics) { next({ ai: memo.topics, order: memo.order, goal: memo.goal, cut: sent.cut, wish: memo.wish }); return true; }
