@@ -759,4 +759,6 @@ Kyle allowed work on saved data as long as it makes the data safer and never lea
 ## 2026-12-25 - Launch check, batch 1
 - Finishing the last step on the topic page now completes the topic at once (`settleTopic`, before: only topics split over days; the others counted only after a reload). Undoing a step opens it again. With the Mastery lock on, steps alone still never complete a topic.
 - The bottom bar and top navigation open a page at its top. "Up next" leaves out finished topics.
-- Day list: the date column on computers is drawn on the day, so it is as tall as the day. The scroll-to-top button sits on the left there, because on the right it covered the Start buttons.
+- Day list: the date column on computers is drawn on the day, so it is as tall as the day. The scroll-to-top button sits in the middle there: on the right it covered the Start buttons, on the left the topic checkboxes.
+- Only an undo opens a finished topic again. Doing a step never does: a topic removed from a plan and added again is still finished but has new, open steps (found by the independent review).
+- Left as is: two devices each finish one of the last two steps after an undo. Every step is kept, but the topic needs one tick by hand.

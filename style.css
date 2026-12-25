@@ -1423,8 +1423,8 @@ html.list-day .day-shut>.day-head{border-bottom:0}
 /* Phones: the arrow, the date and the count keep their places, also when "Tomorrow" makes the date line long. */
 @media(max-width:999px){html.list-day .day-ld>.day-head{display:grid;grid-template-columns:32px minmax(0,1fr);gap:4px 8px}html.list-day .day-ld>.day-head>.grow{grid-column:2}}
 @media(max-width:600px){.pace-dot{display:block;height:0;overflow:hidden}}
-/* The round button covered the Start buttons on the right; on the left it only covers a step's name. */
-body:has(.day-ld) .to-top{right:auto;left:16px}
+/* The round button covered the Start buttons on the right, and the checkboxes and day arrows on the left: in the middle there are only names. */
+body:has(.day-ld) .to-top{right:auto;left:calc(50% - 22px)}
 @media(max-width:600px){html.list-day .day-ld article.tc .act .chip{min-width:58px;font-size:12px}html.list-day .day-ld article.tc .act{gap:8px;padding:10px 2px}html.list-day .ld-go{margin-left:6px;padding:6px 10px}}
 html.list-day .day-today .day-head{border-left:0}
 html.list-day .ld-open{background:transparent;color:var(--text);border:1px solid var(--sd-edge);font-weight:600}

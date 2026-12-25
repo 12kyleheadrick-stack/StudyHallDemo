@@ -23,6 +23,9 @@ const Q = require('./lib/qa'); const { ok, done } = Q.counter(); const sleep = m
   ok('undoing a step opens the topic again', !(await st()).done);
   await p.evaluate(() => { document.querySelector('.tc-page .tc-chk').click(); }); await sleep(100);
   ok('the topic checkbox still completes everything', (await st()).done);
+  /* a finished topic that was removed and added again has new, open steps: doing one of them must not undo "finished" */
+  const again = await p.evaluate(t => { const s = state.subjects[0], o = topicBlocks(s, t); [].concat(o.Watch, o.Practice, o.Vocab, o.Review).forEach(x => setDone(x.a, false)); openTopic(s.id, t); setStage('Vocab', true); const a = topicDone(s, t); setStage('Vocab', false); const b = topicDone(s, t); setTopicComplete(s, t, true); render(); return { a, b }; }, t);
+  ok('doing a step never opens a finished topic again, undoing one does', again.a && !again.b, JSON.stringify(again));
 
   /* with the Mastery lock on, the steps alone never complete a topic that is not mastered, also after a reload */
   const lock = await p.evaluate(t => {
@@ -48,9 +51,10 @@ const Q = require('./lib/qa'); const { ok, done } = Q.counter(); const sleep = m
   /* phone day list: the date line and the round button */
   const ph = await p.evaluate(() => { openSubject(state.subjects[0].id); const heads = [...document.querySelectorAll('.day-ld>.day-head')]; return heads.map(h => { const a = h.querySelector('.ld-tog').getBoundingClientRect(), b = h.querySelector('.day-title').getBoundingClientRect(); return Math.abs((a.top + a.bottom) / 2 - (b.top + b.bottom) / 2) < 30 && b.left >= a.right - 1; }); });
   ok('phone: the arrow stays on the date line, also for Tomorrow', ph.length > 1 && ph.every(Boolean), JSON.stringify(ph));
-  await p.evaluate(() => window.scrollTo(0, 1200)); await sleep(400);
-  const tt = await p.locator('#toTop').boundingBox(), go = await p.locator('.ld-go').first().boundingBox();
-  ok('phone: the scroll-to-top button is not over the Start buttons', tt.x + tt.width < go.x, JSON.stringify([tt, go]));
+  /* the round button, at every scroll position: never on a checkbox, a day arrow or a Start button. A step row is as wide as the page and can be tapped beside it. */
+  const covered = async p => { await p.evaluate(() => { openSubject(state.subjects[0].id); window.scrollTo(0, 1200); }); await sleep(400);
+    return p.evaluate(() => { const b = document.getElementById('toTop').getBoundingClientRect(); return { shown: document.getElementById('toTop').classList.contains('show'), hit: [...document.querySelectorAll('.day-ld .tc-chk, .day-ld .ld-tog, .day-ld .ld-go, .day-ld button, .day-ld input')].filter(e => e.checkVisibility() && !e.matches('.tlink, .act')).filter(e => { const r = e.getBoundingClientRect(); return r.width && r.left < b.right && r.right > b.left; }).map(e => e.className + ' ' + (e.innerText || '').slice(0, 30)) }; }); };
+  const cv = await covered(p); ok('phone: the scroll-to-top button is never over a checkbox, arrow or Start button', cv.shown && !cv.hit.length, JSON.stringify(cv).slice(0, 400));
   ok('phone: nothing scrolls sideways', await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   await p.context().close();
 
@@ -59,6 +63,8 @@ const Q = require('./lib/qa'); const { ok, done } = Q.counter(); const sleep = m
   const dk = await p.evaluate(() => { openSubject(state.subjects[0].id); const d = document.querySelector('.day-ld'), h = d.querySelector('.day-head'), l = h.lastElementChild; return { bg: getComputedStyle(h).backgroundColor, rail: /linear-gradient/.test(getComputedStyle(d).backgroundImage), extra: h.getBoundingClientRect().bottom - l.getBoundingClientRect().bottom, tall: l.getBoundingClientRect().height }; });
   ok('desktop: one full-height date column', dk.rail && /, 0\)|transparent/.test(dk.bg) && dk.extra < 20 && dk.tall < 70, JSON.stringify(dk));
   await p.context().close();
+
+  for (const w of [820, 1440]) { p = await open(w, 900); const c = await covered(p); ok(w + 'px: the scroll-to-top button is never over a checkbox, arrow or Start button', c.shown && !c.hit.length, JSON.stringify(c).slice(0, 400)); await p.context().close(); }
 
   ok('no errors on any page', qa.errors.length === 0, qa.errors.join(' | '));
   await qa.stop(); process.exit(done());
