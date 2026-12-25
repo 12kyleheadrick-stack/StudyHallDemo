@@ -388,12 +388,12 @@
         ui.busy = true; ui.msg = ''; host.render();
         /* The same rule as signing in: if this account already has plans in the cloud (it was confirmed and used on another device) and this device has plans of its own, ask first. */
         return backend.get(session.uid).then(function (remote) {
-          if (session !== owner) return null;
+          if (session !== owner || !current(owner)) return null;
           if (remote && hasData(host.getState()) && !getEngine().baseExists()) { ui.choice = true; ui.busy = false; host.render(); return null; }
           return syncNow({ force: true, adoptAlways: !getEngine().baseExists() });
         }).then(function () { ui.busy = false; host.render(); }, function (e) {
           /* The cloud could not be read, so the choice has not been made: go back to waiting, and try again on the next check. */
-          if (session === owner) { session.emailVerified = false; saveSession(); }
+          if (session === owner && current(owner)) { session.emailVerified = false; saveSession(); }
           ui.busy = false; fail(e);
         });
       }, function () { watching = false; });

@@ -510,6 +510,18 @@ const guestState = (name, id = 'g1') => ({ subjects: [subj(id, name)], quickTask
     await Y.waitForSelector('text=Combine both', { timeout: 15000 });
     ok('noticing the confirmed email on a device that has its own plans asks before anything is uploaded', !!before && srv7.docs.u1.blob === before);
     ok('no page errors in the two-device flow', Y.errs.length === 0 && X.errs.length === 0, Y.errs.concat(X.errs).join(' | ')); }
+  { const srv8 = fakeFirebase(); const Y = await open(browser, srv8, { seed: guestState('Physics', 'g2') }); await settings(Y); await signUp(Y, 'zed@example.com');
+    await Y.waitForSelector('text=Add my plans'); await Y.click('text=Add my plans'); await Y.waitForSelector('text=I have verified my email');
+    await Y.evaluate(() => { Object.defineProperty(document, 'hidden', { value: true, configurable: true }); });
+    Object.values(srv8.users)[0].verified = true;
+    let release; const gate = new Promise(r => { release = r; }); let held = false;
+    await Y.route('**/documents/users/**', async r => { if (r.request().method() === 'GET' && !held) { held = true; await gate; return r.abort(); } return r.fallback(); });
+    await Y.evaluate(() => { Object.defineProperty(document, 'hidden', { value: false, configurable: true }); window.dispatchEvent(new Event('focus')); });
+    for (let i = 0; i < 100 && !held; i++) await Y.waitForTimeout(50);
+    await Y.evaluate(() => localStorage.removeItem('studyHallDemo_session')); // another tab signed this account out while the cloud read was waiting
+    release(); await Y.waitForTimeout(1500);
+    ok('a failed check never writes a signed-out session back', held && !(await Y.evaluate(() => localStorage.getItem('studyHallDemo_session'))));
+    ok('no page errors in the signed-out-during-check flow', Y.errs.length === 0, Y.errs.join(' | ')); }
   const allErrs = [A, B, C, D, E].flatMap(p => p.errs); ok('no page errors during account flows', allErrs.length === 0, allErrs.join(' | '));
   await browser.close(); staticServer.close(); console.log(`${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);
 })();
