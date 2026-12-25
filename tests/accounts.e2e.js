@@ -12,6 +12,7 @@ const { fakeFirebase } = require('./lib/fake-firebase');
 const soon = (promise, what) => { let t; return Promise.race([promise, new Promise((_, no) => { t = setTimeout(() => no(new Error('the app never sent: ' + what)), 30000); })]).finally(() => clearTimeout(t)); };
 const subj = (id, name) => ({ id, name, topics: ['T-' + name], schedule: {}, cards: [], materials: [], topicMeta: {}, endDate: '2027-01-30', difficulty: 'Moderate', mode: 'topics' });
 const stateOf = p => p.evaluate(() => JSON.parse(JSON.stringify(state)));
+const pressVerified = async p => { await p.waitForSelector('text=I have verified my email'); await p.evaluate(() => { const b = document.querySelector('[data-a="verified"]'); if (b) b.click(); }); }; // a click by script: the button is redrawn while the page works, so a mouse click can keep missing it
 async function open(browser, srv, { query = '', seed } = {}) {
   const ctx = await browser.newContext({ viewport: { width: 900, height: 1000 } }); if (srv) await srv.attach(ctx);
   if (seed) await ctx.addInitScript(s => { if (!localStorage.getItem('__seeded')) { localStorage.setItem('studyHallDemo_v1', JSON.stringify(s)); localStorage.setItem('__seeded', '1'); } }, seed);
@@ -44,7 +45,7 @@ const guestState = (name, id = 'g1') => ({ subjects: [subj(id, name)], quickTask
   ok('age gate: no account without the 18+ box', (await text(A)).includes('18 or older') && Object.keys(srv.users).length === 0);
   await A.check('#acctAge'); await A.click('text=Create account'); await A.waitForSelector('text=Add my plans'); ok('a plan already on the device is only added after the student says so', Object.keys(srv.docs).length === 0); await A.click('text=Add my plans'); await A.waitForSelector('text=We sent you a verification email');
   ok('sign up creates the account and asks for email verification', Object.keys(srv.users).length === 1 && !srv.docs.u1);
-  srv.verify('ann@example.com'); await A.click('text=I have verified my email'); await A.waitForSelector('text=Sync now');
+  srv.verify('ann@example.com'); await pressVerified(A); await A.waitForSelector('text=Sync now');
   for (let i = 0; i < 100 && !srv.docs.u1; i++) await A.waitForTimeout(50); // "Sync now" shows before the upload has finished; give it up to 5 seconds
   ok('after verification the guest plan is uploaded to the cloud', !!srv.docs.u1);
   const guestKey = await A.evaluate(() => localStorage.getItem('studyHallDemo_v1'));
@@ -479,7 +480,7 @@ const guestState = (name, id = 'g1') => ({ subjects: [subj(id, name)], quickTask
     ok('pasting the email link verifies the account without opening the link page', Object.values(srv4.users)[0].verified === true && !!srv4.docs.u1);
     ok('no page errors in the paste flow', P.errs.length === 0, P.errs.join(' | ')); }
   { const srv9 = fakeFirebase(); const X = await open(browser, srv9, { seed: guestState('Biology', 'g3') }); await settings(X); await signUp(X, 'ivy@example.com');
-    await X.waitForSelector('text=Add my plans'); await X.click('text=Add my plans'); await X.waitForSelector('text=I have verified my email'); Object.values(srv9.users)[0].verified = true; await X.click('text=I have verified my email');
+    await X.waitForSelector('text=Add my plans'); await X.click('text=Add my plans'); await X.waitForSelector('text=I have verified my email'); Object.values(srv9.users)[0].verified = true; await pressVerified(X);
     for (let i = 0; i < 100 && !srv9.docs.u1; i++) await X.waitForTimeout(50);
     const cloud = srv9.docs.u1 && srv9.docs.u1.blob;
     const openChoice = async () => { const Z = await open(browser, srv9, { seed: guestState('Physics', 'g2') }); await settings(Z); await signIn(Z, 'ivy@example.com'); await Z.waitForSelector('text=Add my plans'); await Z.click('text=Add my plans'); await Z.waitForSelector('text=Combine both'); return Z; };
@@ -510,7 +511,7 @@ const guestState = (name, id = 'g1') => ({ subjects: [subj(id, name)], quickTask
       ok('once the cloud can be read again the plans upload normally', !!srvA.docs.u1 && (await stateOf(N)).subjects.some(s => s.name === 'Chemistry'));
       ok('no page errors when the cloud is unreadable and empty', N.errs.length === 0, N.errs.join(' | ')); for (const c of [N]) await c.context().close().catch(() => {}); }
     { const srvB = fakeFirebase(); const Xb = await open(browser, srvB, { seed: guestState('Biology', 'g3') }); await settings(Xb); await signUp(Xb, 'bo@example.com');
-      await Xb.waitForSelector('text=Add my plans'); await Xb.click('text=Add my plans'); await Xb.waitForSelector('text=I have verified my email'); Object.values(srvB.users)[0].verified = true; await Xb.click('text=I have verified my email');
+      await Xb.waitForSelector('text=Add my plans'); await Xb.click('text=Add my plans'); await Xb.waitForSelector('text=I have verified my email'); Object.values(srvB.users)[0].verified = true; await pressVerified(Xb);
       for (let i = 0; i < 100 && !srvB.docs.u1; i++) await Xb.waitForTimeout(50);
       const cloudB = srvB.docs.u1 && srvB.docs.u1.blob;
       const Yb = await open(browser, srvB, { seed: guestState('Physics', 'g2') }); await settings(Yb);
@@ -518,11 +519,11 @@ const guestState = (name, id = 'g1') => ({ subjects: [subj(id, name)], quickTask
       await signIn(Yb, 'bo@example.com'); await Yb.waitForSelector('text=Add my plans'); await Yb.click('text=Add my plans'); await Yb.waitForTimeout(3000);
       const syncBtn = Yb.locator('#acctCard button:text-is("Sync now")'); if (await syncBtn.count()) await syncBtn.click(); await Yb.waitForTimeout(2000);
       ok('a failed cloud read at sign-in lets nothing upload before the combine question', bf <= 0 && srvB.docs.u1.blob === cloudB);
-      await Yb.click('text=I have verified my email'); await Yb.waitForSelector('text=Combine both', { timeout: 15000 });
+      await pressVerified(Yb); await Yb.waitForSelector('text=Combine both', { timeout: 15000 });
       ok('trying again after a failed read at sign-in shows the combine question', srvB.docs.u1.blob === cloudB);
       ok('no page errors in the failed-read sign-in flow', Yb.errs.length === 0, Yb.errs.join(' | ')); for (const c of [Yb]) await c.context().close().catch(() => {}); }
     { const srvC = fakeFirebase(); const Pa = await open(browser, srvC, { seed: guestState('Biology', 'g3') }); await settings(Pa); await signUp(Pa, 'abe@example.com');
-      await Pa.waitForSelector('text=Add my plans'); await Pa.click('text=Add my plans'); await Pa.waitForSelector('text=I have verified my email'); Object.values(srvC.users)[0].verified = true; await Pa.click('text=I have verified my email');
+      await Pa.waitForSelector('text=Add my plans'); await Pa.click('text=Add my plans'); await Pa.waitForSelector('text=I have verified my email'); Object.values(srvC.users)[0].verified = true; await pressVerified(Pa);
       for (let i = 0; i < 100 && !srvC.docs.u1; i++) await Pa.waitForTimeout(50);
       srvC.users.bee = { uid: 'bee', email: 'bee@example.com', pw: 'pw-123456', verified: true }; srvC.docs.bee = JSON.parse(JSON.stringify(srvC.docs.u1));
       let pf = 1; await Pa.context().route('**/documents/users/u1**', r => { if (r.request().method() === 'GET' && pf-- > 0) return r.abort(); return r.fallback(); }); // account A's startup read fails
