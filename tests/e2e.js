@@ -32,7 +32,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     p.on('pageerror', e => p.errs.push('pageerror: ' + e.message));
     p.on('console', m => { if (m.type() === 'error' || m.type() === 'warning') p.errs.push(m.type() + ': ' + m.text().slice(0, 160)) });
     p.on('dialog', d => { p.errs.push('browser dialog: ' + d.type()); d.dismiss() });
-    p.ctx = ctx; errsAll.push(p); await p.goto(target + (/\?/.test(target) ? '' : '?flag=design2:off&flag=themes:off&flag=miniTests:off&flag=autoDays:off')); return p;
+    p.ctx = ctx; errsAll.push(p); await p.goto(target + (/\?/.test(target) ? '' : '?flag=design2:off&flag=themes:off&flag=miniTests:off&flag=autoDays:off&flag=listDay:off')); return p;
   };
   const addPlan = async (p, name, topics, extra = {}) => {
     await p.evaluate(([name, topics, extra]) => { goAdd(); draft.name = name; draft.topics = topics; Object.assign(draft, extra); savePlan(); }, [name, topics, extra]);
