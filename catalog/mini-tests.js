@@ -21,7 +21,7 @@
       ['^times table practice$', 20], ['integers|negative numbers', 15], ['place value|decimal operations', 15], ['rounding|estimation', 15], ['square roots|squares', 15],
       ['order of operations', 12], ['whole number|regrouping', 12], ['^divisibility rules', 12], ['unit conversion|', 12], ['percent(s|ages?)', 12], ['ratios and proportions|', 12],
       ['^scientific notation', 12], ['exponent|power|radical', 12], ['evaluat|function notation', 12], ['variables and expressions|', 12], ['coordinate plane', 12],
-      ['two-step|multi-step', 12], ['rational|fraction', 12], ['^angle practice$', 12], ['^slope practice$', 10], ['^line equation practice$', 10], ['^power rule practice$', 10],
+      ['two-step|multi-step', 12], ['rational|fraction', 12], ['^angle practice$', 12], ['^slope practice$', 10], ['^radical practice$', 10], ['^line equation practice$', 10], ['^power rule practice$', 10],
       ['^polynomial operation practice$', 10], ['types of numbers', 10],
       /* several steps each */
       ['system|simultaneous', 6], ['^rational equation practice$', 6], ['^radical equation practice$', 6], ['^polynomial division practice$', 6], ['quotient rule', 6], ['anti-?derivative', 6],
