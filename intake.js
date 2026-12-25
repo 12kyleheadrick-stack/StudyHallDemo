@@ -1464,6 +1464,47 @@ function topicNames(goal, about) {
   return { kind, names: kind === 'other' ? [] : [...new Set(NODES.filter(n => n.kind === kind && scopeOk(n, kinds)).map(n => n.name))].slice(0, 500) };
 }
 
+/* A written request that StudyMeadow's own topic list answers completely (flag askFirst): "teach me macroeconomics", "genetics and ecology". Every word must be understood:
+   "the first 2 weeks of macroeconomics" or "become a better programmer" is not in the list, so the answer is null and nothing is guessed. -> {topics: [{name, unit, id}], typed: [broad names to choose under], title} */
+const CLASS_UNITS = [
+  [/^(?:intro(?:duction)?(?:ductory)? (?:to )?|ap |principles of )?macro ?(?:economics|econ)?$/, 'econ', ['Economics: foundations', 'Basic concepts', 'Measuring the economy', 'AD-AS model', 'Money and banking', 'Fiscal policy', 'International economics', 'Long-run growth']],
+  [/^(?:intro(?:duction)?(?:ductory)? (?:to )?|ap |principles of )?micro ?(?:economics|econ)$/, 'econ', ['Economics: foundations', 'Basic concepts', 'Economics: microeconomics', 'Supply and demand', 'Consumer theory', 'Firms and costs', 'Market structures', 'Factor markets', 'Market failure']]
+];
+const NOT_CLASS = /\b(?:an?|the|some) (?:macro|micro)(?! ?(?:class|course|unit|test|exam|quiz|midterm|final|econ))(?![\p{L}])/iu; /* "teach me a macro" can be a spreadsheet macro; "a macro class" is a class */
+const ASK_LEAD = /^(?:please|pls|hi|hey|can you|could you|i want|i wanna|i need|i would like|i['’]?d like|i have|help me|to|me|make|build|create|give|teach|learn|study|understand|review|prepare for|practice|get ready for|(?:study )?(?:schedule|plan)|that|which|teaches|covers|with|on|for|about|a|an|the|my|some)\s+/i;
+/* All that may follow "my test" for the rest to be about the date. Anything else, such as "on DNA only" or "except fiscal policy", changes which topics are meant, so then nothing is answered for free. */
+const ASK_MONTH = '(?:jan|feb|mar|apr|may|june?|july?|aug|sept?|oct|nov|dec)(?:uary|ruary|ch|il|ust|ember|tember|ober)?\\.?', ASK_NUM = '(?:\\d{1,3}|an?|one|two|three|four|five|six|seven|eight|nine|ten|(?:a )?few|(?:a )?couple(?: of)?)';
+/* A number counts only as part of a date ("in 2 weeks", "May 4", "the 20th"): "my exam 2" and "unit 3" name a part of the class. */
+const ASK_STEP = new RegExp('^,?\\s+(?:' + ASK_NUM + '\\s+(?:days?|weeks?|months?)|(?:the )?\\d{1,2}(?:st|nd|rd|th)?\\s+(?:of\\s+)?' + ASK_MONTH + '(?:,?\\s+20\\d\\d)?|' + ASK_MONTH + '(?:\\s+\\d{1,2}(?:st|nd|rd|th)?(?!\\d))?(?:,?\\s+20\\d\\d)?|(?:on|by) the \\d{1,2}(?:st|nd|rd|th)|\\d{1,2}[/-]\\d{1,2}(?:[/-]\\d{2,4})?|that|which|is|are|starts?|begins|coming|up|due|on|in|by|at|the|end|of|this|next|about|around|day|week|month|year|semester|spring|summer|fall|winter|today|tonight|tomorrow|(?:mon|tues|wednes|thurs|fri|satur|sun)day)(?![\\p{L}\\d])', 'iu');
+/* Step by step and never back, so a long text costs no more than its length. */
+const onlyDate = s => { for (let m; s; s = s.slice(m[0].length)) if (!(m = ASK_STEP.exec(s))) return false; return true; };
+const ASK_TAIL = /\s+(?:class|course|unit|test|exam|quiz|midterm|final)$/i, ASK_WHEN = /[,.]?\s+(?:for|before|by) (?:(?:my|the|an?) )?(?:next |upcoming )?(?:class|course|unit|test|exam|quiz|midterm|final)(?![\p{L}\d])/giu;
+const HOW_WORDS = '(?:(?:mostly|more|with more|lots of|a lot of) (?:practice|videos)(?: problems| questions)?(?: and (?:more )?(?:practice|videos))?|(?:and )?no studying on (?:weekends|(?:mon|tues|wednes|thurs|fri|satur|sun)days))';
+const ASK_HOW = new RegExp(',? ' + HOW_WORDS + '$', 'iu'), ASK_HOW_ONLY = new RegExp('^' + HOW_WORDS + '$', 'iu'), ASK_ABOUT = /^(?:(?:my|the|i have (?:a|my|the)) (?:test|exam|final|quiz|midterm|class)|(?:it|class) (?:is|starts))(?![\p{L}\d])/iu;
+const aside = t => { const m = ASK_ABOUT.exec(t); return ASK_HOW_ONLY.test(t) || !!m && onlyDate(t.slice(m[0].length)); };
+const noWhen = s => { for (const m of s.matchAll(ASK_WHEN)) if (onlyDate(s.slice(m.index + m[0].length))) return s.slice(0, m.index); return s; };
+const unitKey = (s, own) => (own ? s.toLowerCase().replace(/^.*?: /, '') : s.toLowerCase()).replace(/&/g, 'and').trim();
+function catalogAsk(goal, today) {
+  /* when the test is and how to study are read by goal.js: they say nothing about what the topics are */
+  const said = oneBreak(goal || '').split(/(?<=[.!?;])\s+|\n+/).map(t => t.replace(/[.!?;\s]+$/, '').replace(ASK_HOW, '')).filter(t => t.trim() && !aside(t.trim())); if (said.length !== 1 || said[0].length > 160) return null;
+  let x = clean1(pullDates(said[0], today, false, true).rest).replace(/[.!?,\s]+$/, ''); if (!x) return null;
+  const lead = s => { for (let was = ''; was !== s;) { was = s; s = s.replace(ASK_LEAD, ''); } return s; };
+  x = lead(noWhen(x)).replace(/\s+(?:on|in|by|due|is|coming|up)$/i, '').replace(ASK_TAIL, ''); if (!x || NOT_CLASS.test(said[0])) return null;
+  const units = part => {
+    const key = unitKey(part), cls = CLASS_UNITS.find(c => c[0].test(key)); if (cls) return cls[2].flatMap(m => NODES.filter(n => n.kind === cls[1] && n.mod === m));
+    const hit = NODES.filter(n => n.mod && unitKey(n.mod, true) === key); return new Set(hit.map(n => n.kind)).size === 1 && hit.length > 2 && hit.length <= 40 ? hit : null;
+  };
+  const whole = units(x), parts = whole ? [x] : x.split(/\s*,\s*(?:and\s+)?|\s+(?:and|&)\s+/i).map(lead).filter(Boolean), nodes = [], typed = [];
+  for (const part of parts) {
+    const u = units(part); if (u) { nodes.push(...u); continue; }
+    const same = NODES.filter(n => n.name.toLowerCase() === part.toLowerCase()); if (same.length === 1) { nodes.push(same[0]); continue; }
+    if (interpretEntry(part, {}).status === 'broad' && BROAD.some(b => b.re.test(part.toLowerCase()) && part.split(' ').length <= 3)) { typed.push(cap(part)); continue; }
+    return null;
+  }
+  const seen = new Set(), topics = nodes.filter(n => !seen.has(n.name.toLowerCase()) && seen.add(n.name.toLowerCase())).map(n => ({ name: n.name, unit: n.mod, id: n.id }));
+  return topics.length > 60 ? null : { topics, typed, title: cap(x).slice(0, 60) };
+}
+
 /* ---------------- Whole proposal ---------------- */
 let seq = 0; const nid = () => 'i' + (++seq) + Math.random().toString(36).slice(2, 5);
 /* input = {typed:[strings], sources:[{name,kind,lines|error}], goal:'', course:'', subject:'', planName:''} -> {items, mods, goal, notes, warnings} */
@@ -1757,7 +1798,7 @@ function compareSchedule(topics, schedule, deadline, complete, today) {
   return result;
 }
 
-const API = { oneBreak, topicNames, TOPIC_CELL, compareSchedule, readOutline, addCatalog, addAliases, addExclusions, kindOf, courseLevel, NODES, BY, BROAD, parseList, interpretEntry, parseGoal, analyzeLines, buildProposal, applyDirection, arrange, ancestors, topoSort, prereqWarnings, sameTopic, hash, stripFiller, aliasHits, tokens, suggestSpelling, courseInfoEntries };
+const API = { oneBreak, topicNames, catalogAsk, TOPIC_CELL, compareSchedule, readOutline, addCatalog, addAliases, addExclusions, kindOf, courseLevel, NODES, BY, BROAD, parseList, interpretEntry, parseGoal, analyzeLines, buildProposal, applyDirection, arrange, ancestors, topoSort, prereqWarnings, sameTopic, hash, stripFiller, aliasHits, tokens, suggestSpelling, courseInfoEntries };
 root.StudyHallIntake = API;
 if (typeof module !== 'undefined' && module.exports) module.exports = API;
 })(typeof window !== 'undefined' ? window : globalThis);

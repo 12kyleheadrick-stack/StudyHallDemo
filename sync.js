@@ -178,7 +178,7 @@
     return out.join('\n');
   }
   /* A schedule block holds groups of fields that only mean something together. Each group comes from one side as a whole. The questions of a practice block follow from SET (and its id and topic). */
-  var PART = ['part', 'parts', 'sd'], LAYOUT = PART.concat('type', 'topic', 'durationMin'), VIDEO = ['video', 'savedVideo'], SET = ['practiceSet', 'drillCount', 'wordCount', 'level'];
+  var PART = ['part', 'parts', 'sd'], LAYOUT = PART.concat('type', 'topic', 'durationMin'), VIDEO = ['video', 'savedVideo'], SET = ['practiceSet', 'drillCount', 'wordCount', 'level', 'aiSet'];
   function group(b, keys) { return keys.map(function (k) { return b && !blank(b[k]) ? b[k] : null; }); }
   /* One schedule block on both sides. Every group and every other field (done too) comes from the side that changed it since the common copy b; if both did, from the side whose plan is used
      (planner, or else the winner w). Marks are combined when both sides answered the same questions. Time is the larger one. */

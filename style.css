@@ -1255,6 +1255,33 @@ html .card.form.p4 .p4-entry>.p4-names{margin-top:7px}
 .p4-read,.p4 #ik-sources{overflow-wrap:anywhere}
 #p4-link input{min-width:0}
 
+/* One question on step 1 of a new plan (askFirst). No card: the page itself is the form. */
+html .card.form.p4.ask{background:transparent;border:0;box-shadow:none;padding:0;max-width:none;display:block}
+.ai-report{display:inline-block;padding:10px 0;margin-top:2px}.ai-offer+#noPractice{margin-top:var(--s3)}.ai-note:focus{outline:none}
+.ask h1{margin:8px 0 14px;text-wrap:balance}
+#app .ask h1:focus,#app .ask h1:focus-visible{outline:none;box-shadow:none}
+.ask #ik-goal{display:block;width:100%;min-height:132px;padding:16px 18px;font-size:18px;line-height:1.5;border-width:2px;resize:vertical;background:var(--card)}
+.ask-add{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.ask-add>*{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:6px 16px;font-weight:650;font-size:15px;cursor:pointer}
+.ask-add label:focus-within{outline:2px solid var(--accent);outline-offset:2px}
+.ask-how{margin-top:14px;font-size:16px;line-height:1.5}
+.ask-link{background:none;border:0;padding:0;min-height:44px;font:inherit;color:var(--text);text-align:left;text-decoration:underline;text-decoration-color:var(--accent);text-underline-offset:4px;cursor:pointer}
+.ask-link:hover{text-decoration-thickness:2px}
+.ask #ask-topics,.ask #p4-link{margin-top:12px}
+.ask .p4-action .btn{min-height:52px;font-size:17px}
+.ask .ik-steer{margin-bottom:4px}.ask #ik-goalread .small{margin-top:10px}
+.ask-side .p4-fold>summary .opt{margin:0 auto 0 8px}
+.ask-side h2{font-size:18px;margin:22px 0 4px}
+.ask-side ul{list-style:none;margin:0 0 14px;padding:0}
+@media(min-width:900px) and (min-height:501px){
+  #app:has(.ask){max-width:1120px}
+  html .card.form.p4.ask{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(260px,1fr);gap:48px;align-items:start}
+  .ask #ik-goal{min-height:190px;font-size:20px}
+  .ask .p4-action .btn{width:auto;min-width:240px}
+  .ask-side{padding-top:14px}
+}
+@media(min-width:680px) and (max-height:500px){html .card.form.p4.ask{display:block}}
+
 /* Reader notice and Premium choice (detectorNotice, aiPlans). */
 #confirmBox .pm{max-width:440px;max-height:calc(100dvh - 40px);overflow:auto}
 #confirmBox .pm h2{margin:0 0 10px;font-size:20px;line-height:1.25;outline:none}
@@ -1356,6 +1383,7 @@ html .card.form.p4 .p4-entry>.p4-names{margin-top:7px}
 .mq-bar i.right{background:#1F8A4C}
 .mq-bar i.wrong{background:var(--danger)}
 .mq-mark{font-size:14px;font-weight:700}
+.mq-ai>b,.mq-ai label,.mq-ai .fb{white-space:pre-wrap} /* spaces inside code can change the answer */
 .mini label.mq-key{font-weight:700;border-color:#1F8A4C}
 .mini fieldset:disabled label{cursor:default}
 .mini .fb{flex:1 1 200px;min-width:0}
