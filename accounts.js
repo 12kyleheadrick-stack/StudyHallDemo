@@ -167,7 +167,7 @@
     setTimeout(function () { if (current(owner) && ui.starting) { firstSeq++; tries = 0; startCheck(owner); } }, 31000); /* a first read that never answers is tried again on its own */
     return lookup().then(function (ok) {
       requireCurrent(owner);
-      if (!ok) { if (current(owner)) ui.starting = false; ui.msg = 'We sent you a verification email. Do not click its link. Copy the link address from the email, paste it into the box below and press Confirm.'; host.render(); return null; }
+      if (!ok) { if (current(owner)) ui.starting = false; ui.msg = 'We sent you a verification email. Open it and tap the link. When you come back to this tab we will notice on our own.'; host.render(); return null; }
       return backend.get(session.uid).then(function (remote) {
         if (current(owner)) ui.starting = false;
         requireCurrent(owner);
@@ -371,7 +371,7 @@
       h += '<div class="mt">Signed in as <b>' + e(session.email) + '</b>' + (session.shared ? ' <span class="small">(shared computer: nothing is kept here after you sign out)</span>' : '') + '</div>';
       if (ui.confirmSignOut) h += '<div class="flex mt"><button class="btn" onclick="acct(\'sync\')">Sync now</button><button class="btn btn-small" onclick="acct(\'signOutAnyway\')">Sign out anyway</button></div>';
       else if (ui.choice) h += '<div class="panel mt"><b>This device and your account both have plans.</b><div class="small">Combining keeps everything from both. Nothing is deleted.</div><div class="flex mt"><button class="btn" onclick="acct(\'combine\')">Combine both (recommended)</button><button class="btn btn-small" onclick="acct(\'cloud\')">Use my account copy only</button></div></div>';
-      else if (!session.emailVerified) h += '<div class="flex mt"><button class="btn" onclick="acct(\'verified\')">I have verified my email</button><button class="btn btn-small" onclick="acct(\'resend\')">Send email again</button></div><div class="small mt"><b>Verify by pasting, not clicking.</b> In the email, right-click the link, choose "Copy link address", paste it here and press Confirm. Clicking the link often shows "already used".</div><div class="flex mt"><input id="acctLink" type="text" placeholder="Paste the verification link here" aria-label="Verification link from the email" style="max-width:320px;width:100%"><button class="btn btn-small" onclick="acct(\'pasteLink\')">Confirm</button></div>';
+      else if (!session.emailVerified) h += '<div class="flex mt"><button class="btn" onclick="acct(\'verified\')">I have verified my email</button><button class="btn btn-small" onclick="acct(\'resend\')">Send email again</button></div><div class="small mt">Tap the link in the email, then come back here. This page checks by itself. If the link page says "already used", that is fine: your email is probably confirmed already.</div>';
       else h += '<div class="flex mt"><button class="btn" onclick="acct(\'sync\')"' + (ui.busy ? ' disabled' : '') + '>Sync now</button></div>';
       h += '<div class="flex mt"><button class="btn btn-small" onclick="acct(\'signOut\')">Sign out</button><button class="btn btn-small" onclick="acct(\'del\')">' + (ui.confirmDelete ? 'Really delete my account and cloud data?' : 'Delete my account') + '</button></div>';
       if (ui.confirmDelete && root.flag('premiumPay')) h += '<p class="small mt">Paid time that is left is lost, and plans made with Premium on this device become view only.</p>';
@@ -412,6 +412,32 @@
     } catch (e) {}
     ['click', 'keydown'].forEach(function (t) { document.addEventListener(t, function () { lastActive = Date.now(); }, true); });
     setInterval(function () { if (session && session.shared && Date.now() - lastActive > IDLE_MS) signOut(false, 'Signed out after 30 minutes of no use.'); }, 60000);
+    /* Waiting for the email link: when the student comes back to this tab, ask the server if the email is confirmed yet. While the tab stays open the check repeats, slower each time (10 s, 20 s, ... at most every 2 minutes), so an idle tab makes few requests. A confirmed email only needs the first upload: nothing is reloaded from storage, so unsaved changes are safe. */
+    var watching = false, watchDelay = 10000;
+    var watchVerify = function () {
+      if (watching || !session || session.emailVerified || !current(session) || ui.busy || ui.choice || ui.addGuest || ui.verifyCode || ui.resetCode || document.hidden) return;
+      watching = true; var owner = session;
+      lookup().then(function (ok) {
+        watching = false;
+        if (!ok || session !== owner || ui.busy || ui.addGuest || ui.choice) return;
+        ui.busy = true; ui.msg = ''; host.render();
+        /* The same rule as signing in: if this account already has plans in the cloud (it was confirmed and used on another device) and this device has plans of its own, ask first. */
+        return backend.get(session.uid).then(function (remote) {
+          if (session !== owner || !current(owner)) return null;
+          if (remote && hasData(host.getState()) && !getEngine().baseExists()) { ui.choice = true; ui.busy = false; host.render(); return null; }
+          return syncNow({ force: true, adoptAlways: !getEngine().baseExists() });
+        }).then(function () { ui.busy = false; host.render(); }, function (e) {
+          /* The cloud could not be read, so the choice has not been made: go back to waiting, and try again on the next check. */
+          if (session === owner && current(owner)) { session.emailVerified = false; saveSession(); }
+          ui.busy = false; fail(e);
+        });
+      }, function () { watching = false; });
+    };
+    var watchSoon = function () { watchDelay = 10000; watchVerify(); };
+    var watchTick = function () { watchVerify(); watchDelay = Math.min(watchDelay * 2, 120000); setTimeout(watchTick, watchDelay); };
+    document.addEventListener('visibilitychange', watchSoon);
+    root.addEventListener('focus', watchSoon);
+    setTimeout(watchTick, watchDelay);
     document.addEventListener('visibilitychange', function () { if (session && session.emailVerified && (document.hidden || Date.now() - lastSync > 300000)) syncNow(); });
     /* Plans set aside by a deletion that was cut off: the account copy is still here, so the spare one only takes up room. */
     if (session && !deletionRunning(session)) { try { if (root.localStorage.getItem(S.keys.account(session.uid))) root.localStorage.removeItem('studyHallDemo_v1_keep_' + session.uid); } catch (e) {} }

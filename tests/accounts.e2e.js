@@ -472,13 +472,57 @@ const guestState = (name, id = 'g1') => ({ subjects: [subj(id, name)], quickTask
     const R2 = await open(browser, srv3); await R2.goto(PAGE + '?mode=resetPassword&oobCode=reset-rae@example.com'); await R2.waitForSelector('#acctNewPw'); await R2.fill('#acctNewPw', 'again-1234'); await R2.click('text=Set new password'); await R2.waitForSelector('text=already used');
     ok('a used reset link shows a clear message', (await text(R2)).includes('already used or has expired'));
     ok('no page errors in the reset flow', R.errs.length === 0 && R2.errs.length === 0, R.errs.concat(R2.errs).join(' | ')); }
-  { const srv4 = fakeFirebase(); const P = await open(browser, srv4); await settings(P); await signUp(P, 'lee@example.com'); await P.waitForSelector('#acctLink');
-    await P.fill('#acctLink', 'not a link'); await P.click('#acctCard button:text-is("Confirm")'); await P.waitForSelector('text=Paste the whole link');
-    ok('a bad paste gets a plain message and verifies nothing', Object.values(srv4.users)[0].verified === false);
-    await P.fill('#acctLink', 'https://studyhall-app.firebaseapp.com/__/auth/action?mode=verifyEmail&oobCode=good-lee@example.com&apiKey=x&lang=en'); await P.click('#acctCard button:text-is("Confirm")'); await P.waitForSelector('text=Sync now', { timeout: 15000 });
-    for (let i = 0; i < 100 && !srv4.docs.u1; i++) await P.waitForTimeout(50); // as above: "Sync now" shows before the upload has finished
-    ok('pasting the email link verifies the account without opening the link page', Object.values(srv4.users)[0].verified === true && !!srv4.docs.u1);
-    ok('no page errors in the paste flow', P.errs.length === 0, P.errs.join(' | ')); }
+  { const srv5 = fakeFirebase(); const Q = await open(browser, srv5); await settings(Q); await signUp(Q, 'kay@example.com'); await Q.waitForSelector('text=I have verified my email');
+    ok('the waiting screen no longer asks anyone to copy and paste first', !(await text(Q)).includes('Verify by pasting') && !(await text(Q)).includes('Copy link address') && (await text(Q)).includes('checks by itself'));
+    let lookups = 0; Q.on('request', r => { if (r.url().includes('accounts:lookup')) lookups++; });
+    await Q.waitForTimeout(35000);
+    ok('an idle tab waiting for the email link checks only a few times (slower each time)', lookups >= 1 && lookups <= 4, 'lookups in 35 s: ' + lookups);
+    Object.values(srv5.users)[0].verified = true; // the student tapped the link in the email (possibly in another tab)
+    await Q.evaluate(() => window.dispatchEvent(new Event('focus'))); // and came back to this tab
+    await Q.waitForSelector('text=Sync now', { timeout: 15000 });
+    for (let i = 0; i < 100 && !srv5.docs.u1; i++) await Q.waitForTimeout(50); // "Sync now" shows before the upload has finished
+    ok('coming back after tapping the email link is noticed by itself and starts the first upload, with no pasting', Object.values(srv5.users)[0].verified === true && !!srv5.docs.u1);
+    ok('no page errors in the auto-check flow', Q.errs.length === 0, Q.errs.join(' | ')); }
+  { const srv6 = fakeFirebase(); const G = await open(browser, srv6, { seed: guestState('Guest plans') }); await settings(G); await signUp(G, 'gus@example.com');
+    await G.waitForSelector('text=Add the plans on this device to your account?', { timeout: 15000 });
+    Object.values(srv6.users)[0].verified = true; // the email was confirmed while the question is still open
+    await G.waitForTimeout(7000); // longer than the 5 second check
+    await G.evaluate(() => { Object.defineProperty(document, 'hidden', { value: true, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); });
+    await G.waitForTimeout(2500);
+    ok('the email check waits while the add-guest-plans question is open', (await text(G)).includes('Add the plans on this device'));
+    ok('leaving the tab while that question is open uploads nothing', !srv6.docs.u1);
+    await G.evaluate(() => { Object.defineProperty(document, 'hidden', { value: false, configurable: true }); });
+    await G.click('text=Start with my account only'); await G.waitForSelector('text=Sync now', { timeout: 15000 });
+    ok('answering the question then syncs normally', Object.values(srv6.users)[0].verified === true);
+    ok('no page errors in the guest question flow', G.errs.length === 0, G.errs.join(' | ')); }
+  { const srv7 = fakeFirebase(); const Y = await open(browser, srv7, { seed: guestState('Physics', 'g2') }); await settings(Y); await signUp(Y, 'yan@example.com');
+    await Y.waitForSelector('text=Add my plans'); await Y.click('text=Add my plans'); await Y.waitForSelector('text=I have verified my email');
+    await Y.evaluate(() => { Object.defineProperty(document, 'hidden', { value: true, configurable: true }); }); // this tab is in the background
+    Object.values(srv7.users)[0].verified = true; // confirmed on another device, which then uploads its own plans
+    const X = await open(browser, srv7, { seed: guestState('Biology', 'g3') }); await settings(X); await signIn(X, 'yan@example.com'); await X.waitForSelector('text=Add my plans'); await X.click('text=Add my plans');
+    for (let i = 0; i < 100 && !srv7.docs.u1; i++) await X.waitForTimeout(50);
+    const before = srv7.docs.u1 && srv7.docs.u1.blob;
+    let failReads = 1; await Y.route('**/documents/users/**', r => { if (r.request().method() === 'GET' && failReads-- > 0) return r.abort(); return r.fallback(); }); // the first cloud read fails
+    await Y.evaluate(() => { Object.defineProperty(document, 'hidden', { value: false, configurable: true }); window.dispatchEvent(new Event('focus')); });
+    for (let i = 0; i < 100 && failReads > 0; i++) await Y.waitForTimeout(200); await Y.waitForTimeout(1500); // a slow machine may not have asked yet
+    ok('the first cloud read really was made to fail', failReads <= 0);
+    ok('a failed cloud read does not let the next sync combine without asking', srv7.docs.u1.blob === before);
+    for (let i = 0; i < 6 && !(await Y.locator('text=Combine both').count()); i++) { await Y.evaluate(() => window.dispatchEvent(new Event('focus'))); await Y.waitForTimeout(3000); }
+    await Y.waitForSelector('text=Combine both', { timeout: 30000 });
+    ok('noticing the confirmed email on a device that has its own plans asks before anything is uploaded', !!before && srv7.docs.u1.blob === before);
+    ok('no page errors in the two-device flow', Y.errs.length === 0 && X.errs.length === 0, Y.errs.concat(X.errs).join(' | ')); }
+  { const srv8 = fakeFirebase(); const Y = await open(browser, srv8, { seed: guestState('Physics', 'g2') }); await settings(Y); await signUp(Y, 'zed@example.com');
+    await Y.waitForSelector('text=Add my plans'); await Y.click('text=Add my plans'); await Y.waitForSelector('text=I have verified my email');
+    await Y.evaluate(() => { Object.defineProperty(document, 'hidden', { value: true, configurable: true }); });
+    Object.values(srv8.users)[0].verified = true;
+    let release; const gate = new Promise(r => { release = r; }); let held = false;
+    await Y.route('**/documents/users/**', async r => { if (r.request().method() === 'GET' && !held) { held = true; await gate; return r.abort(); } return r.fallback(); });
+    await Y.evaluate(() => { Object.defineProperty(document, 'hidden', { value: false, configurable: true }); window.dispatchEvent(new Event('focus')); });
+    for (let i = 0; i < 100 && !held; i++) await Y.waitForTimeout(50);
+    await Y.evaluate(() => localStorage.removeItem('studyHallDemo_session')); // another tab signed this account out while the cloud read was waiting
+    release(); await Y.waitForTimeout(1500);
+    ok('a failed check never writes a signed-out session back', held && !(await Y.evaluate(() => localStorage.getItem('studyHallDemo_session'))));
+    ok('no page errors in the signed-out-during-check flow', Y.errs.length === 0, Y.errs.join(' | ')); }
   { const srv9 = fakeFirebase(); const X = await open(browser, srv9, { seed: guestState('Biology', 'g3') }); await settings(X); await signUp(X, 'ivy@example.com');
     await X.waitForSelector('text=Add my plans'); await X.click('text=Add my plans'); await X.waitForSelector('text=I have verified my email'); Object.values(srv9.users)[0].verified = true; await pressVerified(X);
     for (let i = 0; i < 100 && !srv9.docs.u1; i++) await X.waitForTimeout(50);
