@@ -164,6 +164,7 @@
     host.switchStore(st, key, local);
     var owner = session;
     ui.starting = true; /* until the account has been read and the combine question decided, nothing uploads (not even on sign-out) */
+    setTimeout(function () { if (current(owner) && ui.starting) { tries = 0; startCheck(owner); } }, 31000); /* a first read that never answers is tried again on its own */
     return lookup().then(function (ok) {
       requireCurrent(owner);
       if (!ok) { if (current(owner)) ui.starting = false; ui.msg = 'We sent you a verification email. Do not click its link. Copy the link address from the email, paste it into the box below and press Confirm.'; host.render(); return null; }
@@ -178,6 +179,28 @@
         throw e;
       });
     }).then(null, function (e) { if (current(owner)) ui.starting = false; throw e; });
+  }
+  var tries = 0;
+  function startCheck(owner) {
+    /* Bound to the login that was open at the reload: a retry never runs for another account. */
+    if (!current(owner)) return;
+    var unsure = function () { return !!(session === owner && hasWork(host.getState()) && !getEngine().baseExists()); };
+    var over = false; /* one attempt: it ends once, by an answer, an error or the 30 second limit */
+    var again = function () { if (over) return; over = true; clearTimeout(limit); if (current(owner)) setTimeout(function () { startCheck(owner); }, ++tries < 4 ? 15000 : 60000); };
+    var limit = setTimeout(again, 30000); /* a request that never answers must not block syncing for good */
+    lookup().then(function (ok) {
+      if (over) return null; over = true; clearTimeout(limit);
+      if (!ok) { if (current(owner)) ui.starting = false; if (host.unverified) host.unverified(); host.render(); return null; }
+      /* After a reload the question is gone from memory: ask again when both this device and the account hold plans and nothing has been combined yet. */
+      over = false; limit = setTimeout(again, 30000);
+      return backend.get(owner.uid).then(function (remote) {
+        if (over) return null; over = true; clearTimeout(limit);
+        if (!current(owner)) return null;
+        ui.starting = false;
+        if (remote && unsure()) { ui.choice = true; host.render(); return null; }
+        return syncNow({ force: true });
+      }, again);
+    }, again).then(null, again);
   }
   function fail(e) { ui.busy = false; ui.err = session && !current(session) ? '' : nice(e && e.code); ui.msg = ''; host.render(); }
 
@@ -397,28 +420,6 @@
     if (session) {
       /* Until this first check ends, nothing may upload: the combine question is not known yet. If the account cannot be reached the check is simply tried again (every 15 s, then every minute), and the guard stays on: no upload, and no question that might offer to replace plans with an empty account. */
       ui.starting = true;
-      var tries = 0;
-      var startCheck = function (owner) {
-        /* Bound to the login that was open at the reload: a retry never runs for another account. */
-        if (!current(owner)) return;
-        var unsure = function () { return !!(session === owner && hasWork(host.getState()) && !getEngine().baseExists()); };
-        var over = false; /* one attempt: it ends once, by an answer, an error or the 30 second limit */
-        var again = function () { if (over) return; over = true; clearTimeout(limit); if (current(owner)) setTimeout(function () { startCheck(owner); }, ++tries < 4 ? 15000 : 60000); };
-        var limit = setTimeout(again, 30000); /* a request that never answers must not block syncing for good */
-        lookup().then(function (ok) {
-          if (over) return null; over = true; clearTimeout(limit);
-          if (!ok) { if (current(owner)) ui.starting = false; if (host.unverified) host.unverified(); host.render(); return null; }
-          /* After a reload the question is gone from memory: ask again when both this device and the account hold plans and nothing has been combined yet. */
-          over = false; limit = setTimeout(again, 30000);
-          return backend.get(owner.uid).then(function (remote) {
-            if (over) return null; over = true; clearTimeout(limit);
-            if (!current(owner)) return null;
-            ui.starting = false;
-            if (remote && unsure()) { ui.choice = true; host.render(); return null; }
-            return syncNow({ force: true });
-          }, again);
-        }, again).then(null, again);
-      };
       var firstOwner = session; setTimeout(function () { startCheck(firstOwner); }, 1200);
     }
     return api;
