@@ -372,12 +372,13 @@ export class Ledger {
   /* As with plans, a set that never reports back stays counted at its highest price. */
   async op_drilled(a) {
     const u = (await this.user(a.uid)) || { jobs: {} }, m = await this.month(a.startedAt), key = monthKey(a.startedAt), d = u.drill, now = d && d.jobs[a.id], id = now && now.at === a.startedAt ? a.id : a.id + '#' + a.startedAt, j = d && d.jobs[id];
+    const left = () => j && j.trial ? { limit: TRIAL_SETS, remaining: Math.max(0, TRIAL_SETS - d.sets) } : { limit: null, remaining: null }; if (j && j.state === 'done') return left(); // told twice: counted once
     const done = x => { x.held = Math.max(0, x.held - a.worst); x.spent += a.cost; }; done(m);
     if (d && !a.dev) { if (j && j.from === d.from) done(d); if (d.cal.key === key && !(j && j.trial)) done(d.cal); if (j && j.trial && u.money && u.money.from === j.from) done(u.money); }
     if (a.ok) { m.sets = (m.sets || 0) + 1; if (j) { j.state = 'done'; if (j.from === d.from) d.sets++; } }
     else { m.setsFailed = (m.setsFailed || 0) + 1; if (d && !(d.failMonth > key)) { d.fails = (d.failMonth === key ? d.fails : 0) + 1; d.failMonth = key; } if (j) delete d.jobs[id]; }
     if (d) await this.save(a.uid, u, [key, m]); else await this.store.put(key, m);
-    return j && j.trial ? { limit: TRIAL_SETS, remaining: Math.max(0, TRIAL_SETS - d.sets) } : { limit: null, remaining: null };
+    return left();
   }
   async op_stats(a) {
     const months = Object.fromEntries([...(await this.store.list({ prefix: 'month:' }))].slice(-12)), users = await this.store.list({ prefix: 'user:' }); let trials = 0, premium = 0, ever = 0, inGrace = 0, cancelled = 0, twice = 0, committed = 0, next = 0; const t = moment(a.now);
