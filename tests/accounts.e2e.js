@@ -473,7 +473,11 @@ const guestState = (name, id = 'g1') => ({ subjects: [subj(id, name)], quickTask
     ok('no page errors in the reset flow', R.errs.length === 0 && R2.errs.length === 0, R.errs.concat(R2.errs).join(' | ')); }
   { const srv5 = fakeFirebase(); const Q = await open(browser, srv5); await settings(Q); await signUp(Q, 'kay@example.com'); await Q.waitForSelector('text=I have verified my email');
     ok('the waiting screen no longer asks anyone to copy and paste first', !(await text(Q)).includes('Verify by pasting') && !(await text(Q)).includes('Copy link address') && (await text(Q)).includes('checks by itself'));
+    let lookups = 0; Q.on('request', r => { if (r.url().includes('accounts:lookup')) lookups++; });
+    await Q.waitForTimeout(35000);
+    ok('an idle tab waiting for the email link checks only a few times (slower each time)', lookups >= 1 && lookups <= 4, 'lookups in 35 s: ' + lookups);
     Object.values(srv5.users)[0].verified = true; // the student tapped the link in the email (possibly in another tab)
+    await Q.evaluate(() => window.dispatchEvent(new Event('focus'))); // and came back to this tab
     await Q.waitForSelector('text=Sync now', { timeout: 15000 });
     for (let i = 0; i < 100 && !srv5.docs.u1; i++) await Q.waitForTimeout(50); // "Sync now" shows before the upload has finished
     ok('coming back after tapping the email link is noticed by itself and starts the first upload, with no pasting', Object.values(srv5.users)[0].verified === true && !!srv5.docs.u1);

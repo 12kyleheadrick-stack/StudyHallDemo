@@ -377,16 +377,23 @@
     } catch (e) {}
     ['click', 'keydown'].forEach(function (t) { document.addEventListener(t, function () { lastActive = Date.now(); }, true); });
     setInterval(function () { if (session && session.shared && Date.now() - lastActive > IDLE_MS) signOut(false, 'Signed out after 30 minutes of no use.'); }, 60000);
-    /* Waiting for the email link: when the student comes back to this tab (or every few seconds while it is open), ask the server if the email is confirmed yet. */
-    var watching = false;
+    /* Waiting for the email link: when the student comes back to this tab, ask the server if the email is confirmed yet. While the tab stays open the check repeats, slower each time (10 s, 20 s, ... at most every 2 minutes), so an idle tab makes few requests. A confirmed email only needs the first upload: nothing is reloaded from storage, so unsaved changes are safe. */
+    var watching = false, watchDelay = 10000;
     var watchVerify = function () {
       if (watching || !session || session.emailVerified || !current(session) || ui.busy || ui.choice || ui.addGuest || ui.verifyCode || ui.resetCode || document.hidden) return;
       watching = true; var owner = session;
-      lookup().then(function (ok) { watching = false; if (ok && session === owner && !ui.busy) { ui.busy = true; host.render(); return begin().then(function () { ui.busy = false; host.render(); }, fail); } }, function () { watching = false; });
+      lookup().then(function (ok) {
+        watching = false;
+        if (!ok || session !== owner || ui.busy || ui.addGuest || ui.choice) return;
+        ui.busy = true; ui.msg = ''; host.render();
+        return syncNow({ force: true, adoptAlways: !getEngine().baseExists() }).then(function () { ui.busy = false; host.render(); }, function (e) { ui.busy = false; fail(e); });
+      }, function () { watching = false; });
     };
-    document.addEventListener('visibilitychange', watchVerify);
-    root.addEventListener('focus', watchVerify);
-    setInterval(watchVerify, 5000);
+    var watchSoon = function () { watchDelay = 10000; watchVerify(); };
+    var watchTick = function () { watchVerify(); watchDelay = Math.min(watchDelay * 2, 120000); setTimeout(watchTick, watchDelay); };
+    document.addEventListener('visibilitychange', watchSoon);
+    root.addEventListener('focus', watchSoon);
+    setTimeout(watchTick, watchDelay);
     document.addEventListener('visibilitychange', function () { if (session && session.emailVerified && (document.hidden || Date.now() - lastSync > 300000)) syncNow(); });
     /* Plans set aside by a deletion that was cut off: the account copy is still here, so the spare one only takes up room. */
     if (session && !deletionRunning(session)) { try { if (root.localStorage.getItem(S.keys.account(session.uid))) root.localStorage.removeItem('studyHallDemo_v1_keep_' + session.uid); } catch (e) {} }
