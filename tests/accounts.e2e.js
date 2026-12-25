@@ -488,6 +488,12 @@ const guestState = (name, id = 'g1') => ({ subjects: [subj(id, name)], quickTask
     ok('signing out while the combine question is open uploads nothing', !!cloud && srv9.docs.u1.blob === cloud);
     const Z2 = await openChoice(); await Z2.reload(); await Z2.waitForSelector('#navSet'); await Z2.click('#navSet'); await Z2.waitForSelector('text=Combine both', { timeout: 15000 });
     ok('reloading while the combine question is open asks again and uploads nothing', srv9.docs.u1.blob === cloud);
+    { const Z3 = await openChoice(); let fails = 1; await Z3.context().route('**/documents/users/**', r => { if (r.request().method() === 'GET' && fails-- > 0) return r.abort(); return r.fallback(); });
+      await Z3.reload(); await Z3.waitForSelector('#navSet'); await Z3.click('#navSet');
+      await Z3.evaluate(() => { Object.defineProperty(document, 'hidden', { value: true, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); }); // leaving the tab right away
+      await Z3.waitForSelector('text=Combine both', { timeout: 15000 }); await Z3.waitForTimeout(1500);
+      ok('reloading when the cloud cannot be read still asks before any upload', fails < 0 || fails === 0 ? srv9.docs.u1.blob === cloud : false);
+      ok('no page errors when the cloud read fails at startup', Z3.errs.length === 0, Z3.errs.join(' | ')); }
     ok('no page errors in the unanswered-question flows', Z.errs.length === 0 && Z2.errs.length === 0, Z.errs.concat(Z2.errs).join(' | ')); }
   const allErrs = [A, B, C, D, E].flatMap(p => p.errs); ok('no page errors during account flows', allErrs.length === 0, allErrs.join(' | '));
   await browser.close(); staticServer.close(); console.log(`${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);
