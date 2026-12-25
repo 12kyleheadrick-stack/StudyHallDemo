@@ -573,7 +573,7 @@ export async function handlePremium(req, env, cors, { fetchFn = fetch, clock = D
     let b; try { b = JSON.parse(raw); } catch { return json({ error: 'invalid' }, 400); }
     if (!b || b.consent !== true || !/^[\w-]{8,64}$/.test(b.requestId || '')) return json({ error: 'invalid' }, 400);
     const suggest = b.suggest === true; // files and a request without files are never mixed
-    if (suggest ? b.sources !== undefined || !/\p{L}{2}/u.test(goalText(b.goal)) || (b.names !== undefined && (!Array.isArray(b.names) || b.names.length > MAX_NAMES || b.names.some(n => typeof n !== 'string'))) : !Array.isArray(b.sources) || !b.sources.length || b.sources.length > 20 || b.sources.some(s => !s || typeof s.text !== 'string' || !s.text.trim())) return json({ error: 'invalid' }, 400);
+    if (suggest ? b.sources !== undefined || !/\p{L}/u.test(goalText(b.goal)) || (b.names !== undefined && (!Array.isArray(b.names) || b.names.length > MAX_NAMES || b.names.some(n => typeof n !== 'string'))) : !Array.isArray(b.sources) || !b.sources.length || b.sources.length > 20 || b.sources.some(s => !s || typeof s.text !== 'string' || !s.text.trim())) return json({ error: 'invalid' }, 400);
     const course = squash(b.course || '').slice(0, 120), sources = suggest ? [] : b.sources.map(s => ({ text: s.text })), ask = suggest ? { suggest, goal: goalText(b.goal), names: (b.names || []).map(n => plain(n, 80)).filter(Boolean) } : { goal: goalText(b.goal), prefs: plain(b.prefs, PREFS_MAX) };
     const prompt = requestBody(course, sources, ask).messages[0].content, body = new TextEncoder().encode(prompt);
     // Some characters expand when text is normalized, so the larger size is the one that counts.

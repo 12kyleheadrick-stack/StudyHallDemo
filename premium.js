@@ -86,7 +86,7 @@
     goal = goal.trim(); if (!goal) prefs = '';
     const sent = pack(sources, goal && goal + ' '.repeat(200)), key = JSON.stringify([course || '', sent.sources, uid || '', ...(goal ? [goal] : []), ...(wish ? ['wish', wish.kind || ''] : [])]); let memo = seen.get(draft);
     /* Paid suggestions stay with the draft (intake-ui.js saves it), so a reload, Back or going back to earlier words never asks for them twice. */
-    const had = wish && (draft.wishes || []).find(w => w.key === key);
+    const had = wish && ((draft.wishes || []).find(w => w.key === key) || lastWish(key)); if (had && !(draft.wishes || []).includes(had)) draft.wishes = [...(draft.wishes || []), had].slice(-5);
     if (had) { next({ ai: had.topics, order: '', goal: null, cut: false, wish: had.wish }); return true; }
     if (!memo || memo.key !== key) seen.set(draft, memo = { key, id: crypto.randomUUID ? crypto.randomUUID() : 'r' + Date.now() + Math.random().toString(36).slice(2) });
     if (memo.topics) { next({ ai: memo.topics, order: memo.order, goal: memo.goal, cut: sent.cut, wish: memo.wish }); return true; }
@@ -112,7 +112,7 @@
         if (memo.prefs == null) memo.prefs = prefs; // as first sent: a retry repeats the same request, and changing them later is no reason to pay for another read
         const r = await call('/ai/plan', wish ? { requestId: memo.id, consent: true, suggest: true, course: course || '', goal, names: memo.names || (memo.names = wish.names) } : { requestId: memo.id, consent: true, course: course || '', ...(goal ? { goal, prefs: memo.prefs } : {}), sources: sent.send.map(text => ({ text })) });
         if (!mine()) throw Error('moved');
-        if (wish) { memo.topics = r.topics.map(t => ({ name: t.name, unit: t.unit || '', status: 'included', quote: '', src: '' })); memo.wish = { title: r.title || '', about: r.about || '' }; memo.goal = null; memo.order = ''; draft.wishes = [...(draft.wishes || []), { key, topics: memo.topics, wish: memo.wish }].slice(-5); }
+        if (wish) { memo.topics = r.topics.map(t => ({ name: t.name, unit: t.unit || '', status: 'included', quote: '', src: '' })); memo.wish = { title: r.title || '', about: r.about || '' }; memo.goal = null; memo.order = ''; draft.wishes = [...(draft.wishes || []), { key, topics: memo.topics, wish: memo.wish }].slice(-5); try { sessionStorage.setItem(LAST, JSON.stringify(draft.wishes[draft.wishes.length - 1])); } catch (e) { /* storage blocked: it stays in memory */ } }
         else {
         const texts = sent.sources.map(s => flat(s.text)), from = q => (sent.sources[Math.max(0, texts.findIndex(x => x.includes(flat(q))))] || sent.sources[0]).name;
         memo.topics = r.topics.map(t => ({ name: t.name, status: t.status, quote: t.quote, unit: t.unit || '', src: from(t.quote), ...(goal && r.goal ? { wanted: t.wanted !== false } : {}) })); memo.goal = (goal && r.goal) || null; memo.order = r.order || ''; }
@@ -135,6 +135,9 @@
     }, e => { if (me === live && closeNow) { if (mine()) failed(e); else moved(); } });
     return true;
   }
+  /* The last paid answer of this tab. An answer that comes after Go back opens no review, so a reload would lose it. The key holds the account, so nobody else gets it. */
+  const LAST = 'studyHallDemo_lastask';
+  const lastWish = key => { try { const w = JSON.parse(sessionStorage.getItem(LAST) || 'null'); return w && w.key === key && Array.isArray(w.topics) ? w : null; } catch (e) { return null; } };
   /* A request written before signing in waits for the next new plan in this tab, once. */
   const ASK = 'studyHallDemo_ask';
   const keepAsk = goal => { try { sessionStorage.setItem(ASK, JSON.stringify({ goal, uid: acct().accountId() || '' })); } catch (e) { /* storage blocked: the request has to be written again */ } };

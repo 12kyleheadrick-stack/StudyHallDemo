@@ -674,7 +674,7 @@ document.addEventListener('input', e => { if (e.target.id === 'topicsInput' && s
 const ASK_FIRST = 'Write what you want to learn first, such as “the first 2 weeks of macroeconomics”.';
 function ikSuggest() {
   const d = draft, k = ikDraft(); if (!d || !k) return;
-  if (!/\p{L}{2}/u.test(k.goal || '')) { d.err = ASK_FIRST; repaint(); const g = document.getElementById('ik-goal'); if (g) g.focus(); return; }
+  if (!/\p{L}/u.test(k.goal || '')) { d.err = ASK_FIRST; repaint(); const g = document.getElementById('ik-goal'); if (g) g.focus(); return; }
   d.err = ''; const e = document.getElementById('planErr'); if (e) e.textContent = '';
   startReview(null, null, true);
 }
@@ -685,7 +685,7 @@ function startReview(choice, approved, asked) {
   const auto = !!d.autoName && d.name === d.autoName;
   if ((auto || !(d.name || '').trim()) && goodNow.length && !edit) { const f0 = goodNow.find(s => s.kind === 'file') || goodNow[0]; d.name = String(f0.name || 'My study plan').replace(/\.[a-z0-9]+$/i, '').replace(/[_-]+/g, ' ').trim().slice(0, 60) || 'My study plan'; if (d.wishes) d.autoName = d.name; const pn = document.getElementById('planName'); if (pn) pn.value = d.name; }
   const box0 = document.getElementById('topicsInput'), own = (!edit && (d.topics || []).length > 0) || !!(box0 && box0.value.trim());
-  const wish = !choice && suggestOn() && !k.sources.length && /\p{L}{2}/u.test(k.goal || '') && (asked || (!edit && !own) || root.StudyHallPremium.suggested(d)), said = (choice && choice.wish) || null;
+  const wish = !choice && suggestOn() && !k.sources.length && /\p{L}/u.test(k.goal || '') && (asked || (!edit && !own) || root.StudyHallPremium.suggested(d)), said = (choice && choice.wish) || null;
   if (said && (auto || !(d.name || '').trim())) d.name = d.autoName = said.title || 'My study plan';
   let name = (d.name || '').trim(); if (!name && !wish) { d.err = 'Enter a subject name.'; repaint(); const f = document.getElementById('planName'); if (f) f.focus(); return; }
   const el = document.getElementById('topicsInput'); const typedText = edit ? (el ? el.value : '') : [(d.topics || []).join('\n'), el ? el.value : ''].join('\n');
