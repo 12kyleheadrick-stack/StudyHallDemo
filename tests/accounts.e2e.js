@@ -501,7 +501,12 @@ const guestState = (name, id = 'g1') => ({ subjects: [subj(id, name)], quickTask
     const X = await open(browser, srv7, { seed: guestState('Biology', 'g3') }); await settings(X); await signIn(X, 'yan@example.com'); await X.waitForSelector('text=Add my plans'); await X.click('text=Add my plans');
     for (let i = 0; i < 100 && !srv7.docs.u1; i++) await X.waitForTimeout(50);
     const before = srv7.docs.u1 && srv7.docs.u1.blob;
+    let failReads = 1; await Y.route('**/documents/users/**', r => { if (r.request().method() === 'GET' && failReads-- > 0) return r.abort(); return r.fallback(); }); // the first cloud read fails
     await Y.evaluate(() => { Object.defineProperty(document, 'hidden', { value: false, configurable: true }); window.dispatchEvent(new Event('focus')); });
+    await Y.waitForTimeout(3000);
+    ok('the first cloud read really was made to fail', failReads <= 0);
+    ok('a failed cloud read does not let the next sync combine without asking', srv7.docs.u1.blob === before);
+    await Y.evaluate(() => window.dispatchEvent(new Event('focus')));
     await Y.waitForSelector('text=Combine both', { timeout: 15000 });
     ok('noticing the confirmed email on a device that has its own plans asks before anything is uploaded', !!before && srv7.docs.u1.blob === before);
     ok('no page errors in the two-device flow', Y.errs.length === 0 && X.errs.length === 0, Y.errs.concat(X.errs).join(' | ')); }

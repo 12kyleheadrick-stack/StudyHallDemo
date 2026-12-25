@@ -391,7 +391,11 @@
           if (session !== owner) return null;
           if (remote && hasData(host.getState()) && !getEngine().baseExists()) { ui.choice = true; ui.busy = false; host.render(); return null; }
           return syncNow({ force: true, adoptAlways: !getEngine().baseExists() });
-        }).then(function () { ui.busy = false; host.render(); }, function (e) { ui.busy = false; fail(e); });
+        }).then(function () { ui.busy = false; host.render(); }, function (e) {
+          /* The cloud could not be read, so the choice has not been made: go back to waiting, and try again on the next check. */
+          if (session === owner) { session.emailVerified = false; saveSession(); }
+          ui.busy = false; fail(e);
+        });
       }, function () { watching = false; });
     };
     var watchSoon = function () { watchDelay = 10000; watchVerify(); };
