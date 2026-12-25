@@ -28,12 +28,13 @@ const watched = (fetchFn, key, seen) => async (url, o) => {
 };
 /* Runs the topics, a few at a time. No set starts unless its highest price still fits. The first topic goes alone, and a problem that every request would have (key, credit, setting, network) stops the run. */
 export async function run(key, topics, fetchFn = fetch, at = 6, say = console.log, sleep = s => new Promise(r => setTimeout(r, s * 1000))) {
-  let spent = 0, held = 0, stopped = ''; const rows = [], queue = topics.map(t => ({ t, tries: 0 }));
+  let spent = 0, held = 0, stopped = '', pause = Promise.resolve(); const rows = [], queue = topics.map(t => ({ t, tries: 0 }));
   const one = async () => {
+    let p; do { p = pause; await p; } while (p !== pause); if (stopped || !queue.length) return false; // the limit is for the whole account, so everyone waits
     const q = queue[0], t = q.t, ask = practiceAsk(t), worst = practiceWorst(ask); if (spent + held + worst > STOP) return false; queue.shift(); held += worst; const t0 = Date.now(), seen = {};
     const r = await writePractice({ ANTHROPIC_API_KEY: key }, ask, watched(fetchFn, key, seen)); held -= worst; spent += r.cost;
     const failed = !r.ok && !r.empty;
-    if (failed && seen.status === 429 && ++q.tries < 5) { say('Too many requests for this account just now. Waiting ' + seen.wait + ' seconds, then trying "' + t.topic + '" again. (' + seen.problem + ')'); queue.unshift(q); await sleep(seen.wait); return true; }
+    if (failed && seen.status === 429 && ++q.tries < 5) { say('Too many requests for this account just now. Waiting ' + seen.wait + ' seconds, then trying "' + t.topic + '" again. (' + seen.problem + ')'); queue.unshift(q); pause = Promise.all([pause, sleep(seen.wait)]); return true; }
     if (failed && (seen.stop || seen.status === 429)) stopped = stopped || seen.problem;
     rows.push({ ...t, ok: r.ok, cost: r.cost, seconds: Math.round((Date.now() - t0) / 1000), ...(failed ? { problem: seen.problem } : {}), ...(r.counts || {}), questions: r.questions || [], dropped: r.dropped || [], unused: r.unused || [] }); // dropped: the second pass did not agree. unused: it did, but the set was too small, or already full
     say(rows.length + '/' + topics.length + '  ' + t.topic + ': ' + (r.ok ? r.questions.length + ' questions kept of ' + r.counts.written : r.empty ? 'no reliable set' : 'request failed, ' + seen.problem) + ', $' + (r.cost / 1e6).toFixed(4));
