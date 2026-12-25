@@ -1,5 +1,13 @@
 # Decision and knowledge log
 
+## 2026-12-25 · Topics from a written request (flag `aiTopics`, off)
+- Kyle asked that a student can write "the first 2 weeks of macroeconomics" or "become a better Java programmer" and get topics that make sense.
+- Part of Premium: same sign-in, 20 plans, $0.75 per member and monthly total. A separate flag, so it can be shown or undone without touching the file reader.
+- The AI gets the app's own topic names for that subject and is told to prefer them. It returns only names in an order. Books, links and advice are not asked for and addresses are dropped, because nothing here could check them.
+- The page says that AI chose the topics, how it read the request, that it has not seen the class, and how many topics the app has no entry for.
+- With files the file reader is used, never both. Rejected: mixing them, because "never add topics the material does not name" is the rule for files.
+- Not tested yet with the real AI: that needs the Worker deployed from Kyle's PC and the owner account.
+
 ## 2026-12-24 · Skills the goal asks for come before the class order (flag `aiPlans`, off)
 - Kyle chose "Fix it now" after a try with the real AI: "algebra first, then limits" still put Limits before Factoring, because a skill that the class lists itself kept its week.
 - When Premium names skills for a goal they come first in the order it gives (`goal.skills`, at most 20). One that the files list is marked `listed` by the server and moved, not added twice. Goals that name no skills keep the class order.

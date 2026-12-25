@@ -1,13 +1,16 @@
 /* StudyMeadow Premium reader and the "free reader can make mistakes" notice. Loaded before intake-ui.js; does nothing unless a flag is on.
    Flags: detectorNotice = the notice alone. aiPlans = the notice plus the Premium offer (needs the Worker's /ai routes, server/premium.js).
+   aiTopics = "Suggest topics for me": topics for a written request without files (needs aiPlans too).
    Course text leaves the device only after the student presses a Premium button that says so. */
 (function (root) {
   'use strict';
   const MAX_BYTES = 88000;            // the Worker refuses more than 90,000
   const seen = new WeakMap();         // draft -> {key, free, topics, cut, id}: one answer per set of files, kept in memory only
+  const wished = new WeakSet();       // drafts that got suggested topics
   const PORTAL = 'https://billing.stripe.com/p/login/dRm7sL2bjg8n4ZNa1e3gk00'; // Stripe's public sign-in page for our customers, for when our own server cannot answer
   const E = s => root.esc(String(s));
   const aiOn = () => root.flag('aiPlans') && root.flag('coverage') && root.flag('accounts') && !!base();
+  const suggestOn = () => aiOn() && root.flag('aiTopics');
   const base = () => String((root.STUDYHALL_CONFIG || {}).videoApi || '').replace(/\/+$/, '');
   const acct = () => root.StudyHallAccounts;
   const day = t => new Date(t).toLocaleDateString(undefined, { month: 'long', day: 'numeric' });
@@ -20,6 +23,17 @@
     const r = await fetch(base() + path, { method: body ? 'POST' : 'GET', headers: Object.assign({ Authorization: 'Bearer ' + token }, body ? { 'Content-Type': 'application/json' } : {}), body: body ? JSON.stringify(body) : undefined });
     const j = await r.json().catch(() => ({ error: 'upstream' })); if (!r.ok || j.error) { const e = new Error(j.error || 'upstream'); e.info = j; throw e; } return j;
   }
+  /* The same steps for a written request without files. */
+  const WISH = {
+    sent: '<p class="small">Premium sends what you wrote, your class name if you entered one, and a list of StudyMeadow’s own topic names to StudyMeadow’s server and to Anthropic, whose AI picks the topics. Leave out anything private. <a href="privacy.html" target="_blank" rel="noopener">Privacy policy</a></p>',
+    counts: '<p class="small">One plan is used each time Premium suggests topics, even if you do not build the plan. Asking again with changed words uses another one.</p>',
+    why: {
+      no_topics: () => 'Premium could not find topics for this. Name the subject or skill you want to learn, such as “the first 2 weeks of macroeconomics”. This did not use up a plan.',
+      too_many_failed: () => 'Premium could not find topics many times this month, so it is paused for your account until next month.',
+      too_long: () => 'This is too long for Premium. Shorten it and try again. This did not use up a plan.',
+      in_progress: () => 'Premium is still working on this. Wait a minute, then try again.'
+    }
+  };
   const flat = s => String(s).normalize('NFKC').replace(/[|\s]+/g, ' ').toLowerCase().trim();
   /* The text the app read, with long paragraphs whole. Anything left out sets cut, so the student is told. The Worker takes at most 20 sources. */
   function pack(sources, extra = '') {
@@ -60,25 +74,27 @@
     trial_used: () => 'This account has already used its free trial.',
     in_progress: () => 'Premium is still reading these files. Wait a minute, then try again.'
   };
-  const why = e => (WHY[e.message] || (() => 'Premium could not read this right now. Check your connection, or try again in a minute.'))(e.info || {});
+  const why = (e, wish) => ((wish && WISH.why[e.message]) || WHY[e.message] || (() => 'Premium could not ' + (wish ? 'do' : 'read') + ' this right now. Check your connection, or try again in a minute.'))(e.info || {});
 
   /* Another tab signed this account out or switched it. Its answers must not be shown here. */
   const moved = () => dialog('Your account changed', '<p>You signed out or switched accounts in another tab. Reload this page to continue.</p>', [{ label: 'Close', back: true }]);
 
-  /* Asks before files are read. Returns false when there is nothing to ask. next({ai:null}) = free reader, next({ai:[...]}) = Premium answer. */
-  function gate({ draft, sources, course, goal = '', prefs = '', apart, beforeRead, next }) {
+  /* Asks before files are read. Returns false when there is nothing to ask. next({ai:null}) = free reader, next({ai:[...]}) = Premium answer.
+     wish = {names, asked, own}: no files, the goal is a request for topics. asked = the student pressed the button; own = there are typed topics to go on with instead. */
+  function gate({ draft, sources, course, goal = '', prefs = '', apart, beforeRead, next, wish }) {
     if (!aiOn() && !root.flag('detectorNotice')) return false;
     const uid = acct().accountId(), mine = () => !!uid && uid === acct().accountId();
     goal = goal.trim(); if (!goal) prefs = '';
-    const sent = pack(sources, goal && goal + ' '.repeat(200)), key = JSON.stringify([course || '', sent.sources, uid || '', ...(goal ? [goal] : [])]); let memo = seen.get(draft);
+    const sent = pack(sources, goal && goal + ' '.repeat(200)), key = JSON.stringify([course || '', sent.sources, uid || '', ...(goal ? [goal] : []), ...(wish ? ['wish'] : [])]); let memo = seen.get(draft);
     if (!memo || memo.key !== key) seen.set(draft, memo = { key, id: crypto.randomUUID ? crypto.randomUUID() : 'r' + Date.now() + Math.random().toString(36).slice(2) });
-    if (memo.topics) { next({ ai: memo.topics, order: memo.order, goal: memo.goal, cut: sent.cut }); return true; }
-    if (memo.free) return false;
-    const free = { label: 'Use the free reader', go: () => { memo.free = true; next({ ai: null }); } }, back = { label: 'Go back', back: true };
+    if (memo.topics) { next({ ai: memo.topics, order: memo.order, goal: memo.goal, cut: sent.cut, wish: memo.wish }); return true; }
+    if (memo.free && !(wish && (wish.asked || !wish.own))) return false;
+    const free = { label: wish ? 'Use only my topics' : 'Use the free reader', go: () => { memo.free = true; next({ ai: null }); } }, back = { label: 'Go back', back: true };
+    const ways = wish && !wish.own ? [back] : [free, back], sentNote = wish ? WISH.sent : SENT(goal), countNote = wish ? WISH.counts : COUNTS(goal);
     if (!aiOn()) { dialog('Please check your topics', SORRY, [{ ...free, label: 'Continue' }, back]); return true; }
 
     const APART = apart ? '<p>Premium will make a separate plan called “' + E(apart.to) + '”. “' + E(apart.from) + '” stays as it is. Changes you have not saved there are not kept.</p>' : '';
-    const failed = e => dialog('Premium could not finish', '<p>' + E(why(e)) + '</p>', [free, back]);
+    const failed = e => dialog('Premium could not finish', '<p>' + E(why(e, wish)) + '</p>', ways);
     let live = 0;
     const read = trial => {
       closeNow();
@@ -87,34 +103,38 @@
     };
     const sendRead = async trial => {
       if (!mine()) return moved();
-      const me = ++live; dialog('Reading your files…', '<p role="status">This can take up to half a minute.</p>', [{ label: 'Go back', back: true, go: () => { live++; } }]);
+      const me = ++live; dialog(wish ? 'Choosing topics…' : 'Reading your files…', '<p role="status">This can take up to half a minute.</p>', [{ label: 'Go back', back: true, go: () => { live++; } }]);
       try {
         if (trial) await call('/ai/trial', {});
         if (!mine()) throw Error('moved');
         if (memo.prefs == null) memo.prefs = prefs; // as first sent: a retry repeats the same request, and changing them later is no reason to pay for another read
-        const r = await call('/ai/plan', { requestId: memo.id, consent: true, course: course || '', ...(goal ? { goal, prefs: memo.prefs } : {}), sources: sent.send.map(text => ({ text })) });
+        const r = await call('/ai/plan', wish ? { requestId: memo.id, consent: true, suggest: true, course: course || '', goal, names: memo.names || (memo.names = wish.names) } : { requestId: memo.id, consent: true, course: course || '', ...(goal ? { goal, prefs: memo.prefs } : {}), sources: sent.send.map(text => ({ text })) });
         if (!mine()) throw Error('moved');
+        if (wish) { memo.topics = r.topics.map(t => ({ name: t.name, unit: t.unit || '', status: 'included', quote: '', src: '' })); memo.wish = { title: r.title || '', about: r.about || '' }; memo.goal = null; memo.order = ''; wished.add(draft); }
+        else {
         const texts = sent.sources.map(s => flat(s.text)), from = q => (sent.sources[Math.max(0, texts.findIndex(x => x.includes(flat(q))))] || sent.sources[0]).name;
-        memo.topics = r.topics.map(t => ({ name: t.name, status: t.status, quote: t.quote, unit: t.unit || '', src: from(t.quote), ...(goal && r.goal ? { wanted: t.wanted !== false } : {}) })); memo.goal = (goal && r.goal) || null; memo.order = r.order || '';
-        if (me !== live) return; closeNow(); next({ ai: memo.topics, order: memo.order, goal: memo.goal, cut: sent.cut });
+        memo.topics = r.topics.map(t => ({ name: t.name, status: t.status, quote: t.quote, unit: t.unit || '', src: from(t.quote), ...(goal && r.goal ? { wanted: t.wanted !== false } : {}) })); memo.goal = (goal && r.goal) || null; memo.order = r.order || ''; }
+        if (me !== live) return; closeNow(); next({ ai: memo.topics, order: memo.order, goal: memo.goal, cut: sent.cut, wish: memo.wish });
         if (r.usage && r.usage.limit) root.toast(r.usage.remaining + ' of ' + r.usage.limit + ' Premium plans left.');
       } catch (e) { if (e.message === 'conflict' || e.message === 'repeat_reserved') memo.id = 'r' + Date.now() + Math.random().toString(36).slice(2); if (me === live) { if (mine()) failed(e); else moved(); } }
     };
-    const offer = canStart => dialog('Want more accurate topics?', SORRY + '<p><b>Premium reads your files with AI and gives better results.</b> Try 3 plans free for 7 days. No card needed. The trial ends automatically.' + (root.flag('billing') ? ' A separate subscription costs $4.99 USD per month plus applicable tax for up to 20 plans.' : '') + '</p>' + (canStart ? COUNTS(goal) + APART + SENT(goal) : ''),
-      [canStart ? { label: 'Start my free trial', keep: true, go: () => read(true) } : { label: 'Get 7 days free', keep: true, go: needAccount }, free, back]);
-    const needAccount = () => dialog('Premium needs an account', '<p>Create an account or sign in from Settings, and confirm your email. Accounts are for ages 18 and up.</p><p>Then start your plan again. You will need to add your files again too.</p>', [{ label: 'Open Settings', go: () => root.go('settings') }, free, back]);
+    const offer = canStart => dialog(wish ? 'Let Premium pick the topics?' : 'Want more accurate topics?', (wish ? '<p><b>Premium uses AI to turn what you wrote into a list of topics.</b> You check the list before anything is planned. Try' : SORRY + '<p><b>Premium reads your files with AI and gives better results.</b> Try') + ' 3 plans free for 7 days. No card needed. The trial ends automatically.' + (root.flag('billing') ? ' A separate subscription costs $4.99 USD per month plus applicable tax for up to 20 plans.' : '') + '</p>' + (canStart ? countNote + APART + sentNote : ''),
+      [canStart ? { label: 'Start my free trial', keep: true, go: () => read(true) } : { label: 'Get 7 days free', keep: true, go: needAccount }, ...ways]);
+    const needAccount = () => dialog('Premium needs an account', '<p>Create an account or sign in from Settings, and confirm your email. Accounts are for ages 18 and up.</p><p>Then start your plan again.' + (wish ? '' : ' You will need to add your files again too.') + '</p>', [{ label: 'Open Settings', go: () => root.go('settings') }, ...ways]);
     if (!acct().active()) { offer(false); return true; }
     if (!acct().verified()) { needAccount(); return true; }
-    const me = ++live; dialog('Checking your account…', '<p role="status">One moment.</p>', [free, { label: 'Go back', back: true, go: () => { live++; } }]);
+    const me = ++live; dialog('Checking your account…', '<p role="status">One moment.</p>', [...ways.filter(b => b !== back), { label: 'Go back', back: true, go: () => { live++; } }]);
     call('/ai/status').then(s => {
       if (me !== live || !closeNow) return;
       if (!mine()) return moved();
-      if (s.tier === 'free') return s.trialAvailable ? offer(true) : dialog('Please check your topics', SORRY + '<p>Premium is unavailable.' + (root.flag('billing') ? ' Check Settings for your options.' : '') + '</p>', [free, back]);
+      if (s.tier === 'free') return s.trialAvailable ? offer(true) : dialog(wish ? 'Premium is unavailable' : 'Please check your topics', (wish ? '<p>Your account has no Premium right now.' : SORRY + '<p>Premium is unavailable.') + (root.flag('billing') ? ' Check Settings for your options.' : '') + '</p>', ways);
       if (s.remaining === 0) { const short = s.short || { why: 'limit' }; return failed(Object.assign(new Error(short.why), { info: { ...s, ...short } })); } // short: plans are left, but the money for them is not
-      dialog('Read these files with Premium?', '<p>' + (s.limit ? 'You have <b>' + s.remaining + ' of ' + s.limit + '</b> Premium plans left.' : 'Developer account: no plan limit.') + '</p>' + (s.limit ? COUNTS(goal) : '') + APART + SENT(goal), [{ label: 'Read with Premium', keep: true, go: () => read(false) }, free, back]);
+      dialog(wish ? 'Let Premium pick the topics?' : 'Read these files with Premium?', (wish ? '<p>From what you wrote: “' + E(goal) + '”</p>' : '') + '<p>' + (s.limit ? 'You have <b>' + s.remaining + ' of ' + s.limit + '</b> Premium plans left.' : 'Developer account: no plan limit.') + '</p>' + (s.limit ? countNote : '') + APART + sentNote, [{ label: wish ? 'Suggest topics' : 'Read with Premium', keep: true, go: () => read(false) }, ...ways]);
     }, e => { if (me === live && closeNow) { if (mine()) failed(e); else moved(); } });
     return true;
   }
+  /* This draft already has suggested topics, so a new review asks for them again instead of dropping them. */
+  const suggested = draft => wished.has(draft);
   const filesNote = () => aiOn() ? 'Files stay on this device unless you choose Premium.' : 'Files stay on this device.';
   const returning = () => ['return', 'cancelled', 'card'].includes(new URLSearchParams(location.search).get('premium'));
   function settings() {
@@ -197,5 +217,5 @@
     load(refresh ? 'refresh' : 'status');
   });
 
-  root.StudyHallPremium = { settings, returning, gate, filesNote, pack };
+  root.StudyHallPremium = { settings, returning, gate, suggestOn, suggested, filesNote, pack };
 })(window);

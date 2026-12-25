@@ -40,7 +40,10 @@ const readGoal = text => {
 };
 const STEER_EXAMPLES = ['Teach me weeks 6 to 8 only.', 'I have an exam in 1 week. I already learned it, so give me more videos and more practice.', 'Skip chapters 1 and 2. Teach me the rest from the beginning.', 'Mostly practice problems, and no studying on weekends.'];
 const ONE_EXAMPLES = ['I already passed exam 1 and I am studying for exam 2.', STEER_EXAMPLES[0], STEER_EXAMPLES[1], 'Teach me the algebra I need for these topics.'];
-const examples = () => oneOn() ? ONE_EXAMPLES : steerOn() ? STEER_EXAMPLES : EXAMPLES;
+/* Suggest topics for me (flag aiTopics, Premium): the goal is a request and there are no files. */
+const suggestOn = () => !!(root.StudyHallPremium && root.StudyHallPremium.suggestOn && root.StudyHallPremium.suggestOn());
+const WISH_EXAMPLES = ['Teach me what the first 2 weeks of macroeconomics usually cover.', 'Help me become a better Java programmer.', 'Teach me the algebra I need before I start calculus.', 'I have a biology test on cells and genetics. Start from the beginning.'];
+const examples = () => suggestOn() && !((ikDraft() || {}).sources || []).length ? WISH_EXAMPLES : oneOn() ? ONE_EXAMPLES : steerOn() ? STEER_EXAMPLES : EXAMPLES;
 function goalReadHTML(text) {
   if (!String(text || '').trim()) return '<div class="small">Say which weeks or chapters you need, when your test is, and what you want more or less of.</div>';
   const g = readGoal(text), day = c => c.k === 'date' ? c.t + ' (' + dayText(g.date) + ')' : c.t;
@@ -340,6 +343,7 @@ function materialFields(k, compact) {
   const link = '<div class="flex" style="gap:8px"><input id="ik-link" placeholder="https://..." style="flex:1" inputmode="url" aria-label="Link to a document, syllabus or course page"><button class="btn-ghost btn-small" onclick="ikAddLink()">Read link</button></div>';
   const sources = '<div id="ik-sources" aria-live="polite">' + (k.sources.length ? '<div class="mt">' + k.sources.map(s => '<div class="topic-row"><span>' + (s.kind === 'link' ? '\u{1F517} ' : '\u{1F4C4} ') + E(s.name) + '<br>' + srcStatus(s) + '</span><button class="xbtn" onclick="ikRemoveSource(\'' + s.id + '\')" aria-label="Remove ' + E(s.name) + '">\u00D7</button></div>').join('') + '</div>' : '') + '</div>';
   const goal = '<div class="ik-box"><h2 class="ik-h"' + (steerOn() ? ' id="ik-goalh"' : '') + '>What would you like this study plan to help you learn? <span class="opt">optional</span></h2><textarea id="ik-goal" oninput="draftIk(this)" data-k="goal" placeholder="Tell StudyMeadow your goal in your own words" maxlength="600"' + (steerOn() ? ' aria-describedby="ik-goalread"' : '') + '>' + E(k.goal) + '</textarea>' + (steerOn() ? '<div id="ik-goalread" aria-live="polite">' + goalReadHTML(k.goal) + '</div>' : '')
+    + (suggestOn() && !k.sources.length ? '<div class="ik-suggest"><button type="button" class="btn-ghost" id="ik-suggest" onclick="ikSuggest()">Suggest topics for me</button><span class="small"><b>Premium.</b> No files needed. AI picks topics from what you wrote, and you check them first.</span></div>' : '')
     + '<div class="small mt">Examples (tap one to use it):</div><div class="ik-ex">' + examples().map((e, i) => '<button type="button" class="chip ik-chip" onclick="ikExample(\'' + i + '\')">' + E(e) + '</button>').join('') + '</div></div>';
   return {upload, link, sources, goal};
 }
@@ -662,35 +666,46 @@ function goalAnswer(p, ai, g) {
   if (g.found === 'none' || (g.found === 'part' && (g.missing || !skills.length))) p.warnings.unshift(g.found === 'none' ? 'Your files do not have what your goal asks for' + (g.missing ? ' (' + g.missing + ')' : '') + ', so nothing was left out. Add a file that has it, or change your goal.' : g.missing ? 'Your files do not have everything your goal asks for. Not found: ' + g.missing + '.' : 'Your files may not have everything your goal asks for.');
   p.inClassOrder = true; p.goalCut = cut ? 'done' : ''; return p;
 }
-function startReview(choice, approved) {
-  const d = draft; if (!d) return; const k = ikDraft(); let edit = !!d.isEdit;
+function ikSuggest() {
+  const d = draft, k = ikDraft(); if (!d || !k) return;
+  if (!/\p{L}{2}/u.test(k.goal || '')) { d.err = 'Write what you want to learn first, such as “the first 2 weeks of macroeconomics”.'; repaint(); const g = document.getElementById('ik-goal'); if (g) g.focus(); return; }
+  d.err = ''; const e = document.getElementById('planErr'); if (e) e.textContent = '';
+  startReview(null, null, true);
+}
+function startReview(choice, approved, asked) {
+  const d = draft; if (!d) return; const k = ikDraft(); let edit = !!d.isEdit; asked = asked === true;
   const goodNow = k.sources.filter(s => s.status === 'ok');
   if (!(d.name || '').trim() && goodNow.length && !edit) { const f0 = goodNow.find(s => s.kind === 'file') || goodNow[0]; d.name = String(f0.name || 'My study plan').replace(/\.[a-z0-9]+$/i, '').replace(/[_-]+/g, ' ').trim().slice(0, 60) || 'My study plan'; const pn = document.getElementById('planName'); if (pn) pn.value = d.name; }
-  let name = (d.name || '').trim(); if (!name) { d.err = 'Enter a subject name.'; repaint(); const f = document.getElementById('planName'); if (f) f.focus(); return; }
+  const box0 = document.getElementById('topicsInput'), own = (!edit && (d.topics || []).length > 0) || !!(box0 && box0.value.trim());
+  const wish = !choice && suggestOn() && !k.sources.length && /\p{L}{2}/u.test(k.goal || '') && (asked || (!edit && !own) || root.StudyHallPremium.suggested(d)), said = (choice && choice.wish) || null;
+  if (said && !(d.name || '').trim()) d.name = said.title || 'My study plan';
+  let name = (d.name || '').trim(); if (!name && !wish) { d.err = 'Enter a subject name.'; repaint(); const f = document.getElementById('planName'); if (f) f.focus(); return; }
   const el = document.getElementById('topicsInput'); const typedText = edit ? (el ? el.value : '') : [(d.topics || []).join('\n'), el ? el.value : ''].join('\n');
   if (k.sources.some(s => s.status === 'reading')) { d.err = 'StudyMeadow is still reading your files. Wait a moment, then try again.'; repaint(); return; }
   const good = k.sources.filter(s => s.status === 'ok'); const bad = k.sources.filter(s => s.status === 'error');
   if (tooLong(typedText)) return;
   const typed = I.parseList(typedText, {coverage: coverageOn()});
-  if (!typed.length && !good.length && !(edit && (k.goal || '').trim() && (k.goal || '') !== ((state.subjects.find(x => x.id === d.id) || {}).goal || {}).text)) { d.err = edit ? 'Add a topic, a file or a link to bring in new topics. Your existing topics are not changed.' : 'Add at least one topic, a file or a link so StudyMeadow has something to work from.'; repaint(); const f = document.getElementById('topicsInput'); if (f) f.focus(); return; }
+  if (!wish && !said && !typed.length && !good.length && !(edit && (k.goal || '').trim() && (k.goal || '') !== ((state.subjects.find(x => x.id === d.id) || {}).goal || {}).text)) { d.err = edit ? 'Add a topic, a file or a link to bring in new topics. Your existing topics are not changed.' : 'Add at least one topic, a file or a link so StudyMeadow has something to work from.'; repaint(); const f = document.getElementById('topicsInput'); if (f) f.focus(); return; }
   d.err = '';
   const apart = separatePlan(d);
-  if (!choice && good.length && root.StudyHallPremium) {
+  if (!choice && (good.length || wish) && root.StudyHallPremium) {
     const beforeRead = proceed => (!edit || apart) && confirmReplacement(d, current => { approved = current; proceed(); });
     const next = c => { if (draft === d) startReview(c, approved); };
-    if (root.StudyHallPremium.gate({ draft: d, sources: good, course: k.course, ...(oneOn() ? { goal: k.goal || '', prefs: prefsText(d) } : {}), apart, beforeRead, next })) return;
+    if (root.StudyHallPremium.gate({ draft: d, sources: good, course: k.course, ...(wish ? { goal: k.goal, wish: { names: I.topicNames(k.goal, [k.course, k.subject, name].filter(Boolean).join(' ')).names, asked, own } } : oneOn() ? { goal: k.goal || '', prefs: prefsText(d) } : {}), apart, beforeRead, next })) return;
   }
+  if (!name) { d.err = 'Enter a subject name.'; repaint(); return; }
   const split = apart && choice && choice.ai;
   if ((!edit || split) && confirmReplacement(d, current => startReview(choice || { ai: null }, current), approved)) return;
   if (split) { Object.assign(d, { apart, isEdit: false, id: null, name: apart.to, topics: [], materials: [], topicDays: {}, mods: {}, autoFill: !!root.flag('autoDays') }); name = apart.to; edit = false; }
   const sbj = edit ? state.subjects.find(x => x.id === d.id) : null;
   const existing = sbj ? (sbj.topics || []).map(t => ({ name: t, module: (sbj.topicMeta && sbj.topicMeta[t] && sbj.topicMeta[t].module) || '' })) : [];
   const ga = oneOn() && choice && choice.ai && choice.goal || null; /* Premium read the goal too: its answer replaces the free rules about topics */
-  const steer = steerOn() ? readGoal(k.goal) : null, ask = x => I.buildProposal({ ai: (choice && choice.ai) || null, coverage: coverageOn(), existing, typed: x.typed, typedText: x.typedText, sources: x.good.map(s => ({ name: s.name, kind: s.kind, lines: s.lines, partial: partly(s) })), goal: ga ? '' : k.goal, course: k.course, subject: k.subject, planName: name, today: root.todayISO() });
-  const one = !ga && oneOn() && steer && !steer.scope && !steer.skip ? ask({ typed, typedText, good }) : null, exams = one && markExams(one, { typedText, good });
+  const steer = steerOn() ? readGoal(k.goal) : null, ask = x => I.buildProposal({ ai: (choice && choice.ai) || null, ...(said ? { suggested: true, kindHint: (kind => kind === 'other' ? '' : kind)(I.topicNames(k.goal, [k.course, k.subject, name, said.title].filter(Boolean).join(' ')).kind) } : {}), coverage: coverageOn(), existing, typed: x.typed, typedText: x.typedText, sources: x.good.map(s => ({ name: s.name, kind: s.kind, lines: s.lines, partial: partly(s) })), goal: ga || said ? '' : k.goal, course: k.course, subject: k.subject, planName: name, today: root.todayISO() });
+  const one = !ga && !said && oneOn() && steer && !steer.scope && !steer.skip ? ask({ typed, typedText, good }) : null, exams = one && markExams(one, { typedText, good });
   const raw = ga ? ask({ typed, typedText, good }) : null, gaKey = ga ? root.StudyHallGoal.wantedExam(k.goal) : '', gaExams = gaKey ? markExams(raw, { typedText, good }) : null; /* only for the date of that exam */
-  const p = ga ? goalAnswer(raw, choice.ai, ga) : exams ? one : steer ? steered(steer, ask, { typed, typedText, good, ai: !!(choice && choice.ai) }) : ask({ typed, typedText, good });
-  if (ga) p.goal = { ...I.parseGoal(k.goal, p.ctx), direction: p.goal.direction, reasons: [] };
+  const p = ga ? goalAnswer(raw, choice.ai, ga) : exams ? one : steer && !said ? steered(steer, ask, { typed, typedText, good, ai: !!(choice && choice.ai) }) : ask({ typed, typedText, good });
+  if (said) p.inClassOrder = true; /* the order the AI gave; what the goal names was already used to pick the topics */
+  if (ga || said) p.goal = { ...I.parseGoal(k.goal, p.ctx), direction: p.goal.direction, reasons: [] };
   if (exams) { p.inClassOrder = true; p.warnings = p.warnings.filter(w => !/^(?:Your material gives more than one test date|We used the class schedule in)/.test(w)); }
   if (coverageOn()) {
     for (const src of good) {
@@ -698,7 +713,11 @@ function startReview(choice, approved) {
       else if (partly(src)) p.warnings.push(src.name + ' was only partly read. Add the remaining pages separately.');
     }
   }
-  if (choice && choice.ai) {
+  if (said) {
+    const mine = p.items.filter(i => i.origin === 'suggested'), odd = mine.filter(i => !(i.nodeIds || []).length).length;
+    p.warnings.unshift((mine.length < p.items.filter(i => i.include).length ? 'Premium suggested ' + mine.length + ' of these topics' : 'Premium suggested these topics') + (said.about ? '. How it read your request: ' + said.about.replace(/[.\s]*$/, '.') : '.') + ' It has not seen your class, and AI can make mistakes, so check the list before you build your plan.');
+    if (odd) p.warnings.push((odd === mine.length ? 'These topics are' : odd + ' of the ' + mine.length + ' suggested topics ' + (odd === 1 ? 'is' : 'are')) + ' not in StudyMeadow’s own topic list, so there may be no built-in practice for ' + (odd === 1 && mine.length > 1 ? 'it' : 'them') + '.');
+  } else if (choice && choice.ai) {
     p.warnings.unshift('Premium read your files. AI can make mistakes, so check the list before you build your plan.');
     if (choice.cut) p.warnings.push('Some of your text was too long for Premium, so part of it was left out. Check for missing topics.');
   }
@@ -712,7 +731,7 @@ function startReview(choice, approved) {
   const rv = { ...(steer ? { steer: { since: steer.since, day: root.todayISO(), changed: edit ? steer.changed : null, order: !!p.inClassOrder, date: steer.date, off: steer.off, cut: p.goalCut || '', balance: steer.balance, review: steer.review, videos: steer.videos, chips: steer.chips } } : {}), items: p.items, all: p.items, goal: p.goal, ctx: p.ctx, warnings: p.warnings, deadline: p.deadline, empty: p.empty, notes: [], touched: false, depthExtra: 0, edit, srcs: k.sources.map(s => ({ name: s.name, kind: s.kind, status: s.status, msg: s.msg })), failed: bad.length, hasMaterial: good.length > 0, mods: [], map: {}, name, order: (choice && choice.ai && choice.order) || '', ...(ga ? { ga: { basics: (ga.skills || ga.basics).length, balance: ga.balance, review: ga.review } } : {}) };
   if (steer) steerDraft(d, steer, edit);
   if (gaExams) { rv.exam = { list: gaExams, pick: examKey(gaExams, gaKey), deadline: rv.deadline }; examDate(rv); delete rv.exam; }
-  if (oneOn() && !ga) {
+  if (oneOn() && !ga && !said) {
     const G = root.StudyHallGoal, want = G.wantedExam(k.goal);
     if (exams) { const pick = examKey(exams, want); rv.exam = { list: exams, pick, goal: pick, deadline: rv.deadline };
       if (rv.steer) rv.steer.chips = rv.steer.chips.filter(c => c.k !== 'exam'); if (want && !pick) rv.warnings.unshift('Your goal names ' + (want === 'final' ? 'the final' : want === 'midterm' ? 'the midterm' : want) + ', but StudyMeadow did not find it in your class schedule. Pick from the exams it found.'); }
@@ -751,7 +770,7 @@ function resumeCardHTML() { const s = savedDraft(); if (!s || !s.rv) return ''; 
 function ikResume() { const current = slot(); if (IK.rv && typeof draft !== 'undefined' && draft && (!root.flag('aiPlans') || matches(slots.get(draft), current))) { state.view = 'review'; repaint(); return; } const s = savedDraft(current); if (!s) return; root.goAdd(); const d = draft; slots.set(d, current); Object.assign(d, s.draft); d.ik = Object.assign({ sources: [], links: '' }, s.draft.ik); const rv = s.rv; rv.map = {}; rv.items = rv.all; rv.all.forEach(i => { rv.map[i.id] = i; }); IK.rv = rv; state.view = 'review'; repaint(); }
 function ikDiscard() { clearSaved(); IK.rv = null; repaint(); }
 
-const BADGE = { existing: ['Already in your plan', 'b-typed'], material: ['From your material', 'b-mat'], typed: ['You typed this', 'b-typed'], interpreted: ['Reworded by StudyMeadow', 'b-interp'], prereq: ['Suggested prerequisite', 'b-pre'], goal: ['From your goal', 'b-goal'], applied: ['Practice on your file', 'b-goal'] };
+const BADGE = { existing: ['Already in your plan', 'b-typed'], material: ['From your material', 'b-mat'], suggested: ['Suggested by AI', 'b-mat'], typed: ['You typed this', 'b-typed'], interpreted: ['Reworded by StudyMeadow', 'b-interp'], prereq: ['Suggested prerequisite', 'b-pre'], goal: ['From your goal', 'b-goal'], applied: ['Practice on your file', 'b-goal'] };
 /* Days for a topic (flag splitTopics). Topics already in a plan are changed in the plan editor. */
 const daysOn = () => !!(root.flag && root.flag('splitTopics'));
 function daysHTML(it) { return !daysOn() || it.locked ? '' : '<select class="ik-days" id="ik-d-' + it.id + '" onchange="ikDays(\'' + it.id + '\',this.value)" aria-label="Days for ' + E(it.name) + '">' + root.dayOpts(it.days || 1) + '</select>'; }
@@ -892,10 +911,10 @@ function calmItem(rv, it, mi, ii, mod) {
   const mods = rv.mods.map(m => '<option value="' + m.id + '"' + (m.id === mod.id ? ' selected' : '') + '>' + E(m.name) + '</option>').join('') + '<option value="__new">New module…</option>';
   return '<div class="ik-item' + (it.include ? '' : ' ik-off') + '" data-item="' + it.id + '"><div class="ik-row">' + cb
     + (it.locked ? '<span class="ik-name ik-locked">' + name + '</span>' : '<input class="ik-name" id="ik-n-' + it.id + '" value="' + name + '" onchange="ikName(\'' + it.id + '\',this.value)" aria-label="Topic name" maxlength="120">')
-    + (daysOn() && it.days > 1 ? '<span class="ik-badge b-mat">' + it.days + ' days</span>' : '') + (it.origin === 'material' ? '' : '<span class="ik-badge ' + b[1] + '">' + b[0] + '</span>')
+    + (daysOn() && it.days > 1 ? '<span class="ik-badge b-mat">' + it.days + ' days</span>' : '') + (it.origin === 'material' || it.origin === 'suggested' ? '' : '<span class="ik-badge ' + b[1] + '">' + b[0] + '</span>')
     + '<button type="button" class="btn-ghost btn-small ik-edit" id="ik-e-' + it.id + '" aria-expanded="' + open + '" aria-label="' + (open ? 'Done editing ' : 'Edit ') + name + '" onclick="ikEdit(\'' + it.id + '\')">' + (open ? 'Done' : 'Edit') + '</button></div>'
     + (note ? '<div class="small ik-info">' + E(note) + '</div>' : '') + spellHTML(it)
-    + (open ? (found ? '<div class="small ik-info">' + (it.origin === 'material' ? 'From your material. ' : '') + 'Found: ' + found + '</div>' : '') + '<div class="ik-ctl"><button class="btn-ghost btn-small" onclick="ikUp(\'' + it.id + '\')" aria-label="Move ' + name + ' up"' + (mi === 0 && ii === 0 ? ' disabled' : '') + '>▲</button><button class="btn-ghost btn-small" onclick="ikDown(\'' + it.id + '\')" aria-label="Move ' + name + ' down">▼</button><select class="ik-mv" onchange="ikMoveTo(\'' + it.id + '\',this.value)" aria-label="Module for ' + name + '">' + mods + '</select>' + daysHTML(it)
+    + (open ? (it.origin === 'suggested' ? '<div class="small ik-info">Suggested by AI.</div>' : '') + (found ? '<div class="small ik-info">' + (it.origin === 'material' ? 'From your material. ' : '') + 'Found: ' + found + '</div>' : '') + '<div class="ik-ctl"><button class="btn-ghost btn-small" onclick="ikUp(\'' + it.id + '\')" aria-label="Move ' + name + ' up"' + (mi === 0 && ii === 0 ? ' disabled' : '') + '>▲</button><button class="btn-ghost btn-small" onclick="ikDown(\'' + it.id + '\')" aria-label="Move ' + name + ' down">▼</button><select class="ik-mv" onchange="ikMoveTo(\'' + it.id + '\',this.value)" aria-label="Module for ' + name + '">' + mods + '</select>' + daysHTML(it)
       + (it.locked ? '' : '<button class="btn-ghost btn-small ik-rm" onclick="ikRemove(\'' + it.id + '\')" aria-label="Remove ' + name + '">Remove</button>') + '</div>' : '') + '</div>';
 }
 function destination(d, inc) {
@@ -958,10 +977,10 @@ function flatItem(rv, it, ii, last) {
   return '<div class="ik-item' + (it.include ? '' : ' ik-off') + '" data-item="' + it.id + '"><div class="ik-row">'
     + (it.locked ? '' : '<input type="checkbox" class="ik-cb" ' + (it.include ? 'checked' : '') + ' onclick="ikToggle(\'' + it.id + '\')" aria-label="Include ' + name + '">')
     + (it.locked ? '<span class="ik-name ik-locked">' + name + '</span>' : '<input class="ik-name" id="ik-n-' + it.id + '" value="' + name + '" onchange="ikName(\'' + it.id + '\',this.value)" aria-label="Topic name" maxlength="120">')
-    + (it.origin === 'material' || it.origin === 'typed' ? '' : '<span class="ik-badge ' + b[1] + '">' + b[0] + '</span>')
+    + (['material', 'typed', 'suggested'].includes(it.origin) ? '' : '<span class="ik-badge ' + b[1] + '">' + b[0] + '</span>')
     + '<button type="button" class="btn-ghost btn-small ik-edit" id="ik-e-' + it.id + '" aria-expanded="' + open + '" aria-label="' + (open ? 'Done editing ' : 'Edit ') + name + '" onclick="ikEdit(\'' + it.id + '\')">' + (open ? 'Done' : 'Edit') + '</button></div>'
     + (note ? '<div class="small ik-info">' + E(note) + '</div>' : '') + spellHTML(it)
-    + (open ? (found ? '<div class="small ik-info">' + (it.origin === 'material' ? 'From your material. ' : '') + 'Found: ' + found + '</div>' : '')
+    + (open ? (it.origin === 'suggested' ? '<div class="small ik-info">Suggested by AI.</div>' : '') + (found ? '<div class="small ik-info">' + (it.origin === 'material' ? 'From your material. ' : '') + 'Found: ' + found + '</div>' : '')
       + '<div class="ik-ctl"><button class="btn-ghost btn-small" onclick="ikUp(\'' + it.id + '\')" aria-label="Move ' + name + ' up"' + (ii === 0 ? ' disabled' : '') + '>▲</button><button class="btn-ghost btn-small" onclick="ikDown(\'' + it.id + '\')" aria-label="Move ' + name + ' down"' + (last ? ' disabled' : '') + '>▼</button>'
       + (it.locked ? '' : '<button class="btn-ghost btn-small ik-rm" onclick="ikRemove(\'' + it.id + '\')" aria-label="Remove ' + name + '">Remove</button>') + '</div>' : '') + '</div>';
 }
@@ -1075,7 +1094,7 @@ const touch = () => { R().touched = true; persist(); repaint(); };
 function ikName(id, v) { const it = find(id); if (!it || it.locked) return; const nv = String(v || '').replace(/\s+/g, ' ').trim().slice(0, 120); if (!nv) { repaint(); return; } if (nv === it.name) return;
   const wasTyped = it.origin === 'typed' || it.origin === 'interpreted', prevOrig = it.orig;
   const r = I.interpretEntry(nv, { kind: R().ctx.kind, level: R().ctx.level, course: R().ctx.course, evidenceIds: new Map(R().all.flatMap(i => (i.nodeIds || []).map(n => [n, 'Another topic in your plan is about this.']))), hasMaterial: R().hasMaterial });
-  if (!it.typed && prevOrig) it.typed = prevOrig; /* the name on the first screen, for its number of days */ it.name = nv; it.orig = nv; if (wasTyped && !it.remembered) nameRemember(prevOrig, { k: 'rename', name: nv }); it.remembered = false; if (it.origin === 'prereq' || it.origin === 'material' || it.origin === 'interpreted') { it.origin = 'typed'; it.auto = ''; } it.nodeIds = (r.status === 'ok' && r.nodeIds.length) ? r.nodeIds : (it.nodeIds || []); it.note = ''; it.skippedWhy = ''; if (root.flag('spellHint')) spellCheck(it, R().ctx); touch(); }
+  if (!it.typed && prevOrig) it.typed = prevOrig; /* the name on the first screen, for its number of days */ it.name = nv; it.orig = nv; if (wasTyped && !it.remembered) nameRemember(prevOrig, { k: 'rename', name: nv }); it.remembered = false; if (it.origin === 'prereq' || it.origin === 'material' || it.origin === 'suggested' || it.origin === 'interpreted') { it.origin = 'typed'; it.auto = ''; } it.nodeIds = (r.status === 'ok' && r.nodeIds.length) ? r.nodeIds : (it.nodeIds || []); it.note = ''; it.skippedWhy = ''; if (root.flag('spellHint')) spellCheck(it, R().ctx); touch(); }
 function ikToggle(id) {
   const rv = R(); const it = find(id); if (!it) return; const wasOptional = isOptional(it), wasCut = it.auto === 'scope'; it.include = !it.include;
   if (it.hand) { it.hand = false; it.auto = it.auto0 || ''; it.skippedWhy = it.why0 || ''; } else { it.hand = true; if (/^(?:exam|behind)$/.test(it.auto)) { it.auto0 = it.auto; it.why0 = it.skippedWhy; } else { delete it.auto0; delete it.why0; } it.skippedWhy = ''; it.auto = ''; } /* hand: the student chose this, so no exam or goal changes it. A second click takes the choice back. */
@@ -1245,6 +1264,6 @@ function ikBuild() {
   }
 }
 
-Object.assign(root, { ikForgetNames, ikGaps, ikAddLink, ikRemoveSource, ikExample, draftIk, ikStartReview: startReview, ikName, ikToggle, ikRemove, ikDays, ikUp, ikDown, ikMoveTo, ikModName, ikModUp, ikModDown, ikNewModule, ikEdit, ikAddTopic, ikEnter, ikDirection, ikMore, ikUseDate, ikFixOrder, ikPick, ikUseOptions, ikKeep, ikAccept, ikSpell, ikBack, ikCancel, ikBuild, ikNext, ikExam, ikSetupBack, ikLevel, ikResume, ikDiscard });
+Object.assign(root, { ikForgetNames, ikGaps, ikAddLink, ikRemoveSource, ikExample, ikSuggest, draftIk, ikStartReview: startReview, ikName, ikToggle, ikRemove, ikDays, ikUp, ikDown, ikMoveTo, ikModName, ikModUp, ikModDown, ikNewModule, ikEdit, ikAddTopic, ikEnter, ikDirection, ikMore, ikUseDate, ikFixOrder, ikPick, ikUseOptions, ikKeep, ikAccept, ikSpell, ikBack, ikCancel, ikBuild, ikNext, ikExam, ikSetupBack, ikLevel, ikResume, ikDiscard });
 root.StudyHallIntakeUI = { leaveStore, tooLong, coverageHTML, namesHTML, _names: { get: namesGet, key: nkey }, classHTML, materialsHTML, newPlanHTML, reviewHTML, bind, resumeCardHTML, _IK: IK, _unitName: unitName, readFile, readLink, textToLines, addFiles, EXAMPLES, active: () => !!IK.rv };
 })(typeof window !== 'undefined' ? window : globalThis);
