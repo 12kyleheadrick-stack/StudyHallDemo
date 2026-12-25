@@ -391,14 +391,15 @@
       /* Until this first check ends, nothing may upload: the combine question is not known yet. If the account cannot be reached the check is simply tried again (every 15 s, then every minute), and the guard stays on: no upload, and no question that might offer to replace plans with an empty account. */
       ui.starting = true;
       var tries = 0;
-      var startCheck = function () {
-        if (!session) { ui.starting = false; return; }
-        var owner = session, unsure = function () { return !!(session === owner && hasWork(host.getState()) && !getEngine().baseExists()); };
-        var again = function () { if (current(owner)) setTimeout(startCheck, ++tries < 4 ? 15000 : 60000); else ui.starting = false; };
+      var startCheck = function (owner) {
+        /* Bound to the login that was open at the reload: a retry never runs for another account. */
+        if (!current(owner)) return;
+        var unsure = function () { return !!(session === owner && hasWork(host.getState()) && !getEngine().baseExists()); };
+        var again = function () { if (current(owner)) setTimeout(function () { startCheck(owner); }, ++tries < 4 ? 15000 : 60000); };
         lookup().then(function (ok) {
           if (!ok) { ui.starting = false; if (host.unverified) host.unverified(); host.render(); return null; }
           /* After a reload the question is gone from memory: ask again when both this device and the account hold plans and nothing has been combined yet. */
-          return backend.get(session.uid).then(function (remote) {
+          return backend.get(owner.uid).then(function (remote) {
             ui.starting = false;
             if (!current(owner)) return null;
             if (remote && unsure()) { ui.choice = true; host.render(); return null; }
@@ -406,7 +407,7 @@
           }, again);
         }, again).then(null, again);
       };
-      setTimeout(startCheck, 1200);
+      var firstOwner = session; setTimeout(function () { startCheck(firstOwner); }, 1200);
     }
     return api;
   }

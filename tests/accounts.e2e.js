@@ -521,6 +521,15 @@ const guestState = (name, id = 'g1') => ({ subjects: [subj(id, name)], quickTask
       await Yb.click('text=I have verified my email'); await Yb.waitForSelector('text=Combine both', { timeout: 15000 });
       ok('trying again after a failed read at sign-in shows the combine question', srvB.docs.u1.blob === cloudB);
       ok('no page errors in the failed-read sign-in flow', Yb.errs.length === 0, Yb.errs.join(' | ')); }
+    { const srvC = fakeFirebase(); const Pa = await open(browser, srvC, { seed: guestState('Biology', 'g3') }); await settings(Pa); await signUp(Pa, 'abe@example.com');
+      await Pa.waitForSelector('text=Add my plans'); await Pa.click('text=Add my plans'); await Pa.waitForSelector('text=I have verified my email'); Object.values(srvC.users)[0].verified = true; await Pa.click('text=I have verified my email');
+      for (let i = 0; i < 100 && !srvC.docs.u1; i++) await Pa.waitForTimeout(50);
+      srvC.users.bee = { uid: 'bee', email: 'bee@example.com', pw: 'pw-123456', verified: true }; srvC.docs.bee = JSON.parse(JSON.stringify(srvC.docs.u1));
+      let pf = 1; await Pa.context().route('**/documents/users/u1**', r => { if (r.request().method() === 'GET' && pf-- > 0) return r.abort(); return r.fallback(); }); // account A's startup read fails
+      await Pa.reload(); await Pa.waitForSelector('#navSet'); await Pa.click('#navSet'); await Pa.waitForTimeout(2500);
+      await Pa.click('button:text-is("Sign out")'); await Pa.waitForTimeout(500); const any = Pa.locator('button:text-is("Sign out anyway")'); if (await any.count()) await any.click(); await Pa.waitForSelector('#acctEmail');
+      await signIn(Pa, 'bee@example.com'); await Pa.waitForTimeout(20000); // longer than A's 15 second retry
+      ok('no page errors when switching accounts during a retry', Pa.errs.length === 0, Pa.errs.join(' | ')); }
     ok('no page errors in the unanswered-question flows', Z.errs.length === 0 && Z2.errs.length === 0, Z.errs.concat(Z2.errs).join(' | ')); }
   const allErrs = [A, B, C, D, E].flatMap(p => p.errs); ok('no page errors during account flows', allErrs.length === 0, allErrs.join(' | '));
   await browser.close(); staticServer.close(); console.log(`${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);
