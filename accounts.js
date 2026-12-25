@@ -399,11 +399,16 @@
         /* Bound to the login that was open at the reload: a retry never runs for another account. */
         if (!current(owner)) return;
         var unsure = function () { return !!(session === owner && hasWork(host.getState()) && !getEngine().baseExists()); };
-        var again = function () { if (current(owner)) setTimeout(function () { startCheck(owner); }, ++tries < 4 ? 15000 : 60000); };
+        var over = false; /* one attempt: it ends once, by an answer, an error or the 30 second limit */
+        var again = function () { if (over) return; over = true; clearTimeout(limit); if (current(owner)) setTimeout(function () { startCheck(owner); }, ++tries < 4 ? 15000 : 60000); };
+        var limit = setTimeout(again, 30000); /* a request that never answers must not block syncing for good */
         lookup().then(function (ok) {
+          if (over) return null; over = true; clearTimeout(limit);
           if (!ok) { ui.starting = false; if (host.unverified) host.unverified(); host.render(); return null; }
           /* After a reload the question is gone from memory: ask again when both this device and the account hold plans and nothing has been combined yet. */
+          over = false; limit = setTimeout(again, 30000);
           return backend.get(owner.uid).then(function (remote) {
+            if (over) return null; over = true; clearTimeout(limit);
             ui.starting = false;
             if (!current(owner)) return null;
             if (remote && unsure()) { ui.choice = true; host.render(); return null; }
