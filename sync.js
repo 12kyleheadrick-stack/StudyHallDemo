@@ -113,12 +113,12 @@
       }
       for (i = e; i > 0; i--) out.push([as - i, bs - i]);
     };
-    /* Compares x with the common copy o. add: the new lines, by the line of o they stand before. has: the lines of o still in x. inside: places in the middle of a replaced part.
+    /* Compares x with the common copy o. add: the new lines, by the line of o they stand before. has: the lines of o still in x. inside: places in the middle of a replaced part. exact: lines replaced one for one.
        A part replaced by as many lines as it had is taken line by line, so every new line has its exact place. */
     var against = function (o, x) {
-      var r = { add: [], has: [], inside: [] }, at = 0, from = 0, g;
+      var r = { add: [], has: [], inside: [], exact: [] }, at = 0, from = 0, g;
       pairs(o, x).concat([[o.length, x.length]]).forEach(function (p) {
-        if (p[1] - from === p[0] - at) for (g = at; g < p[0]; g++) r.add[g] = [x[from + g - at]];
+        if (p[1] - from === p[0] - at) for (g = at; g < p[0]; g++) { r.add[g] = [x[from + g - at]]; r.exact[g] = true; }
         else { r.add[at] = x.slice(from, p[1]); for (g = at + 1; g < p[0]; g++) r.inside[g] = true; }
         r.has[p[0]] = true; at = p[0] + 1; from = p[1] + 1; });
       return r;
@@ -134,7 +134,10 @@
     /* Two equal new lines are the same change only if they replace the same part. In different places the student wrote the line twice, and both stay. */
     for (var g = 0; g <= O.length; g++) {
       if (!W.inside[g] && !L2.inside[g]) put();
-      add(a, W.add[g], g); add(b, L2.add[g], g);
+      /* a line put in front of this one is not the line this one was changed to */
+      if (L2.exact[g] && W.has[g]) { add(a, W.add[g], g); put(); add(b, L2.add[g], g); }
+      else if (W.exact[g] && L2.has[g]) { add(b, L2.add[g], g); put(); add(a, W.add[g], g); }
+      else { add(a, W.add[g], g); add(b, L2.add[g], g); }
       if (g < O.length && W.has[g] && L2.has[g]) { put(); out.push(O[g]); }
     }
     put();
