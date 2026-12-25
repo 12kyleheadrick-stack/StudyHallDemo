@@ -1,5 +1,43 @@
 # Decision and knowledge log
 
+## 2026-12-25 - AI practice questions (flag `aiPractice`, off)
+- Kyle asked for practice that AI writes on the fly, with answers checked before a student sees them, and approved building it switched off, a test of about 60 topics for under $1, and $1.50 of AI a month per member for it (on top of $0.75 for plans; the shared budget did not change).
+- Chosen: Haiku writes, a second blind request solves, only matching answers are kept. Rejected for now: Sonnet as the checker (about ten times the cost), and typed answers (hard to compare safely).
+- AI sets do not count for the Mastery lock, so a wrong answer can never block a student. Reports go by email, so no question text is stored on our server.
+- The same AI can be wrong twice. Nothing is turned on before the accuracy test (`qa/practice-accuracy.mjs`, target: at most 1 wrong answer in 100) and Kyle's yes. Undo: the flag, or `PRACTICE_ENABLED = "false"` and a deploy.
+
+## 2026-12-25 - The request is the front door (flag `askFirst`, off)
+- Kyle's new direction: "an app where students can prompt a schedule fit whatever they need and use whatever they need to make it". Premium covers anything beyond the basic catalog; the student always edits the list first.
+- A request the catalog answers completely is free and never leaves the device. A half-understood request ("the first 2 weeks of ...", "but not ...") is never answered from the catalog, because a wrong list is worse than asking.
+- Off until Kyle approves the screenshots. It does not depend on Premium, so it can go on earlier.
+
+## 2026-12-25 · Notes beside each topic (flag `noteSide`, on)
+- One text per topic, always at hand while studying: beside the steps on a wide screen (it can be hidden, and stays hidden on that device), a sheet from the bottom edge under 1000px, and a Notes tab per plan with search and print. The box leaves the Review step.
+- Rejected: notes per step (one topic's notes in four places), and a separate notebook page only (too far from the video).
+- Notes are never a scheduled step and add no time. Opening and closing changes the page in place and never redraws it, because a redraw would restart a playing video.
+- Notes of a topic that left the plan are listed at the end of the tab, where they can be deleted after a question.
+- Turned on for everyone on 2026-12-25: Kyle asked for finished work to go on for students without a separate approval. Not tried on a real phone or tablet yet; the on-screen keyboard was only simulated.
+- Rollback: set `noteSide` to false. No data changes.
+
+## 2026-12-25 · Notes on a topic can no longer get lost
+- Kyle approved notes beside each topic (mockups, "Yes, build it"), with the three ways the existing notes box lost work fixed first. This entry is that fix; the new screens follow behind a flag.
+- Before: text was stored only when the box was left, so closing the tab lost it; anything past 2,000 characters was cut without a word; the same note edited on two devices or tabs kept one version.
+- Now: typing goes into the plan at once and into storage within half a second, and right away when the page is hidden or left. The limit is 20,000 characters per topic; an addition that does not fit is stopped before it enters the box, with a message under it, and nothing is cut. Two exceptions, so that nothing gets lost: text moved by dragging inside the box, and letters composed by a keyboard helper, may go slightly past the limit. Notes changed on both sides are merged by line (`mergeText` in sync.js): every line written since the common copy stays, and a line both sides rewrote stays in both versions. The same new line counts once only where both sides changed the same part of the text; the same words written in two different places stay twice. When it is unclear, the merge keeps a line too many rather than one too few. One known exception: one side adds a line in front of another, and the other side replaces that other line with several lines, one of them with the same words (`mergeText('X\nA\nB', 'Y\nX\nB', 'A\nB')`). The words are then there once. Keeping both would double a line that both sides typed whenever one of them also changed the next line, which is more common. Also known: a line one side removed is removed, so if a note holds two versions of a paragraph and each device deletes a different one before they sync, both are gone.
+- Chosen: a line one side removed is removed even if the other side has it unchanged. A line both rewrote appears twice on purpose: a double line is easy to tidy, a lost one is gone.
+- Found by the independent review and fixed before release: text typed in a view-only account plan could land in the guest's copy of the same plan at sign-out (a box now belongs to the saved plans it was filled from); notes with thousands of short lines doubled at each conflict; text added elsewhere while a plan was view only was replaced when it opened again.
+- Known and accepted: one long paragraph changed on two devices is there twice after the merge.
+- Same field (`topicMeta[topic].notes`), no migration. Rollback: revert the commit (an older version still cuts a long note to 2,000 characters when that note is edited in it, also on a device that has not updated yet).
+
+## 2026-12-25 · Topics from a written request (flag `aiTopics`, off)
+- Kyle asked that a student can write "the first 2 weeks of macroeconomics" or "become a better Java programmer" and get topics that make sense.
+- Part of Premium: same sign-in, 20 plans, $0.75 per member and monthly total. A separate flag, so it can be shown or undone without touching the file reader.
+- Suggested topics are saved with the unfinished review, because the first version lost a paid answer on reload (found by independent QA). A plan name taken from an answer gives way to the next answer or file.
+- 2026-12-25 Kyle raised the AI limit per member from $0.75 to $2.25 a month for AI practice (monthly total unchanged). It is not in the code yet: plans keep their own $0.75, and practice gets a separate $1.50 when it is built, so practice can never use up plans.
+- The AI gets the app's own topic names for that subject and is told to prefer them. It returns only names in an order. Books, links and advice are not asked for and addresses are dropped, because nothing here could check them.
+- The page says that AI chose the topics, how it read the request, that it has not seen the class, and how many topics the app has no entry for.
+- With files the file reader is used, never both. Rejected: mixing them, because "never add topics the material does not name" is the rule for files.
+- Not tested yet with the real AI: that needs the Worker deployed from Kyle's PC and the owner account.
+
 ## 2026-12-24 · Skills the goal asks for come before the class order (flag `aiPlans`, off)
 - Kyle chose "Fix it now" after a try with the real AI: "algebra first, then limits" still put Limits before Factoring, because a skill that the class lists itself kept its week.
 - When Premium names skills for a goal they come first in the order it gives (`goal.skills`, at most 20). One that the files list is marked `listed` by the server and moved, not added twice. Goals that name no skills keep the class order.
@@ -729,3 +767,35 @@ Kyle allowed work on saved data as long as it makes the data safer and never lea
 - 2026-12-25 Day list redesign (Kyle: screen too busy, too boxy, too much green, wanted Canvas-style): flag `listDay`, on at Kyle's request after he picked the teal color from three mockups. Day = collapsible header, topic = bold subheading, steps = plain rows each with a Start button, one thin color bar, full desktop width (date column left). Light tone gets pale cards. Old card layout stays when the flag is off (tests pin it off). `simpleDay` (one-row cards) was the first try and stays off. Rollback: `?flag=listDay:off` or set the default false.
 - 2026-12-25 Review checkpoints (Kyle: the review is confusing, break it up, every few days with the past few days of material, between modules/days, needed to pass with the parental lock, 75%; "only put lock on for students with the parental lock"): flag `reviewStops`, on since Kyle approved it by card the same day, without a Codex review (his choice for this PR; an independent Claude QA pass was done twice). They are computed from the schedule instead of being saved as blocks, so existing plans get them without a migration. Topic practice keeps its own 80% lock mark; checkpoints have a separate one. Rollback: set the flag to false.
 - 2026-12-25 Email confirm and first sync (Kyle: no copy-and-paste step; Codex found holes): after the email link is tapped the app notices on its own (check on tab focus and every few seconds with backoff). Nothing uploads while the "combine or add plans" question is open or the first account check is unfinished (PR #334); a startup read that never answers is dropped after 30 s and retried; if an account copy appears between the first look and the first sync, `sync()` takes a `guard` and the student is asked instead of being merged silently. Tried and rejected: waiving Codex (needs Kyle's yes). Known and left: signing out or reloading while the question is open still skips it on the live site.
+
+## 2026-12-25 - Launch check, batch 1
+- Finishing the last step on the topic page now completes the topic at once (`settleTopic`, before: only topics split over days; the others counted only after a reload). Undoing a step opens it again. With the Mastery lock on, steps alone still never complete a topic.
+- The bottom bar and top navigation open a page at its top. "Up next" leaves out finished topics.
+- Day list: the date column on computers is drawn on the day, so it is as tall as the day. The scroll-to-top button sits in the middle there: on the right it covered the Start buttons, on the left the topic checkboxes.
+- Only an undo opens a finished topic again. Doing a step never does: a topic removed from a plan and added again is still finished but has new, open steps (found by the independent review).
+- Left as is: two devices each finish one of the last two steps after an undo. Every step is kept, but the topic needs one tick by hand.
+
+
+## 2026-12-25 - Launch check, batch 2: radicals
+- Topics such as "Simplifying radicals" got exponent-rule questions (x^2 * x^5, bacteria), because one library entry served both. They now get their own generated practice, chosen by the wording (simplify, add, multiply, divide or a mix).
+- Practice already answered keeps its old questions: new question versions 5 and 6, used only for these topics (saved marks hold no questions, see `questionVersion`).
+- Left as is: "Joints" and "Muscle contraction" share one hand-written set, as do "Tissue types" and "Anatomical terminology". Right subject, but broad. Splitting them also needs a new question version, so do it together with other content work.
+
+## 2026-12-25 - Launch check, batch 3: practice that fits the topic
+- Problem: one set served a whole chapter. "Joints" and "Muscle contraction" had the same questions, "Heart" and "Blood typing" too, and "One-step equations" got multi-step ones.
+- Fix: `FOCUS` (`catalog/focus.js`) picks a closer set after `materialOf()` chose the subject and the broad set. 20 new anatomy sets (120 terms, 80 questions) and 47 generated algebra sets, one per skill; existing narrower library entries are used where there was one. `materialOf()` itself did not change, except that fluid balance and the pancreas now have material.
+- Topics that name several things ("Heart and blood vessels") or a whole system keep the broad set.
+- Saved work: answered practice keeps its questions and its marks. New practice uses question versions 5 and 6. A topic that already has flashcards keeps those and gets no second set.
+- Undo: do not revert the version 5 and 6 code, because marks earned on a closer set would then sit beside the broad questions. To switch it off, give tests without answers versions 3 and 4 again in `questionVersion`. A tab still open on the old page has the same mismatch until it reloads (known and accepted).
+- Found by the independent review and fixed: generated math reached a chemistry topic ("Mixtures and separation techniques"), and combined topics ("Brain and spinal cord") lost half their content.
+- Rejected: changing the rows of `materialOf()` (every saved test and card would move), and loosening word patterns.
+- Tested by putting generated answers back into their questions with a separate small calculator (`tests/focus.test.js`), not only by shape.
+
+## 2026-12-25 - Launch check, batch 4: Chemistry and Biology practice that fits the topic
+- The same change as batch 3 for Chemistry and Biology. New hand-written sets in `catalog/focus-science.js`, and calculations in `catalog/focus-chem.js` (moles, limiting reactants, gas laws, pH, half-life and so on).
+- A chemistry calculation set may stand in for a hand-written broad set. That is allowed only for the subjects in its `kinds`, so algebra sets still never reach a chemistry topic.
+- No new question version was needed: a chemistry or biology test answered since batch 3 was stored as version 3 or 4, because there was no closer set to differ from.
+- Common topics that had no practice have some now (rows in `catalog/material.js`): succession, dihybrid crosses, flowers, unit conversions in chemistry, resonance, pOH, heat of formation, light and spectra.
+- Whole-chapter topics ("Acids and bases", "Photosynthesis") and topics that name several things keep the broad set.
+- Every calculated answer is worked out a second time in `tests/focus.test.js` from the text of the question alone.
+- Found by the independent review and fixed: typing "+2" for a charge or "40 g" for a mass was marked wrong (`units` in `typedNum`), 13 topics got a wrong set ("Mass-energy equivalence" matched "valence"), and rows in `catalog/material.js` changed old practice of topics that already had some. Those rows now match only names that had nothing; a comparison with the live version over question versions 0 to 4 shows no other change.

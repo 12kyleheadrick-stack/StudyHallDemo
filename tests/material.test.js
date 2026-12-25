@@ -141,7 +141,7 @@ const LEGACY = S => Object.fromEntries(Object.entries(S).map(([name, T]) => [nam
   const r = await p.evaluate(W => {
     const I = StudyHallIntake, out = { bad: [], kinds: [], first: [], old: {} }, dead = m => !m || !(m.cat || m.e);
     Object.entries(TOPIC_MATERIAL).forEach(([id, to]) => { if (!I.BY[id]) out.bad.push('unknown topic ' + id); else if (to !== 0 && dead(nodeMaterial(id))) out.bad.push(id + ' -> ' + to + ' finds nothing'); });
-    TOPIC_WORDS.forEach(w => { if (w[2] !== 0 && (w[2][0] === '~' ? !QLIB.some(c => c.re.source === w[2].slice(1)) : !I.BY[w[2]] || dead(nodeMaterial(w[2])))) out.bad.push('words ' + w[1] + ' -> ' + w[2]); });
+    TOPIC_WORDS.forEach(w => { if (w[2] !== 0 && (/^[#=]/.test(w[2]) ? !libEntry(w[2]) : w[2][0] === '~' ? !QLIB.some(c => c.re.source === w[2].slice(1)) : !I.BY[w[2]] || dead(nodeMaterial(w[2])))) out.bad.push('words ' + w[1] + ' -> ' + w[2]); });
     /* library entries stay inside the kinds listed for the topic */
     /* these share material with a neighbouring subject on purpose: gas laws, acid-base balance, memory, the Renaissance, presentations */
     const SHARED = { idealgas: 'chemistry', ph_gaskin: 'chemistry', pd_gaslaw: 'chemistry', fluidbal: 'chemistry', st_mem: 'psychology', st_present: 'english', ar_renaiss: 'history' };
