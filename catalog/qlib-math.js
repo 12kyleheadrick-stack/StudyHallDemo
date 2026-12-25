@@ -14,10 +14,11 @@
   const Cn = (n, k) => { let v = 1; for (let i = 1; i <= k; i++) v = v * (n - k + i) / i; return Math.round(v); };
   const dec = (n, dp) => D(n / Math.pow(10, dp));
   const TR = [[3, 4, 5], [5, 12, 13], [8, 15, 17], [6, 8, 10], [7, 24, 25]];
+  const SF = [2, 3, 5, 6, 7, 10]; /* no square factor */
   const med = a => { const s = srt(a), n = s.length; return n % 2 ? s[(n - 1) / 2] : (s[n / 2 - 1] + s[n / 2]) / 2; };
   const J = a => a.join(', ');
   const co = k => k === 1 ? '' : k + ' ';
-  const clean = e => { const w = g => (r, L) => { const q = g(r, L); q.q = q.q.replace(/(^|[^0-9A-Za-z.\/^])1(?=[a-z(])/g, '$1'); return q; }; e.drill = (e.drill || []).map(w); e.word = (e.word || []).map(w); return e; };
+  const clean = e => { const w = g => (r, L) => { const q = g(r, L); q.q = q.q.replace(/(^|[^0-9A-Za-z.\/^])1(?=[a-z(])/g, '$1'); return q; }, keep = g => Object.assign(w(g), g.fits ? { fits: g.fits } : {}); e.drill = (e.drill || []).map(keep); e.word = (e.word || []).map(w); return e; };
   return [
 /* ---------- arithmetic and pre-algebra ---------- */
 { re: /integers|negative numbers/, drill: [
@@ -867,6 +868,26 @@
   (r, L) => { const a = ri(r, 2, 6), b = ri(r, 1, L), c = ri(r, 2, 4); return { q: 'Use synthetic division to divide ' + a + 'x^2 + ' + b + 'x + 1 by x - ' + c + '. The quotient is ' + a + 'x plus what number?', ans: String(b + a * c) }; }],
   word: [(r, L) => { const w = ri(r, 2, L), l = ri(r, 1, L); return { q: 'A rectangle has area x^2 + ' + (w + l) + 'x + ' + (w * l) + ' and width x + ' + w + '. Its length is x plus what number?', ans: String(l) }; },
     (r, L) => { const c = ri(r, 1, 5), b = ri(r, 1, L); return { q: 'A model for profit is f(x) = x^2 + ' + b + 'x. Dividing f(x) by x - ' + c + ' leaves a remainder equal to f(' + c + '). What is it?', ans: String(c * c + b * c) }; }] },
+/* Radicals in topics that used to share the exponent rules (radicalKind in app.js). Each drill says which wording it fits (`fits`), so "Multiplying radicals" gets products. */
+{ re: /^radical practice$/, drill: Object.entries({
+    simplify: [
+      r => { const a = ri(r, 2, 9), b = pick(r, SF); return { q: '√' + (a * a * b) + ' = ?√' + b + '. Which number goes in place of the question mark?', ans: String(a) }; },
+      r => { const a = ri(r, 2, 9), b = pick(r, SF); return { q: 'Simplify √' + (a * a * b) + ' as far as you can. Which number is left under the root?', ans: String(b) }; },
+      r => { const n = ri(r, 2, 6); return { q: 'What is the cube root of ' + (n * n * n) + '?', ans: String(n) }; }],
+    add: [
+      r => { const b = pick(r, SF), x = ri(r, 2, 9), y = ri(r, 2, 9); return { q: x + '√' + b + ' + ' + y + '√' + b + ' = ?√' + b + '. Which number goes in place of the question mark?', ans: String(x + y) }; },
+      r => { const b = pick(r, SF), y = ri(r, 2, 7), x = y + ri(r, 2, 8); return { q: x + '√' + b + ' - ' + y + '√' + b + ' = ?√' + b + '. Which number goes in place of the question mark?', ans: String(x - y) }; },
+      r => { const b = pick(r, SF), x = ri(r, 2, 5), y = x + ri(r, 1, 3); return { q: '√' + (x * x * b) + ' + √' + (y * y * b) + ' = ?√' + b + '. Which number goes in place of the question mark?', ans: String(x + y) }; }],
+    multiply: [
+      r => { const b = pick(r, SF), k = ri(r, 2, 5); return { q: 'What is √' + b + ' × √' + (b * k * k) + '?', ans: String(b * k) }; },
+      r => { const b = pick(r, SF), x = ri(r, 2, 6); return { q: 'What is (' + x + '√' + b + ')²?', ans: String(x * x * b) }; },
+      r => { const a = pick(r, SF), b = pick(r, SF.filter(x => x !== a)); return { q: '√' + a + ' × √' + b + ' = √?. Which number goes in place of the question mark?', ans: String(a * b) }; }],
+    divide: [
+      r => { const b = pick(r, SF), k = ri(r, 2, 9); return { q: 'What is √' + (b * k * k) + ' / √' + b + '?', ans: String(k) }; },
+      r => { const b = pick(r, SF), k = ri(r, 2, 9); return { q: 'Rationalize the denominator: ' + (b * k) + ' / √' + b + ' = ?√' + b + '. Which number goes in place of the question mark?', ans: String(k) }; }]
+  }).flatMap(([k, l]) => l.map(g => Object.assign(g, { fits: k }))),
+  word: [r => { const b = pick(r, SF), a = ri(r, 2, 7); return { q: 'A square tile has an area of ' + (a * a * b) + ' square cm. Its side is ?√' + b + ' cm long. Which number goes in place of the question mark?', ans: String(a) }; },
+    r => { const a = ri(r, 2, 12); return { q: 'The two short sides of a right triangle are both ' + a + ' cm. The long side is ?√2 cm. Which number goes in place of the question mark?', ans: String(a) }; }] },
 { re: /^radical equation practice$/, info: { module: 'Algebra', desc: 'Solving equations with the variable under a root.', key: ['Get the root alone on one side first.', 'Square both sides to remove a square root, cube both sides for a cube root.', 'Check every answer: squaring can add solutions that do not work.'] }, drill: [
   (r, L) => { const a = ri(r, 1, L), b = ri(r, 2, 9); return { q: 'Solve for x: sqrt(x + ' + a + ') = ' + b, ans: String(b * b - a) }; },
   (r, L) => { const a = ri(r, 1, L), b = ri(r, 2, 9); return { q: 'Solve for x: sqrt(x) + ' + a + ' = ' + (a + b), ans: String(b * b) }; },
