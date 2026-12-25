@@ -50,7 +50,8 @@
     if (!force && Date.now() < session.expiresAt) return Promise.resolve(session.idToken);
     return post(ST + '?key=' + encodeURIComponent(cfg.apiKey), 'grant_type=refresh_token&refresh_token=' + encodeURIComponent(session.refreshToken), true).then(function (j) { requireCurrent(owner); var n = fromAuth(j, owner.email); if (n.uid !== owner.uid) throw new Error('Account changed'); session.idToken = n.idToken; session.refreshToken = n.refreshToken || session.refreshToken; session.expiresAt = n.expiresAt; saveSession(); return session.idToken; });
   }
-  function lookup() { var owner = session; return refresh(true).then(function (t) { requireCurrent(owner); return post(IT + 'accounts:lookup?key=' + encodeURIComponent(cfg.apiKey), { idToken: t }); }).then(function (j) { requireCurrent(owner); var u = (j.users || [])[0] || {}; session.emailVerified = !!u.emailVerified; saveSession(); return session.emailVerified; }); }
+  var lookupSeq = 0; /* only the newest lookup may change the verified flag: an old answer that arrives late must not undo a newer one */
+  function lookup() { var owner = session, seq = ++lookupSeq; return refresh(true).then(function (t) { requireCurrent(owner); return post(IT + 'accounts:lookup?key=' + encodeURIComponent(cfg.apiKey), { idToken: t }); }).then(function (j) { requireCurrent(owner); var u = (j.users || [])[0] || {}; if (seq !== lookupSeq) return !!session.emailVerified; session.emailVerified = !!u.emailVerified; saveSession(); return session.emailVerified; }); }
 
   /* Firestore backend for the sync engine: users/{uid}. rev is the document's updateTime (used as the write precondition). */
   function docUrl(uid) { return FS + 'projects/' + encodeURIComponent(cfg.projectId) + '/databases/(default)/documents/users/' + encodeURIComponent(uid); }
