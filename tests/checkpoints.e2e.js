@@ -31,6 +31,7 @@ const SEVEN = ['Mitosis', 'Photosynthesis', 'Cell cycle', 'Meiosis', 'DNA replic
 
   // ---- off: nothing changes
   let p = await mk('off');
+  ok('flag is on by default', await p.evaluate(() => FLAG_DEFAULTS.reviewStops === true));
   ok('flag off: no checkpoint in the schedule', (await p.locator('.cp-stop').count()) === 0);
   ok('flag off: the daily bring-back box is still there', (await p.locator('.recall').count()) > 0);
   await finish(p, SEVEN.slice(0, 3)); await lockOn(p); ok('flag off: the lock opens the next topic as before', await p.evaluate(() => !MAS.locked(state.subjects[0], 'Meiosis')));
@@ -113,6 +114,7 @@ const SEVEN = ['Mitosis', 'Photosynthesis', 'Cell cycle', 'Meiosis', 'DNA replic
   p = await mk('on', ['<img src=x onerror=alert(1)>', "It's a 'quoted' topic", 'Mitosis', 'Photosynthesis and a very long topic name that goes on and on for a phone screen'], { width: 390, height: 844 });
   ok('odd names are shown as text', (await p.locator('.cp-stop img').count()) === 0); await p.click('.cp-stop >> text=Start'); ok('and the button still works', await p.evaluate(() => state.view === 'check'));
   for (const w of [390, 820, 1440]) { await p.setViewportSize({ width: w, height: 900 }); for (const v of ['check', 'subject', 'dashboard']) { await p.evaluate(v => { state.view = v; render(); }, v); ok(v + ' has no sideways scroll at ' + w, await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth)); } }
+  await p.setViewportSize({ width: 390, height: 844 }); ok('one endless word as plan and topic name still fits a phone', await p.evaluate(() => { const s = state.subjects[0], w = 'x'.repeat(120), t = s.topics[0]; s.name = w; s.topics[0] = w; Object.values(s.schedule).flat().forEach(a => { if (a.topic === t) a.topic = w; }); state.subjects.push({ ...JSON.parse(JSON.stringify(s)), id: 'two' }); save(); return ['dashboard', 'subject', 'check'].every(v => { if (v === 'check') openCheck(s.id, w); else { state.view = v; render(); } return document.documentElement.scrollWidth <= innerWidth; }); }));
   ok('no page errors', !errs.length, errs.slice(0, 3));
   await b.close(); srv.close(); console.log(pass + ' passed, ' + fail + ' failed'); process.exit(fail ? 1 : 0);
 })();

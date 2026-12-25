@@ -1427,7 +1427,7 @@ html.list-day[data-tone=light] .day-ld .week-label{color:var(--text)}
 
 /* ===== CHECKPOINTS (flag reviewStops): a band between two study days, and the page with the questions. No box: a gold bar and a line above and below. */
 .cp-stop{--cp:#f2c14e;display:flex;align-items:center;gap:var(--s4);margin:var(--s5) 0;padding:var(--s4);border-left:4px solid var(--cp);border-top:1px solid var(--border);border-bottom:1px solid var(--border)}
-.cp-stop .grow{min-width:0}
+.cp-stop .grow,.cp-page{min-width:0;overflow-wrap:anywhere}
 .cp-t{font-size:18px}
 .cp-names{margin:2px 0;overflow-wrap:anywhere}
 .cp-stop.is-done{--cp:#1F8A4C}
