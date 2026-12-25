@@ -116,10 +116,15 @@
     /* the lines of x that are not in o, by the line of o they stand before, and which lines of o are still in x */
     var against = function (o, x) { var r = { add: [], has: [] }, at = 0, from = 0; pairs(o, x).concat([[o.length, x.length]]).forEach(function (p) { r.add[at] = x.slice(from, p[1]); r.has[p[0]] = true; at = p[0] + 1; from = p[1] + 1; }); return r; };
     var O = lines(base), W = against(O, lines(w)), L2 = against(O, lines(l)), out = [];
+    /* New lines are compared between two lines of the common copy that both sides still have, not only at the same place: if one side also changed the line above, the same new line stands at another place there.
+       Lines without a partner go in the order of their places in the common copy. */
+    var a = [], b = [], add = function (to, from, g) { (from || []).forEach(function (x) { to.push([x, g]); }); }, text = function (x) { return x[0]; };
     for (var g = 0; g <= O.length; g++) {
-      var a = W.add[g] || [], b = L2.add[g] || [], x = 0, y = 0;
-      pairs(a, b).concat([[a.length, b.length]]).forEach(function (p) { for (; x < p[0]; x++) out.push(a[x]); for (; y < p[1]; y++) out.push(b[y]); if (x < a.length) out.push(a[x]); x++; y++; });
-      if (g < O.length && W.has[g] && L2.has[g]) out.push(O[g]);
+      add(a, W.add[g], g); add(b, L2.add[g], g); if (g < O.length && !(W.has[g] && L2.has[g])) continue;
+      var x = 0, y = 0;
+      pairs(a.map(text), b.map(text)).concat([[a.length, b.length]]).forEach(function (p) { while (x < p[0] || y < p[1]) out.push((y >= p[1] || x < p[0] && a[x][1] <= b[y][1] ? a[x++] : b[y++])[0]); if (x < a.length) out.push(a[x][0]); x++; y++; });
+      if (g < O.length) out.push(O[g]);
+      a = []; b = [];
     }
     return out.join('\n');
   }
