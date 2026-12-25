@@ -439,6 +439,7 @@ function bindPlan(form) {
     for (const [id,value] of Object.entries(previous)) { const box = document.getElementById(id); if (box) box.value = value; }
     root.topicHint(document.getElementById('topicsInput'));
     planInputs.delete(draft);
+    const g = document.getElementById('ik-goal'); if (g) draftIk(g); /* what the request means depends on the topics that just came back */
   }
   document.querySelector('#app .p4-sample')?.addEventListener('click', () => {
     const name = document.getElementById('planName'), topics = document.getElementById('topicsInput');
