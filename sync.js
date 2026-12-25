@@ -100,7 +100,7 @@
     var O = lines(base), W = against(O, lines(w)), L2 = against(O, lines(l)), out = [];
     for (var g = 0; g <= O.length; g++) {
       var a = W.add[g] || [], b = L2.add[g] || [], x = 0, y = 0;
-      pairs(a, b).concat([[a.length, b.length]]).forEach(function (p) { out = out.concat(a.slice(x, p[0]), b.slice(y, p[1]), a.slice(p[0], p[0] + 1)); x = p[0] + 1; y = p[1] + 1; });
+      pairs(a, b).concat([[a.length, b.length]]).forEach(function (p) { for (; x < p[0]; x++) out.push(a[x]); for (; y < p[1]; y++) out.push(b[y]); if (x < a.length) out.push(a[x]); x++; y++; });
       if (g < O.length && W.has[g] && L2.has[g]) out.push(O[g]);
     }
     return out.join('\n');
