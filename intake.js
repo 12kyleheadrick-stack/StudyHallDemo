@@ -1474,17 +1474,21 @@ const ASK_LEAD = /^(?:please|pls|hi|hey|can you|could you|i want|i wanna|i need|
 /* All that may follow "my test" for the rest to be about the date. Anything else, such as "on DNA only" or "except fiscal policy", changes which topics are meant, so then nothing is answered for free. */
 const ASK_MONTH = '(?:jan|feb|mar|apr|may|june?|july?|aug|sept?|oct|nov|dec)(?:uary|ruary|ch|il|ust|ember|tember|ober)?\\.?', ASK_NUM = '(?:\\d{1,3}|an?|one|two|three|four|five|six|seven|eight|nine|ten|(?:a )?few|(?:a )?couple(?: of)?)';
 /* A number counts only as part of a date ("in 2 weeks", "May 4", "the 20th"): "my exam 2" and "unit 3" name a part of the class. */
-const ASK_DATE = '(?:,?\\s+(?:' + ASK_NUM + '\\s+(?:days?|weeks?|months?)|' + ASK_MONTH + '(?:\\s+\\d{1,2}(?:st|nd|rd|th)?(?!\\d))?(?:,?\\s+20\\d\\d)?|(?:on |by |before )?(?:the )?\\d{1,2}(?:st|nd|rd|th)?\\s+(?:of\\s+)?' + ASK_MONTH + '(?:,?\\s+20\\d\\d)?|(?:on|by) the \\d{1,2}(?:st|nd|rd|th)|\\d{1,2}[/-]\\d{1,2}(?:[/-]\\d{2,4})?|that|which|is|are|starts?|begins|coming|up|due|on|in|by|at|the|end|of|this|next|about|around|day|week|month|year|semester|spring|summer|fall|winter|today|tonight|tomorrow|(?:mon|tues|wednes|thurs|fri|satur|sun)day))*';
-const ASK_TAIL = /\s+(?:class|course|unit|test|exam|quiz|midterm|final)$/i, ASK_WHEN = new RegExp('[,.]?\\s+(?:for|before|by) (?:my|the|a|an)?\\s*(?:next |upcoming )?(?:class|course|unit|test|exam|quiz|midterm|final)' + ASK_DATE + '$', 'i');
+const ASK_STEP = new RegExp('^,?\\s+(?:' + ASK_NUM + '\\s+(?:days?|weeks?|months?)|(?:the )?\\d{1,2}(?:st|nd|rd|th)?\\s+(?:of\\s+)?' + ASK_MONTH + '(?:,?\\s+20\\d\\d)?|' + ASK_MONTH + '(?:\\s+\\d{1,2}(?:st|nd|rd|th)?(?!\\d))?(?:,?\\s+20\\d\\d)?|(?:on|by) the \\d{1,2}(?:st|nd|rd|th)|\\d{1,2}[/-]\\d{1,2}(?:[/-]\\d{2,4})?|that|which|is|are|starts?|begins|coming|up|due|on|in|by|at|the|end|of|this|next|about|around|day|week|month|year|semester|spring|summer|fall|winter|today|tonight|tomorrow|(?:mon|tues|wednes|thurs|fri|satur|sun)day)(?![\\p{L}\\d])', 'iu');
+/* Step by step and never back, so a long text costs no more than its length. */
+const onlyDate = s => { for (let m; s; s = s.slice(m[0].length)) if (!(m = ASK_STEP.exec(s))) return false; return true; };
+const ASK_TAIL = /\s+(?:class|course|unit|test|exam|quiz|midterm|final)$/i, ASK_WHEN = /[,.]?\s+(?:for|before|by) (?:(?:my|the|an?) )?(?:next |upcoming )?(?:class|course|unit|test|exam|quiz|midterm|final)(?![\p{L}\d])/giu;
 const HOW_WORDS = '(?:(?:mostly|more|with more|lots of|a lot of) (?:practice|videos)(?: problems| questions)?(?: and (?:more )?(?:practice|videos))?|(?:and )?no studying on (?:weekends|\\p{L}+days))';
-const ASK_HOW = new RegExp(',? ' + HOW_WORDS + '$', 'iu'), ASK_ASIDE_ONLY = new RegExp('^(?:' + HOW_WORDS + '|(?:my|the|i have (?:a|my|the)) (?:test|exam|final|quiz|midterm|class)' + ASK_DATE + '|(?:it|class) (?:is|starts)' + ASK_DATE + ')$', 'iu');
+const ASK_HOW = new RegExp(',? ' + HOW_WORDS + '$', 'iu'), ASK_HOW_ONLY = new RegExp('^' + HOW_WORDS + '$', 'iu'), ASK_ABOUT = /^(?:(?:my|the|i have (?:a|my|the)) (?:test|exam|final|quiz|midterm|class)|(?:it|class) (?:is|starts))(?![\p{L}\d])/iu;
+const aside = t => { const m = ASK_ABOUT.exec(t); return ASK_HOW_ONLY.test(t) || !!m && onlyDate(t.slice(m[0].length)); };
+const noWhen = s => { for (const m of s.matchAll(ASK_WHEN)) if (onlyDate(s.slice(m.index + m[0].length))) return s.slice(0, m.index); return s; };
 const unitKey = (s, own) => (own ? s.toLowerCase().replace(/^.*?: /, '') : s.toLowerCase()).replace(/&/g, 'and').trim();
 function catalogAsk(goal, today) {
   /* when the test is and how to study are read by goal.js: they say nothing about what the topics are */
-  const said = oneBreak(goal || '').split(/(?<=[.!?;])\s+|\n+/).map(t => t.replace(/[.!?;\s]+$/, '').replace(ASK_HOW, '')).filter(t => t.trim() && !ASK_ASIDE_ONLY.test(t)); if (said.length !== 1 || said[0].length > 160) return null;
+  const said = oneBreak(goal || '').split(/(?<=[.!?;])\s+|\n+/).map(t => t.replace(/[.!?;\s]+$/, '').replace(ASK_HOW, '')).filter(t => t.trim() && !aside(t.trim())); if (said.length !== 1 || said[0].length > 160) return null;
   let x = clean1(pullDates(said[0], today, false, true).rest).replace(/[.!?,\s]+$/, ''); if (!x) return null;
   const lead = s => { for (let was = ''; was !== s;) { was = s; s = s.replace(ASK_LEAD, ''); } return s; };
-  x = lead(x.replace(ASK_WHEN, '')).replace(/\s+(?:on|in|by|due|is|coming|up)$/i, '').replace(ASK_TAIL, ''); if (!x) return null;
+  x = lead(noWhen(x)).replace(/\s+(?:on|in|by|due|is|coming|up)$/i, '').replace(ASK_TAIL, ''); if (!x) return null;
   const units = part => {
     const key = unitKey(part), cls = CLASS_UNITS.find(c => c[0].test(key)); if (cls) return cls[2].flatMap(m => NODES.filter(n => n.kind === cls[1] && n.mod === m));
     const hit = NODES.filter(n => n.mod && unitKey(n.mod, true) === key); return new Set(hit.map(n => n.kind)).size === 1 && hit.length > 2 && hit.length <= 40 ? hit : null;
