@@ -23,7 +23,7 @@ const watched = (fetchFn, key, seen) => async (url, o) => {
     if (r.ok) { if (j.stop_reason !== 'end_turn') seen.problem = 'the AI stopped early (' + j.stop_reason + ')'; }
     else seen.problem = 'HTTP ' + r.status + ' ' + words(((j.error || {}).type || '') + ': ' + ((j.error || {}).message || ''), key);
   } catch { if (!r.ok) seen.problem = 'HTTP ' + r.status; else if (o.signal && o.signal.aborted) seen.problem = 'no answer in 60 seconds'; }
-  if (!r.ok) { seen.status = r.status; seen.stop = r.status < 500 && r.status !== 429; if (HELP[r.status]) seen.problem += '. ' + HELP[r.status]; seen.wait = Math.min(60, Math.max(1, +(r.headers.get('retry-after') || 20) || 20)); }
+  if (!r.ok) { seen.status = r.status; seen.stop = r.status < 500 && r.status !== 429; if (HELP[r.status]) seen.problem += '. ' + HELP[r.status]; seen.wait = Math.max(1, Math.ceil(+(r.headers.get('retry-after') || 20)) || 20); if (seen.wait > 900) { seen.stop = true; seen.problem += '. Anthropic asks to wait ' + Math.ceil(seen.wait / 60) + ' minutes: run the test again then'; } }
   return r;
 };
 /* Runs the topics, a few at a time. No set starts unless its highest price still fits. The first topic goes alone, and a problem that every request would have (key, credit, setting, network) stops the run. */
@@ -34,7 +34,7 @@ export async function run(key, topics, fetchFn = fetch, at = 6, say = console.lo
     const q = queue[0], t = q.t, ask = practiceAsk(t), worst = practiceWorst(ask); if (spent + held + worst > STOP) return false; queue.shift(); held += worst; const t0 = Date.now(), seen = {};
     const r = await writePractice({ ANTHROPIC_API_KEY: key }, ask, watched(fetchFn, key, seen)); held -= worst; spent += r.cost;
     const failed = !r.ok && !r.empty;
-    if (failed && seen.status === 429 && ++q.tries < 5) { say('Too many requests for this account just now. Waiting ' + seen.wait + ' seconds, then trying "' + t.topic + '" again. (' + seen.problem + ')'); queue.unshift(q); pause = Promise.all([pause, sleep(seen.wait)]); return true; }
+    if (failed && seen.status === 429 && !seen.stop && ++q.tries < 5) { say('Too many requests for this account just now. Waiting ' + seen.wait + ' seconds, then trying "' + t.topic + '" again. (' + seen.problem + ')'); queue.unshift(q); pause = Promise.all([pause, sleep(seen.wait)]); return true; }
     if (failed && (seen.stop || seen.status === 429)) stopped = stopped || seen.problem;
     rows.push({ ...t, ok: r.ok, cost: r.cost, seconds: Math.round((Date.now() - t0) / 1000), ...(failed ? { problem: seen.problem } : {}), ...(r.counts || {}), questions: r.questions || [], dropped: r.dropped || [], unused: r.unused || [] }); // dropped: the second pass did not agree. unused: it did, but the set was too small, or already full
     say(rows.length + '/' + topics.length + '  ' + t.topic + ': ' + (r.ok ? r.questions.length + ' questions kept of ' + r.counts.written : r.empty ? 'no reliable set' : 'request failed, ' + seen.problem) + ', $' + (r.cost / 1e6).toFixed(4));
