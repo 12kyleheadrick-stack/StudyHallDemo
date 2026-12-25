@@ -196,7 +196,7 @@
       return backend.get(owner.uid).then(function (remote) {
         if (over) return null; over = true; clearTimeout(limit);
         if (!current(owner)) return null;
-        ui.starting = false;
+        ui.starting = false; ui.busy = false;
         if (remote && unsure()) { ui.choice = true; host.render(); return null; }
         return syncNow({ force: true });
       }, again);
@@ -342,7 +342,7 @@
     var late = false, slow = new Promise(function (done) { setTimeout(function () { late = true; done(false); }, WAIT_MS); });
     /* A reload's first check (a second or so) comes first: signing out in that moment waits for it instead of showing the unsaved-changes warning. */
     var waitStart = function () { return new Promise(function (res) { var n = 0; (function chk() { if (!ui.starting || !current(sess) || ++n > 40) res(); else setTimeout(chk, 250); })(); }); };
-    var saving = session.emailVerified ? waitStart().then(round) : Promise.resolve(false);
+    var saving = session.emailVerified ? waitStart().then(function () { return current(sess) ? round() : false; }) : Promise.resolve(false);
     saving.then(function (clean) { if (late && clean && current(sess) && ui.confirmSignOut) { ui.confirmSignOut = false; ui.err = ''; host.render(); } });
     return Promise.race([saving, slow]).then(function (clean) {
       if (removing || !current(sess)) return; /* a deletion that began while this waited goes first */

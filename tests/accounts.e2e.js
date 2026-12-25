@@ -538,17 +538,19 @@ const guestState = (name, id = 'g1') => ({ subjects: [subj(id, name)], quickTask
       await Zs.click('button:text-is("Sign out")'); await Zs.waitForTimeout(500); held(); const anyZ = Zs.locator('button:text-is("Sign out anyway")'); if (await anyZ.count()) await anyZ.click(); await Zs.waitForSelector('#acctEmail'); await Zs.waitForTimeout(1500); // sign-out is finished before the cloud is checked
       ok('signing out while the first account read is still pending uploads nothing', seen && srv9.docs.u1.blob === cloud);
       ok('no page errors when signing out during the first account read', Zs.errs.length === 0, Zs.errs.join(' | ')); }
-    { const Zq = await open(browser, srv9, { seed: guestState('Physics', 'g2') }); await settings(Zq); let hung2 = 0;
-      await Zq.context().route('**/documents/users/**', async r => { if (r.request().method() === 'GET' && hung2++ === 0) return; /* never answered */ return r.fallback(); });
-      await signIn(Zq, 'ivy@example.com'); await Zq.waitForSelector('text=Add my plans'); await Zq.click('text=Add my plans');
-      await Zq.waitForSelector('text=Combine both', { timeout: 70000 }); // the stuck first read is given up and tried again without a reload
-      ok('a sign-in read that never answers is retried, and the combine question still comes first', hung2 >= 2 && srv9.docs.u1.blob === cloud);
-      ok('no page errors when a sign-in read never answers', Zq.errs.length === 0, Zq.errs.join(' | ')); }
     { const Zh = await openChoice(); let hung = 0; await Zh.context().route('**/documents/users/**', async r => { if (r.request().method() === 'GET' && hung++ === 0) return; /* never answered */ return r.fallback(); });
       await Zh.reload(); await Zh.waitForSelector('#navSet'); await Zh.click('#navSet');
       await Zh.waitForSelector('text=Combine both', { timeout: 70000 }); // the stuck read is given up after 30 s and tried again
       ok('a startup read that never answers is retried, and the combine question still comes first', hung >= 2 && srv9.docs.u1.blob === cloud);
       ok('no page errors when a startup read never answers', Zh.errs.length === 0, Zh.errs.join(' | ')); }
+    { const Zq = await open(browser, srv9, { seed: guestState('Physics', 'g2') }); await settings(Zq); let hung2 = 0;
+      await Zq.context().route('**/documents/users/**', async r => { if (r.request().method() === 'GET' && hung2++ === 0) return; /* never answered */ return r.fallback(); });
+      await signIn(Zq, 'ivy@example.com'); await Zq.waitForSelector('text=Add my plans'); await Zq.click('text=Add my plans');
+      await Zq.waitForSelector('text=Combine both', { timeout: 70000 }); // the stuck first read is given up and tried again without a reload
+      ok('a sign-in read that never answers is retried, and the combine question still comes first', hung2 >= 2 && srv9.docs.u1.blob === cloud);
+      await Zq.click('text=Combine both'); let synced2 = false; for (let i = 0; i < 60 && !synced2; i++) { await Zq.waitForTimeout(250); synced2 = (await Zq.locator('text=Synced just now').count()) > 0; }
+      ok('after a hung sign-in read, Combine both syncs (Sync now is not left disabled)', synced2);
+      ok('no page errors when a sign-in read never answers', Zq.errs.length === 0, Zq.errs.join(' | ')); }
     ok('no page errors in the unanswered-question flows', Z.errs.length === 0 && Z2.errs.length === 0, Z.errs.concat(Z2.errs).join(' | ')); }
   const allErrs = [A, B, C, D, E].flatMap(p => p.errs); ok('no page errors during account flows', allErrs.length === 0, allErrs.join(' | '));
   await browser.close(); staticServer.close(); console.log(`${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);
