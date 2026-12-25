@@ -369,7 +369,8 @@ export class Ledger {
     d.day = day; d.calls = calls + 1; u.drill = d; m.held += a.worst; m.calls++;
     await this.save(a.uid, u, [key, m]); return { ok: true };
   }
-  /* As with plans, a set that never reports back stays counted at its highest price. */
+  /* As with plans, a set that never reports back stays counted at its highest price, and a set belongs to the month it started in: both its requests were reserved there,
+     so a set that runs past midnight on the last day (about one cent at most) is paid from the old month's room, never from both and never from neither. */
   async op_drilled(a) {
     const u = (await this.user(a.uid)) || { jobs: {} }, m = await this.month(a.startedAt), key = monthKey(a.startedAt), d = u.drill, now = d && d.jobs[a.id], id = now && now.at === a.startedAt ? a.id : a.id + '#' + a.startedAt, j = d && d.jobs[id];
     const left = () => j && j.trial ? { limit: TRIAL_SETS, remaining: Math.max(0, TRIAL_SETS - d.sets) } : { limit: null, remaining: null }; if (j && j.state !== 'held') return left(); // told twice: counted once
