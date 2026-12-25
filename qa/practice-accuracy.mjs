@@ -16,33 +16,34 @@ export const TOPICS = Object.entries({
 const HELP = { 401: 'Anthropic does not accept this key. Make a new one in the Console and copy all of it.', 402: 'There is a billing problem in the Console.', 403: 'This key may not do this. Check its workspace in the Console.', 404: 'This key cannot use this model.', 429: 'Too many requests for this account just now. Run the test again in a few minutes.' };
 const words = (s, key) => String(s).split(key).join('[key]').replace(/sk-ant-[\w-]+/g, '[key]').replace(/\s+/g, ' ').slice(0, 400);
 /* Every request goes through here. A problem that every request would have ends the test: nothing more is sent, and what is done is saved. That includes "too many requests" (429): the test does not wait, Kyle runs it again later. */
-const gate = (fetchFn, key) => { let over = false; return seen => async (url, o) => {
-  if (over) { seen.stop = true; seen.problem = 'not sent, because the test had stopped'; return new Response('{}', { status: 499 }); } // costs nothing
-  seen.problem = 'the answer was not in the right form'; seen.stop = false; let r;
-  try { r = await fetchFn(url, o); } catch (e) { if (o.signal.aborted) seen.problem = 'no answer in 60 seconds'; else { over = seen.stop = true; seen.problem = 'could not reach Anthropic: ' + words([e.message, e.cause && (e.cause.code || e.cause.message)].filter(Boolean).join(', '), key); } throw e; }
-  if (!r.ok && r.status < 500) over = seen.stop = true;
+const gate = (fetchFn, key, end) => seen => async (url, o) => {
+  if (end.over) { seen.problem = 'not sent, because the test had stopped'; return new Response('{}', { status: 499 }); } // costs nothing
+  seen.problem = 'the answer was not in the right form'; let r, first = false; // first: this is the problem that ends the test
+  const stop = () => { first = !end.over; end.over = true; };
+  try { r = await fetchFn(url, o); } catch (e) { if (o.signal.aborted) seen.problem = 'no answer in 60 seconds'; else { stop(); seen.problem = 'could not reach Anthropic: ' + words([e.message, e.cause && (e.cause.code || e.cause.message)].filter(Boolean).join(', '), key); if (first) end.why = seen.problem; } throw e; }
+  if (!r.ok && r.status < 500) stop();
   try {
     const j = await r.clone().json();
     if (r.ok) { if (j.stop_reason !== 'end_turn') seen.problem = 'the AI stopped early (' + j.stop_reason + ')'; }
     else seen.problem = 'HTTP ' + r.status + ' ' + words(((j.error || {}).type || '') + ': ' + ((j.error || {}).message || ''), key);
   } catch { if (!r.ok) seen.problem = 'HTTP ' + r.status; else if (o.signal.aborted) seen.problem = 'no answer in 60 seconds'; }
   if (HELP[r.status]) seen.problem += '. ' + HELP[r.status];
-  return r;
-}; };
+  if (first) end.why = seen.problem; return r;
+};
 /* Runs the topics, a few at a time. No set starts unless its highest price still fits. The first topic goes alone, and a problem that every request would have (key, credit, setting, network) stops the run. */
 export async function run(key, topics, fetchFn = fetch, at = 6, say = console.log) {
-  let spent = 0, held = 0, next = 0, stopped = ''; const rows = [], watched = gate(fetchFn, key);
+  let spent = 0, held = 0, next = 0; const rows = [], end = { over: false, why: '' }, watched = gate(fetchFn, key, end);
   const one = async () => {
     const t = topics[next], ask = practiceAsk(t), worst = practiceWorst(ask); if (spent + held + worst > STOP) return false; next++; held += worst; const t0 = Date.now(), seen = {};
     const r = await writePractice({ ANTHROPIC_API_KEY: key }, ask, watched(seen)); held -= worst; spent += r.cost;
-    const failed = !r.ok && !r.empty; if (failed && seen.stop) stopped = stopped || seen.problem;
+    const failed = !r.ok && !r.empty;
     rows.push({ ...t, ok: r.ok, cost: r.cost, seconds: Math.round((Date.now() - t0) / 1000), ...(failed ? { problem: seen.problem } : {}), ...(r.counts || {}), questions: r.questions || [], dropped: r.dropped || [], unused: r.unused || [] }); // dropped: the second pass did not agree. unused: it did, but the set was too small, or already full
     say(rows.length + '/' + topics.length + '  ' + t.topic + ': ' + (r.ok ? r.questions.length + ' questions kept of ' + r.counts.written : r.empty ? 'no reliable set' : 'request failed, ' + seen.problem) + ', $' + (r.cost / 1e6).toFixed(4));
     return true;
   };
-  const worker = async () => { while (next < topics.length && !stopped && await one()); };
+  const worker = async () => { while (next < topics.length && !end.over && await one()); };
   if (topics.length) await one(); // the first topic alone
-  await Promise.all(Array.from({ length: at }, worker)); return { spentUsd: spent / 1e6, stopped, sets: rows.filter(r => r.ok).length, tried: rows.length, skipped: topics.length - rows.length, of: topics.length, kept: rows.reduce((n, r) => n + r.questions.length, 0), rows };
+  await Promise.all(Array.from({ length: at }, worker)); return { spentUsd: spent / 1e6, stopped: end.why, sets: rows.filter(r => r.ok).length, tried: rows.length, skipped: topics.length - rows.length, of: topics.length, kept: rows.reduce((n, r) => n + r.questions.length, 0), rows };
 }
 /* The key as pasted, without what a terminal can add around it (paste marks, Ctrl+V, quotes, spaces), and what is wrong with it. The key itself is never in the text. */
 export function readKey(raw) {
