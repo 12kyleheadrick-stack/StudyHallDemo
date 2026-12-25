@@ -506,7 +506,7 @@ const guestState = (name, id = 'g1') => ({ subjects: [subj(id, name)], quickTask
       Object.values(srvA.users)[0].verified = true; // confirmed elsewhere; this device has plans and the account has no cloud copy yet
       let nf = 1; await N.context().route('**/documents/users/**', r => { if (r.request().method() === 'GET' && nf-- > 0) return r.abort(); return r.fallback(); });
       await N.reload(); await N.waitForSelector('#navSet'); await N.click('#navSet'); for (let i = 0; i < 100 && nf > 0; i++) await N.waitForTimeout(200); await N.waitForTimeout(2500); // wait until the read really failed (a slow machine may not have asked yet)
-      ok('an unreadable cloud at startup never offers to replace plans with an empty account', nf <= 0 && !(await text(N)).includes('Use my account copy only') && !srvA.docs.u1);
+      ok('an unreadable cloud at startup never offers to replace plans with an empty account', nf <= 0 && !(await text(N)).includes('Use my account copy only') && !srvA.docs.u1, 'nf=' + nf + ' choice=' + (await text(N)).includes('Use my account copy only') + ' doc=' + !!srvA.docs.u1);
       for (let i = 0; i < 600 && !srvA.docs.u1; i++) await N.waitForTimeout(100);
       ok('once the cloud can be read again the plans upload normally', !!srvA.docs.u1 && (await stateOf(N)).subjects.some(s => s.name === 'Chemistry'));
       ok('no page errors when the cloud is unreadable and empty', N.errs.length === 0, N.errs.join(' | ')); for (const c of [N]) await c.context().close().catch(() => {}); }
