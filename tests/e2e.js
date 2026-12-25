@@ -221,7 +221,7 @@ ok('app has no available-time code left', !/availab/i.test(fs.readFileSync(path.
   ok('schedule days have a clear weekday + date heading', await page.locator('.day .day-title .day-wd').count() >= 1 && /^\w+$/.test((await page.locator('.day .day-wd').first().innerText()).trim()) && await page.locator('.day .day-md').count() >= 1);
   // plan page
   await page.evaluate(() => openSubject(state.subjects[0].id));
-  ok('plan tabs sit at the top of the plan page and there is no Today’s work section or Topics tab', await page.evaluate(() => { const tabs = document.querySelector('[role=tablist]'); const names = [...tabs.querySelectorAll('[role=tab]')].map(x => x.textContent); return tabs.getBoundingClientRect().top < 330 && !document.querySelector('.today') && !names.includes('Topics') && names.join() === 'Schedule,Flashcards,Quizzes,Materials' }));
+  ok('plan tabs sit at the top of the plan page and there is no Today’s work section or Topics tab', await page.evaluate(() => { const tabs = document.querySelector('[role=tablist]'); const names = [...tabs.querySelectorAll('[role=tab]')].map(x => x.textContent); return tabs.getBoundingClientRect().top < 330 && !document.querySelector('.today') && !names.includes('Topics') && names.join() === 'Schedule,Notes,Flashcards,Quizzes,Materials' }));
   ok('day picker is sticky under the timer and the tab bar scrolls away', await page.evaluate(() => getComputedStyle(document.querySelector('.daynav')).position === 'sticky' && getComputedStyle(document.querySelector('[role=tablist]')).position !== 'sticky'));
   { // Schedule tab: one continuous page, bounded to the plan's dates, day changer follows the scroll
     const pg = await mk(); const topics = Array.from({ length: 44 }, (_, i) => 'Topic ' + (i + 1));
@@ -578,7 +578,7 @@ ok('app has no available-time code left', !/availab/i.test(fs.readFileSync(path.
     const blk = (id, type, topic, done) => ({ id, type, topic, durationMin: 10, done: !!done });
     const sub = { id: 'rc1', name: 'Recall Plan', mode: 'Learn', endDate: '', difficulty: 'Moderate', topics: ['Alpha', 'Beta', 'Gamma', 'Delta'], materials: [], cards: [], topicsPerDay: 1, scheduleGoal: 'Learn new topics in order', reviewAmount: 'Moderate', learnBalance: 'Balanced', vocabBalance: 'Balanced',
       schedule: { [addD(today, -3)]: [blk('d1', 'Watch', 'Delta')], [addD(today, -1)]: [blk('a1', 'Watch', 'Alpha', true)], [today]: [blk('b1', 'Watch', 'Beta')], [addD(today, 3)]: [blk('g1', 'Watch', 'Gamma')] }, topicMeta: { Alpha: { missed: { '2+2': '4' } } } };
-    const rp = await mk({}, url, `localStorage.setItem('studyHallDemo_v1', ${JSON.stringify(JSON.stringify({ subjects: [sub], quickTasks: [], assignments: [], activity: {}, settings: {}, logged: {} }))})`);
+    /* the box that checkpoints replaced: still there with the switch off */ const rp = await mk({}, url + (/\?/.test(url) ? '&' : '?') + 'flag=design2:off&flag=themes:off&flag=miniTests:off&flag=autoDays:off&flag=listDay:off&flag=reviewStops:off', `localStorage.setItem('studyHallDemo_v1', ${JSON.stringify(JSON.stringify({ subjects: [sub], quickTasks: [], assignments: [], activity: {}, settings: {}, logged: {} }))})`);
     const txt = async () => rp.locator('#app').innerText();
     let t1 = await txt();
     ok('R: today brings back a topic studied yesterday', /Bring back from earlier days/.test(t1) && /Alpha/.test(t1.split('Bring back from earlier days')[1] || ''), t1.slice(0, 200));

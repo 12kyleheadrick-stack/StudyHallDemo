@@ -9,7 +9,7 @@ const build = async (p, name, topics) => {
 const stored = p => p.evaluate(() => JSON.parse(localStorage.getItem('studyHallDemo_v1')));
 const names = s => s.subjects.map(x => x.name).sort().join(',');
 (async () => {
-  const qa = await Q.start(process.argv[2]);
+  const qa = await Q.start(process.argv[2], { off: ['askFirst'] }); /* the longer form; the first page of today is in ask.e2e.js */
   const tab = async ctx => { const p = await ctx.newPage(); p.on('pageerror', e => qa.errors.push(e.message)); await p.route(/workers\.dev|youtube|googleapis|firebase|gstatic/, r => r.abort()); await p.goto(qa.url); await p.waitForFunction(() => typeof state !== 'undefined' && document.querySelector('#app').children.length > 0); return p; };
   const until = (p, fn, a) => p.waitForFunction(fn, a, { timeout: 3000 }).then(() => true, () => false);
 

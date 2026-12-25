@@ -287,10 +287,13 @@ async function runAction({ sid, at, run, base, open }) {
   /* 5. Work on screen when the plan becomes view only. */
   task(async () => {
     const c = await open(); c.name = 'editors'; const p = c.p;
-    await p.evaluate(id => openTopic(id, 'Quadratic Formula', 'Review'), c.sid); await p.fill('#tmNotes', 'My notes and more'); const before = JSON.parse(await c.plan()).topicMeta['Quadratic Formula'].notes; c.reply = ended; await c.check();
+    await p.evaluate(id => openTopic(id, 'Quadratic Formula', 'Review'), c.sid); const before = JSON.parse(await c.plan()).topicMeta['Quadratic Formula'].notes; c.reply = ended; await c.check(); await p.fill('#tmNotes', 'My notes and more'); await p.clock.runFor(1500); /* notes store themselves while typing, so this is typed after the pause */
     await p.evaluate(() => document.activeElement && document.activeElement.blur()); await p.waitForTimeout(100);
     ok('notes being typed are not written after the pause, and stay on screen', before === 'My notes' && JSON.parse(await c.plan()).topicMeta['Quadratic Formula'].notes === 'My notes' && await p.inputValue('#tmNotes') === 'My notes and more');
-    c.reply = member; await c.check(); await p.waitForTimeout(100); ok('and are saved when Premium is back', JSON.parse(await c.plan()).topicMeta['Quadratic Formula'].notes === 'My notes and more');
+    /* meanwhile another tab adds a line, and the page is drawn again */
+    await p.evaluate(() => { const x = JSON.parse(localStorage.getItem(STORE_KEY)); x.subjects.find(y => y.id === state.currentSubjectId).topicMeta['Quadratic Formula'].notes = 'My notes\nfrom another tab'; localStorage.setItem(STORE_KEY, JSON.stringify(x)); tabCheck(); render(); render(); });
+    ok('a redraw of the view-only plan keeps the text being typed', await p.inputValue('#tmNotes') === 'My notes and more');
+    c.reply = member; await c.check(); await p.waitForTimeout(100); ok('and is saved when Premium is back, together with what another tab added meanwhile', JSON.parse(await c.plan()).topicMeta['Quadratic Formula'].notes === 'My notes and more\nfrom another tab', JSON.parse(await c.plan()).topicMeta['Quadratic Formula'].notes);
     await p.evaluate(id => { goEdit(id); }, c.sid); await p.fill('#planName', 'Algebra 2'); const plan = await c.plan(); c.reply = ended; await c.check(); await p.click('button:text-is("Save plan")');
     ok('an open editor cannot save after the pause, says why, and keeps what was typed', await c.plan() === plan && /view only/i.test(await p.innerText('#toast')) && await p.inputValue('#planName') === 'Algebra 2');
     c.reply = member; await c.check(); await p.click('button:text-is("Save plan")'); ok('and saves when Premium is back', JSON.parse(await c.plan()).name === 'Algebra 2'); await c.close();

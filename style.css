@@ -353,6 +353,7 @@ h1,h2{overflow-wrap:anywhere;min-width:0}
 @media (pointer:coarse){
 .nav .pill{min-height:44px;display:inline-flex;align-items:center}
 .btn-small,.timer .btn,.timer .btn-ghost,.chip{min-height:44px}
+a.btn,a.btn-ghost,label.btn,label.btn-ghost{display:inline-flex;align-items:center;justify-content:center}
 .tmenu summary,details.more summary,.fcrow summary,details:not(.tc-sec)>summary{min-height:44px;display:flex;align-items:center}
 .tmenu summary{display:inline-flex;padding:3px 14px}
 .xbtn{min-width:44px;min-height:44px;display:inline-flex;align-items:center;justify-content:center}
@@ -1254,6 +1255,33 @@ html .card.form.p4 .p4-entry>.p4-names{margin-top:7px}
 .p4-read,.p4 #ik-sources{overflow-wrap:anywhere}
 #p4-link input{min-width:0}
 
+/* One question on step 1 of a new plan (askFirst). No card: the page itself is the form. */
+html .card.form.p4.ask{background:transparent;border:0;box-shadow:none;padding:0;max-width:none;display:block}
+.ai-report{display:inline-block;padding:10px 0;margin-top:2px}.ai-offer+#noPractice{margin-top:var(--s3)}.ai-note:focus{outline:none}
+.ask h1{margin:8px 0 14px;text-wrap:balance}
+#app .ask h1:focus,#app .ask h1:focus-visible{outline:none;box-shadow:none}
+.ask #ik-goal{display:block;width:100%;min-height:132px;padding:16px 18px;font-size:18px;line-height:1.5;border-width:2px;resize:vertical;background:var(--card)}
+.ask-add{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.ask-add>*{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:6px 16px;font-weight:650;font-size:15px;cursor:pointer}
+.ask-add label:focus-within{outline:2px solid var(--accent);outline-offset:2px}
+.ask-how{margin-top:14px;font-size:16px;line-height:1.5}
+.ask-link{background:none;border:0;padding:0;min-height:44px;font:inherit;color:var(--text);text-align:left;text-decoration:underline;text-decoration-color:var(--accent);text-underline-offset:4px;cursor:pointer}
+.ask-link:hover{text-decoration-thickness:2px}
+.ask #ask-topics,.ask #p4-link{margin-top:12px}
+.ask .p4-action .btn{min-height:52px;font-size:17px}
+.ask .ik-steer{margin-bottom:4px}.ask #ik-goalread .small{margin-top:10px}
+.ask-side .p4-fold>summary .opt{margin:0 auto 0 8px}
+.ask-side h2{font-size:18px;margin:22px 0 4px}
+.ask-side ul{list-style:none;margin:0 0 14px;padding:0}
+@media(min-width:900px) and (min-height:501px){
+  #app:has(.ask){max-width:1120px}
+  html .card.form.p4.ask{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(260px,1fr);gap:48px;align-items:start}
+  .ask #ik-goal{min-height:190px;font-size:20px}
+  .ask .p4-action .btn{width:auto;min-width:240px}
+  .ask-side{padding-top:14px}
+}
+@media(min-width:680px) and (max-height:500px){html .card.form.p4.ask{display:block}}
+
 /* Reader notice and Premium choice (detectorNotice, aiPlans). */
 #confirmBox .pm{max-width:440px;max-height:calc(100dvh - 40px);overflow:auto}
 #confirmBox .pm h2{margin:0 0 10px;font-size:20px;line-height:1.25;outline:none}
@@ -1343,6 +1371,8 @@ html .card.form.p4 .p4-entry>.p4-names{margin-top:7px}
 .ik-goalmain .ik-box{border-width:2px}
 .ik-goalmain textarea{min-height:88px}
 #ik-goalread{margin-top:var(--s2);min-height:1.4em}
+.ik-suggest{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-top:var(--s3)}
+.ik-suggest .small{flex:1 1 220px;margin:0}
 .ik-steer{list-style:none;display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 0;padding:0}
 .ik-steer li{padding:5px 12px;border:1px solid var(--accent-light);border-radius:999px;background:color-mix(in srgb,var(--accent-light) 14%,var(--card));font-size:14px;font-weight:600}
 .ik-steerbox{margin:var(--s3) 0;padding:var(--s3);border:1px solid var(--border);border-radius:var(--r);background:var(--panel)}
@@ -1353,6 +1383,7 @@ html .card.form.p4 .p4-entry>.p4-names{margin-top:7px}
 .mq-bar i.right{background:#1F8A4C}
 .mq-bar i.wrong{background:var(--danger)}
 .mq-mark{font-size:14px;font-weight:700}
+.mq-ai>b,.mq-ai label,.mq-ai .fb{white-space:pre-wrap} /* spaces inside code can change the answer */
 .mini label.mq-key{font-weight:700;border-color:#1F8A4C}
 .mini fieldset:disabled label{cursor:default}
 .mini .fb{flex:1 1 200px;min-width:0}
@@ -1407,13 +1438,23 @@ html.list-day .day-shut>.day-head{border-bottom:0}
 @media(min-width:1000px){
   html.list-day .wrap:has(.day-ld){max-width:1500px}
   html.list-day .day-ld{grid-template-columns:260px minmax(0,1fr)}
-  html.list-day .day-ld>.day-head{grid-column:1;grid-row:1/span 40;align-items:flex-start;flex-direction:column;border-bottom:0;border-right:1px solid var(--sd-edge);position:sticky;top:70px;align-self:start;background:transparent}
+  /* The date column is drawn on the day itself, so it is as tall as the day; the date in it stays in view while scrolling. */
+  html.list-day .day-ld{--ld-rail:color-mix(in srgb,var(--sd-card) 100%,#fff 6%);background:linear-gradient(90deg,var(--ld-rail) 259px,var(--sd-edge) 259px 260px,color-mix(in srgb,var(--sd-card) 55%,transparent) 260px)}
+  html.list-day[data-tone=light] .day-ld{--ld-rail:color-mix(in srgb,var(--sd-card) 100%,#000 4%)}
+  html.list-day .day-ld>.day-head{grid-column:1;grid-row:1/span 40;align-items:flex-start;flex-direction:column;flex-wrap:nowrap;border-bottom:0;position:sticky;top:calc(var(--tbh,56px) + var(--dnh,46px));align-self:start;background:transparent}
+  html.list-day .day-ld>.day-head>.grow{flex:none}
   html.list-day .day-ld>:not(.day-head){grid-column:2}
   html.list-day .day-ld article.tc:first-of-type{border-top:0}
   html.list-day .day-ld article.tc .act{width:calc(100% - 38px)}
 }
 @media(max-width:999px){html.list-day .day-ld article.tc .act{margin-left:0;width:100%}}
+/* Phones: the arrow, the date and the count keep their places, also when "Tomorrow" makes the date line long. */
+@media(max-width:999px){html.list-day .day-ld>.day-head{display:grid;grid-template-columns:32px minmax(0,1fr);gap:4px 8px}html.list-day .day-ld>.day-head>.grow{grid-column:2}}
+@media(max-width:600px){.pace-dot{display:block;height:0;overflow:hidden}}
+/* The round button covered the Start buttons on the right, and the checkboxes and day arrows on the left: in the middle there are only names. */
+body:has(.day-ld) .to-top{right:auto;left:calc(50% - 22px)}
 @media(max-width:600px){html.list-day .day-ld article.tc .act .chip{min-width:58px;font-size:12px}html.list-day .day-ld article.tc .act{gap:8px;padding:10px 2px}html.list-day .ld-go{margin-left:6px;padding:6px 10px}}
+html.list-day .day-today .day-head{border-left:0}
 html.list-day .ld-open{background:transparent;color:var(--text);border:1px solid var(--sd-edge);font-weight:600}
 html.list-day .day-ld article.tc .act .est{min-width:64px;text-align:right}
 
@@ -1421,6 +1462,64 @@ html.list-day .day-ld article.tc .act .est{min-width:64px;text-align:right}
 html.simple-day[data-tone=light]{--sd-card:rgba(226,242,244,.92);--sd-edge:#3b8190}
 html.simple-day[data-tone=light].sdpal-a{--sd-card:rgba(228,236,250,.92);--sd-edge:#4d6bb0}
 html.simple-day[data-tone=light].sdpal-c{--sd-card:rgba(238,232,250,.92);--sd-edge:#7c62b4}
-html.list-day[data-tone=light] .day-ld>.day-head{background:color-mix(in srgb,var(--sd-card) 100%,#000 4%)}
+@media(max-width:999px){html.list-day[data-tone=light] .day-ld>.day-head{background:color-mix(in srgb,var(--sd-card) 100%,#000 4%)}}
 html.list-day[data-tone=light] .day-today .day-head .day-wd,html.list-day[data-tone=light] .day-today .day-head .day-md{color:inherit}
 html.list-day[data-tone=light] .day-ld .week-label{color:var(--text)}
+
+/* ===== Notes (flag noteSide) ===== */
+.wrap:has(.nt-grid),.wrap:has(.nt-all){max-width:1500px!important}
+.nt{background:var(--card);border:1px solid var(--border);display:flex;flex-direction:column;box-sizing:border-box;min-width:0}
+.nt-h{display:flex;align-items:center;gap:var(--s3)}
+.nt-h h2{margin:0;font-size:18px}
+.nt-h #ntState{flex:1}
+.nt textarea{width:100%;box-sizing:border-box;resize:none;font:inherit;font-size:16px;line-height:1.55;flex:1;min-height:0;margin:0}
+@media(min-width:1000px){
+  .nt-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(340px,32%);gap:20px;align-items:start}
+  .nt{position:sticky;top:calc(var(--tbh,56px) + 12px);height:calc(100vh - var(--tbh,56px) - 32px);max-height:640px;margin-top:var(--s3);border-left:4px solid var(--accent-strong);border-radius:0 10px 10px 0;padding:14px 16px;gap:10px}
+  .nt-shut{grid-template-columns:minmax(0,1fr) auto}
+  .nt-shut .nt{height:auto;padding:8px 12px}
+  .nt-shut .nt textarea,.nt-shut .nt #ntState{display:none}
+}
+@media(max-width:999px){
+  .nt{--nt-base:0px;position:fixed;left:0;right:0;bottom:var(--nt-base);z-index:39;border:0;border-top:3px solid var(--accent-strong);border-radius:14px 14px 0 0;box-shadow:0 -4px 16px rgba(0,0,0,.18);padding:6px 16px;gap:8px}
+  .nt-grid:not(.nt-up) .nt textarea{display:none}
+  .nt-up .nt{height:min(400px,48vh);padding-bottom:12px}
+  .nt-up .nt{bottom:max(var(--nt-base),var(--kb,0px))}
+  .kb-up .nt-up .nt{height:min(300px,max(165px,calc((100vh - var(--kb,0px))*.55)),calc(100vh - var(--kb,0px)))}
+  html:has(.nt-grid){scroll-padding-bottom:140px}
+  html:has(.nt-up){scroll-padding-bottom:calc(min(400px,48vh) + 76px)}
+  .wrap:has(.nt-grid){padding-bottom:140px!important}
+  .wrap:has(.nt-up){padding-bottom:calc(48vh + 80px)!important}
+  body:has(.nt-grid) .to-top{bottom:calc(136px + env(safe-area-inset-bottom))!important}
+  body:has(.nt-up) .to-top{display:none}
+  body:has(.nt-grid) .toast{bottom:calc(136px + env(safe-area-inset-bottom))!important}
+  body:has(.nt-up) .toast{bottom:auto!important;top:calc(var(--tbh,56px) + 8px)}
+}
+@media(min-width:521px) and (max-width:999px){.nt{padding-bottom:calc(6px + env(safe-area-inset-bottom))}}
+@media(max-width:520px){.nt{--nt-base:calc(56px + env(safe-area-inset-bottom))}}
+.tabs:has(#tab-notes){grid-template-columns:repeat(5,auto)!important}
+.nt-all{background:var(--card);padding:var(--s3) var(--s4);border-radius:0 0 10px 10px}
+.nt-bar{display:flex;gap:var(--s3);align-items:center;margin-bottom:var(--s3)}
+.nt-bar input{flex:1;min-width:0;margin:0}
+.nt-row{display:grid;grid-template-columns:240px minmax(0,1fr) auto;gap:20px;padding:16px 0;border-top:1px solid var(--border);align-items:start}
+.nt-row[hidden]{display:none}
+.nt-row h3{margin:0 0 4px;font-size:17px;overflow-wrap:anywhere}
+.nt-text{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.55}
+@media(max-width:700px){.nt-row{grid-template-columns:minmax(0,1fr) auto;gap:8px 12px}.nt-text{grid-column:1/-1;grid-row:2}}
+@media(max-width:420px){.tabs:has(#tab-notes) button{font-size:13px!important;padding-inline:2px!important}}
+@media print{.nt,.nt-bar,.tabs:has(#tab-notes),.nt-row[data-has="0"]{display:none!important}.nt-row{grid-template-columns:180px 1fr!important;break-inside:auto}}
+/* ===== CHECKPOINTS (flag reviewStops): a band between two study days, and the page with the questions. No box: a gold bar and a line above and below. */
+.cp-stop{--cp:#f2c14e;display:flex;align-items:center;gap:var(--s4);margin:var(--s5) 0;padding:var(--s4);border-left:4px solid var(--cp);border-top:1px solid var(--border);border-bottom:1px solid var(--border)}
+.cp-stop .grow,.cp-page{min-width:0;overflow-wrap:anywhere}
+.cp-t{font-size:18px}
+.cp-names{margin:2px 0;overflow-wrap:anywhere}
+.cp-stop.is-done{--cp:#1F8A4C}
+.cp-stop .cp-go{min-height:44px;min-width:88px;white-space:nowrap}
+.cp-page .mini{margin-top:var(--s4)}
+.cp-page h1{margin-top:var(--s4)}.cp-page h2{margin-top:var(--s5)}
+.cp-page h1:focus{outline:0}
+@media(min-width:1000px){.cp-page .mini{columns:2;column-gap:var(--s5)}.cp-page .mini .q{break-inside:avoid}}
+@media(max-width:480px){.cp-stop{flex-wrap:wrap}.cp-stop .grow{flex:1 1 100%}.cp-stop .cp-go{width:100%}}
+html.simple-day .cp-stop{--cp:var(--sd-gold)}
+html.simple-day .cp-stop.is-done{--cp:#1F8A4C}
+html.simple-day .cp-stop .cp-go{background:var(--sd-gold);color:var(--sd-gold-ink);border-color:var(--sd-gold);font-weight:700}

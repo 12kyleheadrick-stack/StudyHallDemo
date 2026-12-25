@@ -1,4 +1,4 @@
-# Project status (generated 2026-12-24, do not edit by hand)
+# Project status (generated 2026-12-25, do not edit by hand)
 
 ### In progress (4)
 - **T-20261213-2pzd** [in_progress] Design and build AI team system (owner: developer)
@@ -9,13 +9,13 @@
 - **T-20261218-22uo** [in_qa] Verify the Phase 4 prototype on fresh course material and preserve affirmative exam clauses (owner: developer)
 - **T-20261218-miy7** [in_qa] Enable the approved Phase 4 first-plan form and release both intake changes by PR (owner: developer)
 - **T-20261219-2s0h** [in_qa] Premium syllabus reader, 20-plan allowance, reader notice and developer dashboard, all switched off (owner: developer)
-### Needs rework (0)
-_none_
+### Needs rework (1)
+- **T-20261225-75uu** [rework] Premium topics from a written request (flag aiTopics, off) (owner: developer)
 ### Awaiting approval (0)
 _none_
 ### Blocked (0)
 _none_
-### Proposed / approved, not started (11)
+### Proposed / approved, not started (12)
 - **T-20261213-albb** [proposed] Research Claude Pro/Code capabilities and multi-AI architecture (owner: researcher)
 - **T-20261213-nul5** [proposed] Impeccable design refresh behind flag design (reversible, per-area PRs) (owner: build)
 - **T-20261213-q3mb** [proposed] Stopwatch keeps time until 3 AM, then resets (owner: build)
@@ -27,6 +27,7 @@ _none_
 - **T-20261214-4bhy** [proposed] Replace custom color picker with ~20 fixed themes (light/dark/auto), flag themes (owner: build)
 - **T-20261214-arl2** [proposed] New research-inspired welcome page (flag welcome2) (owner: build)
 - **T-20261214-jgbv** [proposed] Duplicate stems across KB entries (21) and 'both/all of the above' ambiguity (20): add integrity checks (owner: developer)
+- **T-20261224-mkxx** [proposed] One setup that understands study goals (flag oneSetup, off) (owner: developer)
 ### Done (17)
 - **T-20261213-m03y** [done] Fix top 6 simulated-student UX issues (tap targets, Today timer, nav, hours/day, empty practice, a11y name) (owner: build)
 - **T-20261214-01rl** [done] Print stylesheet for plan and schedule (CSS only) (owner: developer)

@@ -4,7 +4,7 @@
 // Optional: AUTO_SHOTS=<folder> also saves screenshots.
 const path = require('path'); const Q = require('./lib/qa'); const t = Q.counter(); const check = t.ok; const axeSrc = require('fs').readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8');
 (async () => {
-  const qa = await Q.start(process.argv[2]); const shots = process.env.AUTO_SHOTS;
+  const qa = await Q.start(process.argv[2], { off: ['askFirst'] }); /* the longer form; the first page of today is in ask.e2e.js */ const shots = process.env.AUTO_SHOTS;
   const p = await qa.newPage('', Q.fullState()); await qa.prime(p); const ev = (f, a) => p.evaluate(f, a);
   await ev(() => {
     window.D = n => addDays(todayISO(), n);

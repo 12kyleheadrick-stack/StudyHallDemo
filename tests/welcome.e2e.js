@@ -63,7 +63,7 @@ const axeSrc = fs.readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8');
       t.ok('Meadow axe ' + width, !bad.length, bad.join(', '));
     }
     await p.click('.w2-main');
-    t.ok('Subject and topic fields are separate at ' + width, await p.locator('label[for="planName"]').innerText() === 'Subject' && await p.locator('#topicsInput').count() === 1);
+    t.ok('Create my plan asks what the student wants to learn at ' + width, await p.locator('h1').innerText() === 'What do you want to learn?' && await p.locator('#ik-goal').isVisible() && await p.locator('#topicsInput').count() === 1);
     await p.context().close();
   }
   p = await qa.newPage('?flag=meadow:off', seed('studyhall','light'));
