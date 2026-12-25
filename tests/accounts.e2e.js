@@ -535,7 +535,7 @@ const guestState = (name, id = 'g1') => ({ subjects: [subj(id, name)], quickTask
       await Zs.context().route('**/documents/users/**', async r => { if (r.request().method() === 'GET' && !seen) { seen = true; await gate; } return r.fallback(); });
       await signIn(Zs, 'ivy@example.com'); await Zs.waitForSelector('text=Add my plans'); await Zs.click('text=Add my plans');
       for (let i = 0; i < 100 && !seen; i++) await Zs.waitForTimeout(50);
-      await Zs.click('button:text-is("Sign out")'); await Zs.waitForTimeout(1500); held();
+      await Zs.click('button:text-is("Sign out")'); await Zs.waitForTimeout(500); held(); const anyZ = Zs.locator('button:text-is("Sign out anyway")'); if (await anyZ.count()) await anyZ.click(); await Zs.waitForSelector('#acctEmail'); await Zs.waitForTimeout(1500); // sign-out is finished before the cloud is checked
       ok('signing out while the first account read is still pending uploads nothing', seen && srv9.docs.u1.blob === cloud);
       ok('no page errors when signing out during the first account read', Zs.errs.length === 0, Zs.errs.join(' | ')); }
     { const Zh = await openChoice(); let hung = 0; await Zh.context().route('**/documents/users/**', async r => { if (r.request().method() === 'GET' && hung++ === 0) return; /* never answered */ return r.fallback(); });
