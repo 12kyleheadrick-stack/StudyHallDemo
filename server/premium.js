@@ -625,7 +625,7 @@ export async function handlePremium(req, env, cors, { fetchFn = fetch, clock = D
     if (path === '/ai/trial') { const r = await ledgerCall(env, 'trial', base); return json(r, r.error ? STATUS_CODE[r.error] : 200); }
     const raw = await readBody(req, MAX_BYTES * 2); if (raw === null) return json({ error: 'too_long' }, 413);
     let b; try { b = JSON.parse(raw); } catch { return json({ error: 'invalid' }, 400); }
-    if (!b || b.consent !== true || typeof b.requestId !== 'string' /* a list with one id would pass the pattern, but not match the finished ids */ || !/^[\w-]{8,64}$/.test(b.requestId)) return json({ error: 'invalid' }, 400);
+    if (!b || b.consent !== true || typeof b.requestId !== 'string' /* a list with one id would pass the pattern, but not match the finished ids */ || !/^[\w-]{8,64}$/.test(b.requestId) || b.requestId in {} /* 'constructor', '__proto__': names every object has, never a finished or running id */) return json({ error: 'invalid' }, 400);
     const digest = async bytes => [...new Uint8Array(await crypto.subtle.digest('SHA-256', bytes))].slice(0, 16).map(x => x.toString(16).padStart(2, '0')).join('');
     if (path === '/ai/practice') {
       const ask = practiceAsk(b); if (!ask) return json({ error: 'invalid' }, 400);
