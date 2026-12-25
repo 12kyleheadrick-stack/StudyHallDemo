@@ -1383,3 +1383,34 @@ html.simple-day .tc-more{border-color:var(--sd-edge)}
 html.simple-day .tc .act{background:transparent;border-color:var(--sd-edge)}
 html.simple-day .tc-chk{accent-color:var(--sd-gold)}
 html.simple-day .day-rel{background:var(--sd-gold);color:var(--sd-gold-ink)}
+
+/* ===== LIST DAY (flag listDay): Canvas-style flat list. Day = header bar, topic = bold subheading, steps = plain rows, one gold Start. ===== */
+html.list-day{--ld-bar:var(--sd-edge)}
+html.list-day .day-ld{margin-top:22px;padding:0;border:0;border-left:4px solid var(--ld-bar);background:color-mix(in srgb,var(--sd-card) 55%,transparent);border-radius:0 8px 8px 0;display:grid;grid-template-columns:1fr}
+html.list-day .day-ld .week-label{padding:8px 14px 0}
+html.list-day .day-ld>.day-head{margin:0;padding:12px 14px;background:color-mix(in srgb,var(--sd-card) 100%,#fff 6%);border-bottom:1px solid var(--sd-edge);gap:10px}
+html.list-day .day-head .day-title{margin:0;font-size:19px}
+html.list-day .ld-tog{background:none;border:0;color:var(--text);font-size:18px;min-width:32px;min-height:32px;padding:0;cursor:pointer;border-radius:6px}
+html.list-day .day-today .day-head .day-wd,html.list-day .day-today .day-head .day-md{color:var(--sd-gold)}
+html.list-day .day-ld article.tc{background:transparent;border:0;border-radius:0;border-top:1px solid color-mix(in srgb,var(--sd-edge) 55%,transparent);box-shadow:none;margin:0;padding:12px 14px 4px;backdrop-filter:none}
+html.list-day .day-ld article.tc::before,html.list-day .day-ld article.tc::after{display:none}
+html.list-day .day-ld .tc-h{align-items:center}
+html.list-day .day-ld .tc-name{font-size:18px;font-weight:700}
+html.list-day .day-ld article.tc .act{margin:0 0 0 38px;width:calc(100% - 38px);border:0;border-top:1px solid color-mix(in srgb,var(--sd-edge) 35%,transparent);background:transparent;border-radius:0;padding:10px 6px;min-height:46px}
+html.list-day .day-ld article.tc .act:hover{background:color-mix(in srgb,var(--sd-edge) 18%,transparent)}
+html.list-day .day-ld article.tc .act .chip{background:transparent;border:0;min-width:84px;padding:0;text-align:left;font-weight:600;color:var(--muted)}
+html.list-day .ld-go{margin-left:12px;background:var(--sd-gold);color:var(--sd-gold-ink);font-weight:700;border-radius:8px;padding:6px 14px;font-size:14px}
+html.list-day .day-ld .recall-sum{background:transparent;border:0;border-top:1px solid color-mix(in srgb,var(--sd-edge) 55%,transparent);border-radius:0;margin:0;padding:6px 14px}
+html.list-day .day-ld .recall{background:transparent;border:0;border-top:1px solid color-mix(in srgb,var(--sd-edge) 55%,transparent);border-radius:0;margin:0}
+html.list-day .day-shut>.day-head{border-bottom:0}
+/* Desktop: use the whole width. The date sits in a left column, the topics on the right. */
+@media(min-width:1000px){
+  html.list-day .wrap:has(.day-ld){max-width:1500px}
+  html.list-day .day-ld{grid-template-columns:260px minmax(0,1fr)}
+  html.list-day .day-ld>.day-head{grid-column:1;grid-row:1/span 40;align-items:flex-start;flex-direction:column;border-bottom:0;border-right:1px solid var(--sd-edge);position:sticky;top:70px;align-self:start;background:transparent}
+  html.list-day .day-ld>:not(.day-head){grid-column:2}
+  html.list-day .day-ld article.tc:first-of-type{border-top:0}
+  html.list-day .day-ld article.tc .act{width:calc(100% - 38px)}
+}
+@media(max-width:999px){html.list-day .day-ld article.tc .act{margin-left:0;width:100%}}
+@media(max-width:600px){html.list-day .day-ld article.tc .act .chip{min-width:58px;font-size:12px}html.list-day .day-ld article.tc .act{gap:8px;padding:10px 2px}html.list-day .ld-go{margin-left:6px;padding:6px 10px}}
