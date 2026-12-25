@@ -1565,8 +1565,9 @@ const x=aiQs(a,s);if(!x.length)return x;const id=aiSet(s,baseTopic(a)).id;if(a.a
 if(a.aiSet)wipeMarks(a);/* marks of a set that was replaced */else if(!noMarksYet(a)){putAside(a,'ownKeep');a.aiSet=id}
 if(a.aiKeep&&a.aiKeep.id===id){takeBack(a,'aiKeep');a.aiSet=id}return aiQs(a,s)}
 /* When a topic gains or loses its built-in questions, the marks of the other kind wait in a.aiKeep (with the id of their set) or a.ownKeep. They are never erased by that. */
-function putAside(a,k){if(!noMarksYet(a))a[k]={id:a.aiSet,correct:a.correct,mMiss:a.mMiss,mFirst:a.mFirst,qv:a.qv};wipeMarks(a)}
-function takeBack(a,k){const x=a[k];if(x)['correct','mMiss','mFirst','qv'].forEach(f=>{if(x[f])a[f]=x[f]});delete a[k]}
+function putAside(a,k){if(!noMarksYet(a))a[k]={id:a.aiSet,correct:a.correct,mMiss:a.mMiss,mFirst:a.mFirst,qv:a.qv,...Object.fromEntries(WHICH_QS.map(f=>[f,a[f]]))};wipeMarks(a)}
+function takeBack(a,k){const x=a[k];if(x){['correct','mMiss','mFirst','qv'].forEach(f=>{if(x[f])a[f]=x[f]});WHICH_QS.forEach(f=>{if(x[f]==null)delete a[f];else a[f]=x[f]})}delete a[k]}
+const WHICH_QS=['practiceSet','level','drillCount','wordCount'];/* they choose the questions and their order, so they go with the marks */
 function noMarksYet(a){return !Object.keys(a.correct||{}).length&&!Object.keys(a.mMiss||{}).length}
 function wipeMarks(a){a.correct={};delete a.mMiss;delete a.mFirst;delete a.qv}
 function aiOffer(a){return !!(window.StudyHallPremium&&StudyHallPremium.practiceOn())&&questionVersion(a)>2}
