@@ -871,23 +871,23 @@
 /* Radicals in topics that used to share the exponent rules (radicalKind in app.js). Each drill says which wording it fits (`fits`), so "Multiplying radicals" gets products. */
 { re: /^radical practice$/, drill: Object.entries({
     simplify: [
-      r => { const a = ri(r, 2, 9), b = pick(r, SF); return { q: 'sqrt(' + (a * a * b) + ') = ? sqrt(' + b + '). Which number goes in place of the question mark?', ans: String(a) }; },
-      r => { const a = ri(r, 2, 9), b = pick(r, SF); return { q: 'Simplify sqrt(' + (a * a * b) + ') as far as you can. Which number is left under the root?', ans: String(b) }; },
+      r => { const a = ri(r, 2, 9), b = pick(r, SF); return { q: '√' + (a * a * b) + ' = ?√' + b + '. Which number goes in place of the question mark?', ans: String(a) }; },
+      r => { const a = ri(r, 2, 9), b = pick(r, SF); return { q: 'Simplify √' + (a * a * b) + ' as far as you can. Which number is left under the root?', ans: String(b) }; },
       r => { const n = ri(r, 2, 6); return { q: 'What is the cube root of ' + (n * n * n) + '?', ans: String(n) }; }],
     add: [
-      r => { const b = pick(r, SF), x = ri(r, 2, 9), y = ri(r, 2, 9); return { q: x + ' sqrt(' + b + ') + ' + y + ' sqrt(' + b + ') = ? sqrt(' + b + '). Which number goes in place of the question mark?', ans: String(x + y) }; },
-      r => { const b = pick(r, SF), y = ri(r, 2, 7), x = y + ri(r, 2, 8); return { q: x + ' sqrt(' + b + ') - ' + y + ' sqrt(' + b + ') = ? sqrt(' + b + '). Which number goes in place of the question mark?', ans: String(x - y) }; },
-      r => { const b = pick(r, SF), x = ri(r, 2, 5), y = x + ri(r, 1, 3); return { q: 'sqrt(' + (x * x * b) + ') + sqrt(' + (y * y * b) + ') = ? sqrt(' + b + '). Which number goes in place of the question mark?', ans: String(x + y) }; }],
+      r => { const b = pick(r, SF), x = ri(r, 2, 9), y = ri(r, 2, 9); return { q: x + '√' + b + ' + ' + y + '√' + b + ' = ?√' + b + '. Which number goes in place of the question mark?', ans: String(x + y) }; },
+      r => { const b = pick(r, SF), y = ri(r, 2, 7), x = y + ri(r, 2, 8); return { q: x + '√' + b + ' - ' + y + '√' + b + ' = ?√' + b + '. Which number goes in place of the question mark?', ans: String(x - y) }; },
+      r => { const b = pick(r, SF), x = ri(r, 2, 5), y = x + ri(r, 1, 3); return { q: '√' + (x * x * b) + ' + √' + (y * y * b) + ' = ?√' + b + '. Which number goes in place of the question mark?', ans: String(x + y) }; }],
     multiply: [
-      r => { const b = pick(r, SF), k = ri(r, 2, 5); return { q: 'What is sqrt(' + b + ') * sqrt(' + (b * k * k) + ')?', ans: String(b * k) }; },
-      r => { const b = pick(r, SF), x = ri(r, 2, 6); return { q: 'What is (' + x + ' sqrt(' + b + '))^2?', ans: String(x * x * b) }; },
-      r => { const a = pick(r, SF), b = pick(r, SF.filter(x => x !== a)); return { q: 'sqrt(' + a + ') * sqrt(' + b + ') = sqrt(?). Which number goes in place of the question mark?', ans: String(a * b) }; }],
+      r => { const b = pick(r, SF), k = ri(r, 2, 5); return { q: 'What is √' + b + ' × √' + (b * k * k) + '?', ans: String(b * k) }; },
+      r => { const b = pick(r, SF), x = ri(r, 2, 6); return { q: 'What is (' + x + '√' + b + ')²?', ans: String(x * x * b) }; },
+      r => { const a = pick(r, SF), b = pick(r, SF.filter(x => x !== a)); return { q: '√' + a + ' × √' + b + ' = √?. Which number goes in place of the question mark?', ans: String(a * b) }; }],
     divide: [
-      r => { const b = pick(r, SF), k = ri(r, 2, 9); return { q: 'What is sqrt(' + (b * k * k) + ') / sqrt(' + b + ')?', ans: String(k) }; },
-      r => { const b = pick(r, SF), k = ri(r, 2, 9); return { q: 'Rationalize the denominator: ' + (b * k) + ' / sqrt(' + b + ') = ? sqrt(' + b + '). Which number goes in place of the question mark?', ans: String(k) }; }]
+      r => { const b = pick(r, SF), k = ri(r, 2, 9); return { q: 'What is √' + (b * k * k) + ' / √' + b + '?', ans: String(k) }; },
+      r => { const b = pick(r, SF), k = ri(r, 2, 9); return { q: 'Rationalize the denominator: ' + (b * k) + ' / √' + b + ' = ?√' + b + '. Which number goes in place of the question mark?', ans: String(k) }; }]
   }).flatMap(([k, l]) => l.map(g => Object.assign(g, { fits: k }))),
-  word: [r => { const b = pick(r, SF), a = ri(r, 2, 7); return { q: 'A square tile has an area of ' + (a * a * b) + ' square cm. Its side is ? sqrt(' + b + ') cm long. Which number goes in place of the question mark?', ans: String(a) }; },
-    r => { const a = ri(r, 2, 12); return { q: 'The two short sides of a right triangle are both ' + a + ' cm. The long side is ? sqrt(2) cm. Which number goes in place of the question mark?', ans: String(a) }; }] },
+  word: [r => { const b = pick(r, SF), a = ri(r, 2, 7); return { q: 'A square tile has an area of ' + (a * a * b) + ' square cm. Its side is ?√' + b + ' cm long. Which number goes in place of the question mark?', ans: String(a) }; },
+    r => { const a = ri(r, 2, 12); return { q: 'The two short sides of a right triangle are both ' + a + ' cm. The long side is ?√2 cm. Which number goes in place of the question mark?', ans: String(a) }; }] },
 { re: /^radical equation practice$/, info: { module: 'Algebra', desc: 'Solving equations with the variable under a root.', key: ['Get the root alone on one side first.', 'Square both sides to remove a square root, cube both sides for a cube root.', 'Check every answer: squaring can add solutions that do not work.'] }, drill: [
   (r, L) => { const a = ri(r, 1, L), b = ri(r, 2, 9); return { q: 'Solve for x: sqrt(x + ' + a + ') = ' + b, ans: String(b * b - a) }; },
   (r, L) => { const a = ri(r, 1, L), b = ri(r, 2, 9); return { q: 'Solve for x: sqrt(x) + ' + a + ' = ' + (a + b), ans: String(b * b) }; },
