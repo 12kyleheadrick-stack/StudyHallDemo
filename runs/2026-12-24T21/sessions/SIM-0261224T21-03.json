@@ -1,0 +1,98 @@
+{
+ "persona": {
+  "key": "two-tabs",
+  "journey": "two-tabs",
+  "label": "Student with the app open in two tabs",
+  "age": 19,
+  "tech": 5,
+  "patience": 4,
+  "focus": "plan",
+  "device": "desktop",
+  "hours": 2,
+  "messy": 0,
+  "subjects": [
+   "Chemistry"
+  ],
+  "id": "SIM-0261224T21-03",
+  "name": "Ethan",
+  "planName": "Chemistry",
+  "topicsText": "periodic trends\nacids and bases\nstoichiometry\nreaction rates",
+  "daysToDeadline": 41,
+  "seed": 149496299
+ },
+ "device": "desktop",
+ "steps": [
+  {
+   "name": "first impression",
+   "ok": true,
+   "ms": 2933,
+   "clicks": 0,
+   "newFindings": 0
+  },
+  {
+   "name": "get a plan",
+   "ok": true,
+   "ms": 660,
+   "clicks": 0,
+   "newFindings": 0
+  },
+  {
+   "name": "use a second tab",
+   "ok": true,
+   "ms": 2145,
+   "clicks": 0,
+   "newFindings": 0
+  }
+ ],
+ "findings": [],
+ "pageErrors": [],
+ "clicks": 0,
+ "gaveUp": false,
+ "probes": {
+  "first-screen": {
+   "horizontalOverflow": false,
+   "controls": 7,
+   "smallTargets": [],
+   "unnamedControls": [],
+   "inputsWithoutLabel": 0,
+   "imagesNoAlt": 0,
+   "lowContrast": [],
+   "minFontPx": 12,
+   "visibleTextChars": 513
+  }
+ },
+ "startedAt": 1798165821802,
+ "loadMs": 2878,
+ "firstScreenButtons": 5,
+ "totalMs": 5738,
+ "review": {
+  "label": "AI-GENERATED SIMULATED FEEDBACK — not a real student review",
+  "draft": false,
+  "rating": 5,
+  "short": "★★★★★ I used it as student with the app open in two tabs. Creating a plan was the strongest part. I did not hit any real problems. I would keep it in my rotation.",
+  "favoriteFeature": "creating a plan",
+  "biggestFrustration": null,
+  "mostImportantSuggestion": null,
+  "wouldContinue": "yes",
+  "answers": {
+   "1 liked most": "Creating a plan worked smoothly for me.",
+   "2 disliked": "Nothing bothered me enough to mention.",
+   "3 confused": "Nothing confused me in the parts I tried.",
+   "4 unnecessary": "Nothing felt unnecessary in what I used.",
+   "5 hard to find": "Everything I looked for was findable.",
+   "6 worked well": "creating a plan.",
+   "7 slow/frustrating": "Nothing felt slow.",
+   "8 expected but missing": "Nothing I expected was missing in the parts I tried.",
+   "9 use again if": "It already does what I need.",
+   "10 stop using if": "I would only stop if it started losing my plan.",
+   "11 would change": "No changes needed from this session.",
+   "12 recommend": "Yes, to friends who want something simple."
+  },
+  "completedSteps": "3/3",
+  "liked": [
+   "Creating a plan worked smoothly."
+  ],
+  "disliked": [],
+  "suggestions": []
+ }
+}
