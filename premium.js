@@ -156,6 +156,7 @@
   function practice({ topic, course, unit, level, avoid, again, done }) {
     if (!practiceOn()) return;
     const uid = acct().accountId(), mine = () => !!uid && uid === acct().accountId(), back = { label: 'Go back', back: true, go: () => { drillRun++; } }, title = again ? 'Write new questions with AI?' : 'Write practice with AI?';
+    /* A new id for every set. If the answer is lost on the way, asking again writes and counts a new set: the server keeps no questions, so there is none to send again. */
     const body = { requestId: crypto.randomUUID ? crypto.randomUUID() : 'r' + Date.now() + Math.random().toString(36).slice(2), consent: true, topic: String(topic).slice(0, 120), course: String(course).slice(0, 80), unit: String(unit).slice(0, 60), level, avoid: avoid.slice(0, 24).map(q => q.slice(0, 160)) };
     if (writing) return dialog('One moment', '<p>' + E(DRILL.why.in_progress()) + '</p>', [{ label: 'Close', back: true }]);
     const failed = e => dialog('No new questions', '<p>' + E((DRILL.why[e.message] || (() => 'Premium could not do this right now. Check your connection, or try again in a minute.'))(e.info || {})) + '</p>', [{ label: 'Close', back: true }]);
