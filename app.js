@@ -1590,7 +1590,7 @@ function takeBack(a,k){const x=a[k];if(x){['correct','mMiss','mFirst','qv'].forE
 const WHICH_QS=['practiceSet','level','drillCount','wordCount'];/* they choose the questions and their order, so they go with the marks */
 function noMarksYet(a){return !Object.keys(a.correct||{}).length&&!Object.keys(a.mMiss||{}).length}
 function wipeMarks(a){a.correct={};delete a.mMiss;delete a.mFirst;delete a.qv}
-function aiOffer(a){return !!(window.StudyHallPremium&&StudyHallPremium.practiceOn())&&questionVersion(a)>2}
+function aiOffer(a){return !!(window.StudyHallPremium&&StudyHallPremium.practiceOn/* missing in an older premium.js that a browser kept */&&StudyHallPremium.practiceOn())&&questionVersion(a)>2}
 function aiPractice(aid){const f=findBlock(aid),a=f.a,s=f.s;if(!a||refusePaused(s)||!aiOffer(a))return;const t=baseTopic(a),sid=s.id,had=aiSet(s,t),info=peekMeta(s,t);
 StudyHallPremium.practice({topic:bareTopic(t)||t,course:s.course||''/* what the student typed as the class, never the plan name: that can come from a file name */,unit:info.module||'',level:levelOf(a),avoid:had?had.qs.map(q=>q[0]):[],again:!!had,done:(qs,late)=>{const p=planById(sid);if(!p||!(p.topics||[]).includes(t)){toast('This topic is no longer in your plan.');return}
 const set={id:uid(),at:Date.now(),qs:qs.map(q=>[q.q,q.choices,q.answer,q.why||''])};

@@ -163,8 +163,8 @@ const pageLives = (p, now) => !!p && (!!p.sessionId || now < p.expires);
 /* The problems of one kind: what it is about -> when it was last seen. A record from before the list has only the latest. */
 const NEWS_DAYS = 7; // how long a failed check or a missing subscription is shown. Anything still true is noted again every day
 const itemsOf = x => x ? x.items || { [x.about || '']: x.at } : {};
-/* A request from the last second of a month that is handled after one of the new month: it would clear what the new month has counted, so it has to be sent again. */
-const lateMonth = (cal, key) => !!cal && cal.key > key;
+/* A request from the last second of a day or month that is handled after one of the new day: it would clear what the new day and month have counted, so it has to be sent again. */
+const late = (x, now) => x.day > Math.floor(now / DAY) || (!!x.cal && x.cal.key > monthKey(now));
 export class Ledger {
   constructor(store) { this.store = store; this.queue = Promise.resolve(); }
   run(op, a) { const r = this.queue.then(() => this['op_' + op](a)); this.queue = r.catch(() => {}); return r; }
@@ -302,7 +302,7 @@ export class Ledger {
     if (v.tier === 'free') return { error: 'premium_required', trialAvailable: v.trialAvailable && !u.closed && (a.sales === undefined || g.trial) };
     for (const [k, j] of Object.entries(u.jobs)) if (a.now - j.at > 62 * DAY) delete u.jobs[k];
     const day = Math.floor(a.now / DAY), calls = u.day === day ? u.calls : 0, old = u.jobs[a.id];
-    if (calls >= CALLS_PER_DAY) return { error: 'too_many' };
+    if (late(u, a.now)) return { error: 'in_progress' }; if (calls >= CALLS_PER_DAY) return { error: 'too_many' };
     if (u.failMonth === monthKey(a.now) && u.fails >= FAILS_PER_MONTH) return { error: 'too_many_failed' }; // one account cannot drain the budget with reads that fail
     if (old && old.hash !== a.hash) return { error: 'conflict' };
     if (old && old.state === 'held' && a.now - old.at < 2 * MIN) return { error: 'in_progress' };
@@ -312,7 +312,6 @@ export class Ledger {
     if (!replay && v.remaining !== null && v.remaining < 1) return { error: 'limit', limit: v.limit, resets: v.resets, until: v.until };
     const who = access(u, a.now), key = monthKey(a.now);
     if (!a.dev) {
-      if (lateMonth(u.cal, key)) return { error: 'in_progress' };
       if (!u.money || u.money.from !== who.from) u.money = { from: who.from, spent: 0, held: 0 };
       if (!u.cal || u.cal.key !== key) u.cal = { key, spent: 0, held: 0 };
       if (u.money.spent + u.money.held + a.worst > who.cap) return { error: 'member_cap', resets: v.resets, until: v.until };
@@ -349,7 +348,7 @@ export class Ledger {
     await this.sure(a.now);
     const u = (await this.user(a.uid)) || { jobs: {} }, g = await this.money(a, u), { m } = g, v = this.view(u, a); if (v.tier === 'free') return { error: 'premium_required', trialAvailable: v.trialAvailable && !u.closed && g.trial };
     const who = access(u, a.now), key = monthKey(a.now), day = Math.floor(a.now / DAY), trial = who.state === 'trial', was = u.drill || {}, from = a.dev ? 0 : who.from;
-    if (!a.dev && lateMonth(was.cal, key)) return { error: 'in_progress' };
+    if (late(was, a.now)) return { error: 'in_progress' };
     const d = { jobs: {}, ...was, ...(was.from === from ? {} : { from, spent: 0, held: 0, sets: 0 }), cal: was.cal && was.cal.key === key ? was.cal : { key, spent: 0, held: 0 } };
     for (const [k, j] of Object.entries(d.jobs)) if (a.now - j.at > 2 * DAY) { if (j.state === 'done') d.past = [...(d.past || []), k.split('#')[0]].slice(-200); delete d.jobs[k]; } // the app makes a new random id for every set. An id older than the last 200 sets would write a new set, reserved, counted and charged like any other, so it gives nothing for free
     const calls = d.day === day ? d.calls : 0, old = d.jobs[a.id], running = j => j.state === 'held' && a.now - j.at < 3 * MIN;
