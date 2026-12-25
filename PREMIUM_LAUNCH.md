@@ -87,6 +87,11 @@ Built December 18, 2026. The Worker with the ledger was deployed with AI off on 
 - The Worker stores an account id, dates, counts and cost. It does not store or log course text. It also keeps a random request id and a fingerprint (hash) of the text, which cannot be turned back into text, to avoid charging twice. A year after Premium ends everything is removed except the date of the trial, so it cannot be claimed twice.
 - Accounts are 18+, so Premium is too.
 
+## Topics from a written request (flag `aiTopics`, off; needs `aiPlans`)
+- "Suggest topics for me" under the goal box: the student writes what they want to learn, without files, and gets a topic list on the same review screen. It counts as one of the 20 plans and uses the same ledger and caps. The highest possible price is below that of a file read.
+- The Worker must be deployed with this version first. An older Worker refuses the request (`invalid`) before any cost.
+- To turn on: deploy, try real requests with the owner account (`?flag=aiPlans:on&flag=aiTopics:on`), Kyle's yes to the screenshots, then set `aiTopics` to true together with or after `aiPlans`. Undo: set it to false.
+
 ## Cost (measured with made-up material, December 18, 2026)
 | | Cost |
 |---|---|
