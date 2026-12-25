@@ -138,7 +138,7 @@
   }
   /* AI practice for one topic (flag aiPractice). Asks first, sends the topic, and gives the checked questions to done(). */
   const DRILL = {
-    sent: '<p class="small">Premium sends the topic, its unit, your class name if you entered one, and any AI questions you already have for it to StudyMeadow’s server and to Anthropic, whose AI writes the questions. Your answers are not sent. <a href="privacy.html" target="_blank" rel="noopener">Privacy policy</a></p>',
+    sent: '<p class="small">Premium sends the topic, its unit, your class name if you entered one, the difficulty, and any AI questions you already have for it to StudyMeadow’s server and to Anthropic, whose AI writes the questions. Your answers are not sent. <a href="privacy.html" target="_blank" rel="noopener">Privacy policy</a></p>',
     label: '<p>AI can make mistakes. A second AI pass solves every question again, and only questions with the same answer both times are kept.</p>',
     why: {
       no_practice: () => 'Premium could not make reliable practice for this topic, so it shows none. This did not use up anything.',

@@ -715,7 +715,7 @@ function startReview(choice, approved, asked) {
   const box0 = document.getElementById('topicsInput'), own = (!edit && (d.topics || []).length > 0) || !!(box0 && box0.value.trim());
   /* Free first: a request that StudyMeadow's own topic list answers completely is not sent anywhere, unless a list for these words was already paid for. */
   if (!choice && askOn() && !edit && !asked && !own && !k.sources.length) {
-    const words = (k.goal || '').trim(), paid = (d.wishes || []).some(w => w.key.includes(JSON.stringify(words))), cat = paid ? null : askList(k);
+    const words = (k.goal || '').trim(), paid = (d.wishes || []).some(w => { try { return JSON.parse(w.key)[3] === words; } catch (e) { return false; } }) /* the request itself, not a class with the same name */, cat = paid ? null : askList(k);
     if (cat) choice = { ai: null, cat };
     else if (!words || !suggestOn()) { d.err = words ? 'StudyMeadow has no ready topic list for this. Type your topics or add a file.' : ASK_EMPTY; if (words) sections().add('mine'); repaint(); const t = document.getElementById(words ? 'topicsInput' : 'ik-goal'); if (t) t.focus(); return; }
   }

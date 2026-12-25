@@ -349,8 +349,9 @@ export class Ledger {
     const d = { jobs: {}, ...was, ...(was.from === from ? {} : { from, spent: 0, held: 0, sets: 0 }), cal: was.cal && was.cal.key === key ? was.cal : { key, spent: 0, held: 0 } };
     for (const [k, j] of Object.entries(d.jobs)) if (a.now - j.at > 2 * DAY) delete d.jobs[k];
     const calls = d.day === day ? d.calls : 0, old = d.jobs[a.id], running = j => j.state === 'held' && a.now - j.at < 3 * MIN;
-    if (calls >= SETS_PER_DAY) return { error: 'too_many' }; if (d.failMonth === key && d.fails >= FAILS_PER_MONTH) return { error: 'too_many_failed' };
+    if (calls >= SETS_PER_DAY) return { error: 'too_many' }; const failed = d.failMonth === key ? d.fails : 0; if (failed >= FAILS_PER_MONTH) return { error: 'too_many_failed' };
     if (old && old.hash !== a.hash) return { error: 'conflict' }; if (old && running(old)) return { error: 'in_progress' };
+    if (failed + Object.values(d.jobs).filter(running).length >= FAILS_PER_MONTH) return { error: 'in_progress' }; // each one still running may fail too
     if (old && old.state === 'done') return { error: 'conflict' }; // a finished set is never written again under its id: no text is stored, so that would be a new set for free
     const plans = trial ? v.remaining * READ_PRICE : 0;
     if (!a.dev && trial) {
