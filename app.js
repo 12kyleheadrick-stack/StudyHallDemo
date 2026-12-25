@@ -605,7 +605,7 @@ function todayISO(){return isoLocal(new Date())}
 function load(){let r=null;try{r=STORE.getItem(STORE_KEY);lastStored=baseText=lastRead=r;loadedOk=false;if(r){const d=JSON.parse(r);if(!d||!Array.isArray(d.subjects))throw new Error('not saved plans');loadedOk=true;return d}}catch(e){if(r){loadCorrupt=true;try{if(!STORE.getItem(STORE_KEY+'_corrupt_backup'))STORE.setItem(STORE_KEY+'_corrupt_backup',r)}catch(e2){}}}return{subjects:[],quickTasks:[],settings:{themeColor:'#121214',autoAccent:true},logged:{},stopwatch:{elapsed:0,loggedToday:0,running:false,lastStart:0}}}
 /* When the browser is full: first give up the saved video results (they can be fetched again), then store the plans without the newest attached files. Those files stay in memory, so a backup made now still has them. */
 let nameOnly=0;
-function save(){cpCache.clear();tabCheck();const put=t=>{STORE.setItem(STORE_KEY,t);lastStored=baseText=t;unsaved=false},text=JSON.stringify(state);unsaved=true;if(ACC)ACC.changed();
+function save(){tabCheck();if(cpCache){cpCache.clear();cpMark()}const put=t=>{STORE.setItem(STORE_KEY,t);lastStored=baseText=t;unsaved=false},text=JSON.stringify(state);unsaved=true;if(ACC)ACC.changed();
 try{put(text);nameOnly=0;return}catch(e){}
 try{noteStore().removeItem('studyHallDemo_videoCache_v1');put(text);nameOnly=0;return}catch(e){}
 const copy=JSON.parse(text),mats=[];copy.subjects.forEach(x=>(x.materials||[]).forEach(m=>{if(m.dataUrl)mats.push(m)}));let n=0;
@@ -1391,7 +1391,7 @@ function doDelete(id){const gone=state.subjects.find(s=>s.id===id);if(gone)(gone
 function deleteSubject(id){const s=state.subjects.find(x=>x.id===id);if(!s)return;askConfirm('Delete "'+s.name+'" and all of its progress? '+(hasCopy(id)?'For a while you can bring back an earlier copy in Settings, but without its attached files.':'This cannot be undone.'),'Delete plan',()=>doDelete(id))}
 function askConfirm(msg,okLabel,fn){const el=document.getElementById('confirmBox');const prev=document.activeElement;el.innerHTML='<div class="cb" role="alertdialog" aria-modal="true" aria-labelledby="cbMsg"><p id="cbMsg" style="margin:0 0 14px">'+esc(msg)+'</p><div class="flex"><button class="btn" id="cbOk">'+esc(okLabel)+'</button><button class="btn-ghost" id="cbNo">Cancel</button></div></div>';el.classList.add('show');const close=()=>{el.classList.remove('show');el.innerHTML='';if(prev&&prev.focus)try{prev.focus()}catch(e){}};document.getElementById('cbOk').onclick=()=>{close();fn()};document.getElementById('cbNo').onclick=close;document.getElementById('cbNo').focus()}
 /* Copies and notes about the plans that live outside them. The guest copy made when joining an account belongs to the guest plans. */
-function clearExtras(){const rm=(st,k)=>{try{st().removeItem(k)}catch(e){}};dropCopies(STORE_KEY);rm(()=>STORE,STORE_KEY+'_corrupt_backup');if(STORE_KEY==='studyHallDemo_v1')rm(()=>STORE,'studyHallDemo_v1_premerge_backup');['studyHallDemo_names',VC].forEach(k=>rm(noteStore,k))}
+function clearExtras(){const rm=(st,k)=>{try{st().removeItem(k)}catch(e){}};dropCopies(STORE_KEY);rm(()=>STORE,STORE_KEY+'_corrupt_backup');if(STORE_KEY==='studyHallDemo_v1')rm(()=>STORE,'studyHallDemo_v1_premerge_backup');['studyHallDemo_names',VC,CP_KEEP].forEach(k=>rm(noteStore,k))}
 function clearAll(){const chk=document.getElementById('clearChk');if(!chk.checked){toast('Tick the box to confirm first.');return}askConfirm(ACC&&ACC.verified()?'Clear all plans? They are deleted from this device and from your account, so from all your devices. This cannot be undone. Your study time stays in your account until you delete the account.':'Clear all StudyMeadow data on this device? This cannot be undone.','Clear everything',()=>{discardEditor();clearExtras();const keep=state.settings;state={subjects:[],quickTasks:[],settings:keep,logged:{},stopwatch:{elapsed:0,loggedToday:0,running:false,lastStart:0}};normalizeState();save();dropUnusedFiles();render()})}
 /* ===== topic completion: ONE checkbox per topic ===== */
 function topicDone(s,t){return !!peekMeta(s,t).complete}
@@ -1708,21 +1708,28 @@ function toggleRecall(sid,t,d){const s=state.subjects.find(x=>x.id===sid);if(!s)
    Which topics a checkpoint covers is computed from the schedule. Saved per topic, all optional: topicMeta[t].cpOk (score that passed, or 'parent' / 'self'), cpAt (day), cpBest, cpN (tries).
    It holds back the next topics only while the Mastery lock is on. */
 const CP_DAYS=3,CP_TOPICS=8,CP_PASS=75;
-let cpRun=null;const cpCache=new Map();
+let cpRun=null;var cpCache=new Map();/* var: save() can run while the page is still loading */
 function cpOn(){return flag('reviewStops')}
 function cpPassPct(){return MAS&&MAS.active()&&MAS.checkPct?MAS.checkPct():CP_PASS}
 function cpModule(s,t){return t==null?'':peekMeta(s,t).module||''}
-/* A topic belongs to the last day it is studied on. A group closes after 3 study days, after 8 topics, or where a module of two or more topics ends (from 2 days on). One leftover topic joins the group before it. */
+/* A topic belongs to the last day it is studied on. A group closes after 3 study days, after 8 topics, or where a module of two or more topics ends (from 2 days on). One leftover topic joins the group before it.
+   A group that was passed, or that became due while the Mastery lock is on, is kept as it was (topicMeta[t].cpG, the name of its first topic), so moving topics afterwards cannot dissolve it. */
 function cpGroups(s){const hit=cpCache.get(s.id);if(hit&&hit.s===s)return hit.g;
-  const mine=new Set(s.topics||[]),last=new Map(),days=Object.keys(s.schedule||{}).filter(d=>(s.schedule[d]||[]).length).sort();
-  days.forEach(d=>topicsOnDay(s,d).forEach(x=>{if(mine.has(x.t))last.set(x.t,d)}));
-  const on={};last.forEach((d,t)=>(on[d]=on[d]||[]).push(t));
-  const g=[];let cur=[],from='',n=0;const close=to=>{g.push({topics:cur,from,to});cur=[];from='';n=0};
-  days.forEach((d,i)=>{const ts=on[d]||[],nd=days.slice(i+1).find(x=>on[x]);from=from||d;n++;cur=cur.concat(ts);if(!nd||cur.length<2)return;
-    const m=cpModule(s,cur[cur.length-1]),ends=ts.length&&n>1&&m&&m===cpModule(s,cur[cur.length-2])&&m!==cpModule(s,on[nd][0]);if(n>=CP_DAYS||cur.length>=CP_TOPICS||ends)close(d)});
-  const end=cur.length?last.get(cur[cur.length-1]):'';
-  if(cur.length>1)close(end);else if(cur.length&&g.length){const p=g[g.length-1];p.topics=p.topics.concat(cur);p.to=end}
-  cpCache.set(s.id,{s,g});return g}
+  const mine=new Set(s.topics||[]),days=new Map(),kept=new Map();
+  Object.keys(s.schedule||{}).sort().forEach(d=>topicsOnDay(s,d).forEach(x=>{if(!mine.has(x.t))return;const e=days.get(x.t);if(e)e.last=d;else days.set(x.t,{first:d,last:d})}));
+  (s.topics||[]).forEach(t=>{const k=peekMeta(s,t).cpG;if(typeof k==='string'&&days.has(t)){if(!kept.has(k))kept.set(k,[]);kept.get(k).push(t)}});
+  const fixed=new Set([...kept.values()].flat()),g=[...kept.values()].map(ts=>({topics:ts,from:ts.map(t=>days.get(t).first).sort()[0],to:ts.map(t=>days.get(t).last).sort().pop()}));
+  const on=new Map();Object.keys(s.schedule||{}).sort().forEach(d=>topicsOnDay(s,d).forEach(x=>{if(!mine.has(x.t)||fixed.has(x.t))return;if(!on.has(d))on.set(d,[]);if(days.get(x.t).last===d)on.get(d).push(x.t)}));
+  const list=[...on.keys()],fresh=[];let cur=[],from='',n=0;const close=to=>{fresh.push({topics:cur,from,to});cur=[];from='';n=0};
+  list.forEach((d,i)=>{const nd=list.slice(i+1).find(x=>on.get(x).length);from=from||d;n++;
+    on.get(d).forEach((t,k,ts)=>{cur.push(t);if(cur.length>=CP_TOPICS&&k<ts.length-1){close(d);from=d;n=1}});
+    if(!nd||cur.length<2)return;const m=cpModule(s,cur[cur.length-1]),ends=on.get(d).length&&n>1&&m&&m===cpModule(s,cur[cur.length-2])&&m!==cpModule(s,on.get(nd)[0]);if(n>=CP_DAYS||cur.length>=CP_TOPICS||ends)close(d)});
+  const end=cur.length?days.get(cur[cur.length-1]).last:'';
+  if(cur.length>1)close(end);else if(cur.length&&fresh.length){const p=fresh[fresh.length-1];p.topics=p.topics.concat(cur);p.to=end}
+  const all=g.concat(fresh).sort((p,q)=>p.to<q.to?-1:p.to>q.to?1:0);cpCache.set(s.id,{s,g:all});return all}
+/* Runs in save(): with the lock on, a checkpoint that is due stays exactly as it is. */
+function cpMark(){if(!cpOn()||!(MAS&&MAS.active()))return;state.subjects.forEach(s=>{if(planPaused(s))return;cpGroups(s).forEach(g=>{if(peekMeta(s,g.topics[0]).cpG==null&&cpReady(s,g)&&!cpPassed(s,g)&&cpCount(s,g))cpHold(s,g.topics)})})}
+function cpHold(s,ts){ts.forEach(t=>{metaOf(s,t).cpG=ts[0]})}
 function cpLeft(s,g){return g.topics.filter(t=>!peekMeta(s,t).cpOk)}
 function cpPassed(s,g){return !cpLeft(s,g).length}
 function cpReady(s,g){return g.topics.every(t=>topicDone(s,t))}
@@ -1736,10 +1743,11 @@ function cpCount(s,g){const ts=cpLeft(s,g),k=ts.join('|')+'|'+cpSet(s,ts);if(g.c
 function cpMinutes(n){return Math.max(5,Math.ceil(n*1.25/5)*5)}
 function listText(a){return a.length<2?a.join(''):a.slice(0,-1).join(', ')+' and '+a[a.length-1]}
 function cpNames(ts){return listText(ts.length>3?ts.slice(0,2).concat((ts.length-2)+' more'):ts)}
-/* Mastery lock: the reason topic t waits for a checkpoint, or ''. Only the nearest checkpoint before it counts, and only when all its topics come earlier in the plan, so nothing can wait for itself.
-   A checkpoint without questions never holds anyone back. */
-function cpLock(s,t){if(!cpOn())return '';const g=cpGroups(s),i=g.findIndex(x=>x.topics.includes(t)),at=x=>s.topics.indexOf(x),me=at(t);
-  for(let k=i-1;k>=0;k--){if(!g[k].topics.every(x=>at(x)<me))continue;return cpPassed(s,g[k])||!cpCount(s,g[k])?'':'Locked: pass the checkpoint on '+cpNames(g[k].topics)+' first.'}return ''}
+/* Mastery lock: the reason topic t waits for a checkpoint, or ''. Decided by the order of the plan, not by dates: the nearest checkpoint whose topics all come before t. So nothing can wait for itself,
+   moving a topic to another day changes nothing, and an older plan never has to catch up. A checkpoint without questions never holds anyone back. */
+function cpLock(s,t){if(!cpOn())return '';const at=new Map((s.topics||[]).map((x,i)=>[x,i])),me=at.get(t);let near=null,best=-1;
+  cpGroups(s).forEach(g=>{const e=Math.max(...g.topics.map(x=>at.get(x)));if(e<me&&e>best){best=e;near=g}});
+  return !near||cpPassed(s,near)||!cpCount(s,near)?'':'Locked: pass the checkpoint on '+cpNames(near.topics)+' first.'}
 function cpRow(s,g,showName){const left=cpLeft(s,g),ok=!left.length,n=ok?0:cpCount(s,g),lock=!!(MAS&&MAS.active()),wait=lock&&!cpReady(s,g),scores=g.topics.map(t=>peekMeta(s,t).cpOk).filter(x=>typeof x==='number'),best=Math.max(0,...left.map(t=>Number(peekMeta(s,t).cpBest)||0));
   const span=g.from===g.to?shortDate(g.to):shortDate(g.from)+' to '+shortDate(g.to);
   const meta=ok?(scores.length?'Passed with '+Math.min(...scores)+'%':g.topics.some(t=>peekMeta(s,t).cpOk==='parent')?'Approved by a parent':'Reviewed'):(n?n+' question'+(n===1?'':'s')+' · about '+fmtMin(cpMinutes(n))+' · '+cpPassPct()+'% to pass':'Self-check, no built-in questions')+(best?' · best so far '+best+'%':'')+(lock&&n?' · <span class="ml-chip">🔒 '+(wait?'Opens when these topics are checked off':'Needed to open the next topics')+'</span>':'');
@@ -1760,8 +1768,10 @@ function cpFocus(){window.scrollTo(0,0);const h=document.getElementById('cpH');i
 function cpAnswer(i,v){if(!cpRun||cpRun.res)return;v=String(v);if(v.trim())cpRun.ans[i]=v;else delete cpRun.ans[i];cpKeep();const c=document.getElementById('cpLeft');if(c)c.textContent=cpLeftText()}
 function cpLeftText(){const n=cpRun.qs.length,k=cpRun.qs.filter((_,i)=>cpRun.ans[i]!=null).length;return k+' of '+n+' answered'}
 function cpBack(){const s=cpRun&&planById(cpRun.sid),d=cpRun&&cpRun.to,t=cpRun&&cpRun.first;if(!s){go('dashboard');return}openSubject(s.id);const e=[...document.querySelectorAll('.cp-stop')].find(x=>x.getAttribute('data-cp')===t);if(e){jumpOnRender=false;e.scrollIntoView({block:'center'})}else if(d)gotoDay(d)}
-function cpGive(s,ts,v){ts.forEach(t=>{if((s.topics||[]).includes(t)){const m=metaOf(s,t);m.cpOk=v;m.cpAt=todayISO()}})}
+function cpGive(s,ts,v){const g=cpGroups(s).find(x=>x.topics.includes(ts[0]));if(g)cpHold(s,g.topics);ts.forEach(t=>{if((s.topics||[]).includes(t)){const m=metaOf(s,t);m.cpOk=v;m.cpAt=todayISO()}})}
 function cpSubmit(){const r=cpRun,s=r&&planById(r.sid);if(!s||r.res||!r.qs.length||refusePaused(s))return;const open=r.qs.findIndex((_,i)=>r.ans[i]==null);
+  if(r.topics.every(t=>!(s.topics||[]).includes(t)||peekMeta(s,t).cpOk)){toast('This checkpoint is already passed.');cpRun=null;cpKeep();openSubject(s.id);return}
+  const undone=MAS&&MAS.active()?r.topics.filter(t=>(s.topics||[]).includes(t)&&!topicDone(s,t)):[];if(undone.length){toast('Check off '+cpNames(undone)+' first.',4200);return}
   if(open>=0){toast('Answer every question first. Question '+(open+1)+' is still open.',3500);const el=document.querySelector('#cpq-'+open+' input');if(el)el.focus();return}
   const right=r.qs.map((q,i)=>q.kind==='mc'?Number(r.ans[i])===q.ans:sameAnswer(r.ans[i],q)),pct=Math.floor(right.filter(Boolean).length/right.length*100),pass=pct>=cpPassPct();
   r.res={right,pct,pass,need:cpPassPct()};bump('q',right.length);
