@@ -403,7 +403,11 @@
             finish();
             if (current(owner) && unsure()) { ui.choice = true; host.render(); }
           });
-        }, function () { finish(); }).then(null, function () { finish(); });
+        }, function () {
+          /* The check itself failed (offline, say): same rule, keep the question open instead of risking an upload. */
+          finish();
+          if (current(owner) && session.emailVerified && unsure()) { ui.choice = true; host.render(); }
+        }).then(null, function () { finish(); });
       }, 1200);
     }
     return api;
