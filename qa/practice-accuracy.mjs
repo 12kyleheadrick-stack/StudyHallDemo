@@ -17,11 +17,12 @@ const HELP = { 401: 'Anthropic does not accept this key. Make a new one in the C
 const words = (s, key) => String(s).split(key).join('[key]').replace(/sk-ant-[\w-]+/g, '[key]').replace(/\s+/g, ' ').slice(0, 400);
 /* Every request goes through here. The limit of requests is for the whole account, so while one has to wait, no other starts, and the refused one is sent again afterwards: nothing that was paid for is lost. */
 const LONGEST = 900; // seconds. Anthropic asks for more: stop and say so
-const gate = (fetchFn, key, say, sleep) => { let pause = Promise.resolve(); return seen => async (url, o) => {
+const gate = (fetchFn, key, say, sleep) => { let pause = Promise.resolve(), over = ''; const stop = seen => { seen.stop = true; over = over || seen.problem; }; return seen => async (url, o) => {
   for (let tries = 1; ; tries++) {
     let p; do { p = pause; await p; } while (p !== pause);
+    if (over) { seen.stop = true; seen.problem = 'not sent, because the test had stopped'; return new Response('{}', { status: 499 }); } // costs nothing
     const signal = AbortSignal.timeout(60000); let r; seen.problem = 'the answer was not in the right form'; seen.stop = false; // its own minute for every try, without the waiting
-    try { r = await fetchFn(url, { ...o, signal }); } catch (e) { seen.stop = !signal.aborted; seen.problem = seen.stop ? 'could not reach Anthropic: ' + words([e.message, e.cause && (e.cause.code || e.cause.message)].filter(Boolean).join(', '), key) : 'no answer in 60 seconds'; throw e; }
+    try { r = await fetchFn(url, { ...o, signal }); } catch (e) { const lost = !signal.aborted; seen.problem = lost ? 'could not reach Anthropic: ' + words([e.message, e.cause && (e.cause.code || e.cause.message)].filter(Boolean).join(', '), key) : 'no answer in 60 seconds'; if (lost) stop(seen); throw e; }
     try {
       const j = await r.clone().json();
       if (r.ok) { if (j.stop_reason !== 'end_turn') seen.problem = 'the AI stopped early (' + j.stop_reason + ')'; }
@@ -29,9 +30,9 @@ const gate = (fetchFn, key, say, sleep) => { let pause = Promise.resolve(); retu
     } catch { if (!r.ok) seen.problem = 'HTTP ' + r.status; else if (signal.aborted) seen.problem = 'no answer in 60 seconds'; }
     if (r.ok) return r;
     if (HELP[r.status]) seen.problem += '. ' + HELP[r.status];
-    if (r.status !== 429) { seen.stop = r.status < 500; return r; }
+    if (r.status !== 429) { if (r.status < 500) stop(seen); return r; }
     const wait = Math.max(1, Math.ceil(+(r.headers.get('retry-after') || 20)) || 20);
-    if (wait > LONGEST || tries >= 5) { seen.stop = true; if (wait > LONGEST) seen.problem += '. Anthropic asks to wait ' + Math.ceil(wait / 60) + ' minutes: run the test again then'; return r; }
+    if (wait > LONGEST || tries >= 5) { if (wait > LONGEST) seen.problem += '. Anthropic asks to wait ' + Math.ceil(wait / 60) + ' minutes: run the test again then'; stop(seen); return r; }
     say('Too many requests for this account just now. Waiting ' + wait + ' seconds. (' + seen.problem + ')'); pause = Promise.all([pause, sleep(wait)]);
   }
 }; };
