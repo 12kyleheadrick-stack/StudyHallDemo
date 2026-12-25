@@ -511,7 +511,7 @@ export function cleanGoal(a, rows) {
 }
 /* Suggested topics, checked: a name is a short plain topic, never an address, and each one is there once. */
 export function cleanSuggested(a) {
-  const out = new Map(), address = /[Hh]ttps?:|[Ww]ww\.|\b[\w-]+\.(?:com|org|net|edu|gov)\b/; // lower case endings only: ASP.NET is a topic
+  const out = new Map(), site = /https?:|www\.|\b[\w-]+\.(?:com|org|edu|gov|io|dev|app|co|ai|me|info|biz|tv|ly|gg|xyz|online|site|uk|us|ca|eu|de|au|in)\b|\.[a-z]{2,}\//i, address = { test: s => site.test(s) || /\b[\w-]+\.net\b/.test(s) }; // .net in small letters only: ASP.NET is a topic
   for (const t of Array.isArray(a && a.topics) ? a.topics : []) {
     const name = plain(t && t.name, 200), key = name.toLowerCase(), unit = plain(t && t.unit, 60); if (name.length < 2 || name.length > 100 || !/\p{L}/u.test(name) || address.test(name) || out.has(key)) continue;
     out.set(key, { name, unit: address.test(unit) ? '' : subjectUnit(unit) }); if (out.size >= MAX_SUGGESTED) break;

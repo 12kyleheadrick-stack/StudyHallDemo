@@ -137,8 +137,8 @@
   }
   /* A request written before signing in waits for the next new plan in this tab, once. */
   const ASK = 'studyHallDemo_ask';
-  const keepAsk = goal => { try { sessionStorage.setItem(ASK, goal); } catch (e) { /* storage blocked: the request has to be written again */ } };
-  const takeAsk = () => { try { const t = suggestOn() && sessionStorage.getItem(ASK); if (t) sessionStorage.removeItem(ASK); return t || ''; } catch (e) { return ''; } };
+  const keepAsk = goal => { try { sessionStorage.setItem(ASK, JSON.stringify({ goal, uid: acct().accountId() || '' })); } catch (e) { /* storage blocked: the request has to be written again */ } };
+  const takeAsk = () => { try { const t = suggestOn() && sessionStorage.getItem(ASK); if (!t) return ''; sessionStorage.removeItem(ASK); const o = JSON.parse(t); return !o.uid || o.uid === acct().accountId() ? String(o.goal || '') : ''; /* written in an account: only for that account */ } catch (e) { return ''; } };
   /* This draft already has suggested topics, so a new review asks for them again instead of dropping them. */
   const suggested = draft => !!(draft.wishes || []).length;
   const filesNote = () => aiOn() ? 'Files stay on this device unless you choose Premium.' : 'Files stay on this device.';
