@@ -762,3 +762,9 @@ Kyle allowed work on saved data as long as it makes the data safer and never lea
 - Day list: the date column on computers is drawn on the day, so it is as tall as the day. The scroll-to-top button sits in the middle there: on the right it covered the Start buttons, on the left the topic checkboxes.
 - Only an undo opens a finished topic again. Doing a step never does: a topic removed from a plan and added again is still finished but has new, open steps (found by the independent review).
 - Left as is: two devices each finish one of the last two steps after an undo. Every step is kept, but the topic needs one tick by hand.
+
+
+## 2026-12-25 - Launch check, batch 2: radicals
+- Topics such as "Simplifying radicals" got exponent-rule questions (x^2 * x^5, bacteria), because one library entry served both. They now get their own generated practice, chosen by the wording (simplify, add, multiply, divide or a mix).
+- Practice already answered keeps its old questions: new question versions 5 and 6, used only for these topics (saved marks hold no questions, see `questionVersion`).
+- Left as is: "Joints" and "Muscle contraction" share one hand-written set, as do "Tissue types" and "Anatomical terminology". Right subject, but broad. Splitting them also needs a new question version, so do it together with other content work.
