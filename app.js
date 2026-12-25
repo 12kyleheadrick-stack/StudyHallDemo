@@ -605,7 +605,7 @@ function todayISO(){return isoLocal(new Date())}
 function load(){let r=null;try{r=STORE.getItem(STORE_KEY);lastStored=baseText=lastRead=r;loadedOk=false;if(r){const d=JSON.parse(r);if(!d||!Array.isArray(d.subjects))throw new Error('not saved plans');loadedOk=true;return d}}catch(e){if(r){loadCorrupt=true;try{if(!STORE.getItem(STORE_KEY+'_corrupt_backup'))STORE.setItem(STORE_KEY+'_corrupt_backup',r)}catch(e2){}}}return{subjects:[],quickTasks:[],settings:{themeColor:'#121214',autoAccent:true},logged:{},stopwatch:{elapsed:0,loggedToday:0,running:false,lastStart:0}}}
 /* When the browser is full: first give up the saved video results (they can be fetched again), then store the plans without the newest attached files. Those files stay in memory, so a backup made now still has them. */
 let nameOnly=0;
-function save(){tabCheck();if(cpCache){cpCache.clear();cpMark()}const put=t=>{STORE.setItem(STORE_KEY,t);lastStored=baseText=t;unsaved=false},text=JSON.stringify(state);unsaved=true;if(ACC)ACC.changed();
+function save(){tabCheck();if(cpCache){cpCache.clear();try{cpMark()}catch(e){console.warn('Checkpoints were not updated',e)}}const put=t=>{STORE.setItem(STORE_KEY,t);lastStored=baseText=t;unsaved=false},text=JSON.stringify(state);unsaved=true;if(ACC)ACC.changed();
 try{put(text);nameOnly=0;return}catch(e){}
 try{noteStore().removeItem('studyHallDemo_videoCache_v1');put(text);nameOnly=0;return}catch(e){}
 const copy=JSON.parse(text),mats=[];copy.subjects.forEach(x=>(x.materials||[]).forEach(m=>{if(m.dataUrl)mats.push(m)}));let n=0;
@@ -1744,9 +1744,10 @@ function cpMinutes(n){return Math.max(5,Math.ceil(n*1.25/5)*5)}
 function listText(a){return a.length<2?a.join(''):a.slice(0,-1).join(', ')+' and '+a[a.length-1]}
 function cpNames(ts){return listText(ts.length>3?ts.slice(0,2).concat((ts.length-2)+' more'):ts)}
 /* Mastery lock: the reason topic t waits for a checkpoint, or ''. Decided by the order of the plan, not by dates: the nearest checkpoint whose topics all come before t. So nothing can wait for itself,
-   moving a topic to another day changes nothing, and an older plan never has to catch up. A checkpoint without questions never holds anyone back. */
+   moving a topic to another day changes nothing, and an older plan never has to catch up. A checkpoint without questions never holds anyone back.
+   One that is due can always be opened, so there its first topic decides: removing a topic and adding it again at the end of the plan does not get around it. */
 function cpLock(s,t){if(!cpOn())return '';const at=new Map((s.topics||[]).map((x,i)=>[x,i])),me=at.get(t);let near=null,best=-1;
-  cpGroups(s).forEach(g=>{const e=Math.max(...g.topics.map(x=>at.get(x)));if(e<me&&e>best){best=e;near=g}});
+  cpGroups(s).forEach(g=>{const ix=g.topics.map(x=>at.get(x)),e=!g.topics.includes(t)&&peekMeta(s,g.topics[0]).cpG!=null&&cpReady(s,g)?Math.min(...ix):Math.max(...ix);if(e<me&&e>best){best=e;near=g}});
   return !near||cpPassed(s,near)||!cpCount(s,near)?'':'Locked: pass the checkpoint on '+cpNames(near.topics)+' first.'}
 function cpRow(s,g,showName){const left=cpLeft(s,g),ok=!left.length,n=ok?0:cpCount(s,g),lock=!!(MAS&&MAS.active()),wait=lock&&!cpReady(s,g),scores=g.topics.map(t=>peekMeta(s,t).cpOk).filter(x=>typeof x==='number'),best=Math.max(0,...left.map(t=>Number(peekMeta(s,t).cpBest)||0));
   const span=g.from===g.to?shortDate(g.to):shortDate(g.from)+' to '+shortDate(g.to);
