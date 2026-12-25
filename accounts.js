@@ -107,7 +107,7 @@
     var sess = session, eng = getEngine(), base = eng.base && eng.base(); /* the checks are for a browser that still holds an older sync.js or app.js */ if (host.refresh) host.refresh();
     var before = snap(), beforeSt = JSON.parse(before), local = S.syncable(host.getState());
     if (opts.force) { ui.msg = 'Syncing...'; ui.err = ''; host.render(); }
-    var held = false, guard = opts.askFirst ? function (r) { if (r && !eng.baseExists() && hasWork(host.getState())) { held = true; return true; } return false; } : null;
+    var held = false, guard = !opts.decided && !eng.baseExists() ? function (r) { if (r && !eng.baseExists() && hasWork(opts.local || host.getState())) { held = true; return true; } return false; } : null;
     return eng.sync(opts.local || local, base, undefined, guard).then(function (merged) {
       if (held && current(sess)) { ui.choice = true; ui.msg = ''; host.render(); return null; }
       if (!current(sess)) return null; /* signed out or switched account while syncing: drop the result, never write it into someone else's storage */
@@ -216,7 +216,7 @@
     addGuest: function () { ui.addGuest = false; ui.busy = true; host.render(); return begin('add').then(function () { ui.busy = false; host.render(); }, fail); },
     skipGuest: function () { ui.addGuest = false; ui.busy = true; host.render(); return begin('skip').then(function () { ui.busy = false; host.render(); }, fail); },
     signOutAnyway: function () { return signOut(true, 'Signed out. Changes that were not saved to your account were discarded.'); },
-    combine: function () { ui.choice = null; return syncNow({ force: true }); },
+    combine: function () { ui.choice = null; return syncNow({ force: true, decided: true }); },
     cloud: function () {
       /* Nothing on this device counts, so nothing may look deleted: no base. This device's plans are replaced only once the account's have arrived: an empty list stored in between would look like deletions to another tab. */
       ui.choice = null; dropBase(); var sess = session;
@@ -406,15 +406,15 @@
         var limit = setTimeout(again, 30000); /* a request that never answers must not block syncing for good */
         lookup().then(function (ok) {
           if (over) return null; over = true; clearTimeout(limit);
-          if (!ok) { ui.starting = false; if (host.unverified) host.unverified(); host.render(); return null; }
+          if (!ok) { if (current(owner)) ui.starting = false; if (host.unverified) host.unverified(); host.render(); return null; }
           /* After a reload the question is gone from memory: ask again when both this device and the account hold plans and nothing has been combined yet. */
           over = false; limit = setTimeout(again, 30000);
           return backend.get(owner.uid).then(function (remote) {
             if (over) return null; over = true; clearTimeout(limit);
-            ui.starting = false;
             if (!current(owner)) return null;
+            ui.starting = false;
             if (remote && unsure()) { ui.choice = true; host.render(); return null; }
-            return syncNow({ force: true, askFirst: !getEngine().baseExists() });
+            return syncNow({ force: true });
           }, again);
         }, again).then(null, again);
       };

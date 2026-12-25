@@ -527,7 +527,7 @@ const guestState = (name, id = 'g1') => ({ subjects: [subj(id, name)], quickTask
       srvC.users.bee = { uid: 'bee', email: 'bee@example.com', pw: 'pw-123456', verified: true }; srvC.docs.bee = JSON.parse(JSON.stringify(srvC.docs.u1));
       let pf = 1; await Pa.context().route('**/documents/users/u1**', r => { if (r.request().method() === 'GET' && pf-- > 0) return r.abort(); return r.fallback(); }); // account A's startup read fails
       await Pa.reload(); await Pa.waitForSelector('#navSet'); await Pa.click('#navSet'); await Pa.waitForTimeout(2500);
-      await Pa.click('button:text-is("Sign out")'); await Pa.waitForTimeout(500); const any = Pa.locator('button:text-is("Sign out anyway")'); if (await any.count()) await any.click(); await Pa.waitForSelector('#acctEmail');
+      await Pa.click('button:text-is("Sign out")'); await Pa.waitForSelector('button:text-is("Sign out anyway"), #acctEmail', { timeout: 15000 }); const any = Pa.locator('button:text-is("Sign out anyway")'); if (await any.count()) await any.click(); await Pa.waitForSelector('#acctEmail');
       await signIn(Pa, 'bee@example.com'); await Pa.waitForTimeout(20000); // longer than A's 15 second retry
       ok('no page errors when switching accounts during a retry', Pa.errs.length === 0, Pa.errs.join(' | ')); }
     { const Zs = await open(browser, srv9, { seed: guestState('Physics', 'g2') }); await settings(Zs);
