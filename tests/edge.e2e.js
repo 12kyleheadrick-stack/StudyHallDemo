@@ -6,7 +6,7 @@
 const Q = require('./lib/qa'); const t = Q.counter();
 const KNOWN = new Set([]); const check = (n, c, d) => { if (!c && KNOWN.has(n)) { console.log('KNOWN ' + n + (d !== undefined ? '  [' + d + ']' : '')); return; } t.ok(n, c, d); };
 (async () => {
-  const qa = await Q.start(process.argv[2]); const alive = async p => (await p.evaluate(() => document.body.innerText.trim().length)) > 50;
+  const qa = await Q.start(process.argv[2], { off: ['askFirst'] }); /* the longer form; the first page of today is in ask.e2e.js */ const alive = async p => (await p.evaluate(() => document.body.innerText.trim().length)) > 50;
   // ---- broken backup imports: every bad file is refused or ignored, and the existing data is untouched
   const importWith = async (p, text) => { await p.evaluate('go("settings")'); await p.click('.backup-card details summary'); await p.fill('#importJson', text); await p.evaluate('document.getElementById("importChk").checked=true'); await p.evaluate('importData()'); await p.waitForTimeout(250); };
   const bad = { 'empty text': '', 'not JSON': 'this is not json {{{', 'JSON but not a backup': '{"hello":"world"}', 'subjects is a string': '{"subjects":"nope"}', 'subjects holds numbers': '{"subjects":[1,2,null,"x"]}', 'truncated backup': JSON.stringify(Q.fullState()).slice(0, 200), 'cut-off array': '[[[[[[[[[[' , 'script in names': JSON.stringify({ subjects: [{ id: 'z', name: '<img src=x onerror=window.__xss=1>', topics: ['a'] }] }) };

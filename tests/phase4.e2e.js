@@ -69,7 +69,7 @@ function score(expected, actual) {
   const results = [];
   try {
     for (const c of cases) {
-      const ctx = await q.browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,serviceWorkers:'block'});
+      const ctx = await q.browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,serviceWorkers:'block'}); await ctx.addInitScript(Q.flagsOff, ['askFirst']); /* the longer form; the first page of today is in ask.e2e.js */
       const p = await ctx.newPage();
       const row = {id:c.id,type:c.type,expected:c.want,review:[],saved:[],errors:[]};
       results.push(row);

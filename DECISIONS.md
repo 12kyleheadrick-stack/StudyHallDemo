@@ -6,10 +6,11 @@
 - AI sets do not count for the Mastery lock, so a wrong answer can never block a student. Reports go by email, so no question text is stored on our server.
 - The same AI can be wrong twice. Nothing is turned on before the accuracy test (`qa/practice-accuracy.mjs`, target: at most 1 wrong answer in 100) and Kyle's yes. Undo: the flag, or `PRACTICE_ENABLED = "false"` and a deploy.
 
-## 2026-12-25 - The request is the front door (flag `askFirst`, off)
+## 2026-12-25 - The request is the front door (flag `askFirst`, on)
 - Kyle's new direction: "an app where students can prompt a schedule fit whatever they need and use whatever they need to make it". Premium covers anything beyond the basic catalog; the student always edits the list first.
 - A request the catalog answers completely is free and never leaves the device. A half-understood request ("the first 2 weeks of ...", "but not ...") is never answered from the catalog, because a wrong list is worse than asking.
-- Off until Kyle approves the screenshots. It does not depend on Premium, so it can go on earlier.
+- On for everyone since 2026-12-25: Kyle, after seeing the screenshots in chat, said "switch it on for students". A request that is not in the free list says "Premium, not open yet" and sends nothing. `aiTopics` and `aiPractice` stay off until Premium is sold, because each use costs AI money.
+- The older suites test the longer form with the flag pinned off, because Edit plan and the way back still use it. Undo: `askFirst:false` in `FLAG_DEFAULTS`.
 
 ## 2026-12-25 · Notes beside each topic (flag `noteSide`, on)
 - One text per topic, always at hand while studying: beside the steps on a wide screen (it can be hidden, and stays hidden on that device), a sheet from the bottom edge under 1000px, and a Notes tab per plan with search and print. The box leaves the Review step.
