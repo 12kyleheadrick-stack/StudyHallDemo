@@ -163,9 +163,9 @@
     ui.starting = true; /* until the account has been read and the combine question decided, nothing uploads (not even on sign-out) */
     return lookup().then(function (ok) {
       requireCurrent(owner);
-      if (!ok) { ui.starting = false; ui.msg = 'We sent you a verification email. Do not click its link. Copy the link address from the email, paste it into the box below and press Confirm.'; host.render(); return null; }
+      if (!ok) { if (current(owner)) ui.starting = false; ui.msg = 'We sent you a verification email. Do not click its link. Copy the link address from the email, paste it into the box below and press Confirm.'; host.render(); return null; }
       return backend.get(session.uid).then(function (remote) {
-        ui.starting = false;
+        if (current(owner)) ui.starting = false;
         requireCurrent(owner);
         if (remote && hasData(host.getState()) && !getEngine().baseExists()) { ui.choice = true; host.render(); return null; }
         return syncNow({ force: true });
@@ -174,7 +174,7 @@
         if (current(owner)) { session.emailVerified = false; saveSession(); }
         throw e;
       });
-    }).then(null, function (e) { ui.starting = false; throw e; });
+    }).then(null, function (e) { if (current(owner)) ui.starting = false; throw e; });
   }
   function fail(e) { ui.busy = false; ui.err = session && !current(session) ? '' : nice(e && e.code); ui.msg = ''; host.render(); }
 
@@ -314,7 +314,9 @@
     };
     /* A server that never answers must not hold the student here. The requests themselves go on, because a big upload on a slow line can take longer; a late answer still counts. */
     var late = false, slow = new Promise(function (done) { setTimeout(function () { late = true; done(false); }, WAIT_MS); });
-    var saving = session.emailVerified ? round() : Promise.resolve(false);
+    /* A reload's first check (a second or so) comes first: signing out in that moment waits for it instead of showing the unsaved-changes warning. */
+    var waitStart = function () { return new Promise(function (res) { var n = 0; (function chk() { if (!ui.starting || !current(sess) || ++n > 40) res(); else setTimeout(chk, 250); })(); }); };
+    var saving = session.emailVerified ? waitStart().then(round) : Promise.resolve(false);
     saving.then(function (clean) { if (late && clean && current(sess) && ui.confirmSignOut) { ui.confirmSignOut = false; ui.err = ''; host.render(); } });
     return Promise.race([saving, slow]).then(function (clean) {
       if (removing || !current(sess)) return; /* a deletion that began while this waited goes first */
