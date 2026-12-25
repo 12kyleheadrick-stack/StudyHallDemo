@@ -79,12 +79,12 @@
   const moved = () => dialog('Your account changed', '<p>You signed out or switched accounts in another tab. Reload this page to continue.</p>', [{ label: 'Close', back: true }]);
 
   /* Asks before files are read. Returns false when there is nothing to ask. next({ai:null}) = free reader, next({ai:[...]}) = Premium answer.
-     wish = {names, asked, own}: no files, the goal is a request for topics. asked = the student pressed the button; own = there are typed topics to go on with instead. */
+     wish = {kind, names, asked, own}: no files, the goal is a request for topics. kind = the subject area, from the request or else the class. asked = the student pressed the button; own = there are typed topics to go on with instead. */
   function gate({ draft, sources, course, goal = '', prefs = '', apart, beforeRead, next, wish }) {
     if (!aiOn() && !root.flag('detectorNotice')) return false;
     const uid = acct().accountId(), mine = () => !!uid && uid === acct().accountId();
     goal = goal.trim(); if (!goal) prefs = '';
-    const sent = pack(sources, goal && goal + ' '.repeat(200)), key = JSON.stringify([course || '', sent.sources, uid || '', ...(goal ? [goal] : []), ...(wish ? ['wish'] : [])]); let memo = seen.get(draft);
+    const sent = pack(sources, goal && goal + ' '.repeat(200)), key = JSON.stringify([course || '', sent.sources, uid || '', ...(goal ? [goal] : []), ...(wish ? ['wish', wish.kind || ''] : [])]); let memo = seen.get(draft);
     /* Paid suggestions stay with the draft (intake-ui.js saves it), so a reload, Back or going back to earlier words never asks for them twice. */
     const had = wish && (draft.wishes || []).find(w => w.key === key);
     if (had) { next({ ai: had.topics, order: '', goal: null, cut: false, wish: had.wish }); return true; }

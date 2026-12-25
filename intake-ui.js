@@ -699,7 +699,7 @@ function startReview(choice, approved, asked) {
   if (!choice && (good.length || wish) && root.StudyHallPremium) {
     const beforeRead = proceed => (!edit || apart) && confirmReplacement(d, current => { approved = current; proceed(); });
     const next = c => { if (draft === d) startReview(c, approved); };
-    if (root.StudyHallPremium.gate({ draft: d, sources: good, course: k.course, ...(wish ? { goal: k.goal, wish: { names: I.topicNames(k.goal, [k.course, k.subject, auto ? '' : name].filter(Boolean).join(' ')).names, asked, own } } : oneOn() ? { goal: k.goal || '', prefs: prefsText(d) } : {}), apart, beforeRead, next })) return;
+    if (root.StudyHallPremium.gate({ draft: d, sources: good, course: k.course, ...(wish ? { goal: k.goal, wish: { ...(({ kind, names }) => ({ kind, names }))(I.topicNames(k.goal, [k.course, k.subject, auto ? '' : name].filter(Boolean).join(' '))), asked, own } } : oneOn() ? { goal: k.goal || '', prefs: prefsText(d) } : {}), apart, beforeRead, next })) return;
   }
   if (!name) { d.err = 'Enter a subject name.'; repaint(); return; }
   const split = apart && choice && choice.ai;
@@ -1101,7 +1101,7 @@ const find = id => R() && R().map[id];
 const modOfItem = id => R().mods.find(m => m.items.includes(id));
 const touch = () => { R().touched = true; persist(); repaint(); };
 function ikName(id, v) { const it = find(id); if (!it || it.locked) return; const nv = String(v || '').replace(/\s+/g, ' ').trim().slice(0, 120); if (!nv) { repaint(); return; } if (nv === it.name) return;
-  const wasTyped = it.origin === 'typed' || it.origin === 'interpreted', prevOrig = it.orig, ai = it.origin === 'suggested';
+  const wasTyped = it.origin === 'typed' || it.origin === 'interpreted', prevOrig = it.orig, ai = it.origin === 'suggested' || !!it.ai; if (ai) it.ai = 1; /* renamed twice: it still came from the AI */
   const r = I.interpretEntry(nv, { kind: R().ctx.kind, level: R().ctx.level, course: R().ctx.course, evidenceIds: new Map(R().all.flatMap(i => (i.nodeIds || []).map(n => [n, 'Another topic in your plan is about this.']))), hasMaterial: R().hasMaterial });
   if (!it.typed && prevOrig) it.typed = prevOrig; /* the name on the first screen, for its number of days */ it.name = nv; it.orig = nv; if (wasTyped && !it.remembered) nameRemember(prevOrig, { k: 'rename', name: nv }); it.remembered = false; if (it.origin === 'prereq' || it.origin === 'material' || it.origin === 'suggested' || it.origin === 'interpreted') { it.origin = 'typed'; it.auto = ''; } it.nodeIds = (r.status === 'ok' && r.nodeIds.length) ? r.nodeIds : ai && !I.tokens(nv).some(w => I.tokens(prevOrig || '').includes(w)) ? [] : (it.nodeIds || []); /* an AI topic renamed to something else keeps no practice of the old one */ it.note = ''; it.skippedWhy = ''; if (root.flag('spellHint')) spellCheck(it, R().ctx); touch(); }
 function ikToggle(id) {
