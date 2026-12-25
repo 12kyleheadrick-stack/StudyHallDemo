@@ -1,0 +1,55 @@
+{
+ "date": "2026-12-24",
+ "sessions": 22,
+ "attempted": 22,
+ "avgRating": 4.5,
+ "bugCount": 1,
+ "counts": {
+  "P0": 0,
+  "P1": 3,
+  "P2": 2,
+  "P3": 0
+ },
+ "issues": [
+  {
+   "key": "buried-feature|stopwatch",
+   "kind": "buried-feature",
+   "title": "A tool is only reachable from inside a plan",
+   "p": "P1",
+   "count": 3,
+   "types": 3
+  },
+  {
+   "key": "cannot-find|Start practice",
+   "kind": "cannot-find",
+   "title": "A student could not find a control by its name",
+   "p": "P1",
+   "count": 3,
+   "types": 3
+  },
+  {
+   "key": "step-failed|\"type answers their own way\": locator.click: Timeout #ms exceeded.",
+   "kind": "step-failed",
+   "title": "A step threw an error mid-journey",
+   "p": "P1",
+   "count": 2,
+   "types": 1
+  },
+  {
+   "key": "no-hours|settings",
+   "kind": "no-hours",
+   "title": "Could not find where to set daily study hours",
+   "p": "P2",
+   "count": 2,
+   "types": 2
+  },
+  {
+   "key": "todo-first|quick to-do list",
+   "kind": "todo-first",
+   "title": "Some students only want a to-do list",
+   "p": "P2",
+   "count": 2,
+   "types": 2
+  }
+ ]
+}
