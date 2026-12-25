@@ -83,17 +83,27 @@
     w = String(w == null ? '' : w); l = String(l == null ? '' : l); base = String(base == null ? '' : base);
     if (w === l || l === base) return w; if (w === base) return l;
     var lines = function (t) { return t === '' ? [] : t.split('\n'); };
-    /* pairs of equal lines in the same order (longest common subsequence) */
-    var pairs = function (a, b) {
-      var out = [], s = 0, e = 0, i, j; while (s < a.length && s < b.length && a[s] === b[s]) { out.push([s, s]); s++; }
-      while (e < a.length - s && e < b.length - s && a[a.length - 1 - e] === b[b.length - 1 - e]) e++;
-      var n = a.length - s - e, m = b.length - s - e;
-      if (n && m && n * m <= 4e6) { /* above that the middle parts count as different, which only keeps more */
+    /* pairs of equal lines in the same order: the longest common subsequence. A part too large for that (over 4 million comparisons) is first split at the lines that occur once on both sides,
+       and without any such line matched one after the other, looking a little ahead. Matching must never give up on a large part: every unmatched line is kept from both sides, so the text would double. */
+    var pairs = function (a, b) { var out = []; match(a, b, 0, a.length, 0, b.length, out); return out; };
+    var match = function (a, b, s, as, t, bs, out) {
+      var e = 0, i, j; while (s < as && t < bs && a[s] === b[t]) out.push([s++, t++]);
+      while (as - e > s && bs - e > t && a[as - 1 - e] === b[bs - 1 - e]) e++;
+      var n = as - e - s, m = bs - e - t;
+      if (n && m && n * m <= 4e6) {
         var L = []; for (i = 0; i <= n; i++) L.push(new Uint16Array(m + 1));
-        for (i = n - 1; i >= 0; i--) for (j = m - 1; j >= 0; j--) L[i][j] = a[s + i] === b[s + j] ? L[i + 1][j + 1] + 1 : Math.max(L[i + 1][j], L[i][j + 1]);
-        for (i = 0, j = 0; i < n && j < m;) if (a[s + i] === b[s + j]) out.push([s + i++, s + j++]); else if (L[i + 1][j] >= L[i][j + 1]) i++; else j++;
+        for (i = n - 1; i >= 0; i--) for (j = m - 1; j >= 0; j--) L[i][j] = a[s + i] === b[t + j] ? L[i + 1][j + 1] + 1 : Math.max(L[i + 1][j], L[i][j + 1]);
+        for (i = 0, j = 0; i < n && j < m;) if (a[s + i] === b[t + j]) out.push([s + i++, t + j++]); else if (L[i + 1][j] >= L[i][j + 1]) i++; else j++;
+      } else if (n && m) {
+        var seen = new Map(), at = function (l, k, x) { var c = seen.get(l); if (!c) seen.set(l, c = [0, 0, 0, 0]); c[k]++; c[k + 2] = x; };
+        for (i = s; i < s + n; i++) at(a[i], 0, i); for (j = t; j < t + m; j++) at(b[j], 1, j);
+        /* the longest run of such lines that is in the same order on both sides */
+        var top = [], prev = new Map(); seen.forEach(function (c) { if (c[0] !== 1 || c[1] !== 1) return; var lo = 0, hi = top.length; while (lo < hi) { var k = (lo + hi) >> 1; if (top[k][3] < c[3]) lo = k + 1; else hi = k; } if (lo) prev.set(c, top[lo - 1]); top[lo] = c; });
+        var mark = []; for (var c = top[top.length - 1]; c; c = prev.get(c)) mark.push(c); mark.reverse();
+        if (mark.length) { i = s; j = t; mark.forEach(function (c) { match(a, b, i, c[2], j, c[3], out); out.push([c[2], c[3]]); i = c[2] + 1; j = c[3] + 1; }); match(a, b, i, s + n, j, t + m, out); }
+        else for (i = s, j = t; i < s + n && j < t + m; i++) for (var q = 0; q < 200 && j + q < t + m; q++) if (a[i] === b[j + q]) { out.push([i, j + q]); j += q + 1; break; }
       }
-      for (i = e; i > 0; i--) out.push([a.length - i, b.length - i]); return out;
+      for (i = e; i > 0; i--) out.push([as - i, bs - i]);
     };
     /* the lines of x that are not in o, by the line of o they stand before, and which lines of o are still in x */
     var against = function (o, x) { var r = { add: [], has: [] }, at = 0, from = 0; pairs(o, x).concat([[o.length, x.length]]).forEach(function (p) { r.add[at] = x.slice(from, p[1]); r.has[p[0]] = true; at = p[0] + 1; from = p[1] + 1; }); return r; };

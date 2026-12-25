@@ -3,8 +3,10 @@
 ## 2026-12-25 · Notes on a topic can no longer get lost
 - Kyle approved notes beside each topic (mockups, "Yes, build it"), with the three ways the existing notes box lost work fixed first. This entry is that fix; the new screens follow behind a flag.
 - Before: text was stored only when the box was left, so closing the tab lost it; anything past 2,000 characters was cut without a word; the same note edited on two devices or tabs kept one version.
-- Now: typing goes into the plan at once and into storage within half a second, and right away when the page is hidden or left. The limit is 20,000 characters per topic; a change that does not fit is refused with a message and nothing is cut. Notes changed on both sides are merged by line (`mergeText` in sync.js): every line written since the common copy stays, and a line both sides rewrote stays in both versions.
+- Now: typing goes into the plan at once and into storage within half a second, and right away when the page is hidden or left. The limit is 20,000 characters per topic; an addition that does not fit is stopped before it enters the box, with a message under it, and nothing is cut. Notes changed on both sides are merged by line (`mergeText` in sync.js): every line written since the common copy stays, and a line both sides rewrote stays in both versions.
 - Chosen: a line one side removed is removed even if the other side has it unchanged. A line both rewrote appears twice on purpose: a double line is easy to tidy, a lost one is gone.
+- Found by the independent review and fixed before release: text typed in a view-only account plan could land in the guest's copy of the same plan at sign-out (a box now belongs to the saved plans it was filled from); notes with thousands of short lines doubled at each conflict; text added elsewhere while a plan was view only was replaced when it opened again.
+- Known and accepted: one long paragraph changed on two devices is there twice after the merge.
 - Same field (`topicMeta[topic].notes`), no migration. Rollback: revert the commit (an older version still cuts a long note to 2,000 characters when that note is edited in it, also on a device that has not updated yet).
 
 ## 2026-12-24 · Skills the goal asks for come before the class order (flag `aiPlans`, off)
