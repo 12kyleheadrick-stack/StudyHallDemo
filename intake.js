@@ -1470,6 +1470,7 @@ const CLASS_UNITS = [
   [/^(?:intro(?:duction)?(?:ductory)? (?:to )?|ap |principles of )?macro ?(?:economics|econ)?$/, 'econ', ['Economics: foundations', 'Basic concepts', 'Measuring the economy', 'AD-AS model', 'Money and banking', 'Fiscal policy', 'International economics', 'Long-run growth']],
   [/^(?:intro(?:duction)?(?:ductory)? (?:to )?|ap |principles of )?micro ?(?:economics|econ)$/, 'econ', ['Economics: foundations', 'Basic concepts', 'Economics: microeconomics', 'Supply and demand', 'Consumer theory', 'Firms and costs', 'Market structures', 'Factor markets', 'Market failure']]
 ];
+const NOT_CLASS = /\b(?:an?|the|some) (?:macro|micro)(?! ?(?:class|course|unit|test|exam|quiz|midterm|final|econ))(?![\p{L}])/iu; /* "teach me a macro" can be a spreadsheet macro; "a macro class" is a class */
 const ASK_LEAD = /^(?:please|pls|hi|hey|can you|could you|i want|i wanna|i need|i would like|i['’]?d like|i have|help me|to|me|make|build|create|give|teach|learn|study|understand|review|prepare for|practice|get ready for|(?:study )?(?:schedule|plan)|that|which|teaches|covers|with|on|for|about|a|an|the|my|some)\s+/i;
 /* All that may follow "my test" for the rest to be about the date. Anything else, such as "on DNA only" or "except fiscal policy", changes which topics are meant, so then nothing is answered for free. */
 const ASK_MONTH = '(?:jan|feb|mar|apr|may|june?|july?|aug|sept?|oct|nov|dec)(?:uary|ruary|ch|il|ust|ember|tember|ober)?\\.?', ASK_NUM = '(?:\\d{1,3}|an?|one|two|three|four|five|six|seven|eight|nine|ten|(?:a )?few|(?:a )?couple(?: of)?)';
@@ -1488,7 +1489,7 @@ function catalogAsk(goal, today) {
   const said = oneBreak(goal || '').split(/(?<=[.!?;])\s+|\n+/).map(t => t.replace(/[.!?;\s]+$/, '').replace(ASK_HOW, '')).filter(t => t.trim() && !aside(t.trim())); if (said.length !== 1 || said[0].length > 160) return null;
   let x = clean1(pullDates(said[0], today, false, true).rest).replace(/[.!?,\s]+$/, ''); if (!x) return null;
   const lead = s => { for (let was = ''; was !== s;) { was = s; s = s.replace(ASK_LEAD, ''); } return s; };
-  x = lead(noWhen(x)).replace(/\s+(?:on|in|by|due|is|coming|up)$/i, '').replace(ASK_TAIL, ''); if (!x) return null;
+  x = lead(noWhen(x)).replace(/\s+(?:on|in|by|due|is|coming|up)$/i, '').replace(ASK_TAIL, ''); if (!x || NOT_CLASS.test(said[0])) return null;
   const units = part => {
     const key = unitKey(part), cls = CLASS_UNITS.find(c => c[0].test(key)); if (cls) return cls[2].flatMap(m => NODES.filter(n => n.kind === cls[1] && n.mod === m));
     const hit = NODES.filter(n => n.mod && unitKey(n.mod, true) === key); return new Set(hit.map(n => n.kind)).size === 1 && hit.length > 2 && hit.length <= 40 ? hit : null;

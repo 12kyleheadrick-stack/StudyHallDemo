@@ -352,7 +352,7 @@ export class Ledger {
     if (calls >= SETS_PER_DAY) return { error: 'too_many' }; const failed = d.failMonth === key ? d.fails : 0; if (failed >= FAILS_PER_MONTH) return { error: 'too_many_failed' };
     if (old && old.hash !== a.hash) return { error: 'conflict' }; if (old && running(old)) return { error: 'in_progress' };
     if (failed + Object.values(d.jobs).filter(running).length >= FAILS_PER_MONTH) return { error: 'in_progress' }; // each one still running may fail too
-    if ((old && old.state === 'done') || (d.past || []).includes(a.id)) return { error: 'conflict' }; // a finished set is never written again under its id: no text is stored, so that would be a new set for free
+    if (Object.entries(d.jobs).some(([k, j]) => k.split('#')[0] === a.id && j.state === 'done') || (d.past || []).includes(a.id)) return { error: 'conflict' }; // an earlier try may have finished after a later one started. A finished set is never written again under its id: no text is stored, so that would be a new set for free
     const plans = trial ? v.remaining * READ_PRICE : 0;
     if (!a.dev && trial) {
       /* a set that looks lost after 3 minutes can still arrive, so it keeps its place for 15 */
