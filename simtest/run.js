@@ -8,7 +8,7 @@ const { chromium } = require('playwright');
 const { generateGroup, mulberry32 } = require('./personas');
 const { probe } = require('./probes');
 const { draftReview } = require('./review');
-const { JOURNEYS, saved, planNames, secondsStudied } = require('./journeys');
+const { JOURNEYS, openFields, saved, planNames, secondsStudied } = require('./journeys');
 
 const arg = (k, d) => { const i = process.argv.indexOf('--' + k); return i > 0 ? process.argv[i + 1] : d; };
 const target = arg('target', 'index.html');
@@ -89,11 +89,12 @@ async function simulate(browser, P) {
       if (useSample) { if (await click('Try a sample plan', [text(/sample plan/i), btn(/sample/i)])) { planned = true; return; } }
       if (!await click('New plan', [btn(/new plan/i), text(/\+ ?new plan/i), btn(/create|get started|add (a )?plan/i)])) return;
       await doProbe('plan-form');
+      await openFields(page).catch(() => { });
       await typeInto('plan name', ['#planName', page.getByPlaceholder(/name|algebra/i), 'input[type=text]'], P.planName);
       if (!await typeInto('topics', ['#topicsInput', 'textarea', page.getByPlaceholder(/topic/i)], P.topicsText)) return;
       const d = new Date(); d.setDate(d.getDate() + P.daysToDeadline); const dateIn = page.locator('input[type=date]').filter({ visible: true }).first();
       if (await dateIn.count()) { await dateIn.fill(iso(d)).catch(() => { }); } else if (P.examSoon && !await page.evaluate(() => typeof flag === 'function' && flag('autoDays'))) find('friction', 'no-deadline', 'An exam is coming up but the plan form has no visible place to enter the exam date.');
-      await click('Save plan', [btn(/save plan|create plan|review topics/i), text(/save plan|review topics/i)]);
+      await click('Save plan', [btn(/make my topic list|save plan|create plan|review topics/i), text(/save plan|review topics/i)]);
       await page.waitForTimeout(300);
       if (await page.locator('#ik-next').isEnabled({ timeout: 300 }).catch(() => false)) { await click('Next', [page.locator('#ik-next')]); await page.waitForTimeout(300); const when = page.locator('#setupDate'); if (await when.count()) await when.fill(iso(d)).catch(() => { }); else if (P.examSoon) find('friction', 'no-deadline', 'An exam is coming up but setting up the schedule has no visible place to enter the exam date.'); }
       if (await page.locator('#ik-build').count()) { await click('Build my schedule', [page.locator('#ik-build')]); await page.waitForTimeout(300); }
@@ -163,9 +164,10 @@ async function simulate(browser, P) {
     if (P.edgeCases || P.power) await step('stress inputs', async () => {
       await home();
       await click('New plan', [btn(/new plan/i), text(/\+ ?new plan/i)]);
+      await openFields(page).catch(() => { });
       await typeInto('plan name', ['#planName', 'input[type=text]'], '<img src=x onerror=window.__xss=1>' + 'x'.repeat(200) + ' 📚');
       await typeInto('topics', ['#topicsInput', 'textarea'], "<script>window.__xss=1</script>, O'Brien's \"quote\", ,,, 日本語, " + 'long '.repeat(60));
-      await click('Save plan', [btn(/save|review topics/i)]); await page.waitForTimeout(300);
+      await click('Save plan', [btn(/make my topic list|save|review topics/i)]); await page.waitForTimeout(300);
       if (await page.locator('#ik-next').isEnabled({ timeout: 300 }).catch(() => false)) { await page.locator('#ik-next').click().catch(() => { }); await page.waitForTimeout(300); }
       if (await page.locator('#ik-build').count()) { await page.locator('#ik-build').click().catch(() => { }); await page.waitForTimeout(300); }
       if (await page.evaluate(() => window.__xss === 1)) find('bug', 'xss', 'Script typed into a plan name/topic executed (XSS).');

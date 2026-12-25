@@ -20,7 +20,8 @@ const page2 = ['Unit 4 Waves and Light', 'Reflection and refraction of light', '
   };
   const s1 = await shot(page1), s2 = await shot(page2), blank = await shot([]);
   const scanned = F.scannedPdf([s1, s2]); const blankPdf = F.scannedPdf([blank]);
-  const ctx = await b.newContext({ viewport: { width: 1200, height: 1000 } }); const p = await ctx.newPage();
+  const ctx = await b.newContext({ viewport: { width: 1200, height: 1000 } }); await ctx.addInitScript(() => { if (!/index\.html$/.test(location.pathname)) return; const f = JSON.parse(localStorage.getItem('studyHallDemo_flags') || '{}'); if (!('askFirst' in f)) { f.askFirst = false; localStorage.setItem('studyHallDemo_flags', JSON.stringify(f)); } }); /* the longer form; the first page of today is in ask.e2e.js */ 
+  const p = await ctx.newPage();
   p.on('pageerror', e => errs.push('pageerror: ' + e.message)); p.on('console', m => { const t = m.text(); if (m.type() === 'error' && !/favicon|studyhall-youtube-proxy|Failed to load resource/.test(t)) errs.push(t.slice(0, 200)); });
   p.on('dialog', d => { errs.push('dialog'); d.dismiss(); });
   await p.goto(base);

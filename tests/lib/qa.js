@@ -19,7 +19,7 @@ function fullState(over = {}) {
   return Object.assign(s, over);
 }
 /* off: flags switched off for this suite, for the ones that test plans with a pace of their own (older plans, and the way back if a flag is switched off). */
-const flagsOff = names => { const f = JSON.parse(localStorage.getItem('studyHallDemo_flags') || '{}'); names.forEach(n => { if (!(n in f)) f[n] = false; }); localStorage.setItem('studyHallDemo_flags', JSON.stringify(f)); };
+const flagsOff = names => { if (!/index\.html$/.test(location.pathname)) return; const f = JSON.parse(localStorage.getItem('studyHallDemo_flags') || '{}'); names.forEach(n => { if (!(n in f)) f[n] = false; }); localStorage.setItem('studyHallDemo_flags', JSON.stringify(f)); };
 async function start(indexArg, { off = [] } = {}) {
   const indexPath = path.resolve(indexArg || path.join(__dirname, '..', '..', 'index.html')); const root = path.dirname(indexPath);
   const srv = http.createServer((req, res) => { const f = path.join(root, decodeURIComponent(req.url.split('?')[0]).replace(/\/$/, '/index.html')); if (!f.startsWith(root) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { res.writeHead(404); return res.end('nf'); } res.writeHead(200, { 'content-type': mime[path.extname(f)] || 'application/octet-stream' }); fs.createReadStream(f).pipe(res); });
@@ -41,4 +41,4 @@ async function start(indexArg, { off = [] } = {}) {
   return { url, browser, newPage, prime, reachScreen, errors, stop };
 }
 function counter() { let pass = 0, fail = 0; return { ok(n, c, d) { if (c) { pass++; console.log('PASS ' + n); } else { fail++; console.log('FAIL ' + n + (d !== undefined ? '  [' + d + ']' : '')); } }, done() { console.log(`${pass} passed, ${fail} failed`); return fail ? 1 : 0; } }; }
-module.exports = { THEMES, SIZES, SCREENS, emptyState, fullState, start, counter };
+module.exports = { flagsOff, THEMES, SIZES, SCREENS, emptyState, fullState, start, counter };

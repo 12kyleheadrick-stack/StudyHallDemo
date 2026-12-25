@@ -10,7 +10,7 @@ const KNOWN = new Set([
 const check = (n, c, d) => { if (!c && KNOWN.has(n)) { console.log('KNOWN ' + n + (d !== undefined ? '  [' + d + ']' : '')); return; } t.ok(n, c, d); };
 const noScroll = p => p.evaluate(() => document.documentElement.scrollWidth - window.innerWidth <= 1);
 (async () => {
-  const qa = await Q.start(process.argv[2]);
+  const qa = await Q.start(process.argv[2], { off: ['askFirst'] }); /* the longer form; the first page of today is in ask.e2e.js */
   // ---- A: first-time user. No data, no instructions.
   let p = await qa.newPage('', Q.emptyState());
   const body = () => p.evaluate(() => document.body.innerText);
