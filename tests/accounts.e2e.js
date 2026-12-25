@@ -544,12 +544,15 @@ const guestState = (name, id = 'g1') => ({ subjects: [subj(id, name)], quickTask
       ok('a startup read that never answers is retried, and the combine question still comes first', hung >= 2 && srv9.docs.u1.blob === cloud);
       ok('no page errors when a startup read never answers', Zh.errs.length === 0, Zh.errs.join(' | ')); }
     { const Zq = await open(browser, srv9, { seed: guestState('Physics', 'g2') }); await settings(Zq); let hung2 = 0;
-      await Zq.context().route('**/documents/users/**', async r => { if (r.request().method() === 'GET' && hung2++ === 0) return; /* never answered */ return r.fallback(); });
+      let failOld; const oldRead = new Promise(res => { failOld = res; });
+      await Zq.context().route('**/documents/users/**', async r => { if (r.request().method() === 'GET' && hung2++ === 0) { await oldRead; return r.abort(); } /* answered only after the retry */ return r.fallback(); });
       await signIn(Zq, 'ivy@example.com'); await Zq.waitForSelector('text=Add my plans'); await Zq.click('text=Add my plans');
       await Zq.waitForSelector('text=Combine both', { timeout: 70000 }); // the stuck first read is given up and tried again without a reload
       ok('a sign-in read that never answers is retried, and the combine question still comes first', hung2 >= 2 && srv9.docs.u1.blob === cloud);
       await Zq.click('text=Combine both'); let synced2 = false; for (let i = 0; i < 60 && !synced2; i++) { await Zq.waitForTimeout(250); synced2 = (await Zq.locator('text=Synced just now').count()) > 0; }
       ok('after a hung sign-in read, Combine both syncs (Sync now is not left disabled)', synced2);
+      failOld(); await Zq.waitForTimeout(1500); await Zq.click('button:text-is("Sync now")').catch(() => {}); await Zq.waitForTimeout(1000);
+      ok('an old read that fails after the retry succeeded does not mark the account unconfirmed', (await Zq.locator('text=Copy the link address').count()) === 0 && (await Zq.locator('text=Synced just now').count()) > 0);
       ok('no page errors when a sign-in read never answers', Zq.errs.length === 0, Zq.errs.join(' | ')); }
     ok('no page errors in the unanswered-question flows', Z.errs.length === 0 && Z2.errs.length === 0, Z.errs.concat(Z2.errs).join(' | ')); }
   const allErrs = [A, B, C, D, E].flatMap(p => p.errs); ok('no page errors during account flows', allErrs.length === 0, allErrs.join(' | '));

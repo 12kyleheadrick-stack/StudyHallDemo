@@ -162,9 +162,9 @@
     }
     if (host.pauseTimer) host.pauseTimer(key); /* a guest timer left running would count these hours for the guest */
     host.switchStore(st, key, local);
-    var owner = session;
+    var owner = session, mine = ++firstSeq; /* firstSeq: once a retry has started, an older first read may no longer change the account's status */
     ui.starting = true; /* until the account has been read and the combine question decided, nothing uploads (not even on sign-out) */
-    setTimeout(function () { if (current(owner) && ui.starting) { tries = 0; startCheck(owner); } }, 31000); /* a first read that never answers is tried again on its own */
+    setTimeout(function () { if (current(owner) && ui.starting) { firstSeq++; tries = 0; startCheck(owner); } }, 31000); /* a first read that never answers is tried again on its own */
     return lookup().then(function (ok) {
       requireCurrent(owner);
       if (!ok) { if (current(owner)) ui.starting = false; ui.msg = 'We sent you a verification email. Do not click its link. Copy the link address from the email, paste it into the box below and press Confirm.'; host.render(); return null; }
@@ -175,12 +175,12 @@
         return syncNow({ force: true });
       }, function (e) {
         /* The account could not be read, so the combine question cannot be asked yet: go back to "not confirmed" (nothing uploads), and the student tries again. */
-        if (current(owner)) { session.emailVerified = false; saveSession(); }
+        if (current(owner) && mine === firstSeq) { session.emailVerified = false; saveSession(); }
         throw e;
       });
     }).then(null, function (e) { if (current(owner)) ui.starting = false; throw e; });
   }
-  var tries = 0;
+  var tries = 0, firstSeq = 0;
   function startCheck(owner) {
     /* Bound to the login that was open at the reload: a retry never runs for another account. */
     if (!current(owner)) return;
@@ -190,7 +190,7 @@
     var limit = setTimeout(again, 30000); /* a request that never answers must not block syncing for good */
     lookup().then(function (ok) {
       if (over) return null; over = true; clearTimeout(limit);
-      if (!ok) { if (current(owner)) ui.starting = false; if (host.unverified) host.unverified(); host.render(); return null; }
+      if (!ok) { if (current(owner)) { ui.starting = false; ui.busy = false; } if (host.unverified) host.unverified(); host.render(); return null; }
       /* After a reload the question is gone from memory: ask again when both this device and the account hold plans and nothing has been combined yet. */
       over = false; limit = setTimeout(again, 30000);
       return backend.get(owner.uid).then(function (remote) {
