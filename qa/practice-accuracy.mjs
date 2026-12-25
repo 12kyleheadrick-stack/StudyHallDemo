@@ -13,32 +13,25 @@ export const TOPICS = Object.entries({
   'Programming and skills': ['Java inheritance and polymorphism', 'Java string immutability', 'Python list comprehensions', 'Recursion', 'Big O notation', 'SQL joins', 'Binary search', 'JavaScript closures', 'Two’s complement', 'Reading guitar tablature', 'Spanish preterite and imperfect', 'Logical fallacies']
 }).flatMap(([course, list]) => list.map((topic, i) => ({ topic, course, level: ['Easy', 'Moderate', 'Hard'][i % 3] })));
 /* What went wrong with the last request of a topic, in words. fetchFn is wrapped here, so server/ needs no change and the Worker still tells nobody. */
-const HELP = { 401: 'Anthropic does not accept this key. Make a new one in the Console and copy all of it.', 402: 'There is a billing problem in the Console.', 403: 'This key may not do this. Check its workspace in the Console.', 404: 'This key cannot use this model.' };
+const HELP = { 401: 'Anthropic does not accept this key. Make a new one in the Console and copy all of it.', 402: 'There is a billing problem in the Console.', 403: 'This key may not do this. Check its workspace in the Console.', 404: 'This key cannot use this model.', 429: 'Too many requests for this account just now. Run the test again in a few minutes.' };
 const words = (s, key) => String(s).split(key).join('[key]').replace(/sk-ant-[\w-]+/g, '[key]').replace(/\s+/g, ' ').slice(0, 400);
-/* Every request goes through here. The limit of requests is for the whole account, so while one has to wait, no other starts, and the refused one is sent again afterwards: nothing that was paid for is lost. */
-const LONGEST = 900; // seconds. Anthropic asks for more: stop and say so
-const gate = (fetchFn, key, say, sleep) => { let pause = Promise.resolve(), over = ''; const stop = seen => { seen.stop = true; over = over || seen.problem; }; return seen => async (url, o) => {
-  for (let tries = 1; ; tries++) {
-    let p; do { p = pause; await p; } while (p !== pause);
-    if (over) { seen.stop = true; seen.problem = 'not sent, because the test had stopped'; return new Response('{}', { status: 499 }); } // costs nothing
-    const signal = AbortSignal.timeout(60000); let r; seen.problem = 'the answer was not in the right form'; seen.stop = false; // its own minute for every try, without the waiting
-    try { r = await fetchFn(url, { ...o, signal }); } catch (e) { const lost = !signal.aborted; seen.problem = lost ? 'could not reach Anthropic: ' + words([e.message, e.cause && (e.cause.code || e.cause.message)].filter(Boolean).join(', '), key) : 'no answer in 60 seconds'; if (lost) stop(seen); throw e; }
-    try {
-      const j = await r.clone().json();
-      if (r.ok) { if (j.stop_reason !== 'end_turn') seen.problem = 'the AI stopped early (' + j.stop_reason + ')'; }
-      else seen.problem = 'HTTP ' + r.status + ' ' + words(((j.error || {}).type || '') + ': ' + ((j.error || {}).message || ''), key);
-    } catch { if (!r.ok) seen.problem = 'HTTP ' + r.status; else if (signal.aborted) seen.problem = 'no answer in 60 seconds'; }
-    if (r.ok) return r;
-    if (HELP[r.status]) seen.problem += '. ' + HELP[r.status];
-    if (r.status !== 429) { if (r.status < 500) stop(seen); return r; }
-    const wait = Math.max(1, Math.ceil(+(r.headers.get('retry-after') || 20)) || 20);
-    if (wait > LONGEST || tries >= 5) { if (wait > LONGEST) seen.problem += '. Anthropic asks to wait ' + Math.ceil(wait / 60) + ' minutes: run the test again then'; stop(seen); return r; }
-    say('Too many requests for this account just now. Waiting ' + wait + ' seconds. (' + seen.problem + ')'); pause = Promise.all([pause, sleep(wait)]);
-  }
+/* Every request goes through here. A problem that every request would have ends the test: nothing more is sent, and what is done is saved. That includes "too many requests" (429): the test does not wait, Kyle runs it again later. */
+const gate = (fetchFn, key) => { let over = false; return seen => async (url, o) => {
+  if (over) { seen.stop = true; seen.problem = 'not sent, because the test had stopped'; return new Response('{}', { status: 499 }); } // costs nothing
+  seen.problem = 'the answer was not in the right form'; seen.stop = false; let r;
+  try { r = await fetchFn(url, o); } catch (e) { if (o.signal.aborted) seen.problem = 'no answer in 60 seconds'; else { over = seen.stop = true; seen.problem = 'could not reach Anthropic: ' + words([e.message, e.cause && (e.cause.code || e.cause.message)].filter(Boolean).join(', '), key); } throw e; }
+  if (!r.ok && r.status < 500) over = seen.stop = true;
+  try {
+    const j = await r.clone().json();
+    if (r.ok) { if (j.stop_reason !== 'end_turn') seen.problem = 'the AI stopped early (' + j.stop_reason + ')'; }
+    else seen.problem = 'HTTP ' + r.status + ' ' + words(((j.error || {}).type || '') + ': ' + ((j.error || {}).message || ''), key);
+  } catch { if (!r.ok) seen.problem = 'HTTP ' + r.status; else if (o.signal.aborted) seen.problem = 'no answer in 60 seconds'; }
+  if (HELP[r.status]) seen.problem += '. ' + HELP[r.status];
+  return r;
 }; };
 /* Runs the topics, a few at a time. No set starts unless its highest price still fits. The first topic goes alone, and a problem that every request would have (key, credit, setting, network) stops the run. */
-export async function run(key, topics, fetchFn = fetch, at = 6, say = console.log, sleep = s => new Promise(r => setTimeout(r, s * 1000))) {
-  let spent = 0, held = 0, next = 0, stopped = ''; const rows = [], watched = gate(fetchFn, key, say, sleep);
+export async function run(key, topics, fetchFn = fetch, at = 6, say = console.log) {
+  let spent = 0, held = 0, next = 0, stopped = ''; const rows = [], watched = gate(fetchFn, key);
   const one = async () => {
     const t = topics[next], ask = practiceAsk(t), worst = practiceWorst(ask); if (spent + held + worst > STOP) return false; next++; held += worst; const t0 = Date.now(), seen = {};
     const r = await writePractice({ ANTHROPIC_API_KEY: key }, ask, watched(seen)); held -= worst; spent += r.cost;
