@@ -1,7 +1,7 @@
 // Premium syllabus reader and owner statistics (part of the same Cloudflare Worker as the video proxy).
 //   GET  /ai/status            -> allowance of the signed-in student
 //   POST /ai/trial             -> starts the one 7-day trial of that account
-//   POST /ai/plan              -> {requestId, consent:true, course, sources:[{text}], goal?, prefs?} -> {order, topics:[{name,unit,section,status,quote,src,wanted?}], goal?:{found,missing,basics,balance,review}, usage}
+//   POST /ai/plan              -> {requestId, consent:true, course, sources:[{text}], goal?, prefs?} -> {order, topics:[{name,unit,section,status,quote,src,wanted?}], goal?:{found,missing,basics,skills,balance,review}, usage}
 //   GET  /admin/stats          -> totals only, for the account ids listed in ADMIN_UIDS
 // Off unless AI_ENABLED is "true", ANTHROPIC_API_KEY is set (Worker secret) AND AI_MONTHLY_BUDGET_USD is above 0.
 // Money rule: the worst-case price is reserved in one Durable Object before every call. If it does not fit this month's budget, no call is made.
@@ -475,18 +475,19 @@ export function cleanTopics(raw, sources) {
   return rows;
 }
 /* The answer to the goal, checked: a basic skill needs a listed topic, and an answer that keeps no topic and names no skill is "none", so nothing is left out. Marks rows with wanted.
-   basics keeps the learning order of the answer. A skill the material lists itself is that topic: ticked and marked listed, so the app moves it instead of adding it again. */
+   skills keeps the learning order of the answer. A skill the material lists itself is that topic: ticked and marked listed, so the app moves it instead of adding it again.
+   basics has only the skills to add, as before: a tab that was opened before skills existed would add a listed one twice. */
 export function cleanGoal(a, rows) {
-  const key = t => plain(t, 120).toLowerCase(), names = new Map(rows.map(r => [key(r.name), r.name])), want = new Set((Array.isArray(a.topics) ? a.topics : []).filter(t => t && t.wanted !== false).map(t => key(t.name))), basics = new Map(); let added = 0;
+  const key = t => plain(t, 120).toLowerCase(), names = new Map(rows.map(r => [key(r.name), r.name])), want = new Set((Array.isArray(a.topics) ? a.topics : []).filter(t => t && t.wanted !== false).map(t => key(t.name))), skills = new Map(); let added = 0;
   for (const b of Array.isArray(a.basics) ? a.basics : []) {
-    const k = key(b && b.name), name = names.get(k) || plain(b && b.name, 80), by = names.get(key(b && b.for)); if (name.length < 2 || !/\p{L}/u.test(name) || !by || basics.has(k) || basics.has(key(name))) continue;
-    if (names.has(k)) { if (k !== key(by)) { want.add(k); basics.set(k, { name, for: by, listed: true }); } } else if (added < MAX_BASICS) { added++; basics.set(key(name), { name, for: by }); }
+    const k = key(b && b.name), name = names.get(k) || plain(b && b.name, 80), by = names.get(key(b && b.for)); if (name.length < 2 || !/\p{L}/u.test(name) || !by || skills.has(k) || skills.has(key(name))) continue; const room = skills.size < MAX_BASICS;
+    if (names.has(k)) { if (k !== key(by)) { want.add(k); if (room) skills.set(k, { name, for: by, listed: true }); } } else if (room) { added++; skills.set(key(name), { name, for: by }); }
   }
   let found = FOUND.includes(a.found) ? a.found : 'part'; const asked = s => rows.some(r => want.has(key(r.name)) && r.status === s);
-  if (basics.size && found === 'none') found = 'part';
+  if (skills.size && found === 'none') found = 'part';
   if (!added && !asked('included')) found = asked('uncertain') || asked('excluded') ? 'part' : 'none'; // nothing would stay ticked
   const all = !added && (found === 'none' || !asked('included')); for (const r of rows) r.wanted = all || want.has(key(r.name));
-  return { found, missing: found === 'all' ? '' : plain(a.missing, 120), basics: [...basics.values()], balance: BALANCE.includes(a.balance) ? a.balance : 'keep', review: REVIEW.includes(a.review) ? a.review : 'keep' };
+  return { found, missing: found === 'all' ? '' : plain(a.missing, 120), basics: [...skills.values()].filter(b => !b.listed), skills: [...skills.values()], balance: BALANCE.includes(a.balance) ? a.balance : 'keep', review: REVIEW.includes(a.review) ? a.review : 'keep' };
 }
 export async function readSyllabus(env, course, sources, fetchFn, worst, ask) {
   const ac = new AbortController(), timer = setTimeout(() => ac.abort(), 60000);

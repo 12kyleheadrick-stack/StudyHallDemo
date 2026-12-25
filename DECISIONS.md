@@ -2,9 +2,9 @@
 
 ## 2026-12-24 · Skills the goal asks for come before the class order (flag `aiPlans`, off)
 - Kyle chose "Fix it now" after a try with the real AI: "algebra first, then limits" still put Limits before Factoring, because a skill that the class lists itself kept its week.
-- When Premium names skills for a goal (`goal.basics`), they come first in the order it gives. One that the files list is marked `listed` by the server and moved, not added twice. Goals that name no skills keep the class order.
+- When Premium names skills for a goal they come first in the order it gives (`goal.skills`, at most 20). One that the files list is marked `listed` by the server and moved, not added twice. Goals that name no skills keep the class order.
 - The note about missing files no longer shows when added skills already answer the goal. What is really missing, such as an exam that is not in the files, is now said also when skills were added.
-- Publish the site before the Worker, and undo in the other order (roll the Worker back, then revert the PR): the older app with the newer Worker would add a skill the files leave out a second time.
+- `goal.basics` still has only the skills to add, so tabs and Workers from before this change keep working with the newer other one, in any order.
 
 ## 2026-12-24 · Premium reads the goal in the same request (flags `aiPlans`, off, and `oneSetup`, on)
 - Kyle's choice: one AI request sees files, goal and study choices, says plainly when the files do not have what was asked, and never makes up topics.
