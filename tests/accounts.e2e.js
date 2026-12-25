@@ -475,7 +475,8 @@ const guestState = (name, id = 'g1') => ({ subjects: [subj(id, name)], quickTask
     ok('the waiting screen no longer asks anyone to copy and paste first', !(await text(Q)).includes('Verify by pasting') && !(await text(Q)).includes('Copy link address') && (await text(Q)).includes('checks by itself'));
     Object.values(srv5.users)[0].verified = true; // the student tapped the link in the email (possibly in another tab)
     await Q.waitForSelector('text=Sync now', { timeout: 15000 });
-    ok('coming back after tapping the email link is noticed by itself, with no pasting', Object.values(srv5.users)[0].verified === true);
+    for (let i = 0; i < 100 && !srv5.docs.u1; i++) await Q.waitForTimeout(50); // "Sync now" shows before the upload has finished
+    ok('coming back after tapping the email link is noticed by itself and starts the first upload, with no pasting', Object.values(srv5.users)[0].verified === true && !!srv5.docs.u1);
     ok('no page errors in the auto-check flow', Q.errs.length === 0, Q.errs.join(' | ')); }
   const allErrs = [A, B, C, D, E].flatMap(p => p.errs); ok('no page errors during account flows', allErrs.length === 0, allErrs.join(' | '));
   await browser.close(); staticServer.close(); console.log(`${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);
