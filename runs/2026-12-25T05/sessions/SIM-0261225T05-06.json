@@ -1,0 +1,174 @@
+{
+ "persona": {
+  "key": "college-overloaded",
+  "label": "College student juggling several hard classes",
+  "age": 18,
+  "tech": 4,
+  "patience": 3,
+  "focus": "plan",
+  "device": "desktop",
+  "hours": 4,
+  "messy": 0.2,
+  "multiPlan": true,
+  "subjects": [
+   "Organic Chemistry",
+   "Calculus II",
+   "Microeconomics",
+   "Statistics"
+  ],
+  "id": "SIM-0261225T05-06",
+  "name": "Hana",
+  "planName": "Microeconomics",
+  "topicsText": "Lecture 3 notes , Past papers, Practice test , key vocabulary, chapter 1 review",
+  "daysToDeadline": 39,
+  "seed": 667721144
+ },
+ "device": "desktop",
+ "steps": [
+  {
+   "name": "first impression",
+   "ok": true,
+   "ms": 1976,
+   "clicks": 0,
+   "newFindings": 0
+  },
+  {
+   "name": "get a plan",
+   "ok": true,
+   "ms": 4885,
+   "clicks": 6,
+   "newFindings": 0
+  },
+  {
+   "name": "look at today",
+   "ok": true,
+   "ms": 4,
+   "clicks": 0,
+   "newFindings": 0
+  },
+  {
+   "name": "practice questions",
+   "ok": true,
+   "ms": 2227,
+   "clicks": 2,
+   "newFindings": 1
+  },
+  {
+   "name": "flashcards",
+   "ok": true,
+   "ms": 1164,
+   "clicks": 7,
+   "newFindings": 0
+  },
+  {
+   "name": "stopwatch",
+   "ok": true,
+   "ms": 1721,
+   "clicks": 1,
+   "newFindings": 0
+  },
+  {
+   "name": "come back later",
+   "ok": true,
+   "ms": 633,
+   "clicks": 0,
+   "newFindings": 0
+  }
+ ],
+ "findings": [
+  {
+   "sev": "friction",
+   "kind": "self-check",
+   "area": "practice questions",
+   "text": "No built-in set for this topic. The app offers a self-check."
+  }
+ ],
+ "pageErrors": [],
+ "clicks": 16,
+ "gaveUp": false,
+ "probes": {
+  "first-screen": {
+   "horizontalOverflow": false,
+   "controls": 7,
+   "smallTargets": [],
+   "unnamedControls": [],
+   "inputsWithoutLabel": 0,
+   "imagesNoAlt": 0,
+   "lowContrast": [],
+   "minFontPx": 12,
+   "visibleTextChars": 513
+  },
+  "plan-form": {
+   "horizontalOverflow": false,
+   "controls": 25,
+   "smallTargets": [],
+   "unnamedControls": [],
+   "inputsWithoutLabel": 0,
+   "imagesNoAlt": 0,
+   "lowContrast": [],
+   "minFontPx": 13,
+   "visibleTextChars": 1048
+  },
+  "today": {
+   "horizontalOverflow": false,
+   "controls": 26,
+   "smallTargets": [],
+   "unnamedControls": [],
+   "inputsWithoutLabel": 0,
+   "imagesNoAlt": 0,
+   "lowContrast": [],
+   "minFontPx": 12,
+   "visibleTextChars": 572
+  },
+  "flashcards": {
+   "horizontalOverflow": false,
+   "controls": 21,
+   "smallTargets": [],
+   "unnamedControls": [],
+   "inputsWithoutLabel": 0,
+   "imagesNoAlt": 0,
+   "lowContrast": [],
+   "minFontPx": 13,
+   "visibleTextChars": 598
+  }
+ },
+ "startedAt": 1798194099064,
+ "loadMs": 1907,
+ "firstScreenButtons": 5,
+ "tasksOnToday": 2,
+ "totalMs": 12610,
+ "review": {
+  "label": "AI-GENERATED SIMULATED FEEDBACK — not a real student review",
+  "draft": false,
+  "rating": 4,
+  "short": "★★★★☆ I used it as college student juggling several hard classes. Creating a plan was the strongest part. My main issue: no built-in set for this topic. The app offers a self-check. Suggestion: add questions for the topics that come up most often. I would keep it in my rotation.",
+  "favoriteFeature": "creating a plan",
+  "biggestFrustration": "No built-in set for this topic. The app offers a self-check.",
+  "mostImportantSuggestion": "Add questions for the topics that come up most often.",
+  "wouldContinue": "yes",
+  "answers": {
+   "1 liked most": "Creating a plan worked smoothly for me.",
+   "2 disliked": "No built-in set for this topic. The app offers a self-check.",
+   "3 confused": "Nothing confused me in the parts I tried.",
+   "4 unnecessary": "Nothing felt unnecessary in what I used.",
+   "5 hard to find": "Everything I looked for was findable.",
+   "6 worked well": "creating a plan, the Today list, flashcards, the stopwatch, my plan still being there when I came back.",
+   "7 slow/frustrating": "Nothing felt slow.",
+   "8 expected but missing": "Nothing I expected was missing in the parts I tried.",
+   "9 use again if": "If this got fixed: Add questions for the topics that come up most often.",
+   "10 stop using if": "The friction above keeps happening.",
+   "11 would change": "Add questions for the topics that come up most often.",
+   "12 recommend": "Yes, to friends who want something simple."
+  },
+  "completedSteps": "7/7",
+  "liked": [
+   "Creating a plan worked smoothly."
+  ],
+  "disliked": [
+   "No built-in set for this topic. The app offers a self-check."
+  ],
+  "suggestions": [
+   "Add questions for the topics that come up most often."
+  ]
+ }
+}
