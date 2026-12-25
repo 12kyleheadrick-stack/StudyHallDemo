@@ -494,6 +494,17 @@ const guestState = (name, id = 'g1') => ({ subjects: [subj(id, name)], quickTask
     await G.click('text=Start with my account only'); await G.waitForSelector('text=Sync now', { timeout: 15000 });
     ok('answering the question then syncs normally', Object.values(srv6.users)[0].verified === true);
     ok('no page errors in the guest question flow', G.errs.length === 0, G.errs.join(' | ')); }
+  { const srv7 = fakeFirebase(); const Y = await open(browser, srv7, { seed: guestState('Physics', 'g2') }); await settings(Y); await signUp(Y, 'yan@example.com');
+    await Y.waitForSelector('text=Add my plans'); await Y.click('text=Add my plans'); await Y.waitForSelector('text=I have verified my email');
+    await Y.evaluate(() => { Object.defineProperty(document, 'hidden', { value: true, configurable: true }); }); // this tab is in the background
+    Object.values(srv7.users)[0].verified = true; // confirmed on another device, which then uploads its own plans
+    const X = await open(browser, srv7, { seed: guestState('Biology', 'g3') }); await settings(X); await signIn(X, 'yan@example.com'); await X.waitForSelector('text=Add my plans'); await X.click('text=Add my plans');
+    for (let i = 0; i < 100 && !srv7.docs.u1; i++) await X.waitForTimeout(50);
+    const before = srv7.docs.u1 && srv7.docs.u1.blob;
+    await Y.evaluate(() => { Object.defineProperty(document, 'hidden', { value: false, configurable: true }); window.dispatchEvent(new Event('focus')); });
+    await Y.waitForSelector('text=Combine both', { timeout: 15000 });
+    ok('noticing the confirmed email on a device that has its own plans asks before anything is uploaded', !!before && srv7.docs.u1.blob === before);
+    ok('no page errors in the two-device flow', Y.errs.length === 0 && X.errs.length === 0, Y.errs.concat(X.errs).join(' | ')); }
   const allErrs = [A, B, C, D, E].flatMap(p => p.errs); ok('no page errors during account flows', allErrs.length === 0, allErrs.join(' | '));
   await browser.close(); staticServer.close(); console.log(`${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);
 })();

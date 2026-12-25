@@ -386,7 +386,12 @@
         watching = false;
         if (!ok || session !== owner || ui.busy || ui.addGuest || ui.choice) return;
         ui.busy = true; ui.msg = ''; host.render();
-        return syncNow({ force: true, adoptAlways: !getEngine().baseExists() }).then(function () { ui.busy = false; host.render(); }, function (e) { ui.busy = false; fail(e); });
+        /* The same rule as signing in: if this account already has plans in the cloud (it was confirmed and used on another device) and this device has plans of its own, ask first. */
+        return backend.get(session.uid).then(function (remote) {
+          if (session !== owner) return null;
+          if (remote && hasData(host.getState()) && !getEngine().baseExists()) { ui.choice = true; ui.busy = false; host.render(); return null; }
+          return syncNow({ force: true, adoptAlways: !getEngine().baseExists() });
+        }).then(function () { ui.busy = false; host.render(); }, function (e) { ui.busy = false; fail(e); });
       }, function () { watching = false; });
     };
     var watchSoon = function () { watchDelay = 10000; watchVerify(); };
