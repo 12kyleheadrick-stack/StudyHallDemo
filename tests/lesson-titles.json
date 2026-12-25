@@ -319,7 +319,8 @@
    "Horizontal and vertical lines; Circles; Sequences; Correlation; Evaluating formulas; Properties of numbers; Linear applications; Counting principles",
    "Interpreting functions; Building functions; Anatomical terminology; Muscles of the head and neck; Male reproductive anatomy; Female reproductive anatomy",
    "Membrane potential; Muscles; Nerves; Eyes; Ears; Breathing; Abdominal quadrants; Skin cancer; Muscles of the arm; Muscles of the leg; Taste; Smell",
-   "Taste and smell; Hearing and balance; Vision; Sensory system; The eye; The ear"
+   "Taste and smell; Hearing and balance; Vision; Sensory system; The eye; The ear; Pancreas; Electrolytes; Fluid balance; Fluids and electrolytes; Body fluids",
+   "Electrolyte balance"
   ],
   "physics: Vector": [
    "Vectors"
@@ -385,16 +386,21 @@
   ],
   "biology: Cerebrum": [
    "Lobes of the brain"
+  ],
+  "biology: Pituitary gland": [
+   "Pancreas"
+  ],
+  "biology: Intracellular fluid": [
+   "Electrolytes; Fluid balance; Fluids and electrolytes; Body fluids; Electrolyte balance"
   ]
  },
  "Finals, A&P 1": {
   "none": [
-   "Introduction to anatomy and physiology; Pancreas; Diabetes; Electrolytes; Fluid balance; Water balance; Fluids and electrolytes; Body fluids; Surface anatomy",
-   "Nose; Lung capacity; Control of breathing; Mouth; Teeth; Colon; Mechanical digestion; Metabolic rate; Micturition; Water; Inorganic compounds",
-   "Sodium potassium pump; Glands; Membranes; Serous membranes; Planes and sections; Body regions; Organ systems; Hair; Nails; Bone fractures; Fractures; Calcium",
-   "Pelvis; Arthritis; Facial muscles; Neuroglia; Pain; Touch; Stress response; Aging; Feedback mechanisms; Hierarchy of the body; Disease; Nutrition; Cell parts",
-   "Cell anatomy; Cell physiology; Anatomical directions; Body systems; Organ systems overview; Anatomy vs physiology; Embryology; Electrolyte balance",
-   "Fluid compartments; Body fluid compartments; Capillary pressure; Dehydration"
+   "Introduction to anatomy and physiology; Diabetes; Water balance; Surface anatomy; Nose; Lung capacity; Control of breathing; Mouth; Teeth; Colon",
+   "Mechanical digestion; Metabolic rate; Micturition; Water; Inorganic compounds; Sodium potassium pump; Glands; Membranes; Serous membranes; Planes and sections",
+   "Body regions; Organ systems; Hair; Nails; Bone fractures; Fractures; Calcium; Pelvis; Arthritis; Facial muscles; Neuroglia; Pain; Touch; Stress response; Aging",
+   "Feedback mechanisms; Hierarchy of the body; Disease; Nutrition; Cell parts; Cell anatomy; Cell physiology; Anatomical directions; Body systems",
+   "Organ systems overview; Anatomy vs physiology; Embryology; Fluid compartments; Body fluid compartments; Capillary pressure; Dehydration"
   ],
   "biology: Homeostasis": [
    "Levels of organization; Calcium homeostasis; Cellular level of organization; Chemical level of organization; Homeostasis and feedback"

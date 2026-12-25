@@ -8,6 +8,7 @@
      'other id'   use the same material as that topic.
      '=words'     use the library entry these exact words find.
      '~pattern'   use the generated math practice with exactly this pattern (QLIB in app.js, catalog/qlib-math.js). Works in TOPIC_WORDS too.
+   TOPIC_WORDS can also name one library entry: '#name' (catalog/focus.js) or '=start of its pattern'.
    TOPIC_WORDS, PLAN_KINDS, NEAR_KINDS: see each table.
    tests/material.test.js checks that every row points at a real topic and real material. */
 (function (root) {
@@ -74,6 +75,7 @@
     /* a whole topic that can only be math, in a plan with no subject */
     ['other', /^recursive (functions?|formulas?|sequences?|rules?)$/i, '~arithmetic sequences|geometric sequences|recursive|recurrence'], ['math', /^recursive functions?$/i, '~arithmetic sequences|geometric sequences|recursive|recurrence'],
     /* the body's acid-base balance is chemistry vocabulary; a nerve impulse is not momentum */
+    ['biology', /^(the )?(body fluids|fluids? balance|electrolytes?( balance)?|fluids?,? (and|&) electrolytes?( balance)?)$/i, '#body fluids'], ['biology', /^(the )?(endocrine )?pancreas$/i, '=endocrine glands and'],
     ['biology', /^(fluids?( (and|&) electrolytes?)?( balance)?|electrolytes?( balance)?|dehydration)$/i, 0], ['other', /^(fluids?( (and|&) electrolytes?)?( balance)?|electrolytes?( balance)?|dehydration)$/i, 0], ['biology', /layers of (the )?skin|skin layers/i, 'integument'], ['other', /layers of (the )?skin|skin layers/i, 'integument'], ['biology', /^nerve signals?/i, 'actionpot'], ['other', /^nerve signals?/i, 'actionpot'],
     ['biology', /neurons? structure|structure (and function )?of (a |the )?neurons?/i, 'actionpot'], ['other', /neurons? structure|structure (and function )?of (a |the )?neurons?/i, 'actionpot'], ['psych', /neurons? structure|structure (and function )?of (a |the )?neurons?/i, 'actionpot'],
     ['math', /^exponential word problems/i, 'expfn'],

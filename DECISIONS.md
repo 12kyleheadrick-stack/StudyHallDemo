@@ -768,3 +768,13 @@ Kyle allowed work on saved data as long as it makes the data safer and never lea
 - Topics such as "Simplifying radicals" got exponent-rule questions (x^2 * x^5, bacteria), because one library entry served both. They now get their own generated practice, chosen by the wording (simplify, add, multiply, divide or a mix).
 - Practice already answered keeps its old questions: new question versions 5 and 6, used only for these topics (saved marks hold no questions, see `questionVersion`).
 - Left as is: "Joints" and "Muscle contraction" share one hand-written set, as do "Tissue types" and "Anatomical terminology". Right subject, but broad. Splitting them also needs a new question version, so do it together with other content work.
+
+## 2026-12-25 - Launch check, batch 3: practice that fits the topic
+- Problem: one set served a whole chapter. "Joints" and "Muscle contraction" had the same questions, "Heart" and "Blood typing" too, and "One-step equations" got multi-step ones.
+- Fix: `FOCUS` (`catalog/focus.js`) picks a closer set after `materialOf()` chose the subject and the broad set. 20 new anatomy sets (120 terms, 80 questions) and 47 generated algebra sets, one per skill; existing narrower library entries are used where there was one. `materialOf()` itself did not change, except that fluid balance and the pancreas now have material.
+- Topics that name several things ("Heart and blood vessels") or a whole system keep the broad set.
+- Saved work: answered practice keeps its questions and its marks. New practice uses question versions 5 and 6. A topic that already has flashcards keeps those and gets no second set.
+- Undo: do not revert the version 5 and 6 code, because marks earned on a closer set would then sit beside the broad questions. To switch it off, give tests without answers versions 3 and 4 again in `questionVersion`. A tab still open on the old page has the same mismatch until it reloads (known and accepted).
+- Found by the independent review and fixed: generated math reached a chemistry topic ("Mixtures and separation techniques"), and combined topics ("Brain and spinal cord") lost half their content.
+- Rejected: changing the rows of `materialOf()` (every saved test and card would move), and loosening word patterns.
+- Tested by putting generated answers back into their questions with a separate small calculator (`tests/focus.test.js`), not only by shape.
