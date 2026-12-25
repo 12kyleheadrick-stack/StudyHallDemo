@@ -108,7 +108,7 @@
     var sess = session, eng = getEngine(), base = eng.base && eng.base(); /* the checks are for a browser that still holds an older sync.js or app.js */ if (host.refresh) host.refresh();
     var before = snap(), beforeSt = JSON.parse(before), local = S.syncable(host.getState());
     if (opts.force) { ui.msg = 'Syncing...'; ui.err = ''; host.render(); }
-    var held = false, guard = !opts.decided && !eng.baseExists() ? function (r) { if (r && !eng.baseExists() && hasWork(opts.local || host.getState())) { held = true; return true; } return false; } : null;
+    var held = false, guard = !opts.decided && !eng.baseExists() ? function (r) { if (r && !eng.baseExists() && hasWork(opts.local || local)) { held = true; return true; } return false; } : null;
     return eng.sync(opts.local || local, base, undefined, guard).then(function (merged) {
       if (held && current(sess)) { ui.choice = true; ui.msg = ''; host.render(); return null; }
       if (!current(sess)) return null; /* signed out or switched account while syncing: drop the result, never write it into someone else's storage */
