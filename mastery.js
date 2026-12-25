@@ -15,6 +15,9 @@
   function cfg() { var st = D.state(); var c = st.settings[KEY]; return (c && typeof c === 'object' && !Array.isArray(c)) ? c : null; }
   function cfgW() { var st = D.state(); var c = cfg(); if (!c) { c = {}; st.settings[KEY] = c; } return c; }
   function passPct() { var c = cfg(); var p = c && +c.pct; return p >= 50 && p <= 100 ? p : 80; }
+  /* checkpoints between study days (flag reviewStops in app.js) have their own pass mark */
+  function checkPct() { var c = cfg(); var p = c && +c.cpPct; return p >= 50 && p <= 100 ? p : 75; }
+  function checksOn() { return !!(D.checks && D.checks()); }
   function active() { var c = D && cfg(); return !!(c && c.on === true && c.pin && c.pin.s && c.pin.h); }
   function hasPin() { var c = D && cfg(); return !!(c && c.pin && c.pin.s && c.pin.h); }
 
@@ -77,7 +80,8 @@
     var i = (s.topics || []).indexOf(t);
     if (i <= 0 || D.done(s, t)) return '';
     var prev = s.topics[i - 1];
-    return D.done(s, prev) ? '' : 'Locked: check off “' + prev + '” first.';
+    if (!D.done(s, prev)) return 'Locked: check off “' + prev + '” first.';
+    return D.checkLock ? D.checkLock(s, t) : '';
   }
   function canComplete(s, t) { var g = gate(s, t), l = locked(s, t); return { ok: !l && g.ok, reason: l || g.reason, gate: g }; }
 
@@ -184,7 +188,7 @@
   function cardNote(s, t, done) {
     if (!active() || done) return '';
     var l = locked(s, t);
-    if (l) return ' · <span class="ml-chip">🔒 ' + D.esc(l.replace(/^Locked: /, 'Locked until you finish ').replace(/ first\.$/, '.')) + '</span>';
+    if (l) return ' · <span class="ml-chip">🔒 ' + D.esc(l.replace(/^Locked: /, 'Locked until you ').replace(/ first\.$/, '.')) + '</span>';
     var c = canComplete(s, t);
     return c.ok ? '' : ' · <span class="ml-chip">Needs: ' + D.esc(c.reason.replace(/\.$/, '')) + '</span>';
   }
@@ -232,10 +236,10 @@
       else h += '<div class="flex mt"><button class="btn btn-small" onclick="mlOpen(\'setup\')">Set up Mastery lock</button></div>';
       return h + '</div>';
     }
-    h += '<div class="small">' + (c.on ? '<b>On.</b> Topics need the video watched and ' : '<b>Off.</b> When on, topics need the video watched and ') + 'at least <b>' + passPct() + '%</b> on practice, and the next topic stays locked until then.</div>';
+    h += '<div class="small">' + (c.on ? '<b>On.</b> Topics need the video watched and ' : '<b>Off.</b> When on, topics need the video watched and ') + 'at least <b>' + passPct() + '%</b> on practice, and the next topic stays locked until then.' + (checksOn() ? ' Checkpoints between study days need <b>' + checkPct() + '%</b> before the next topics open.' : '') + '</div>';
     if (ui.mode === 'pct') {
-      var ops = [50, 60, 70, 75, 80, 85, 90, 95, 100].map(function (n) { return '<option value="' + n + '"' + (n === passPct() ? ' selected' : '') + '>' + n + '%</option>'; }).join('');
-      h += '<div class="label">Pass mark for practice</div><select id="mlPct" aria-label="Pass mark for practice" style="max-width:160px">' + ops + '</select>' + err + '<div class="flex mt"><button class="btn btn-small" onclick="mlPct()">Save</button><button class="btn-ghost btn-small" onclick="mlOpen(\'\')">Cancel</button></div>';
+      var opts = function (now) { return [50, 60, 70, 75, 80, 85, 90, 95, 100].map(function (n) { return '<option value="' + n + '"' + (n === now ? ' selected' : '') + '>' + n + '%</option>'; }).join(''); }, ops = opts(passPct());
+      h += '<div class="label">Pass mark for practice</div><select id="mlPct" aria-label="Pass mark for practice" style="max-width:160px">' + ops + '</select>' + (checksOn() ? '<div class="label">Pass mark for checkpoints</div><select id="mlCpPct" aria-label="Pass mark for checkpoints" style="max-width:160px">' + opts(checkPct()) + '</select>' : '') + err + '<div class="flex mt"><button class="btn btn-small" onclick="mlPct()">Save</button><button class="btn-ghost btn-small" onclick="mlOpen(\'\')">Cancel</button></div>';
     } else if (ui.mode === 'pin') {
       h += field('mlOld', 'Current PIN') + field('mlP1', 'New PIN (4 to 6 digits)') + field('mlP2', 'New PIN again') + err + '<div class="flex mt"><button class="btn btn-small" onclick="mlChangePin()">Change PIN</button><button class="btn-ghost btn-small" onclick="mlOpen(\'\')">Cancel</button></div>';
     } else if (ui.mode === 'forgot') {
@@ -262,8 +266,8 @@
     mlOn: function () { cfgW().on = true; D.save(); ui.err = ''; D.render(); D.toast('Mastery lock is on'); },
     mlOffAsk: function () { askPin('Enter the PIN to turn off the Mastery lock.', function () { cfgW().on = false; D.save(); ui.err = ''; D.render(); D.toast('Mastery lock is off'); }); },
     mlPct: function () {
-      var n = +val('mlPct'); if (!(n >= 50 && n <= 100)) return fail('Pick a pass mark.');
-      var apply = function () { cfgW().pct = n; D.save(); ui.mode = null; ui.err = ''; D.render(); D.toast('Pass mark is ' + n + '%'); };
+      var n = +val('mlPct'), k = +val('mlCpPct'); if (!(n >= 50 && n <= 100)) return fail('Pick a pass mark.');
+      var apply = function () { cfgW().pct = n; if (k >= 50 && k <= 100) cfgW().cpPct = k; D.save(); ui.mode = null; ui.err = ''; D.render(); D.toast(k ? 'Pass marks saved' : 'Pass mark is ' + n + '%'); };
       if (active()) askPin('Enter the PIN to change the pass mark.', apply); else apply();
     },
     mlChangePin: function () {
@@ -309,6 +313,6 @@
   api.active = active; api.hasPin = hasPin; api.locked = locked; api.gate = gate; api.canComplete = canComplete;
   api.blockToggle = blockToggle; api.blockBlock = blockBlock; api.onAnswer = onAnswer; api.askPin = askPin;
   api.topicBox = topicBox; api.card = card; api.chkAttr = chkAttr; api.cardNote = cardNote; api.embedQuery = embedQuery; api.iframeAttrs = iframeAttrs;
-  api.refresh = refresh; api.passPct = passPct; api.firstPct = firstPct; api.rescore = rescore;
+  api.refresh = refresh; api.passPct = passPct; api.checkPct = checkPct; api.firstPct = firstPct; api.rescore = rescore;
   root.StudyHallMastery = api;
 })(window);
