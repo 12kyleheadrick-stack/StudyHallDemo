@@ -101,7 +101,8 @@
       if (opts.force) { ui.msg = ''; ui.err = running ? 'Syncing is paused because this account was being deleted a moment ago. It starts again within a minute if the account still exists.' : deleting(session) === 'half' ? HALF_DELETED : NOT_FINISHED; host.render(); }
       return Promise.resolve(null);
     }
-    if (!current(session) || !session.emailVerified || ((ui.busy || ui.choice) && !opts.force)) return Promise.resolve(null);
+    /* While the student has not answered "combine or keep the account's plans" (or "add this device's plans?"), nothing is uploaded, even when asked to (sign out, Sync now). */
+    if (!current(session) || !session.emailVerified || ui.choice || ui.addGuest || (ui.busy && !opts.force)) return Promise.resolve(null);
     /* base first, then this device's plans including what another tab just stored: tabs store plans first and the base second, so the base read here is never the newer one */
     var sess = session, eng = getEngine(), base = eng.base && eng.base(); /* the checks are for a browser that still holds an older sync.js or app.js */ if (host.refresh) host.refresh();
     var before = snap(), beforeSt = JSON.parse(before), local = S.syncable(host.getState());
@@ -382,7 +383,16 @@
     if (session && !deletionRunning(session)) { try { if (root.localStorage.getItem(S.keys.account(session.uid))) root.localStorage.removeItem('studyHallDemo_v1_keep_' + session.uid); } catch (e) {} }
     if (session && host.loadedOk && !host.loadedOk()) dropBase();
     if (session && deleting(session)) ui.err = deleting(session) === 'half' ? HALF_DELETED : NOT_FINISHED;
-    if (session) setTimeout(function () { if (!session) return; lookup().then(function (ok) { if (ok) { return syncNow({ force: true, adoptAlways: !getEngine().baseExists() }); } if (host.unverified) host.unverified(); host.render(); }, function () {}); }, 1200);
+    if (session) setTimeout(function () { if (!session) return; var owner = session; lookup().then(function (ok) {
+      if (ok) {
+        /* After a reload the question is gone from memory: ask again when both this device and the account hold plans and nothing has been combined yet. */
+        return backend.get(session.uid).then(function (remote) {
+          if (!current(owner)) return null;
+          if (remote && hasData(host.getState()) && !getEngine().baseExists()) { ui.choice = true; host.render(); return null; }
+          return syncNow({ force: true, adoptAlways: !getEngine().baseExists() });
+        });
+      }
+      if (host.unverified) host.unverified(); host.render(); }, function () {}); }, 1200);
     return api;
   }
   var api = { uid: function () { return session && session.uid; }, store: function () { return session && store(session.shared); }, init: init, storage: storage, card: card, act: function (a, b) { if (removing) return; if (session && !current(session)) { host.render(); return; } var f = acts[a]; if (f) return f(b); }, changed: function () { if (session && session.emailVerified) schedule(); }, accountId: function () { return current(session) ? session.uid : null; }, active: function () { return current(session); }, verified: function () { return !!(current(session) && session.emailVerified); }, token: function () { return refresh(false); }, wantsSettings: function () { return !!(ui.verifyCode || ui.resetCode); } };

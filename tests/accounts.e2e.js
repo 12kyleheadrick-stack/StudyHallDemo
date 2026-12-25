@@ -478,6 +478,17 @@ const guestState = (name, id = 'g1') => ({ subjects: [subj(id, name)], quickTask
     for (let i = 0; i < 100 && !srv4.docs.u1; i++) await P.waitForTimeout(50); // as above: "Sync now" shows before the upload has finished
     ok('pasting the email link verifies the account without opening the link page', Object.values(srv4.users)[0].verified === true && !!srv4.docs.u1);
     ok('no page errors in the paste flow', P.errs.length === 0, P.errs.join(' | ')); }
+  { const srv9 = fakeFirebase(); const X = await open(browser, srv9, { seed: guestState('Biology', 'g3') }); await settings(X); await signUp(X, 'ivy@example.com');
+    await X.waitForSelector('text=Add my plans'); await X.click('text=Add my plans'); await X.waitForSelector('text=I have verified my email'); Object.values(srv9.users)[0].verified = true; await X.click('text=I have verified my email');
+    for (let i = 0; i < 100 && !srv9.docs.u1; i++) await X.waitForTimeout(50);
+    const cloud = srv9.docs.u1 && srv9.docs.u1.blob;
+    const openChoice = async () => { const Z = await open(browser, srv9, { seed: guestState('Physics', 'g2') }); await settings(Z); await signIn(Z, 'ivy@example.com'); await Z.waitForSelector('text=Add my plans'); await Z.click('text=Add my plans'); await Z.waitForSelector('text=Combine both'); return Z; };
+    const Z = await openChoice();
+    await Z.evaluate(() => { window.__acct = true; }); await Z.click('button:text-is("Sign out")'); await Z.waitForTimeout(3000);
+    ok('signing out while the combine question is open uploads nothing', !!cloud && srv9.docs.u1.blob === cloud);
+    const Z2 = await openChoice(); await Z2.reload(); await Z2.waitForSelector('#navSet'); await Z2.click('#navSet'); await Z2.waitForSelector('text=Combine both', { timeout: 15000 });
+    ok('reloading while the combine question is open asks again and uploads nothing', srv9.docs.u1.blob === cloud);
+    ok('no page errors in the unanswered-question flows', Z.errs.length === 0 && Z2.errs.length === 0, Z.errs.concat(Z2.errs).join(' | ')); }
   const allErrs = [A, B, C, D, E].flatMap(p => p.errs); ok('no page errors during account flows', allErrs.length === 0, allErrs.join(' | '));
   await browser.close(); staticServer.close(); console.log(`${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);
 })();
