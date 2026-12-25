@@ -351,10 +351,10 @@ export class Ledger {
     const calls = d.day === day ? d.calls : 0, old = d.jobs[a.id], running = j => j.state === 'held' && a.now - j.at < 3 * MIN;
     if (calls >= SETS_PER_DAY) return { error: 'too_many' }; if (d.failMonth === key && d.fails >= FAILS_PER_MONTH) return { error: 'too_many_failed' };
     if (old && old.hash !== a.hash) return { error: 'conflict' }; if (old && running(old)) return { error: 'in_progress' };
-    const replay = !!old && old.state === 'done'; if (replay && (a.now - old.at > 30 * MIN || old.replays >= 1)) return { error: 'conflict' }; // a lost answer: once more, without using another set of a trial
+    const replay = !!old && old.state === 'done', paid = replay || !!(old && old.again); if (replay && (a.now - old.at > 30 * MIN || old.replays >= 1)) return { error: 'conflict' }; // a lost answer: once more, without using another set of a trial
     const plans = trial ? v.remaining * READ_PRICE : 0;
     if (!a.dev && trial) {
-      if (!replay && d.sets + Object.values(d.jobs).filter(j => j.from === from && running(j)).length >= TRIAL_SETS) return { error: 'limit', limit: TRIAL_SETS, resets: v.resets, until: v.until };
+      if (!paid && d.sets + Object.values(d.jobs).filter(j => j.from === from && running(j) && !j.again).length >= TRIAL_SETS) return { error: 'limit', limit: TRIAL_SETS, resets: v.resets, until: v.until };
       if (!u.money || u.money.from !== from) u.money = { from, spent: 0, held: 0 };
       if (u.money.spent + u.money.held + plans + a.worst > TRIAL_CAP) return { error: 'member_cap', resets: v.resets, until: v.until };
     } else if (!a.dev) {
@@ -363,7 +363,7 @@ export class Ledger {
     }
     if (a.worst > (a.dev || trial ? Math.min(g.extra - plans, g.free) : g.free)) return { error: 'budget' };
     if (!a.dev) { d.held += a.worst; if (trial) u.money.held += a.worst; else d.cal.held += a.worst; } // a trial pays from its own $0.10, so it takes nothing from the months a student pays for
-    d.jobs[a.id] = { hash: a.hash, state: 'held', at: a.now, from, trial, replays: replay ? old.replays + 1 : 0, ...(replay ? { again: true } : {}) };
+    d.jobs[a.id] = { hash: a.hash, state: 'held', at: a.now, from, trial, replays: replay ? old.replays + 1 : paid ? old.replays : 0, ...(paid ? { again: true } : {}) };
     d.day = day; d.calls = calls + 1; u.drill = d; m.held += a.worst; m.calls++;
     await this.save(a.uid, u, [key, m]); return { ok: true };
   }
@@ -373,7 +373,7 @@ export class Ledger {
     const done = x => { x.held = Math.max(0, x.held - a.worst); x.spent += a.cost; }; done(m);
     if (d && !a.dev) { if (j && j.from === d.from) done(d); if (d.cal.key === key && !(j && j.trial)) done(d.cal); if (j && j.trial && u.money && u.money.from === j.from) done(u.money); }
     if (a.ok) { m.sets = (m.sets || 0) + 1; if (j) { j.state = 'done'; if (!j.again && j.from === d.from) d.sets++; } }
-    else { m.setsFailed = (m.setsFailed || 0) + 1; if (d && !(d.failMonth > key)) { d.fails = (d.failMonth === key ? d.fails : 0) + 1; d.failMonth = key; } if (j) delete d.jobs[a.id]; }
+    else { m.setsFailed = (m.setsFailed || 0) + 1; if (d && !(d.failMonth > key)) { d.fails = (d.failMonth === key ? d.fails : 0) + 1; d.failMonth = key; } if (j && j.again) { j.state = 'done'; j.replays--; } /* the set was already counted: it stays known, and the student may ask again */ else if (j) delete d.jobs[a.id]; }
     if (d) await this.save(a.uid, u, [key, m]); else await this.store.put(key, m);
     return j && j.trial ? { limit: TRIAL_SETS, remaining: Math.max(0, TRIAL_SETS - d.sets) } : { limit: null, remaining: null };
   }
