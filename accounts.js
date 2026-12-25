@@ -101,7 +101,7 @@
       if (opts.force) { ui.msg = ''; ui.err = running ? 'Syncing is paused because this account was being deleted a moment ago. It starts again within a minute if the account still exists.' : deleting(session) === 'half' ? HALF_DELETED : NOT_FINISHED; host.render(); }
       return Promise.resolve(null);
     }
-    if (!current(session) || !session.emailVerified || ((ui.busy || ui.choice) && !opts.force)) return Promise.resolve(null);
+    if (!current(session) || !session.emailVerified || (ui.addGuest || ((ui.busy || ui.choice) && !opts.force))) return Promise.resolve(null);
     /* base first, then this device's plans including what another tab just stored: tabs store plans first and the base second, so the base read here is never the newer one */
     var sess = session, eng = getEngine(), base = eng.base && eng.base(); /* the checks are for a browser that still holds an older sync.js or app.js */ if (host.refresh) host.refresh();
     var before = snap(), beforeSt = JSON.parse(before), local = S.syncable(host.getState());
@@ -380,7 +380,7 @@
     /* Waiting for the email link: when the student comes back to this tab (or every few seconds while it is open), ask the server if the email is confirmed yet. */
     var watching = false;
     var watchVerify = function () {
-      if (watching || !session || session.emailVerified || !current(session) || ui.busy || ui.choice || ui.verifyCode || ui.resetCode || document.hidden) return;
+      if (watching || !session || session.emailVerified || !current(session) || ui.busy || ui.choice || ui.addGuest || ui.verifyCode || ui.resetCode || document.hidden) return;
       watching = true; var owner = session;
       lookup().then(function (ok) { watching = false; if (ok && session === owner && !ui.busy) { ui.busy = true; host.render(); return begin().then(function () { ui.busy = false; host.render(); }, fail); } }, function () { watching = false; });
     };

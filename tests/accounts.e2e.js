@@ -478,6 +478,18 @@ const guestState = (name, id = 'g1') => ({ subjects: [subj(id, name)], quickTask
     for (let i = 0; i < 100 && !srv5.docs.u1; i++) await Q.waitForTimeout(50); // "Sync now" shows before the upload has finished
     ok('coming back after tapping the email link is noticed by itself and starts the first upload, with no pasting', Object.values(srv5.users)[0].verified === true && !!srv5.docs.u1);
     ok('no page errors in the auto-check flow', Q.errs.length === 0, Q.errs.join(' | ')); }
+  { const srv6 = fakeFirebase(); const G = await open(browser, srv6, { seed: guestState('Guest plans') }); await settings(G); await signUp(G, 'gus@example.com');
+    await G.waitForSelector('text=Add the plans on this device to your account?', { timeout: 15000 });
+    Object.values(srv6.users)[0].verified = true; // the email was confirmed while the question is still open
+    await G.waitForTimeout(7000); // longer than the 5 second check
+    await G.evaluate(() => { Object.defineProperty(document, 'hidden', { value: true, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); });
+    await G.waitForTimeout(2500);
+    ok('the email check waits while the add-guest-plans question is open', (await text(G)).includes('Add the plans on this device'));
+    ok('leaving the tab while that question is open uploads nothing', !srv6.docs.u1);
+    await G.evaluate(() => { Object.defineProperty(document, 'hidden', { value: false, configurable: true }); });
+    await G.click('text=Start with my account only'); await G.waitForSelector('text=Sync now', { timeout: 15000 });
+    ok('answering the question then syncs normally', Object.values(srv6.users)[0].verified === true);
+    ok('no page errors in the guest question flow', G.errs.length === 0, G.errs.join(' | ')); }
   const allErrs = [A, B, C, D, E].flatMap(p => p.errs); ok('no page errors during account flows', allErrs.length === 0, allErrs.join(' | '));
   await browser.close(); staticServer.close(); console.log(`${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);
 })();
