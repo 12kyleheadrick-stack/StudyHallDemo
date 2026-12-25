@@ -1,0 +1,202 @@
+{
+ "persona": {
+  "key": "busy",
+  "label": "Student with limited time and a busy schedule",
+  "age": 16,
+  "tech": 2,
+  "patience": 2,
+  "focus": "plan",
+  "device": "phone",
+  "hours": 0.5,
+  "messy": 0.3,
+  "tinyHours": true,
+  "subjects": [
+   "Nursing Pharmacology",
+   "Accounting"
+  ],
+  "id": "SIM-0261225T17-04",
+  "name": "Omar",
+  "planName": "Nursing Pharmacology",
+  "topicsText": "cell membrane, mitosis, DNA replication, photosynthesis, natural selection,    ",
+  "daysToDeadline": 15,
+  "seed": 214344307
+ },
+ "device": "phone",
+ "steps": [
+  {
+   "name": "first impression",
+   "ok": true,
+   "ms": 2352,
+   "clicks": 0,
+   "newFindings": 0
+  },
+  {
+   "name": "get a plan",
+   "ok": true,
+   "ms": 273,
+   "clicks": 1,
+   "newFindings": 0
+  },
+  {
+   "name": "look at today",
+   "ok": true,
+   "ms": 287,
+   "clicks": 2,
+   "newFindings": 2
+  },
+  {
+   "name": "practice questions",
+   "ok": true,
+   "ms": 3454,
+   "clicks": 2,
+   "newFindings": 1
+  },
+  {
+   "name": "settings",
+   "ok": true,
+   "ms": 187,
+   "clicks": 1,
+   "newFindings": 1
+  },
+  {
+   "name": "stopwatch",
+   "ok": true,
+   "ms": 4938,
+   "clicks": 2,
+   "newFindings": 1
+  },
+  {
+   "name": "come back later",
+   "ok": true,
+   "ms": 651,
+   "clicks": 0,
+   "newFindings": 0
+  }
+ ],
+ "findings": [
+  {
+   "sev": "friction",
+   "kind": "tap-target",
+   "area": "look at today",
+   "text": "Tiny tap targets on today (phone): ▾, ▾, ▾, ▾."
+  },
+  {
+   "sev": "friction",
+   "kind": "empty-today",
+   "area": "look at today",
+   "text": "After creating a plan, the first screen showed no tasks for today."
+  },
+  {
+   "sev": "friction",
+   "kind": "cannot-find",
+   "area": "practice questions",
+   "text": "Looked for \"Start practice\" and could not find it on this screen."
+  },
+  {
+   "sev": "friction",
+   "kind": "no-hours",
+   "area": "settings",
+   "text": "Could not find where to say how many hours per day are available."
+  },
+  {
+   "sev": "friction",
+   "kind": "buried-feature",
+   "area": "stopwatch",
+   "text": "The stopwatch is not on the Today screen; it only appears after opening a plan."
+  }
+ ],
+ "pageErrors": [],
+ "clicks": 8,
+ "gaveUp": false,
+ "probes": {
+  "first-screen": {
+   "horizontalOverflow": false,
+   "controls": 7,
+   "smallTargets": [],
+   "unnamedControls": [],
+   "inputsWithoutLabel": 0,
+   "imagesNoAlt": 0,
+   "lowContrast": [],
+   "minFontPx": 12,
+   "visibleTextChars": 513
+  },
+  "today": {
+   "horizontalOverflow": false,
+   "controls": 55,
+   "smallTargets": [
+    "▾",
+    "▾",
+    "▾",
+    "▾"
+   ],
+   "unnamedControls": [],
+   "inputsWithoutLabel": 0,
+   "imagesNoAlt": 0,
+   "lowContrast": [],
+   "minFontPx": 12,
+   "visibleTextChars": 1923
+  },
+  "settings": {
+   "horizontalOverflow": false,
+   "controls": 49,
+   "smallTargets": [
+    "privacy policy",
+    "clearChk"
+   ],
+   "unnamedControls": [],
+   "inputsWithoutLabel": 0,
+   "imagesNoAlt": 0,
+   "lowContrast": [],
+   "minFontPx": 12.48,
+   "visibleTextChars": 2187
+  }
+ },
+ "startedAt": 1798238918771,
+ "loadMs": 2288,
+ "firstScreenButtons": 5,
+ "tasksOnToday": 0,
+ "misses": 1,
+ "totalMs": 12142,
+ "review": {
+  "label": "AI-GENERATED SIMULATED FEEDBACK — not a real student review",
+  "draft": false,
+  "rating": 3,
+  "short": "★★★☆☆ Tiny tap targets on today (phone): ▾, ▾, ▾, ▾. That's the problem. Creating a plan was fine. I do not have time to fight an app.",
+  "favoriteFeature": "creating a plan",
+  "biggestFrustration": "Tiny tap targets on today (phone): ▾, ▾, ▾, ▾.",
+  "mostImportantSuggestion": "Raise touch targets to about 44px.",
+  "wouldContinue": "maybe",
+  "answers": {
+   "1 liked most": "Creating a plan worked smoothly for me.",
+   "2 disliked": "Tiny tap targets on today (phone): ▾, ▾, ▾, ▾.",
+   "3 confused": "Looked for \"Start practice\" and could not find it on this screen.",
+   "4 unnecessary": "Nothing felt unnecessary in what I used.",
+   "5 hard to find": "I looked for \"Start practice\" and could not find it.",
+   "6 worked well": "creating a plan, my plan still being there when I came back.",
+   "7 slow/frustrating": "tiny tap targets on today (phone): ▾, ▾, ▾, ▾",
+   "8 expected but missing": "Could not find where to say how many hours per day are available.",
+   "9 use again if": "If this got fixed: Raise touch targets to about 44px.",
+   "10 stop using if": "The friction above keeps happening.",
+   "11 would change": "Raise touch targets to about 44px.",
+   "12 recommend": "Maybe, once the rough spots are smoothed out."
+  },
+  "completedSteps": "7/7",
+  "liked": [
+   "Creating a plan worked smoothly."
+  ],
+  "disliked": [
+   "Tiny tap targets on today (phone): ▾, ▾, ▾, ▾.",
+   "After creating a plan, the first screen showed no tasks for today.",
+   "Looked for \"Start practice\" and could not find it on this screen.",
+   "Could not find where to say how many hours per day are available.",
+   "The stopwatch is not on the Today screen; it only appears after opening a plan."
+  ],
+  "suggestions": [
+   "Raise touch targets to about 44px.",
+   "Land on Today with the first task visible.",
+   "Use the plain word students expect and keep it near the related content.",
+   "Make hours discoverable from the plan or Today screen.",
+   "Make the existing stopwatch reachable from Today (reuse it, do not add a second timer)."
+  ]
+ }
+}
