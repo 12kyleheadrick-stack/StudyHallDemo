@@ -190,7 +190,9 @@
     var l = locked(s, t);
     if (l) return ' · <span class="ml-chip">🔒 ' + D.esc(l.replace(/^Locked: /, 'Locked until you ').replace(/ first\.$/, '.')) + '</span>';
     var c = canComplete(s, t);
-    return c.ok ? '' : ' · <span class="ml-chip">Needs: ' + D.esc(c.reason.replace(/\.$/, '')) + '</span>';
+    /* Before the topic is opened no video has been looked for yet, so that is not a problem to report: say what to do. The topic page explains a video that cannot be found. */
+    var g = c.gate, why = g.v.st === 'novideo' ? 'watch the video' + (g.practiceOk ? '' : ', then score ' + g.pass + '% on practice') : c.reason.replace(/\.$/, '');
+    return c.ok ? '' : ' · <span class="ml-chip">Needs: ' + D.esc(why) + '</span>';
   }
   function embedQuery() {
     if (!active()) return '';
