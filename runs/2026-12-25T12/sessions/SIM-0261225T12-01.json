@@ -1,0 +1,160 @@
+{
+ "persona": {
+  "key": "returning-adult",
+  "label": "Adult returning to school after years away",
+  "age": 47,
+  "tech": 2,
+  "patience": 2,
+  "focus": "plan",
+  "device": "desktop",
+  "hours": 1.5,
+  "messy": 0.6,
+  "subjects": [
+   "Intro to Psychology",
+   "College Algebra"
+  ],
+  "rare": true,
+  "id": "SIM-0261225T12-01",
+  "name": "Liam",
+  "planName": "Intro to Psychology",
+  "topicsText": "Rhetorical devices, The Cold War , thesis statements, Reconstruction",
+  "daysToDeadline": 25,
+  "seed": 838947566
+ },
+ "device": "desktop",
+ "steps": [
+  {
+   "name": "first impression",
+   "ok": true,
+   "ms": 3048,
+   "clicks": 0,
+   "newFindings": 0
+  },
+  {
+   "name": "get a plan",
+   "ok": true,
+   "ms": 342,
+   "clicks": 1,
+   "newFindings": 0
+  },
+  {
+   "name": "look at today",
+   "ok": true,
+   "ms": 312,
+   "clicks": 2,
+   "newFindings": 1
+  },
+  {
+   "name": "practice questions",
+   "ok": true,
+   "ms": 3474,
+   "clicks": 2,
+   "newFindings": 1
+  },
+  {
+   "name": "stopwatch",
+   "ok": true,
+   "ms": 4937,
+   "clicks": 2,
+   "newFindings": 1
+  },
+  {
+   "name": "come back later",
+   "ok": true,
+   "ms": 758,
+   "clicks": 0,
+   "newFindings": 0
+  }
+ ],
+ "findings": [
+  {
+   "sev": "friction",
+   "kind": "empty-today",
+   "area": "look at today",
+   "text": "After creating a plan, the first screen showed no tasks for today."
+  },
+  {
+   "sev": "friction",
+   "kind": "cannot-find",
+   "area": "practice questions",
+   "text": "Looked for \"Start practice\" and could not find it on this screen."
+  },
+  {
+   "sev": "friction",
+   "kind": "buried-feature",
+   "area": "stopwatch",
+   "text": "The stopwatch is not on the Today screen; it only appears after opening a plan."
+  }
+ ],
+ "pageErrors": [],
+ "clicks": 7,
+ "gaveUp": false,
+ "probes": {
+  "first-screen": {
+   "horizontalOverflow": false,
+   "controls": 7,
+   "smallTargets": [],
+   "unnamedControls": [],
+   "inputsWithoutLabel": 0,
+   "imagesNoAlt": 0,
+   "lowContrast": [],
+   "minFontPx": 12,
+   "visibleTextChars": 513
+  },
+  "today": {
+   "horizontalOverflow": false,
+   "controls": 55,
+   "smallTargets": [],
+   "unnamedControls": [],
+   "inputsWithoutLabel": 0,
+   "imagesNoAlt": 0,
+   "lowContrast": [],
+   "minFontPx": 12,
+   "visibleTextChars": 1935
+  }
+ },
+ "startedAt": 1798220521333,
+ "loadMs": 2915,
+ "firstScreenButtons": 5,
+ "tasksOnToday": 0,
+ "misses": 1,
+ "totalMs": 12871,
+ "review": {
+  "label": "AI-GENERATED SIMULATED FEEDBACK — not a real student review",
+  "draft": false,
+  "rating": 4,
+  "short": "★★★★☆ ok so creating a plan was actually fine. But after creating a plan, the first screen showed no tasks for today. Would use again.",
+  "favoriteFeature": "creating a plan",
+  "biggestFrustration": "After creating a plan, the first screen showed no tasks for today.",
+  "mostImportantSuggestion": "Land on Today with the first task visible.",
+  "wouldContinue": "yes",
+  "answers": {
+   "1 liked most": "Creating a plan worked smoothly for me.",
+   "2 disliked": "After creating a plan, the first screen showed no tasks for today.",
+   "3 confused": "Looked for \"Start practice\" and could not find it on this screen.",
+   "4 unnecessary": "Nothing felt unnecessary in what I used.",
+   "5 hard to find": "I looked for \"Start practice\" and could not find it.",
+   "6 worked well": "creating a plan, my plan still being there when I came back.",
+   "7 slow/frustrating": "Nothing felt slow.",
+   "8 expected but missing": "Nothing I expected was missing in the parts I tried.",
+   "9 use again if": "If this got fixed: Land on Today with the first task visible.",
+   "10 stop using if": "The friction above keeps happening.",
+   "11 would change": "Land on Today with the first task visible.",
+   "12 recommend": "Yes, to friends who want something simple."
+  },
+  "completedSteps": "6/6",
+  "liked": [
+   "Creating a plan worked smoothly."
+  ],
+  "disliked": [
+   "After creating a plan, the first screen showed no tasks for today.",
+   "Looked for \"Start practice\" and could not find it on this screen.",
+   "The stopwatch is not on the Today screen; it only appears after opening a plan."
+  ],
+  "suggestions": [
+   "Land on Today with the first task visible.",
+   "Use the plain word students expect and keep it near the related content.",
+   "Make the existing stopwatch reachable from Today (reuse it, do not add a second timer)."
+  ]
+ }
+}

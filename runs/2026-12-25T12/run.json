@@ -1,0 +1,777 @@
+{
+ "seed": "2026-12-25T12",
+ "target": "https://studymeadow.app/",
+ "generatedAt": "2026-12-25T17:42:49.892Z",
+ "status": "complete",
+ "count": 6,
+ "traces": [
+  {
+   "persona": {
+    "key": "returning-adult",
+    "label": "Adult returning to school after years away",
+    "age": 47,
+    "tech": 2,
+    "patience": 2,
+    "focus": "plan",
+    "device": "desktop",
+    "hours": 1.5,
+    "messy": 0.6,
+    "subjects": [
+     "Intro to Psychology",
+     "College Algebra"
+    ],
+    "rare": true,
+    "id": "SIM-0261225T12-01",
+    "name": "Liam",
+    "planName": "Intro to Psychology",
+    "topicsText": "Rhetorical devices, The Cold War , thesis statements, Reconstruction",
+    "daysToDeadline": 25,
+    "seed": 838947566
+   },
+   "device": "desktop",
+   "steps": [
+    {
+     "name": "first impression",
+     "ok": true,
+     "ms": 3048,
+     "clicks": 0,
+     "newFindings": 0
+    },
+    {
+     "name": "get a plan",
+     "ok": true,
+     "ms": 342,
+     "clicks": 1,
+     "newFindings": 0
+    },
+    {
+     "name": "look at today",
+     "ok": true,
+     "ms": 312,
+     "clicks": 2,
+     "newFindings": 1
+    },
+    {
+     "name": "practice questions",
+     "ok": true,
+     "ms": 3474,
+     "clicks": 2,
+     "newFindings": 1
+    },
+    {
+     "name": "stopwatch",
+     "ok": true,
+     "ms": 4937,
+     "clicks": 2,
+     "newFindings": 1
+    },
+    {
+     "name": "come back later",
+     "ok": true,
+     "ms": 758,
+     "clicks": 0,
+     "newFindings": 0
+    }
+   ],
+   "findings": [
+    {
+     "sev": "friction",
+     "kind": "empty-today",
+     "area": "look at today",
+     "text": "After creating a plan, the first screen showed no tasks for today."
+    },
+    {
+     "sev": "friction",
+     "kind": "cannot-find",
+     "area": "practice questions",
+     "text": "Looked for \"Start practice\" and could not find it on this screen."
+    },
+    {
+     "sev": "friction",
+     "kind": "buried-feature",
+     "area": "stopwatch",
+     "text": "The stopwatch is not on the Today screen; it only appears after opening a plan."
+    }
+   ],
+   "pageErrors": [],
+   "clicks": 7,
+   "gaveUp": false,
+   "probes": {
+    "first-screen": {
+     "horizontalOverflow": false,
+     "controls": 7,
+     "smallTargets": [],
+     "unnamedControls": [],
+     "inputsWithoutLabel": 0,
+     "imagesNoAlt": 0,
+     "lowContrast": [],
+     "minFontPx": 12,
+     "visibleTextChars": 513
+    },
+    "today": {
+     "horizontalOverflow": false,
+     "controls": 55,
+     "smallTargets": [],
+     "unnamedControls": [],
+     "inputsWithoutLabel": 0,
+     "imagesNoAlt": 0,
+     "lowContrast": [],
+     "minFontPx": 12,
+     "visibleTextChars": 1935
+    }
+   },
+   "startedAt": 1798220521333,
+   "loadMs": 2915,
+   "firstScreenButtons": 5,
+   "tasksOnToday": 0,
+   "misses": 1,
+   "totalMs": 12871,
+   "review": {
+    "label": "AI-GENERATED SIMULATED FEEDBACK — not a real student review",
+    "draft": false,
+    "rating": 4,
+    "short": "★★★★☆ ok so creating a plan was actually fine. But after creating a plan, the first screen showed no tasks for today. Would use again.",
+    "favoriteFeature": "creating a plan",
+    "biggestFrustration": "After creating a plan, the first screen showed no tasks for today.",
+    "mostImportantSuggestion": "Land on Today with the first task visible.",
+    "wouldContinue": "yes",
+    "answers": {
+     "1 liked most": "Creating a plan worked smoothly for me.",
+     "2 disliked": "After creating a plan, the first screen showed no tasks for today.",
+     "3 confused": "Looked for \"Start practice\" and could not find it on this screen.",
+     "4 unnecessary": "Nothing felt unnecessary in what I used.",
+     "5 hard to find": "I looked for \"Start practice\" and could not find it.",
+     "6 worked well": "creating a plan, my plan still being there when I came back.",
+     "7 slow/frustrating": "Nothing felt slow.",
+     "8 expected but missing": "Nothing I expected was missing in the parts I tried.",
+     "9 use again if": "If this got fixed: Land on Today with the first task visible.",
+     "10 stop using if": "The friction above keeps happening.",
+     "11 would change": "Land on Today with the first task visible.",
+     "12 recommend": "Yes, to friends who want something simple."
+    },
+    "completedSteps": "6/6",
+    "liked": [
+     "Creating a plan worked smoothly."
+    ],
+    "disliked": [
+     "After creating a plan, the first screen showed no tasks for today.",
+     "Looked for \"Start practice\" and could not find it on this screen.",
+     "The stopwatch is not on the Today screen; it only appears after opening a plan."
+    ],
+    "suggestions": [
+     "Land on Today with the first task visible.",
+     "Use the plain word students expect and keep it near the related content.",
+     "Make the existing stopwatch reachable from Today (reuse it, do not add a second timer)."
+    ]
+   }
+  },
+  {
+   "persona": {
+    "key": "keyboard-plan",
+    "journey": "keyboard-plan",
+    "label": "Student who makes a plan with the keyboard only",
+    "age": 49,
+    "tech": 4,
+    "patience": 3,
+    "focus": "plan",
+    "device": "desktop",
+    "hours": 2,
+    "messy": 0,
+    "subjects": [
+     "Statistics"
+    ],
+    "id": "SIM-0261225T12-02",
+    "name": "Jun",
+    "planName": "Statistics",
+    "topicsText": "inequalities, systems of equations, exponents, linear equations",
+    "daysToDeadline": 20,
+    "seed": 502452092
+   },
+   "device": "desktop",
+   "steps": [
+    {
+     "name": "first impression",
+     "ok": true,
+     "ms": 2395,
+     "clicks": 0,
+     "newFindings": 0
+    },
+    {
+     "name": "make a plan with the keyboard",
+     "ok": true,
+     "ms": 2744,
+     "clicks": 0,
+     "newFindings": 0
+    }
+   ],
+   "findings": [],
+   "pageErrors": [],
+   "clicks": 0,
+   "gaveUp": false,
+   "probes": {
+    "first-screen": {
+     "horizontalOverflow": false,
+     "controls": 7,
+     "smallTargets": [],
+     "unnamedControls": [],
+     "inputsWithoutLabel": 0,
+     "imagesNoAlt": 0,
+     "lowContrast": [],
+     "minFontPx": 12,
+     "visibleTextChars": 513
+    }
+   },
+   "startedAt": 1798220534261,
+   "loadMs": 2293,
+   "firstScreenButtons": 5,
+   "totalMs": 5139,
+   "review": {
+    "label": "AI-GENERATED SIMULATED FEEDBACK — not a real student review",
+    "draft": false,
+    "rating": 5,
+    "short": "★★★★★ Usable daily.",
+    "favoriteFeature": null,
+    "biggestFrustration": null,
+    "mostImportantSuggestion": null,
+    "wouldContinue": "yes",
+    "answers": {
+     "1 liked most": "Nothing stood out as a clear favorite this session.",
+     "2 disliked": "Nothing bothered me enough to mention.",
+     "3 confused": "Nothing confused me in the parts I tried.",
+     "4 unnecessary": "Nothing felt unnecessary in what I used.",
+     "5 hard to find": "Everything I looked for was findable.",
+     "6 worked well": "Little worked cleanly this session.",
+     "7 slow/frustrating": "Nothing felt slow.",
+     "8 expected but missing": "Nothing I expected was missing in the parts I tried.",
+     "9 use again if": "It already does what I need.",
+     "10 stop using if": "I would only stop if it started losing my plan.",
+     "11 would change": "No changes needed from this session.",
+     "12 recommend": "Yes, to friends who want something simple."
+    },
+    "completedSteps": "2/2",
+    "liked": [],
+    "disliked": [],
+    "suggestions": []
+   }
+  },
+  {
+   "persona": {
+    "key": "bad-speller",
+    "journey": "bad-speller",
+    "label": "Student who misspells topic names",
+    "age": 18,
+    "tech": 4,
+    "patience": 3,
+    "focus": "plan",
+    "device": "phone",
+    "hours": 1,
+    "messy": 0,
+    "subjects": [
+     "Finals"
+    ],
+    "id": "SIM-0261225T12-03",
+    "name": "Sofia",
+    "planName": "Finals",
+    "topicsText": "chapter 1 review\nkey vocabulary\nlecture 3 notes\npast papers\npractice test",
+    "daysToDeadline": 70,
+    "seed": 916858695
+   },
+   "device": "phone",
+   "steps": [
+    {
+     "name": "first impression",
+     "ok": true,
+     "ms": 2476,
+     "clicks": 0,
+     "newFindings": 0
+    },
+    {
+     "name": "get a plan",
+     "ok": true,
+     "ms": 2338,
+     "clicks": 0,
+     "newFindings": 0
+    },
+    {
+     "name": "study misspelled topics",
+     "ok": true,
+     "ms": 2,
+     "clicks": 0,
+     "newFindings": 0
+    }
+   ],
+   "findings": [],
+   "pageErrors": [],
+   "clicks": 0,
+   "gaveUp": false,
+   "probes": {
+    "first-screen": {
+     "horizontalOverflow": false,
+     "controls": 7,
+     "smallTargets": [],
+     "unnamedControls": [],
+     "inputsWithoutLabel": 0,
+     "imagesNoAlt": 0,
+     "lowContrast": [],
+     "minFontPx": 12,
+     "visibleTextChars": 513
+    }
+   },
+   "startedAt": 1798220539449,
+   "loadMs": 2310,
+   "firstScreenButtons": 5,
+   "totalMs": 4816,
+   "review": {
+    "label": "AI-GENERATED SIMULATED FEEDBACK — not a real student review",
+    "draft": false,
+    "rating": 5,
+    "short": "★★★★★ ok so creating a plan was actually fine. No real complaints. Would use again.",
+    "favoriteFeature": "creating a plan",
+    "biggestFrustration": null,
+    "mostImportantSuggestion": null,
+    "wouldContinue": "yes",
+    "answers": {
+     "1 liked most": "Creating a plan worked smoothly for me.",
+     "2 disliked": "Nothing bothered me enough to mention.",
+     "3 confused": "Nothing confused me in the parts I tried.",
+     "4 unnecessary": "Nothing felt unnecessary in what I used.",
+     "5 hard to find": "Everything I looked for was findable.",
+     "6 worked well": "creating a plan.",
+     "7 slow/frustrating": "Nothing felt slow.",
+     "8 expected but missing": "Nothing I expected was missing in the parts I tried.",
+     "9 use again if": "It already does what I need.",
+     "10 stop using if": "I would only stop if it started losing my plan.",
+     "11 would change": "No changes needed from this session.",
+     "12 recommend": "Yes, to friends who want something simple."
+    },
+    "completedSteps": "3/3",
+    "liked": [
+     "Creating a plan worked smoothly."
+    ],
+    "disliked": [],
+    "suggestions": []
+   }
+  },
+  {
+   "persona": {
+    "key": "syllabus-paster",
+    "journey": "syllabus-paster",
+    "label": "College student who pastes a whole syllabus",
+    "age": 35,
+    "tech": 3,
+    "patience": 3,
+    "focus": "plan",
+    "device": "desktop",
+    "hours": 3,
+    "messy": 0,
+    "subjects": [
+     "Pharmacology"
+    ],
+    "id": "SIM-0261225T12-04",
+    "name": "Noah",
+    "planName": "Pharmacology",
+    "topicsText": "photosynthesis\nmitosis\ncell membrane",
+    "daysToDeadline": 65,
+    "seed": 121796298
+   },
+   "device": "desktop",
+   "steps": [
+    {
+     "name": "first impression",
+     "ok": true,
+     "ms": 2472,
+     "clicks": 0,
+     "newFindings": 0
+    },
+    {
+     "name": "paste a syllabus",
+     "ok": true,
+     "ms": 939,
+     "clicks": 0,
+     "newFindings": 0
+    }
+   ],
+   "findings": [],
+   "pageErrors": [],
+   "clicks": 0,
+   "gaveUp": false,
+   "probes": {
+    "first-screen": {
+     "horizontalOverflow": false,
+     "controls": 7,
+     "smallTargets": [],
+     "unnamedControls": [],
+     "inputsWithoutLabel": 0,
+     "imagesNoAlt": 0,
+     "lowContrast": [],
+     "minFontPx": 12,
+     "visibleTextChars": 513
+    }
+   },
+   "startedAt": 1798220544315,
+   "loadMs": 2370,
+   "firstScreenButtons": 5,
+   "totalMs": 3411,
+   "review": {
+    "label": "AI-GENERATED SIMULATED FEEDBACK — not a real student review",
+    "draft": false,
+    "rating": 5,
+    "short": "★★★★★ I used it as college student who pastes a whole syllabus. I did not hit any real problems. I would keep it in my rotation.",
+    "favoriteFeature": null,
+    "biggestFrustration": null,
+    "mostImportantSuggestion": null,
+    "wouldContinue": "yes",
+    "answers": {
+     "1 liked most": "Nothing stood out as a clear favorite this session.",
+     "2 disliked": "Nothing bothered me enough to mention.",
+     "3 confused": "Nothing confused me in the parts I tried.",
+     "4 unnecessary": "Nothing felt unnecessary in what I used.",
+     "5 hard to find": "Everything I looked for was findable.",
+     "6 worked well": "Little worked cleanly this session.",
+     "7 slow/frustrating": "Nothing felt slow.",
+     "8 expected but missing": "Nothing I expected was missing in the parts I tried.",
+     "9 use again if": "It already does what I need.",
+     "10 stop using if": "I would only stop if it started losing my plan.",
+     "11 would change": "No changes needed from this session.",
+     "12 recommend": "Yes, to friends who want something simple."
+    },
+    "completedSteps": "2/2",
+    "liked": [],
+    "disliked": [],
+    "suggestions": []
+   }
+  },
+  {
+   "persona": {
+    "key": "practice-first",
+    "label": "Learns best through practice questions",
+    "age": 19,
+    "tech": 3,
+    "patience": 4,
+    "focus": "practice",
+    "device": "desktop",
+    "hours": 2.5,
+    "messy": 0.2,
+    "subjects": [
+     "Algebra 2",
+     "Trigonometry",
+     "Factoring"
+    ],
+    "id": "SIM-0261225T12-05",
+    "name": "Kofi",
+    "planName": "Algebra 2",
+    "topicsText": "inequalities, factoring, linear equations, quadratic formula, domain and range",
+    "daysToDeadline": 71,
+    "seed": 340810870
+   },
+   "device": "desktop",
+   "steps": [
+    {
+     "name": "first impression",
+     "ok": true,
+     "ms": 2128,
+     "clicks": 0,
+     "newFindings": 0
+    },
+    {
+     "name": "get a plan",
+     "ok": true,
+     "ms": 4985,
+     "clicks": 6,
+     "newFindings": 1
+    },
+    {
+     "name": "look at today",
+     "ok": true,
+     "ms": 6,
+     "clicks": 0,
+     "newFindings": 0
+    },
+    {
+     "name": "practice questions",
+     "ok": true,
+     "ms": 3481,
+     "clicks": 2,
+     "newFindings": 1
+    },
+    {
+     "name": "stopwatch",
+     "ok": true,
+     "ms": 1729,
+     "clicks": 1,
+     "newFindings": 0
+    },
+    {
+     "name": "come back later",
+     "ok": true,
+     "ms": 774,
+     "clicks": 0,
+     "newFindings": 0
+    }
+   ],
+   "findings": [
+    {
+     "sev": "a11y",
+     "kind": "unlabeled-input",
+     "area": "get a plan",
+     "text": "1 form field(s) on plan-form have no label."
+    },
+    {
+     "sev": "friction",
+     "kind": "cannot-find",
+     "area": "practice questions",
+     "text": "Looked for \"Start practice\" and could not find it on this screen."
+    }
+   ],
+   "pageErrors": [],
+   "clicks": 9,
+   "gaveUp": false,
+   "probes": {
+    "first-screen": {
+     "horizontalOverflow": false,
+     "controls": 7,
+     "smallTargets": [],
+     "unnamedControls": [],
+     "inputsWithoutLabel": 0,
+     "imagesNoAlt": 0,
+     "lowContrast": [],
+     "minFontPx": 12,
+     "visibleTextChars": 513
+    },
+    "plan-form": {
+     "horizontalOverflow": false,
+     "controls": 18,
+     "smallTargets": [],
+     "unnamedControls": [],
+     "inputsWithoutLabel": 1,
+     "imagesNoAlt": 0,
+     "lowContrast": [],
+     "minFontPx": 13,
+     "visibleTextChars": 428
+    },
+    "today": {
+     "horizontalOverflow": false,
+     "controls": 26,
+     "smallTargets": [],
+     "unnamedControls": [],
+     "inputsWithoutLabel": 0,
+     "imagesNoAlt": 0,
+     "lowContrast": [],
+     "minFontPx": 12,
+     "visibleTextChars": 569
+    }
+   },
+   "startedAt": 1798220547773,
+   "loadMs": 2014,
+   "firstScreenButtons": 5,
+   "tasksOnToday": 2,
+   "misses": 1,
+   "totalMs": 13103,
+   "review": {
+    "label": "AI-GENERATED SIMULATED FEEDBACK — not a real student review",
+    "draft": false,
+    "rating": 4,
+    "short": "★★★★☆ Really like the idea! The Today list is my favorite part. Only complaint: 1 form field(s) on plan-form have no label. Definitely coming back.",
+    "favoriteFeature": "the Today list",
+    "biggestFrustration": "1 form field(s) on plan-form have no label.",
+    "mostImportantSuggestion": "Add <label for> or aria-label.",
+    "wouldContinue": "yes",
+    "answers": {
+     "1 liked most": "The Today list worked smoothly for me.",
+     "2 disliked": "1 form field(s) on plan-form have no label.",
+     "3 confused": "Looked for \"Start practice\" and could not find it on this screen.",
+     "4 unnecessary": "Nothing felt unnecessary in what I used.",
+     "5 hard to find": "I looked for \"Start practice\" and could not find it.",
+     "6 worked well": "the Today list, the stopwatch, my plan still being there when I came back.",
+     "7 slow/frustrating": "Nothing felt slow.",
+     "8 expected but missing": "Nothing I expected was missing in the parts I tried.",
+     "9 use again if": "If this got fixed: Add <label for> or aria-label.",
+     "10 stop using if": "The friction above keeps happening.",
+     "11 would change": "Add <label for> or aria-label.",
+     "12 recommend": "Yes, to friends who want something simple."
+    },
+    "completedSteps": "6/6",
+    "liked": [
+     "The Today list worked smoothly."
+    ],
+    "disliked": [
+     "1 form field(s) on plan-form have no label.",
+     "Looked for \"Start practice\" and could not find it on this screen."
+    ],
+    "suggestions": [
+     "Add <label for> or aria-label.",
+     "Use the plain word students expect and keep it near the related content."
+    ]
+   }
+  },
+  {
+   "persona": {
+    "key": "overwhelmed",
+    "label": "Student who gets overwhelmed by too many features",
+    "age": 13,
+    "tech": 2,
+    "patience": 2,
+    "focus": "todo",
+    "device": "phone",
+    "hours": 1,
+    "messy": 0.5,
+    "subjects": [
+     "Pre-Algebra"
+    ],
+    "id": "SIM-0261225T12-06",
+    "name": "Theo",
+    "planName": "Pre-Algebra",
+    "topicsText": "Systems of equations , inequalities, Quadratic formula, linear equations, domain and range",
+    "daysToDeadline": 30,
+    "seed": 423585222
+   },
+   "device": "phone",
+   "steps": [
+    {
+     "name": "first impression",
+     "ok": true,
+     "ms": 2299,
+     "clicks": 0,
+     "newFindings": 0
+    },
+    {
+     "name": "get a plan",
+     "ok": true,
+     "ms": 321,
+     "clicks": 1,
+     "newFindings": 0
+    },
+    {
+     "name": "look at today",
+     "ok": true,
+     "ms": 303,
+     "clicks": 2,
+     "newFindings": 2
+    },
+    {
+     "name": "quick to-do list",
+     "ok": true,
+     "ms": 243,
+     "clicks": 3,
+     "newFindings": 1
+    },
+    {
+     "name": "stopwatch",
+     "ok": true,
+     "ms": 4963,
+     "clicks": 2,
+     "newFindings": 1
+    },
+    {
+     "name": "come back later",
+     "ok": true,
+     "ms": 792,
+     "clicks": 0,
+     "newFindings": 0
+    }
+   ],
+   "findings": [
+    {
+     "sev": "friction",
+     "kind": "tap-target",
+     "area": "look at today",
+     "text": "Tiny tap targets on today (phone): ▾, ▾, ▾, ▾."
+    },
+    {
+     "sev": "friction",
+     "kind": "empty-today",
+     "area": "look at today",
+     "text": "After creating a plan, the first screen showed no tasks for today."
+    },
+    {
+     "sev": "idea",
+     "kind": "todo-first",
+     "area": "quick to-do list",
+     "text": "Theo only wanted a to-do list; the study-plan machinery around it is more than they need."
+    },
+    {
+     "sev": "friction",
+     "kind": "buried-feature",
+     "area": "stopwatch",
+     "text": "The stopwatch is not on the Today screen; it only appears after opening a plan."
+    }
+   ],
+   "pageErrors": [],
+   "clicks": 8,
+   "gaveUp": false,
+   "probes": {
+    "first-screen": {
+     "horizontalOverflow": false,
+     "controls": 7,
+     "smallTargets": [],
+     "unnamedControls": [],
+     "inputsWithoutLabel": 0,
+     "imagesNoAlt": 0,
+     "lowContrast": [],
+     "minFontPx": 12,
+     "visibleTextChars": 513
+    },
+    "today": {
+     "horizontalOverflow": false,
+     "controls": 55,
+     "smallTargets": [
+      "▾",
+      "▾",
+      "▾",
+      "▾"
+     ],
+     "unnamedControls": [],
+     "inputsWithoutLabel": 0,
+     "imagesNoAlt": 0,
+     "lowContrast": [],
+     "minFontPx": 12,
+     "visibleTextChars": 1923
+    }
+   },
+   "startedAt": 1798220560932,
+   "loadMs": 2156,
+   "firstScreenButtons": 5,
+   "tasksOnToday": 0,
+   "totalMs": 8921,
+   "review": {
+    "label": "AI-GENERATED SIMULATED FEEDBACK — not a real student review",
+    "draft": false,
+    "rating": 4,
+    "short": "★★★★☆ I liked creating a plan; it was simple. I got stuck: tiny tap targets on today (phone): ▾, ▾, ▾, ▾. I would keep using it.",
+    "favoriteFeature": "creating a plan",
+    "biggestFrustration": "Tiny tap targets on today (phone): ▾, ▾, ▾, ▾.",
+    "mostImportantSuggestion": "Raise touch targets to about 44px.",
+    "wouldContinue": "yes",
+    "answers": {
+     "1 liked most": "Creating a plan worked smoothly for me.",
+     "2 disliked": "Tiny tap targets on today (phone): ▾, ▾, ▾, ▾.",
+     "3 confused": "Nothing confused me in the parts I tried.",
+     "4 unnecessary": "The planning features were more than I needed; I only wanted a list.",
+     "5 hard to find": "Everything I looked for was findable.",
+     "6 worked well": "creating a plan, my plan still being there when I came back.",
+     "7 slow/frustrating": "tiny tap targets on today (phone): ▾, ▾, ▾, ▾",
+     "8 expected but missing": "Nothing I expected was missing in the parts I tried.",
+     "9 use again if": "If this got fixed: Raise touch targets to about 44px.",
+     "10 stop using if": "The friction above keeps happening.",
+     "11 would change": "Raise touch targets to about 44px.",
+     "12 recommend": "Yes, to friends who want something simple."
+    },
+    "completedSteps": "6/6",
+    "liked": [
+     "Creating a plan worked smoothly."
+    ],
+    "disliked": [
+     "Tiny tap targets on today (phone): ▾, ▾, ▾, ▾.",
+     "After creating a plan, the first screen showed no tasks for today.",
+     "The stopwatch is not on the Today screen; it only appears after opening a plan."
+    ],
+    "suggestions": [
+     "Raise touch targets to about 44px.",
+     "Land on Today with the first task visible.",
+     "Make the quick to-do list prominent on Today instead of creating a new mode.",
+     "Make the existing stopwatch reachable from Today (reuse it, do not add a second timer)."
+    ]
+   }
+  }
+ ]
+}
