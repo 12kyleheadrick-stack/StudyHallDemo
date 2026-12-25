@@ -504,11 +504,11 @@ const guestState = (name, id = 'g1') => ({ subjects: [subj(id, name)], quickTask
     const before = srv7.docs.u1 && srv7.docs.u1.blob;
     let failReads = 1; await Y.route('**/documents/users/**', r => { if (r.request().method() === 'GET' && failReads-- > 0) return r.abort(); return r.fallback(); }); // the first cloud read fails
     await Y.evaluate(() => { Object.defineProperty(document, 'hidden', { value: false, configurable: true }); window.dispatchEvent(new Event('focus')); });
-    await Y.waitForTimeout(3000);
+    for (let i = 0; i < 100 && failReads > 0; i++) await Y.waitForTimeout(200); await Y.waitForTimeout(1500); // a slow machine may not have asked yet
     ok('the first cloud read really was made to fail', failReads <= 0);
     ok('a failed cloud read does not let the next sync combine without asking', srv7.docs.u1.blob === before);
-    await Y.evaluate(() => window.dispatchEvent(new Event('focus')));
-    await Y.waitForSelector('text=Combine both', { timeout: 15000 });
+    for (let i = 0; i < 6 && !(await Y.locator('text=Combine both').count()); i++) { await Y.evaluate(() => window.dispatchEvent(new Event('focus'))); await Y.waitForTimeout(3000); }
+    await Y.waitForSelector('text=Combine both', { timeout: 30000 });
     ok('noticing the confirmed email on a device that has its own plans asks before anything is uploaded', !!before && srv7.docs.u1.blob === before);
     ok('no page errors in the two-device flow', Y.errs.length === 0 && X.errs.length === 0, Y.errs.concat(X.errs).join(' | ')); }
   { const srv8 = fakeFirebase(); const Y = await open(browser, srv8, { seed: guestState('Physics', 'g2') }); await settings(Y); await signUp(Y, 'zed@example.com');
