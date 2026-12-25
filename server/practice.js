@@ -87,6 +87,6 @@ export async function writePractice(env, a, fetchFn) {
   const written = cleanQuestions(one.answer && one.answer.questions); if (written.length < MIN_KEPT) return { ok: false, cost: one.cost, empty: true, counts: { written: written.length, kept: 0 }, dropped: written };
   const { body, sent } = checkBody(a, written); if (sent.length < MIN_KEPT) return { ok: false, cost: one.cost, empty: true, counts: { written: written.length, kept: 0 }, dropped: written }; // too few fit in the second request, so it could not help
   const two = await askAI(env, body, fetchFn, cost(CHECK_BYTES + OVERHEAD_TOKENS, DRILL_OUT)), spent = one.cost + two.cost; if (!two.ok) return { ok: false, cost: spent };
-  const kept = agreed(sent, two.answer && two.answer.answers), report = { counts: { written: written.length, kept: kept.length }, dropped: sent.filter(x => !kept.includes(x)) };
+  const kept = agreed(sent, two.answer && two.answer.answers), report = { counts: { written: written.length, kept: kept.length }, dropped: written.filter(x => !kept.includes(x)) /* also those that did not fit in the second request */ };
   return kept.length < MIN_KEPT ? { ok: false, cost: spent, empty: true, ...report, unused: kept } : { ok: true, cost: spent, questions: kept.slice(0, KEEP), ...report, unused: kept.slice(KEEP) };
 }
