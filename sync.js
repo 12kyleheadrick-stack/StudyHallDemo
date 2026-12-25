@@ -84,24 +84,32 @@
     if (w === l || l === base) return w; if (w === base) return l;
     var lines = function (t) { return t === '' ? [] : t.split('\n'); };
     /* pairs of equal lines in the same order: the longest common subsequence. A part too large for that (over 4 million comparisons) is first split at the lines that occur once on both sides,
-       and without any such line matched one after the other, looking a little ahead. Matching must never give up on a large part: every unmatched line is kept from both sides, so the text would double. */
+       and without any such line halved. Matching must never give up on a large part: every unmatched line is kept from both sides, so the text would double. */
     var pairs = function (a, b) { var out = []; match(a, b, 0, a.length, 0, b.length, out); return out; };
     var match = function (a, b, s, as, t, bs, out) {
       var e = 0, i, j; while (s < as && t < bs && a[s] === b[t]) out.push([s++, t++]);
       while (as - e > s && bs - e > t && a[as - 1 - e] === b[bs - 1 - e]) e++;
       var n = as - e - s, m = bs - e - t;
-      if (n && m && n * m <= 4e6) {
+      if (n && m && (n < 2 || n * m <= 4e6)) {
         var L = []; for (i = 0; i <= n; i++) L.push(new Uint16Array(m + 1));
         for (i = n - 1; i >= 0; i--) for (j = m - 1; j >= 0; j--) L[i][j] = a[s + i] === b[t + j] ? L[i + 1][j + 1] + 1 : Math.max(L[i + 1][j], L[i][j + 1]);
         for (i = 0, j = 0; i < n && j < m;) if (a[s + i] === b[t + j]) out.push([s + i++, t + j++]); else if (L[i + 1][j] >= L[i][j + 1]) i++; else j++;
       } else if (n && m) {
         var seen = new Map(), at = function (l, k, x) { var c = seen.get(l); if (!c) seen.set(l, c = [0, 0, 0, 0]); c[k]++; c[k + 2] = x; };
         for (i = s; i < s + n; i++) at(a[i], 0, i); for (j = t; j < t + m; j++) at(b[j], 1, j);
-        /* the longest run of such lines that is in the same order on both sides */
+        /* lines only one side has cannot match: go on without them */
+        var A = [], C = [], sub = []; for (i = s; i < s + n; i++) if (seen.get(a[i])[1]) A.push(i); for (j = t; j < t + m; j++) if (seen.get(b[j])[0]) C.push(j);
+        if (A.length < n || C.length < m) { match(A.map(function (x) { return a[x]; }), C.map(function (x) { return b[x]; }), 0, A.length, 0, C.length, sub); sub.forEach(function (x) { out.push([A[x[0]], C[x[1]]]); }); for (i = e; i > 0; i--) out.push([as - i, bs - i]); return; }
+        /* the longest run, in the same order on both sides, of the lines that occur once */
         var top = [], prev = new Map(); seen.forEach(function (c) { if (c[0] !== 1 || c[1] !== 1) return; var lo = 0, hi = top.length; while (lo < hi) { var k = (lo + hi) >> 1; if (top[k][3] < c[3]) lo = k + 1; else hi = k; } if (lo) prev.set(c, top[lo - 1]); top[lo] = c; });
         var mark = []; for (var c = top[top.length - 1]; c; c = prev.get(c)) mark.push(c); mark.reverse();
         if (mark.length) { i = s; j = t; mark.forEach(function (c) { match(a, b, i, c[2], j, c[3], out); out.push([c[2], c[3]]); i = c[2] + 1; j = c[3] + 1; }); match(a, b, i, s + n, j, t + m, out); }
-        else for (i = s, j = t; i < s + n && j < t + m; i++) for (var q = 0; q < 200 && j + q < t + m; q++) if (a[i] === b[j + q]) { out.push([i, j + q]); j += q + 1; break; }
+        else if (n * m <= 4e8) { /* no such line: halve the left part and find where the right part splits best, which gives the longest common subsequence too (Hirschberg) */
+          var mid = s + (n >> 1), row = function (from, to, step) { /* longest match of that half with the first (from the end: last) x lines of the right part */
+            var p = new Uint32Array(m + 1), q = new Uint32Array(m + 1); for (var i = from; i !== to; i += step) { for (var x = 1; x <= m; x++) q[x] = a[i] === b[step > 0 ? t + x - 1 : t + m - x] ? p[x - 1] + 1 : Math.max(p[x], q[x - 1]); var h = p; p = q; q = h; } return p; };
+          var up = row(s, mid, 1), down = row(s + n - 1, mid - 1, -1), cut = 0; for (j = 1; j <= m; j++) if (up[j] + down[m - j] > up[cut] + down[m - cut]) cut = j;
+          match(a, b, s, mid, t, t + cut, out); match(a, b, mid, s + n, t + cut, t + m, out);
+        }
       }
       for (i = e; i > 0; i--) out.push([as - i, bs - i]);
     };
