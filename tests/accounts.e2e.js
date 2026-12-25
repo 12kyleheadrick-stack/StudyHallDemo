@@ -509,6 +509,18 @@ const guestState = (name, id = 'g1') => ({ subjects: [subj(id, name)], quickTask
       for (let i = 0; i < 600 && !srvA.docs.u1; i++) await N.waitForTimeout(100);
       ok('once the cloud can be read again the plans upload normally', !!srvA.docs.u1 && (await stateOf(N)).subjects.some(s => s.name === 'Chemistry'));
       ok('no page errors when the cloud is unreadable and empty', N.errs.length === 0, N.errs.join(' | ')); }
+    { const srvB = fakeFirebase(); const Xb = await open(browser, srvB, { seed: guestState('Biology', 'g3') }); await settings(Xb); await signUp(Xb, 'bo@example.com');
+      await Xb.waitForSelector('text=Add my plans'); await Xb.click('text=Add my plans'); await Xb.waitForSelector('text=I have verified my email'); Object.values(srvB.users)[0].verified = true; await Xb.click('text=I have verified my email');
+      for (let i = 0; i < 100 && !srvB.docs.u1; i++) await Xb.waitForTimeout(50);
+      const cloudB = srvB.docs.u1 && srvB.docs.u1.blob;
+      const Yb = await open(browser, srvB, { seed: guestState('Physics', 'g2') }); await settings(Yb);
+      let bf = 1; await Yb.context().route('**/documents/users/**', r => { if (r.request().method() === 'GET' && bf-- > 0) return r.abort(); return r.fallback(); });
+      await signIn(Yb, 'bo@example.com'); await Yb.waitForSelector('text=Add my plans'); await Yb.click('text=Add my plans'); await Yb.waitForTimeout(3000);
+      const syncBtn = Yb.locator('#acctCard button:text-is("Sync now")'); if (await syncBtn.count()) await syncBtn.click(); await Yb.waitForTimeout(2000);
+      ok('a failed cloud read at sign-in lets nothing upload before the combine question', bf <= 0 && srvB.docs.u1.blob === cloudB);
+      await Yb.click('text=I have verified my email'); await Yb.waitForSelector('text=Combine both', { timeout: 15000 });
+      ok('trying again after a failed read at sign-in shows the combine question', srvB.docs.u1.blob === cloudB);
+      ok('no page errors in the failed-read sign-in flow', Yb.errs.length === 0, Yb.errs.join(' | ')); }
     ok('no page errors in the unanswered-question flows', Z.errs.length === 0 && Z2.errs.length === 0, Z.errs.concat(Z2.errs).join(' | ')); }
   const allErrs = [A, B, C, D, E].flatMap(p => p.errs); ok('no page errors during account flows', allErrs.length === 0, allErrs.join(' | '));
   await browser.close(); staticServer.close(); console.log(`${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);

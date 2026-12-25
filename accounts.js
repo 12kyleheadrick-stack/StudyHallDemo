@@ -167,6 +167,10 @@
         requireCurrent(owner);
         if (remote && hasData(host.getState()) && !getEngine().baseExists()) { ui.choice = true; host.render(); return null; }
         return syncNow({ force: true });
+      }, function (e) {
+        /* The account could not be read, so the combine question cannot be asked yet: go back to "not confirmed" (nothing uploads), and the student tries again. */
+        if (current(owner)) { session.emailVerified = false; saveSession(); }
+        throw e;
       });
     });
   }
