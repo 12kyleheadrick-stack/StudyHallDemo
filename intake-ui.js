@@ -48,19 +48,21 @@ const askOn = () => !!(root.flag && root.flag('askFirst') && steerOn() && oneOn(
 const ASK_EXAMPLES = ['Teach me macroeconomics.', 'Genetics and ecology. My test is in 2 weeks.', 'My algebra final, mostly practice problems.'];
 const ASK_WISHES = [WISH_EXAMPLES[0], WISH_EXAMPLES[1], 'I start calculus next month. Get me ready for it.', ASK_EXAMPLES[1]];
 /* What the request means before anything is pressed: StudyMeadow's own list has it (free), or Premium can write one. */
-const askList = k => askOn() && !k.sources.length ? I.catalogAsk(k.goal, root.todayISO()) : null;
-const examples = () => askOn() ? suggestOn() ? ASK_WISHES : ASK_EXAMPLES : suggestOn() && !((ikDraft() || {}).sources || []).length ? WISH_EXAMPLES : oneOn() ? ONE_EXAMPLES : steerOn() ? STEER_EXAMPLES : EXAMPLES;
+/* Edit plan keeps its own form and never answers from the list, so it does not promise one. */
+const askNew = () => askOn() && !(typeof draft !== 'undefined' && draft && draft.isEdit);
+const askList = k => askNew() && !k.sources.length ? I.catalogAsk(k.goal, root.todayISO()) : null;
+const examples = () => askNew() ? suggestOn() ? ASK_WISHES : ASK_EXAMPLES : suggestOn() && !((ikDraft() || {}).sources || []).length ? WISH_EXAMPLES : oneOn() ? ONE_EXAMPLES : steerOn() ? STEER_EXAMPLES : EXAMPLES;
 function goalReadHTML(text) {
-  if (!String(text || '').trim()) return askOn() ? '' : '<div class="small">Say which weeks or chapters you need, when your test is, and what you want more or less of.</div>';
-  const g = readGoal(text), k = ikDraft(), alone = (suggestOn() || askOn()) && !!k && !k.sources.length && (draft.isEdit ? !savedPlan(draft) || goalChanged(draft) : !(draft.topics || []).length) && !((document.getElementById('topicsInput') || {}).value || '').trim();
+  if (!String(text || '').trim()) return askNew() ? '' : '<div class="small">Say which weeks or chapters you need, when your test is, and what you want more or less of.</div>';
+  const g = readGoal(text), k = ikDraft(), alone = (suggestOn() || askNew()) && !!k && !k.sources.length && (draft.isEdit ? !savedPlan(draft) || goalChanged(draft) : !(draft.topics || []).length) && !((document.getElementById('topicsInput') || {}).value || '').trim();
   if (alone) { g.chips = g.chips.filter(c => !/^(?:scope|skip|exam|behind)$/.test(c.k)); g.unclear = false; } /* nothing to cut weeks or chapters from: they only help the AI pick topics */
   const day = c => c.k === 'date' ? c.t + ' (' + dayText(g.date) + ')' : c.t;
   const same = savedPlan(draft) && !goalChanged(draft), vague = g.unclear ? '<div class="small">You name more than one kind of part, such as weeks and chapters, so StudyMeadow cannot tell what to leave out. Name just one kind.</div>' : '';
   const cat = alone && askList({ ...k, goal: text }), n = cat ? cat.topics.length : 0;
-  const how = !alone || !askOn() ? '' : cat ? '<div class="ask-how"><b>Free.</b> ' + (n ? 'StudyMeadow has ' + plural(n, 'topic') + ' for this.' : 'StudyMeadow has topics for this. You pick which ones.') + (suggestOn() ? ' <button type="button" class="ask-link" id="ik-suggest" onclick="ikSuggest()">Let Premium write the list instead</button>' : '') + '</div>'
+  const how = !alone || !askNew() ? '' : cat ? '<div class="ask-how"><b>Free.</b> ' + (n ? 'StudyMeadow has ' + plural(n, 'topic') + ' for this.' : 'StudyMeadow has topics for this. You pick which ones.') + (suggestOn() ? ' <button type="button" class="ask-link" id="ik-suggest" onclick="ikSuggest()">Let Premium write the list instead</button>' : '') + '</div>'
     : suggestOn() ? '<div class="ask-how"><b>Premium.</b> AI writes the topic list for this. You check it before anything is planned.</div>' : '<div class="ask-how">StudyMeadow has no ready list for this. Add a file or type your topics.</div>';
   return how + vague + (g.chips.length ? '<div class="small"><b>' + (same ? 'This plan was made with:' : 'Your plan will follow this:') + '</b></div><ul class="ik-steer">' + g.chips.map(c => '<li>' + E(day(c)) + '</li>').join('') + '</ul>'
-    : vague ? '' : alone && askOn() ? '' : alone ? '<div class="small">Premium can turn this into a list of topics.</div>' : '<div class="small">StudyMeadow will look for topics in this. To steer the plan, name weeks or chapters, a test date, or what you want more of.</div>');
+    : vague ? '' : alone && askNew() ? '' : alone ? '<div class="small">Premium can turn this into a list of topics.</div>' : '<div class="small">StudyMeadow will look for topics in this. To steer the plan, name weeks or chapters, a test date, or what you want more of.</div>');
 }
 const E = s => root.esc ? root.esc(s) : String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const uid = () => 'k' + (++IK.seq) + Math.random().toString(36).slice(2, 5);

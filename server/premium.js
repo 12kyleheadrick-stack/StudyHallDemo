@@ -364,17 +364,18 @@ export class Ledger {
     }
     if (a.worst > (a.dev || trial ? Math.min(g.extra - plans, g.free) : g.free)) return { error: 'budget' };
     if (!a.dev) { d.held += a.worst; if (trial) u.money.held += a.worst; else d.cal.held += a.worst; } // a trial pays from its own $0.10, so it takes nothing from the months a student pays for
+    if (old) d.jobs[a.id + '#' + old.at] = old; // it may still report back, and is settled apart from this new try
     d.jobs[a.id] = { hash: a.hash, state: 'held', at: a.now, from, trial };
     d.day = day; d.calls = calls + 1; u.drill = d; m.held += a.worst; m.calls++;
     await this.save(a.uid, u, [key, m]); return { ok: true };
   }
   /* As with plans, a set that never reports back stays counted at its highest price. */
   async op_drilled(a) {
-    const u = (await this.user(a.uid)) || { jobs: {} }, m = await this.month(a.startedAt), key = monthKey(a.startedAt), d = u.drill, j = d && d.jobs[a.id];
+    const u = (await this.user(a.uid)) || { jobs: {} }, m = await this.month(a.startedAt), key = monthKey(a.startedAt), d = u.drill, now = d && d.jobs[a.id], id = now && now.at !== a.startedAt ? a.id + '#' + a.startedAt : a.id, j = d && d.jobs[id];
     const done = x => { x.held = Math.max(0, x.held - a.worst); x.spent += a.cost; }; done(m);
     if (d && !a.dev) { if (j && j.from === d.from) done(d); if (d.cal.key === key && !(j && j.trial)) done(d.cal); if (j && j.trial && u.money && u.money.from === j.from) done(u.money); }
     if (a.ok) { m.sets = (m.sets || 0) + 1; if (j) { j.state = 'done'; if (j.from === d.from) d.sets++; } }
-    else { m.setsFailed = (m.setsFailed || 0) + 1; if (d && !(d.failMonth > key)) { d.fails = (d.failMonth === key ? d.fails : 0) + 1; d.failMonth = key; } if (j) delete d.jobs[a.id]; }
+    else { m.setsFailed = (m.setsFailed || 0) + 1; if (d && !(d.failMonth > key)) { d.fails = (d.failMonth === key ? d.fails : 0) + 1; d.failMonth = key; } if (j) delete d.jobs[id]; }
     if (d) await this.save(a.uid, u, [key, m]); else await this.store.put(key, m);
     return j && j.trial ? { limit: TRIAL_SETS, remaining: Math.max(0, TRIAL_SETS - d.sets) } : { limit: null, remaining: null };
   }
