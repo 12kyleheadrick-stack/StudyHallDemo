@@ -371,7 +371,7 @@ export class Ledger {
   }
   /* As with plans, a set that never reports back stays counted at its highest price. */
   async op_drilled(a) {
-    const u = (await this.user(a.uid)) || { jobs: {} }, m = await this.month(a.startedAt), key = monthKey(a.startedAt), d = u.drill, now = d && d.jobs[a.id], id = now && now.at !== a.startedAt ? a.id + '#' + a.startedAt : a.id, j = d && d.jobs[id];
+    const u = (await this.user(a.uid)) || { jobs: {} }, m = await this.month(a.startedAt), key = monthKey(a.startedAt), d = u.drill, now = d && d.jobs[a.id], id = now && now.at === a.startedAt ? a.id : a.id + '#' + a.startedAt, j = d && d.jobs[id];
     const done = x => { x.held = Math.max(0, x.held - a.worst); x.spent += a.cost; }; done(m);
     if (d && !a.dev) { if (j && j.from === d.from) done(d); if (d.cal.key === key && !(j && j.trial)) done(d.cal); if (j && j.trial && u.money && u.money.from === j.from) done(u.money); }
     if (a.ok) { m.sets = (m.sets || 0) + 1; if (j) { j.state = 'done'; if (j.from === d.from) d.sets++; } }

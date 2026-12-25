@@ -1478,7 +1478,7 @@ const ASK_STEP = new RegExp('^,?\\s+(?:' + ASK_NUM + '\\s+(?:days?|weeks?|months
 /* Step by step and never back, so a long text costs no more than its length. */
 const onlyDate = s => { for (let m; s; s = s.slice(m[0].length)) if (!(m = ASK_STEP.exec(s))) return false; return true; };
 const ASK_TAIL = /\s+(?:class|course|unit|test|exam|quiz|midterm|final)$/i, ASK_WHEN = /[,.]?\s+(?:for|before|by) (?:(?:my|the|an?) )?(?:next |upcoming )?(?:class|course|unit|test|exam|quiz|midterm|final)(?![\p{L}\d])/giu;
-const HOW_WORDS = '(?:(?:mostly|more|with more|lots of|a lot of) (?:practice|videos)(?: problems| questions)?(?: and (?:more )?(?:practice|videos))?|(?:and )?no studying on (?:weekends|\\p{L}+days))';
+const HOW_WORDS = '(?:(?:mostly|more|with more|lots of|a lot of) (?:practice|videos)(?: problems| questions)?(?: and (?:more )?(?:practice|videos))?|(?:and )?no studying on (?:weekends|(?:mon|tues|wednes|thurs|fri|satur|sun)days))';
 const ASK_HOW = new RegExp(',? ' + HOW_WORDS + '$', 'iu'), ASK_HOW_ONLY = new RegExp('^' + HOW_WORDS + '$', 'iu'), ASK_ABOUT = /^(?:(?:my|the|i have (?:a|my|the)) (?:test|exam|final|quiz|midterm|class)|(?:it|class) (?:is|starts))(?![\p{L}\d])/iu;
 const aside = t => { const m = ASK_ABOUT.exec(t); return ASK_HOW_ONLY.test(t) || !!m && onlyDate(t.slice(m[0].length)); };
 const noWhen = s => { for (const m of s.matchAll(ASK_WHEN)) if (onlyDate(s.slice(m.index + m[0].length))) return s.slice(0, m.index); return s; };
