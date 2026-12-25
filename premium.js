@@ -110,6 +110,7 @@
       try {
         if (trial) await call('/ai/trial', {});
         if (!mine()) throw Error('moved');
+        if (me !== live) return; // Go back while the trial was starting: nothing is sent and no plan is used
         if (memo.prefs == null) memo.prefs = prefs; // as first sent: a retry repeats the same request, and changing them later is no reason to pay for another read
         const r = await call('/ai/plan', wish ? { requestId: memo.id, consent: true, suggest: true, course: course || '', goal, names: memo.names || (memo.names = wish.names) } : { requestId: memo.id, consent: true, course: course || '', ...(goal ? { goal, prefs: memo.prefs } : {}), sources: sent.send.map(text => ({ text })) });
         if (!mine()) throw Error('moved');
@@ -161,7 +162,7 @@
     const send = async trial => {
       if (!mine()) return moved(); const me = ++drillRun; writing++;
       dialog('Writing and checking questions…', '<p role="status">This can take up to a minute.</p>', [back]);
-      try { if (trial) await call('/ai/trial', {}); if (!mine()) throw Error('moved'); const r = await call('/ai/practice', body); if (!mine()) { if (me === drillRun) moved(); return; } if (me === drillRun) closeNow(); done(r.questions, me !== drillRun); /* after Go back the set is paid for, so it is kept */ if (r.usage && r.usage.limit) root.toast(r.usage.remaining + ' of ' + r.usage.limit + ' trial practice sets left.'); }
+      try { if (trial) await call('/ai/trial', {}); if (!mine()) throw Error('moved'); if (me !== drillRun) return; /* Go back while the trial was starting: nothing is sent and no set is used */ const r = await call('/ai/practice', body); if (!mine()) { if (me === drillRun) moved(); return; } if (me === drillRun) closeNow(); done(r.questions, me !== drillRun); /* after Go back the set is paid for, so it is kept */ if (r.usage && r.usage.limit) root.toast(r.usage.remaining + ' of ' + r.usage.limit + ' trial practice sets left.'); }
       catch (e) { if (me === drillRun) { if (mine()) failed(e); else moved(); } } finally { writing--; }
     };
     const about = '<p>For <b>' + E(topic) + '</b>, up to 8 questions.' + (again ? ' They replace the ones you have now, and your marks on those in every part of this topic.' : '') + '</p>';

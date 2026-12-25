@@ -347,7 +347,7 @@ export class Ledger {
     const u = (await this.user(a.uid)) || { jobs: {} }, g = await this.money(a, u), { m } = g, v = this.view(u, a); if (v.tier === 'free') return { error: 'premium_required', trialAvailable: v.trialAvailable && !u.closed && g.trial };
     const who = access(u, a.now), key = monthKey(a.now), day = Math.floor(a.now / DAY), trial = who.state === 'trial', was = u.drill || {}, from = a.dev ? 0 : who.from;
     const d = { jobs: {}, ...was, ...(was.from === from ? {} : { from, spent: 0, held: 0, sets: 0 }), cal: was.cal && was.cal.key === key ? was.cal : { key, spent: 0, held: 0 } };
-    for (const [k, j] of Object.entries(d.jobs)) if (a.now - j.at > 2 * DAY) { if (j.state === 'done') d.past = [...(d.past || []), k.split('#')[0]].slice(-200); delete d.jobs[k]; }
+    for (const [k, j] of Object.entries(d.jobs)) if (a.now - j.at > 2 * DAY) { if (j.state === 'done') d.past = [...(d.past || []), k.split('#')[0]].slice(-200); delete d.jobs[k]; } // the app makes a new random id for every set. An id older than the last 200 sets would write a new set, reserved, counted and charged like any other, so it gives nothing for free
     const calls = d.day === day ? d.calls : 0, old = d.jobs[a.id], running = j => j.state === 'held' && a.now - j.at < 3 * MIN;
     if (calls >= SETS_PER_DAY) return { error: 'too_many' }; const failed = d.failMonth === key ? d.fails : 0; if (failed >= FAILS_PER_MONTH) return { error: 'too_many_failed' };
     if (old && old.hash !== a.hash) return { error: 'conflict' }; if (old && running(old)) return { error: 'in_progress' };
