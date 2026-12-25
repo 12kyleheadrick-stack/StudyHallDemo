@@ -1427,6 +1427,48 @@ html.list-day[data-tone=light] .day-ld>.day-head{background:color-mix(in srgb,va
 html.list-day[data-tone=light] .day-today .day-head .day-wd,html.list-day[data-tone=light] .day-today .day-head .day-md{color:inherit}
 html.list-day[data-tone=light] .day-ld .week-label{color:var(--text)}
 
+/* ===== Notes (flag noteSide) ===== */
+.wrap:has(.nt-grid),.wrap:has(.nt-all){max-width:1500px!important}
+.nt{background:var(--card);border:1px solid var(--border);display:flex;flex-direction:column;box-sizing:border-box;min-width:0}
+.nt-h{display:flex;align-items:center;gap:var(--s3)}
+.nt-h h2{margin:0;font-size:18px}
+.nt-h #ntState{flex:1}
+.nt textarea{width:100%;box-sizing:border-box;resize:none;font:inherit;font-size:16px;line-height:1.55;flex:1;min-height:0;margin:0}
+@media(min-width:1000px){
+  .nt-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(340px,32%);gap:20px;align-items:start}
+  .nt{position:sticky;top:calc(var(--tbh,56px) + 12px);height:calc(100vh - var(--tbh,56px) - 32px);max-height:640px;margin-top:var(--s3);border-left:4px solid var(--accent-strong);border-radius:0 10px 10px 0;padding:14px 16px;gap:10px}
+  .nt-shut{grid-template-columns:minmax(0,1fr) auto}
+  .nt-shut .nt{height:auto;padding:8px 12px}
+  .nt-shut .nt textarea,.nt-shut .nt #ntState{display:none}
+}
+@media(max-width:999px){
+  .nt{--nt-base:0px;position:fixed;left:0;right:0;bottom:var(--nt-base);z-index:39;border:0;border-top:3px solid var(--accent-strong);border-radius:14px 14px 0 0;box-shadow:0 -4px 16px rgba(0,0,0,.18);padding:6px 16px;gap:8px}
+  .nt-grid:not(.nt-up) .nt textarea{display:none}
+  .nt-up .nt{height:min(400px,48vh);padding-bottom:12px}
+  .nt-up .nt{bottom:max(var(--nt-base),var(--kb,0px))}
+  .kb-up .nt-up .nt{height:min(300px,max(165px,calc((100vh - var(--kb,0px))*.55)),calc(100vh - var(--kb,0px)))}
+  html:has(.nt-grid){scroll-padding-bottom:140px}
+  html:has(.nt-up){scroll-padding-bottom:calc(min(400px,48vh) + 76px)}
+  .wrap:has(.nt-grid){padding-bottom:140px!important}
+  .wrap:has(.nt-up){padding-bottom:calc(48vh + 80px)!important}
+  body:has(.nt-grid) .to-top{bottom:calc(136px + env(safe-area-inset-bottom))!important}
+  body:has(.nt-up) .to-top{display:none}
+  body:has(.nt-grid) .toast{bottom:calc(136px + env(safe-area-inset-bottom))!important}
+  body:has(.nt-up) .toast{bottom:auto!important;top:calc(var(--tbh,56px) + 8px)}
+}
+@media(min-width:521px) and (max-width:999px){.nt{padding-bottom:calc(6px + env(safe-area-inset-bottom))}}
+@media(max-width:520px){.nt{--nt-base:calc(56px + env(safe-area-inset-bottom))}}
+.tabs:has(#tab-notes){grid-template-columns:repeat(5,auto)!important}
+.nt-all{background:var(--card);padding:var(--s3) var(--s4);border-radius:0 0 10px 10px}
+.nt-bar{display:flex;gap:var(--s3);align-items:center;margin-bottom:var(--s3)}
+.nt-bar input{flex:1;min-width:0;margin:0}
+.nt-row{display:grid;grid-template-columns:240px minmax(0,1fr) auto;gap:20px;padding:16px 0;border-top:1px solid var(--border);align-items:start}
+.nt-row[hidden]{display:none}
+.nt-row h3{margin:0 0 4px;font-size:17px;overflow-wrap:anywhere}
+.nt-text{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.55}
+@media(max-width:700px){.nt-row{grid-template-columns:minmax(0,1fr) auto;gap:8px 12px}.nt-text{grid-column:1/-1;grid-row:2}}
+@media(max-width:420px){.tabs:has(#tab-notes) button{font-size:13px!important;padding-inline:2px!important}}
+@media print{.nt,.nt-bar,.tabs:has(#tab-notes),.nt-row[data-has="0"]{display:none!important}.nt-row{grid-template-columns:180px 1fr!important;break-inside:auto}}
 /* ===== CHECKPOINTS (flag reviewStops): a band between two study days, and the page with the questions. No box: a gold bar and a line above and below. */
 .cp-stop{--cp:#f2c14e;display:flex;align-items:center;gap:var(--s4);margin:var(--s5) 0;padding:var(--s4);border-left:4px solid var(--cp);border-top:1px solid var(--border);border-bottom:1px solid var(--border)}
 .cp-stop .grow,.cp-page{min-width:0;overflow-wrap:anywhere}

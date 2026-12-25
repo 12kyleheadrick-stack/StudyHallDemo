@@ -102,7 +102,7 @@ const Q = require('./lib/qa'); const t = Q.counter();
       }
       const subject = state.subjects[0];
       openSubject(subject.id);
-      for (const id of ['schedule','flashcards','quizzes','materials']) {
+      for (const id of ['schedule','notes','flashcards','quizzes','materials']) {
         document.getElementById('tab-'+id).click();
         if (!visible() || document.getElementById('tab-'+id).getAttribute('aria-selected') !== 'true') return false;
       }
@@ -176,7 +176,7 @@ const Q = require('./lib/qa'); const t = Q.counter();
       const tabs=document.querySelector('.tabs');
       const h=sel=>document.querySelector(sel).offsetHeight;
       const available=innerHeight-h('.topbar')-h('.daynav')-(getComputedStyle(document.querySelector('.nav')).position==='fixed'?h('.nav'):0);
-      return tabs.children.length===4 && tabs.scrollWidth<=tabs.clientWidth+1 &&
+      return tabs.children.length===5 && tabs.scrollWidth<=tabs.clientWidth+1 &&
         document.documentElement.scrollWidth<=innerWidth && available>=(innerWidth===320?400:250);
     }));
     await view.locator('#tab-materials').click();

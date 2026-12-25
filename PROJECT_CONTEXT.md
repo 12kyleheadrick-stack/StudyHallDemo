@@ -25,7 +25,7 @@ The CSP forbids inline handlers (`script-src 'self'`). Templates still write `on
 `state = { subjects[], quickTasks[], assignments[], activity{date:{sec,...}}, settings{themeColor}, stopwatch{...}, logged{} }`.
 Subject → Module → Topic → Activities:
 - `subject.topics[]`, `subject.moduleOf` style module names and `subject.moduleDesc{}` group topics; `subject.schedule{ISO date: [block]}` holds blocks (`Watch`, `Practice`, `Vocab`, `Review`) with `durationMin` (estimate), `done`, `actualSec`, and for video `video{id,title,channel,durationSec,thumb,embeddable}`.
-- `subject.topicMeta[topic]`: `complete` (the one checkbox per topic), `difficulty`, `priority` (High/Low), `notes` (the student's own text, up to 20,000 characters; stored while typing by `noteTake`/`noteSave` in app.js, merged by line in `mergeText`, sync.js), missed practice questions.
+- `subject.topicMeta[topic]`: `complete` (the one checkbox per topic), `difficulty`, `priority` (High/Low), `notes` (the student's own text, up to 20,000 characters; stored while typing by `noteTake`/`noteSave` in app.js, merged by line in `mergeText`, sync.js; with flag `noteSide` shown beside the steps, as a bottom sheet under 1000px and in the plan's Notes tab), missed practice questions.
 - `subject.cards[]`: flashcards. Auto vocabulary has `auto:1`, `key:'topic|term'`, `x` (explanation), `t` topic, `m` module. Custom vocabulary `v:1`, own practice questions `pq:1`. `subject.vocabGone[]` lists deleted auto terms, which are never recreated.
 Migrations are in `normalizeState()` / `migrateTopics()` and run on load: a legacy daily-hours setting is deleted, shortened sessions get their full estimate back, topics whose blocks were all done become `complete`. Nothing user-written is removed.
 
