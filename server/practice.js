@@ -63,7 +63,7 @@ export function cleanQuestions(raw) {
   for (const r of Array.isArray(raw) ? raw : []) {
     if (!r || !Array.isArray(r.choices) || r.choices.length !== 4) continue;
     const long = r.choices.some(c => exact(c).length > 200) || exact(r.question).length > 600 || exact(r.why).length > 500; if (long) continue; // cut text could change the answer or what explains it
-    const q = exact(r.question), own = r.choices.map(exact), choices = own.every((c, i) => /^[A-D][.)]\s/.test(c) && c[0] === 'ABCD'[i]) ? own.map(c => c.slice(2).trim()) : own /* labels, not initials such as "A. Smith" */, at = ['A', 'B', 'C', 'D'].indexOf(r.answer), why = exact(r.why), key = line(q, 600).toLowerCase();
+    const q = exact(r.question), own = r.choices.map(exact), choices = own.every((c, i) => /^[A-D][.)]\s/.test(c) && c[0] === 'ABCD'[i]) ? own.map(c => c.slice(2).trim()) : own /* labels, not initials such as "A. Smith". Four choices that start with A., B., C. and D. in this order are labels: as initials that hardly happens, and then only the initials go, the marked answer stays right */, at = ['A', 'B', 'C', 'D'].indexOf(r.answer), why = exact(r.why), key = line(q, 600).toLowerCase();
     if (q.length < 8 || !why || at < 0 || choices.some(c => !c || LUMP.test(c)) || new Set(choices).size !== 4 || out.has(key) || [q, why, ...choices].some(s => LINK.test(s))) continue;
     const turn = out.size % 3 + 1; out.set(key, { q, choices: choices.map((_, i) => choices[(i + turn) % 4]), answer: (at - turn + 4) % 4, why });
     if (out.size >= WRITE) break;
