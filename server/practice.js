@@ -43,7 +43,7 @@ const exact = s => plain(s).trim(); // choices and explanations keep every space
 /* A question keeps its lines, indents and blank lines: Python code means nothing without them. Only tabs that indent a line become four spaces. */
 const code = s => String(s == null ? '' : s).replace(/\r\n?/g, '\n').replace(/^\t+/gm, x => '    '.repeat(x.length)).trim();
 /* Changing a tab or a hidden character inside a text could change the right answer, and the student could not see it. Such a question is left out. */
-const hidden = (q, choices) => [...q.split('\n'), ...choices.map(c => String(c == null ? '' : c).trim())].some(x => plain(x) !== x);
+const hidden = (q, choices) => [...q.split('\n'), ...choices.map(c => String(c == null ? '' : c).trim())].some(x => plain(x) !== x || /[\p{Cf}\p{Default_Ignorable_Code_Point}]/u.test(x));
 const tabInText = s => /^\t/m.test(s) && /"""|'''|`/.test(s); // a tab at the start of a line may be part of a text that runs over several lines
 const FORGED = /^\s*(?:n \d+:|[A-D]\. )/m; // a line that would look like the next question, or a choice, in the second request
 const data = (s, n) => line(s, n).replace(/</g, '&lt;').replace(/>/g, '&gt;'); // cannot close its own tag
