@@ -1366,3 +1366,20 @@ html.design2 .mq-wrong .fb{border-left:4px solid var(--danger)}
 .mq-type{display:flex;gap:var(--s2);align-items:stretch;margin-top:var(--s2)}
 .mq-type input{flex:1 1 0;min-width:0;max-width:420px}
 .mq-type+.flex:has(.fb:empty){margin-top:0;min-height:0}
+
+/* ===== SIMPLE DAY (flag simpleDay): one row per topic, steps and recall collapsed ===== */
+.tc-start{align-self:center;white-space:nowrap}
+.tc-h .tc-more{align-self:center}
+.recall-sum{padding:10px 14px}
+.recall-sum .tlink{width:100%;text-align:left;min-height:44px;display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center}
+@media(max-width:480px){.tc-h{flex-wrap:wrap}.tc-h .grow{flex:1 1 60%}.tc-start,.tc-h .tc-more{min-height:44px}}
+/* Simple day colour mockups (A midnight blue, B slate-teal, C dusk plum). Cards get their own colour family, gold is the one accent. */
+html.simple-day{--sd-card:rgba(22,38,76,.88);--sd-edge:#5575b8;--sd-gold:#f2c14e;--sd-gold-ink:#241a00}
+html.simple-day.sdpal-b{--sd-card:rgba(16,52,62,.88);--sd-edge:#4a97a4}
+html.simple-day.sdpal-c{--sd-card:rgba(48,34,74,.88);--sd-edge:#8a70c0}
+html.simple-day article.tc,html.simple-day .recall-sum{background:var(--sd-card);border-color:var(--sd-edge);backdrop-filter:blur(2px)}
+html.simple-day .tc-start{background:var(--sd-gold);color:var(--sd-gold-ink);border-color:var(--sd-gold);font-weight:700}
+html.simple-day .tc-more{border-color:var(--sd-edge)}
+html.simple-day .tc .act{background:transparent;border-color:var(--sd-edge)}
+html.simple-day .tc-chk{accent-color:var(--sd-gold)}
+html.simple-day .day-rel{background:var(--sd-gold);color:var(--sd-gold-ink)}
