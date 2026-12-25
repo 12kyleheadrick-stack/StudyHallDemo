@@ -1,5 +1,12 @@
 # Decision and knowledge log
 
+## 2026-12-25 · Notes on a topic can no longer get lost
+- Kyle approved notes beside each topic (mockups, "Yes, build it"), with the three ways the existing notes box lost work fixed first. This entry is that fix; the new screens follow behind a flag.
+- Before: text was stored only when the box was left, so closing the tab lost it; anything past 2,000 characters was cut without a word; the same note edited on two devices or tabs kept one version.
+- Now: typing goes into the plan at once and into storage within half a second, and right away when the page is hidden or left. The limit is 20,000 characters per topic; a change that does not fit is refused with a message and nothing is cut. Notes changed on both sides are merged by line (`mergeText` in sync.js): every line written since the common copy stays, and a line both sides rewrote stays in both versions.
+- Chosen: a line one side removed is removed even if the other side has it unchanged. A line both rewrote appears twice on purpose: a double line is easy to tidy, a lost one is gone.
+- Same field (`topicMeta[topic].notes`), no migration. Rollback: revert the commit (an older version still cuts a long note to 2,000 characters when that note is edited in it, also on a device that has not updated yet).
+
 ## 2026-12-24 · Skills the goal asks for come before the class order (flag `aiPlans`, off)
 - Kyle chose "Fix it now" after a try with the real AI: "algebra first, then limits" still put Limits before Factoring, because a skill that the class lists itself kept its week.
 - When Premium names skills for a goal they come first in the order it gives (`goal.skills`, at most 20). One that the files list is marked `listed` by the server and moved, not added twice. Goals that name no skills keep the class order.

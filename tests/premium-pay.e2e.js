@@ -287,7 +287,7 @@ async function runAction({ sid, at, run, base, open }) {
   /* 5. Work on screen when the plan becomes view only. */
   task(async () => {
     const c = await open(); c.name = 'editors'; const p = c.p;
-    await p.evaluate(id => openTopic(id, 'Quadratic Formula', 'Review'), c.sid); await p.fill('#tmNotes', 'My notes and more'); const before = JSON.parse(await c.plan()).topicMeta['Quadratic Formula'].notes; c.reply = ended; await c.check();
+    await p.evaluate(id => openTopic(id, 'Quadratic Formula', 'Review'), c.sid); const before = JSON.parse(await c.plan()).topicMeta['Quadratic Formula'].notes; c.reply = ended; await c.check(); await p.fill('#tmNotes', 'My notes and more'); await p.clock.runFor(1500); /* notes store themselves while typing, so this is typed after the pause */
     await p.evaluate(() => document.activeElement && document.activeElement.blur()); await p.waitForTimeout(100);
     ok('notes being typed are not written after the pause, and stay on screen', before === 'My notes' && JSON.parse(await c.plan()).topicMeta['Quadratic Formula'].notes === 'My notes' && await p.inputValue('#tmNotes') === 'My notes and more');
     c.reply = member; await c.check(); await p.waitForTimeout(100); ok('and are saved when Premium is back', JSON.parse(await c.plan()).topicMeta['Quadratic Formula'].notes === 'My notes and more');

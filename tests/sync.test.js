@@ -206,6 +206,24 @@ const backend = () => { const db = {}; let calls = 0; return { db, get calls() {
       for (let k = 0; k < 3; k++) for (const d of D) await d.sync();
       if (!D.every(d => whole(d.st.subjects[0], [...keep]))) { broken++; first = first || JSON.stringify(log); } if (new Set(D.map(d => JSON.stringify(sorted(d.st)))).size > 1) apart++; }
     ok('devices: over 1,200 random runs no topic is lost that nobody removed, and every topic keeps exactly its own blocks', !broken, broken + ' ' + first); ok('devices: and all devices settle on the same plans', !apart, apart); }
+  // notes: text written on both sides since the last common copy
+  { const T = S.mergeText, meta = n => { const x = env(mkState(), 1); x.state.subjects[0].topicMeta = n === undefined ? { Cells: { desc: 'd' } } : { Cells: { notes: n } }; return x; }, note = (b, l, r) => ['l', 'r'].map(win => { const L = meta(l), R = meta(r); L.meta = { t: win === 'l' ? 9 : 5, s: { s1: win === 'l' ? 9 : 5 } }; R.meta = { t: 7, s: { s1: 7 } }; return S.merge(b === null ? null : meta(b), L, R).state.subjects[0].topicMeta.Cells.notes; });
+    ok('notes: lines added to the same note on two devices are both kept, and the shared part is there once', note('top', 'top\nphone', 'top\nlaptop').every(n => n.split('\n').sort().join() === 'laptop,phone,top'), JSON.stringify(note('top', 'top\nphone', 'top\nlaptop')));
+    ok('notes: changes in different places keep their places', T('A\nb\nc', 'a\nb\nC', 'a\nb\nc') === 'A\nb\nC');
+    ok('notes: a line both sides rewrote is there in both versions', T('red one\nx', 'blue one\nx', 'one\nx') === 'red one\nblue one\nx');
+    ok('notes: emptied on one side and extended on the other keeps what was added', note('old', '', 'old\nnew').every(n => n === 'new'), JSON.stringify(note('old', '', 'old\nnew')));
+    ok('notes: a change on one side only is taken as it is, also emptying', note('a\nb', 'a', 'a\nb').every(n => n === 'a') && note('a', '', 'a').every(n => n === ''));
+    ok('notes: with no common copy both texts are kept, equal ones once', note(null, 'mine', 'yours').every(n => n.split('\n').sort().join() === 'mine,yours') && note(null, 'same\nx', 'same\ny').every(n => n.split('\n').sort().join() === 'same,x,y') && note(null, 'same', 'same').every(n => n === 'same'));
+    ok('notes: the same line written on both sides is there once', T('a\nnew', 'a\nnew\nmore', 'a') === 'a\nnew\nmore');
+    let seed = 7, bad = '', same = 0; const ri = m => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return Math.floor(seed / 0x7fffffff * m); }, count = l => l.reduce((o, x) => { o[x] = (o[x] || 0) + 1; return o; }, Object.create(null));
+    for (let k = 0; k < 20000 && !bad; k++) { const base = Array.from({ length: ri(7) }, () => 'abc '[ri(4)].trim()), edit = me => { const x = base.slice(), added = []; for (let q = ri(5); q > 0; q--) { const i = ri(x.length + 1); if (ri(2)) { const v = ri(3) ? me + ri(3) : 'both'; x.splice(i, 0, v); } else x.splice(i, 1); } return x; }, w = edit('w'), l = edit('l'), out = T(w.join('\n'), l.join('\n'), base.join('\n')).split('\n'), have = count(out);
+      const cw = count(w), cl = count(l); if (out.join('\n') === w.join('\n')) same++;
+      if (Object.keys(Object.assign({}, cw, cl)).some(x => x && !base.includes(x) && !(have[x] >= Math.max(cw[x] || 0, cl[x] || 0) && have[x] <= (cw[x] || 0) + (cl[x] || 0)))) bad = JSON.stringify([base, w, l, out]); }
+    ok('notes: over 20,000 random edits no line written on either side is lost or made up', !bad && same < 20000, bad);
+    const long = c => Array.from({ length: 10000 }, (_, i) => c + i).join('\n'), t0 = Date.now(), big = T(long('p'), long('q'), long('o')); ok('notes: two very long rewritten notes merge quickly and keep everything', big.split('\n').length === 20000 && Date.now() - t0 < 1500, Date.now() - t0 + ' ms');
+    const be = backend(), D = [0, 1].map(() => ({ st: meta('start').state, e: S.createEngine({ backend: be, uid: 'n', store: mem() }) })), sync = async d => { d.st = clone(await d.e.sync(d.st)); }, n = d => d.st.subjects[0].topicMeta.Cells; for (const d of D) await sync(d);
+    for (let k = 0; k < 6; k++) { D.forEach((d, i) => { n(d).notes += '\nd' + i + 'k' + k; }); for (const d of D.concat(D)) await sync(d); }
+    ok('devices: notes edited on both between syncs end up equal, complete and without doubles', n(D[0]).notes === n(D[1]).notes && n(D[0]).notes.split('\n').sort().join() === ['start'].concat(...[0, 1, 2, 3, 4, 5].map(k => ['d0k' + k, 'd1k' + k])).sort().join(), JSON.stringify([n(D[0]), n(D[1])])); }
   // failure
   const down = { get: async () => { const e = new Error('q'); e.code = 'quota'; throw e; }, put: async () => {} };
   const e3 = S.createEngine({ backend: down, uid: 'u', store: mem() }); ok('engine: quota error pauses sync, does not throw, returns null', (await e3.sync(mkState())) === null && e3.status().status === 'paused');
@@ -218,7 +236,7 @@ const backend = () => { const db = {}; let calls = 0; return { db, get calls() {
   const app = fs.readFileSync(path.join(__dirname, '..', 'app.js'), 'utf8');
   // Since 2026-12-19 app.js may use the pure merge for two open tabs (flag tabSync). premiumMark only reads a plan's mark. Syncing over the network still goes only through accounts.js.
   const used = [...new Set([...app.matchAll(/StudyHallSync\.(\w+)/g)].map(m => m[1]))].sort().join();
-  ok('app.js uses only the pure merge from sync.js; network sync stays in accounts.js (behind the accounts flag)', used === 'SYNC_KEYS,keepMarks,merge,premiumMark' && !/createEngine/.test(app) && /flag\('accounts'\)/.test(app) && /flag\('tabSync'\)/.test(app), used);
+  ok('app.js uses only the pure merge from sync.js; network sync stays in accounts.js (behind the accounts flag)', used === 'SYNC_KEYS,keepMarks,merge,mergeText,premiumMark' && !/createEngine/.test(app) && /flag\('accounts'\)/.test(app) && /flag\('tabSync'\)/.test(app), used);
   ok('sync.js makes no network calls', !/fetch\(|XMLHttpRequest|WebSocket/.test(fs.readFileSync(path.join(__dirname, '..', 'sync.js'), 'utf8')));
   console.log(`${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);
 })();

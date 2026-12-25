@@ -77,6 +77,34 @@
     });
     return out;
   }
+  /* A student's own text changed on both sides since base: the result has every line either side wrote since then, and leaves out a line of base that one side removed or rewrote.
+     So nothing newly written is lost, and a line both sides rewrote is there in both versions, one under the other. Without base every line of both is kept, equal ones once. */
+  function mergeText(w, l, base) {
+    w = String(w == null ? '' : w); l = String(l == null ? '' : l); base = String(base == null ? '' : base);
+    if (w === l || l === base) return w; if (w === base) return l;
+    var lines = function (t) { return t === '' ? [] : t.split('\n'); };
+    /* pairs of equal lines in the same order (longest common subsequence) */
+    var pairs = function (a, b) {
+      var out = [], s = 0, e = 0, i, j; while (s < a.length && s < b.length && a[s] === b[s]) { out.push([s, s]); s++; }
+      while (e < a.length - s && e < b.length - s && a[a.length - 1 - e] === b[b.length - 1 - e]) e++;
+      var n = a.length - s - e, m = b.length - s - e;
+      if (n && m && n * m <= 4e6) { /* above that the middle parts count as different, which only keeps more */
+        var L = []; for (i = 0; i <= n; i++) L.push(new Uint16Array(m + 1));
+        for (i = n - 1; i >= 0; i--) for (j = m - 1; j >= 0; j--) L[i][j] = a[s + i] === b[s + j] ? L[i + 1][j + 1] + 1 : Math.max(L[i + 1][j], L[i][j + 1]);
+        for (i = 0, j = 0; i < n && j < m;) if (a[s + i] === b[s + j]) out.push([s + i++, s + j++]); else if (L[i + 1][j] >= L[i][j + 1]) i++; else j++;
+      }
+      for (i = e; i > 0; i--) out.push([a.length - i, b.length - i]); return out;
+    };
+    /* the lines of x that are not in o, by the line of o they stand before, and which lines of o are still in x */
+    var against = function (o, x) { var r = { add: [], has: [] }, at = 0, from = 0; pairs(o, x).concat([[o.length, x.length]]).forEach(function (p) { r.add[at] = x.slice(from, p[1]); r.has[p[0]] = true; at = p[0] + 1; from = p[1] + 1; }); return r; };
+    var O = lines(base), W = against(O, lines(w)), L2 = against(O, lines(l)), out = [];
+    for (var g = 0; g <= O.length; g++) {
+      var a = W.add[g] || [], b = L2.add[g] || [], x = 0, y = 0;
+      pairs(a, b).concat([[a.length, b.length]]).forEach(function (p) { out = out.concat(a.slice(x, p[0]), b.slice(y, p[1]), a.slice(p[0], p[0] + 1)); x = p[0] + 1; y = p[1] + 1; });
+      if (g < O.length && W.has[g] && L2.has[g]) out.push(O[g]);
+    }
+    return out.join('\n');
+  }
   /* A schedule block holds groups of fields that only mean something together. Each group comes from one side as a whole. The questions of a practice block follow from SET (and its id and topic). */
   var PART = ['part', 'parts', 'sd'], LAYOUT = PART.concat('type', 'topic', 'durationMin'), VIDEO = ['video', 'savedVideo'], SET = ['practiceSet', 'drillCount', 'wordCount', 'level'];
   function group(b, keys) { return keys.map(function (k) { return b && !blank(b[k]) ? b[k] : null; }); }
@@ -159,7 +187,9 @@
     out.schedule = mergeSchedule(w.schedule, l.schedule, B && B.schedule, out.topics, w.topics, l.topics);
     out.topicMeta = Object.assign({}, l.topicMeta, w.topicMeta);
     Object.keys(out.topicMeta).forEach(function (t) {
-      var a = (L.topicMeta || {})[t], b = (R.topicMeta || {})[t]; if (a && b && !eq(a, b)) out.topicMeta[t] = mergeFields(localWins ? a : b, localWins ? b : a, ((B && B.topicMeta) || {})[t]);
+      var a = (L.topicMeta || {})[t], b = (R.topicMeta || {})[t]; if (!a || !b || eq(a, b)) return;
+      var wm = localWins ? a : b, lm = localWins ? b : a, bm = ((B && B.topicMeta) || {})[t], m = out.topicMeta[t] = mergeFields(wm, lm, bm);
+      if (typeof wm.notes === 'string' && typeof lm.notes === 'string') m.notes = mergeText(wm.notes, lm.notes, bm && bm.notes);
     });
     return out;
   }
@@ -305,6 +335,6 @@
     return { sync: sync, base: readAny, commit: commit, baseExists: function () { return !!readAny(); }, status: function () { return Object.assign({}, st); } };
   }
 
-  var api = { SYNC_KEYS: SYNC_KEYS, syncable: syncable, merge: merge, premiumMark: premiumMark, keepMarks: keepMarks, stamp: stamp, encode: encode, decode: decode, keys: keys, createEngine: createEngine };
+  var api = { SYNC_KEYS: SYNC_KEYS, syncable: syncable, merge: merge, mergeText: mergeText, premiumMark: premiumMark, keepMarks: keepMarks, stamp: stamp, encode: encode, decode: decode, keys: keys, createEngine: createEngine };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.StudyHallSync = api;
 })(typeof window !== 'undefined' ? window : globalThis);
