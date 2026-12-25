@@ -1476,7 +1476,7 @@ const ASK_DATE = '(?:,?\\s+(?:that|which|is|are|starts?|begins|coming|up|due|on|
 const ASK_TAIL = /\s+(?:class|course|unit|test|exam|quiz|midterm|final)$/i, ASK_WHEN = new RegExp('[,.]?\\s+(?:for|before|by) (?:my|the|a|an)?\\s*(?:next |upcoming )?(?:class|course|unit|test|exam|quiz|midterm|final)' + ASK_DATE + '$', 'i');
 const HOW_WORDS = '(?:(?:mostly|more|with more|lots of|a lot of) (?:practice|videos)(?: problems| questions)?(?: and (?:more )?(?:practice|videos))?|(?:and )?no studying on (?:weekends|\\p{L}+days))';
 const ASK_HOW = new RegExp(',? ' + HOW_WORDS + '$', 'iu'), ASK_ASIDE_ONLY = new RegExp('^(?:' + HOW_WORDS + '|(?:my|the|i have (?:a|my|the)) (?:test|exam|final|quiz|midterm|class)' + ASK_DATE + '|(?:it|class) (?:is|starts)' + ASK_DATE + ')$', 'iu');
-const unitKey = s => s.toLowerCase().replace(/^.*?: /, '').replace(/&/g, 'and').trim();
+const unitKey = (s, own) => (own ? s.toLowerCase().replace(/^.*?: /, '') : s.toLowerCase()).replace(/&/g, 'and').trim();
 function catalogAsk(goal, today) {
   /* when the test is and how to study are read by goal.js: they say nothing about what the topics are */
   const said = oneBreak(goal || '').split(/(?<=[.!?;])\s+|\n+/).map(t => t.replace(/[.!?;\s]+$/, '').replace(ASK_HOW, '')).filter(t => t.trim() && !ASK_ASIDE_ONLY.test(t)); if (said.length !== 1 || said[0].length > 160) return null;
@@ -1485,7 +1485,7 @@ function catalogAsk(goal, today) {
   x = lead(x.replace(ASK_WHEN, '')).replace(/\s+(?:on|in|by|due|is|coming|up)$/i, '').replace(ASK_TAIL, ''); if (!x) return null;
   const units = part => {
     const key = unitKey(part), cls = CLASS_UNITS.find(c => c[0].test(key)); if (cls) return cls[2].flatMap(m => NODES.filter(n => n.kind === cls[1] && n.mod === m));
-    const hit = NODES.filter(n => n.mod && unitKey(n.mod) === key); return new Set(hit.map(n => n.kind)).size === 1 && hit.length > 2 && hit.length <= 40 ? hit : null;
+    const hit = NODES.filter(n => n.mod && unitKey(n.mod, true) === key); return new Set(hit.map(n => n.kind)).size === 1 && hit.length > 2 && hit.length <= 40 ? hit : null;
   };
   const whole = units(x), parts = whole ? [x] : x.split(/\s*,\s*(?:and\s+)?|\s+(?:and|&)\s+/i).map(lead).filter(Boolean), nodes = [], typed = [];
   for (const part of parts) {
