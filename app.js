@@ -1936,7 +1936,7 @@ const NOTE_MAX=20000;let noteTimer=0,noteFor='',noteDrag=false;
 function noteBoxHTML(s,t){return '<textarea id="tmNotes" data-plan="'+esc(s.id)+'" data-of="'+esc(t)+'" data-store="'+esc(STORE_KEY)+'" placeholder="Definitions, formulas, things to remember" aria-label="Your notes" oninput="noteTyped(this)" onchange="noteLeft(this)">\n'+esc(peekMeta(s,t).notes||'')+'</textarea><div class="small" id="noteMsg" role="alert"></div>'}
 function noteBox(){return document.querySelector('#app #tmNotes')}
 /* where a cursor in the old text belongs in the new one */
-function noteShift(old,v){let p=0;while(p<old.length&&p<v.length&&old[p]===v[p])p++;return x=>x<=p?x:Math.max(p,v.length-(old.length-x))}
+function noteShift(old,v){const f=window.StudyHallSync&&window.StudyHallSync.textPlace;return x=>f&&old!==v?f(old,v,x):Math.min(x,v.length)}
 function noteSet(el,v){const old=el.value,at=el.selectionStart,end=el.selectionEnd,on=document.activeElement===el;el.value=v;if(!on)return;const move=noteShift(old,v);el.setSelectionRange(move(at),move(end))}
 /* Puts what is in the box into the plan. True if the plan changed. Nothing is written while the plan is view only: the text then stays in the box.
    Nor when the box was filled from other saved plans than the open ones: after a sign-out the same plan can be in the guest's plans too, and the text of the account must not get there. */

@@ -218,6 +218,12 @@ const backend = () => { const db = {}; let calls = 0; return { db, get calls() {
     ok('notes: the same change on both sides is there once, also when one side changed the line above too', T('A\nB\nc', 'a\nB\nc', 'a\nb\nc') === 'A\nB\nc' && T('a\nB\nc', 'A\nB\nc', 'a\nb\nc') === 'A\nB\nc' && T('a\nB\nC', 'a\nB\nc', 'a\nb\nc') === 'a\nB\nC');
     ok('notes: different lines changed to the same text on two sides both stay', T('green\nblue', 'red\ngreen', 'red\nblue') === 'green\ngreen' && T('red\ngreen', 'green\nblue', 'red\nblue') === 'green\ngreen' && T('green\nnavy', 'red\ngreen', 'red\nblue').split('\n').sort().join() === 'green,green,navy');
     ok('notes: a line put in front of another and that other line changed to the same words both stay; the same line added on both sides next to a change does not double', T('X\nA\nB', 'X\nB', 'A\nB') === 'X\nX\nB' && T('X\nB', 'X\nA\nB', 'A\nB') === 'X\nX\nB' && T('a\nN\nb', 'a\nN\nB', 'a\nb') === 'a\nN\nB' && T('a\nN\nB', 'a\nN\nb', 'a\nb') === 'a\nN\nB');
+    { const alt = Array.from({ length: 21000 }, (_, i) => 'ab'[i % 2]), t0 = Date.now(), g = T(['X', ...alt, 'e'].join('\n'), ['s', ...alt, 'Y'].join('\n'), ['s', ...alt, 'e'].join('\n')).split('\n');
+      ok('notes: 21,000 repeated lines edited at both ends stay single', g.length === 21002 && g[0] === 'X' && g[21001] === 'Y' && Date.now() - t0 < 5000, g.length + ' ' + (Date.now() - t0));
+      const h = T(['X', ...alt, 'a', 'a'].join('\n'), [...alt.slice(5), 'b', 'b', 'Y'].join('\n'), alt.join('\n')).split('\n'); ok('notes: also when lines were removed at one end', h.length === 21001 && h.includes('X') && h.includes('Y'), h.length); }
+    { const P = S.textPlace, see = (o, n, p) => { const q = P(o, n, p); return n.slice(0, q) + '|' + n.slice(q); };
+      ok('cursor: stays at its letter when lines are added above and below', see('abc\ndef', 'new\nabc\ndef\nend', 3) === 'new\nabc|\ndef\nend' && see('abc\ndef', 'new\nabc\nmid\ndef\nend', 5) === 'new\nabc\nmid\nd|ef\nend' && see('abc', 'new\nabc\nend', 0) === 'new\n|abc\nend');
+      ok('cursor: in a changed or removed line it stays near', see('abc\ndef', 'abc\ndXef', 7) === 'abc\ndXef|' && see('abc\ndef\ng', 'abc\ng', 5) === 'abc\n|g' && see('', 'new', 0) === '|new' && P('abc', '', 2) === 0); }
     let seed = 7, bad = '', same = 0; const ri = m => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return Math.floor(seed / 0x7fffffff * m); }, count = l => l.reduce((o, x) => { o[x] = (o[x] || 0) + 1; return o; }, Object.create(null));
     for (let k = 0; k < 20000 && !bad; k++) { const base = Array.from({ length: ri(7) }, () => 'abc '[ri(4)].trim()), edit = me => { const x = base.slice(), added = []; for (let q = ri(5); q > 0; q--) { const i = ri(x.length + 1); if (ri(2)) { const v = ri(3) ? me + ri(3) : 'both'; x.splice(i, 0, v); } else x.splice(i, 1); } return x; }, w = edit('w'), l = edit('l'), out = T(w.join('\n'), l.join('\n'), base.join('\n')).split('\n'), have = count(out);
       const cw = count(w), cl = count(l); if (out.join('\n') === w.join('\n')) same++;
@@ -244,7 +250,7 @@ const backend = () => { const db = {}; let calls = 0; return { db, get calls() {
   const app = fs.readFileSync(path.join(__dirname, '..', 'app.js'), 'utf8');
   // Since 2026-12-19 app.js may use the pure merge for two open tabs (flag tabSync). premiumMark only reads a plan's mark. Syncing over the network still goes only through accounts.js.
   const used = [...new Set([...app.matchAll(/StudyHallSync\.(\w+)/g)].map(m => m[1]))].sort().join();
-  ok('app.js uses only the pure merge from sync.js; network sync stays in accounts.js (behind the accounts flag)', used === 'SYNC_KEYS,keepMarks,merge,mergeText,premiumMark' && !/createEngine/.test(app) && /flag\('accounts'\)/.test(app) && /flag\('tabSync'\)/.test(app), used);
+  ok('app.js uses only the pure merge from sync.js; network sync stays in accounts.js (behind the accounts flag)', used === 'SYNC_KEYS,keepMarks,merge,mergeText,premiumMark,textPlace' && !/createEngine/.test(app) && /flag\('accounts'\)/.test(app) && /flag\('tabSync'\)/.test(app), used);
   ok('sync.js makes no network calls', !/fetch\(|XMLHttpRequest|WebSocket/.test(fs.readFileSync(path.join(__dirname, '..', 'sync.js'), 'utf8')));
   console.log(`${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);
 })();

@@ -77,42 +77,76 @@
     });
     return out;
   }
+  var lines = function (t) { return t === '' ? [] : t.split('\n'); };
+  /* pairs of equal lines in the same order: the longest common subsequence. A part too large for that (over 4 million comparisons) is first split at the lines that occur once on both sides,
+     without any such line compared by its differences only (few differences: any size), and with very many differences halved. Matching never gives up on a large part: every unmatched line is
+     kept from both sides, so the text would double. */
+  var pairs = function (a, b) { var out = []; match(a, b, 0, a.length, 0, b.length, out); return out; };
+  var match = function (a, b, s, as, t, bs, out) {
+    var e = 0, i, j; while (s < as && t < bs && a[s] === b[t]) out.push([s++, t++]);
+    while (as - e > s && bs - e > t && a[as - 1 - e] === b[bs - 1 - e]) e++;
+    var n = as - e - s, m = bs - e - t;
+    if (n && m && (n < 2 || n * m <= 4e6)) {
+      var L = []; for (i = 0; i <= n; i++) L.push(new Uint16Array(m + 1));
+      for (i = n - 1; i >= 0; i--) for (j = m - 1; j >= 0; j--) L[i][j] = a[s + i] === b[t + j] ? L[i + 1][j + 1] + 1 : Math.max(L[i + 1][j], L[i][j + 1]);
+      for (i = 0, j = 0; i < n && j < m;) if (a[s + i] === b[t + j]) out.push([s + i++, t + j++]); else if (L[i + 1][j] >= L[i][j + 1]) i++; else j++;
+    } else if (n && m) {
+      var seen = new Map(), at = function (l, k, x) { var c = seen.get(l); if (!c) seen.set(l, c = [0, 0, 0, 0]); c[k]++; c[k + 2] = x; };
+      for (i = s; i < s + n; i++) at(a[i], 0, i); for (j = t; j < t + m; j++) at(b[j], 1, j);
+      /* lines only one side has cannot match: go on without them */
+      var A = [], C = [], sub = []; for (i = s; i < s + n; i++) if (seen.get(a[i])[1]) A.push(i); for (j = t; j < t + m; j++) if (seen.get(b[j])[0]) C.push(j);
+      if (A.length < n || C.length < m) { match(A.map(function (x) { return a[x]; }), C.map(function (x) { return b[x]; }), 0, A.length, 0, C.length, sub); sub.forEach(function (x) { out.push([A[x[0]], C[x[1]]]); }); for (i = e; i > 0; i--) out.push([as - i, bs - i]); return; }
+      /* the longest run, in the same order on both sides, of the lines that occur once */
+      var top = [], prev = new Map(); seen.forEach(function (c) { if (c[0] !== 1 || c[1] !== 1) return; var lo = 0, hi = top.length; while (lo < hi) { var k = (lo + hi) >> 1; if (top[k][3] < c[3]) lo = k + 1; else hi = k; } if (lo) prev.set(c, top[lo - 1]); top[lo] = c; });
+      var mark = []; for (var c = top[top.length - 1]; c; c = prev.get(c)) mark.push(c); mark.reverse();
+      if (mark.length) { i = s; j = t; mark.forEach(function (c) { match(a, b, i, c[2], j, c[3], out); out.push([c[2], c[3]]); i = c[2] + 1; j = c[3] + 1; }); match(a, b, i, s + n, j, t + m, out); }
+      else if (few(a, b, s, t, n, m, out)) { /* done */ }
+      else if (n * m > 4e8) { match(a, b, s, s + (n >> 1), t, t + (m >> 1), out); match(a, b, s + (n >> 1), s + n, t + (m >> 1), t + m, out); }
+      else { /* no such line: halve the left part and find where the right part splits best, which gives the longest common subsequence too (Hirschberg) */
+        var mid = s + (n >> 1), row = function (from, to, step) { /* longest match of that half with the first (from the end: last) x lines of the right part */
+          var p = new Uint32Array(m + 1), q = new Uint32Array(m + 1); for (var i = from; i !== to; i += step) { for (var x = 1; x <= m; x++) q[x] = a[i] === b[step > 0 ? t + x - 1 : t + m - x] ? p[x - 1] + 1 : Math.max(p[x], q[x - 1]); var h = p; p = q; q = h; } return p; };
+        var up = row(s, mid, 1), down = row(s + n - 1, mid - 1, -1), cut = 0; for (j = 1; j <= m; j++) if (up[j] + down[m - j] > up[cut] + down[m - cut]) cut = j;
+        match(a, b, s, mid, t, t + cut, out); match(a, b, mid, s + n, t + cut, t + m, out);
+      }
+    }
+    for (i = e; i > 0; i--) out.push([as - i, bs - i]);
+  };
+  /* Longest common subsequence of n and m lines that differ in at most 2,000 lines (Myers). False if there are more differences; then nothing is added to out. */
+  var few = function (a, b, s, t, n, m, out) {
+    var max = 2000, v = new Int32Array(2 * max + 3), mid = max + 1, steps = [], d, k, x, y, found = false;
+    for (d = 0; d <= max && !found; d++) {
+      steps.push(v.slice(mid - d - 1, mid + d + 2));
+      for (k = -d; k <= d; k += 2) {
+        x = k === -d || k !== d && v[mid + k - 1] < v[mid + k + 1] ? v[mid + k + 1] : v[mid + k - 1] + 1; y = x - k;
+        while (x < n && y < m && a[s + x] === b[t + y]) { x++; y++; }
+        v[mid + k] = x; if (x >= n && y >= m) { found = true; break; }
+      }
+    }
+    if (!found) return false;
+    var got = []; x = n; y = m;
+    for (d = steps.length - 1; d >= 0; d--) {
+      var p = steps[d], at = d + 1; k = x - y;
+      var up = k === -d || k !== d && p[at + k - 1] < p[at + k + 1], px = up ? p[at + k + 1] : p[at + k - 1], py = px - (up ? k + 1 : k - 1), sx = d ? up ? px : px + 1 : 0;
+      while (x > sx) { x--; y--; got.push([s + x, t + y]); }
+      x = px; y = py;
+    }
+    for (d = got.length - 1; d >= 0; d--) out.push(got[d]);
+    return true;
+  };
+  /* Where a cursor at pos in the text old belongs in the text now: at the same letter of the same line. In a line that was changed or is gone: counted from the end of the change that is nearer. */
+  function textPlace(old, now, pos) {
+    var O = lines(old), N = lines(now), i = 0, at = 0, a = 0, b = 0, c = 0, d = 0, len = function (l, to) { var n = 0; for (var k = 0; k < to; k++) n += l[k].length + 1; return n; };
+    while (i < O.length - 1 && at + O[i].length < pos) at += O[i++].length + 1;
+    var ps = pairs(O, N).concat([[O.length, N.length]]);
+    for (var k = 0; k < ps.length; k++) { if (ps[k][0] === i && i < O.length) return len(N, ps[k][1]) + pos - at; if (ps[k][0] >= i) { c = ps[k][0]; d = ps[k][1]; break; } a = ps[k][0] + 1; b = ps[k][1] + 1; }
+    var x = O.slice(a, c).join('\n'), y = N.slice(b, d).join('\n'), q = pos - len(O, a), p = 0; while (p < x.length && p < y.length && x[p] === y[p]) p++;
+    return Math.min(now.length, len(N, b) + (q <= p ? q : Math.max(p, y.length - (x.length - q))));
+  }
   /* A student's own text changed on both sides since base: the result has every line either side wrote since then, and leaves out a line of base that one side removed or rewrote.
      So nothing newly written is lost, and a line both sides rewrote is there in both versions, one under the other. Without base every line of both is kept, equal ones once. */
   function mergeText(w, l, base) {
     w = String(w == null ? '' : w); l = String(l == null ? '' : l); base = String(base == null ? '' : base);
     if (w === l || l === base) return w; if (w === base) return l;
-    var lines = function (t) { return t === '' ? [] : t.split('\n'); };
-    /* pairs of equal lines in the same order: the longest common subsequence. A part too large for that (over 4 million comparisons) is first split at the lines that occur once on both sides,
-       and without any such line halved. Matching must never give up on a large part: every unmatched line is kept from both sides, so the text would double. */
-    var pairs = function (a, b) { var out = []; match(a, b, 0, a.length, 0, b.length, out); return out; };
-    var match = function (a, b, s, as, t, bs, out) {
-      var e = 0, i, j; while (s < as && t < bs && a[s] === b[t]) out.push([s++, t++]);
-      while (as - e > s && bs - e > t && a[as - 1 - e] === b[bs - 1 - e]) e++;
-      var n = as - e - s, m = bs - e - t;
-      if (n && m && (n < 2 || n * m <= 4e6)) {
-        var L = []; for (i = 0; i <= n; i++) L.push(new Uint16Array(m + 1));
-        for (i = n - 1; i >= 0; i--) for (j = m - 1; j >= 0; j--) L[i][j] = a[s + i] === b[t + j] ? L[i + 1][j + 1] + 1 : Math.max(L[i + 1][j], L[i][j + 1]);
-        for (i = 0, j = 0; i < n && j < m;) if (a[s + i] === b[t + j]) out.push([s + i++, t + j++]); else if (L[i + 1][j] >= L[i][j + 1]) i++; else j++;
-      } else if (n && m) {
-        var seen = new Map(), at = function (l, k, x) { var c = seen.get(l); if (!c) seen.set(l, c = [0, 0, 0, 0]); c[k]++; c[k + 2] = x; };
-        for (i = s; i < s + n; i++) at(a[i], 0, i); for (j = t; j < t + m; j++) at(b[j], 1, j);
-        /* lines only one side has cannot match: go on without them */
-        var A = [], C = [], sub = []; for (i = s; i < s + n; i++) if (seen.get(a[i])[1]) A.push(i); for (j = t; j < t + m; j++) if (seen.get(b[j])[0]) C.push(j);
-        if (A.length < n || C.length < m) { match(A.map(function (x) { return a[x]; }), C.map(function (x) { return b[x]; }), 0, A.length, 0, C.length, sub); sub.forEach(function (x) { out.push([A[x[0]], C[x[1]]]); }); for (i = e; i > 0; i--) out.push([as - i, bs - i]); return; }
-        /* the longest run, in the same order on both sides, of the lines that occur once */
-        var top = [], prev = new Map(); seen.forEach(function (c) { if (c[0] !== 1 || c[1] !== 1) return; var lo = 0, hi = top.length; while (lo < hi) { var k = (lo + hi) >> 1; if (top[k][3] < c[3]) lo = k + 1; else hi = k; } if (lo) prev.set(c, top[lo - 1]); top[lo] = c; });
-        var mark = []; for (var c = top[top.length - 1]; c; c = prev.get(c)) mark.push(c); mark.reverse();
-        if (mark.length) { i = s; j = t; mark.forEach(function (c) { match(a, b, i, c[2], j, c[3], out); out.push([c[2], c[3]]); i = c[2] + 1; j = c[3] + 1; }); match(a, b, i, s + n, j, t + m, out); }
-        else if (n * m <= 4e8) { /* no such line: halve the left part and find where the right part splits best, which gives the longest common subsequence too (Hirschberg) */
-          var mid = s + (n >> 1), row = function (from, to, step) { /* longest match of that half with the first (from the end: last) x lines of the right part */
-            var p = new Uint32Array(m + 1), q = new Uint32Array(m + 1); for (var i = from; i !== to; i += step) { for (var x = 1; x <= m; x++) q[x] = a[i] === b[step > 0 ? t + x - 1 : t + m - x] ? p[x - 1] + 1 : Math.max(p[x], q[x - 1]); var h = p; p = q; q = h; } return p; };
-          var up = row(s, mid, 1), down = row(s + n - 1, mid - 1, -1), cut = 0; for (j = 1; j <= m; j++) if (up[j] + down[m - j] > up[cut] + down[m - cut]) cut = j;
-          match(a, b, s, mid, t, t + cut, out); match(a, b, mid, s + n, t + cut, t + m, out);
-        }
-      }
-      for (i = e; i > 0; i--) out.push([as - i, bs - i]);
-    };
     /* Compares x with the common copy o. add: the new lines, by the line of o they stand before. has: the lines of o still in x. inside: places in the middle of a replaced part. exact: lines replaced one for one.
        A part replaced by as many lines as it had is taken line by line, so every new line has its exact place. */
     var against = function (o, x) {
@@ -373,6 +407,6 @@
     return { sync: sync, base: readAny, commit: commit, baseExists: function () { return !!readAny(); }, status: function () { return Object.assign({}, st); } };
   }
 
-  var api = { SYNC_KEYS: SYNC_KEYS, syncable: syncable, merge: merge, mergeText: mergeText, premiumMark: premiumMark, keepMarks: keepMarks, stamp: stamp, encode: encode, decode: decode, keys: keys, createEngine: createEngine };
+  var api = { SYNC_KEYS: SYNC_KEYS, syncable: syncable, merge: merge, mergeText: mergeText, textPlace: textPlace, premiumMark: premiumMark, keepMarks: keepMarks, stamp: stamp, encode: encode, decode: decode, keys: keys, createEngine: createEngine };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.StudyHallSync = api;
 })(typeof window !== 'undefined' ? window : globalThis);
