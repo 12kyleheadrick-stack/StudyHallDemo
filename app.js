@@ -1565,7 +1565,7 @@ function noMarksYet(a){return !Object.keys(a.correct||{}).length&&!Object.keys(a
 function wipeMarks(a){a.correct={};delete a.mMiss;delete a.mFirst;delete a.qv}
 function aiOffer(a){return !!(window.StudyHallPremium&&StudyHallPremium.practiceOn())&&questionVersion(a)>2}
 function aiPractice(aid){const f=findBlock(aid),a=f.a,s=f.s;if(!a||refusePaused(s)||!aiOffer(a))return;const t=baseTopic(a),sid=s.id,had=aiSet(s,t),info=peekMeta(s,t);
-StudyHallPremium.practice({topic:bareTopic(t)||t,course:s.name||'',unit:info.module||'',level:levelOf(a),avoid:had?had.qs.map(q=>q[0]):[],again:!!had,done:(qs,late)=>{const p=planById(sid);if(!p||!(p.topics||[]).includes(t)){toast('This topic is no longer in your plan.');return}
+StudyHallPremium.practice({topic:bareTopic(t)||t,course:s.course||''/* what the student typed as the class, never the plan name: that can come from a file name */,unit:info.module||'',level:levelOf(a),avoid:had?had.qs.map(q=>q[0]):[],again:!!had,done:(qs,late)=>{const p=planById(sid);if(!p||!(p.topics||[]).includes(t)){toast('This topic is no longer in your plan.');return}
 const set={id:uid(),at:Date.now(),qs:qs.map(q=>[q.q,q.choices,q.answer,q.why||''])};
 /* the student went back to the old questions meanwhile: the new ones wait until they are chosen */if(late&&aiSet(p,t)){metaOf(p,t).aiqNext=set;save();toast('Your new questions for '+t+' are ready');if(state.view==='topic'&&topicTop===t&&curSubject()===p){const el=document.getElementById('aiMore');if(el)el.innerHTML=hx(aiMore(a,p))}return}
 aiUse(p,t,set,aid,late)}})}

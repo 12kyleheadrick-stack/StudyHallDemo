@@ -138,7 +138,7 @@
   }
   /* AI practice for one topic (flag aiPractice). Asks first, sends the topic, and gives the checked questions to done(). */
   const DRILL = {
-    sent: '<p class="small">Premium sends the topic, its unit, your class name and any AI questions you already have for it to StudyMeadow’s server and to Anthropic, whose AI writes the questions. Your answers are not sent. <a href="privacy.html" target="_blank" rel="noopener">Privacy policy</a></p>',
+    sent: '<p class="small">Premium sends the topic, its unit, your class name if you entered one, and any AI questions you already have for it to StudyMeadow’s server and to Anthropic, whose AI writes the questions. Your answers are not sent. <a href="privacy.html" target="_blank" rel="noopener">Privacy policy</a></p>',
     label: '<p>AI can make mistakes. A second AI pass solves every question again, and only questions with the same answer both times are kept.</p>',
     why: {
       no_practice: () => 'Premium could not make reliable practice for this topic, so it shows none. This did not use up anything.',
@@ -163,7 +163,7 @@
       try { if (trial) await call('/ai/trial', {}); if (!mine()) throw Error('moved'); const r = await call('/ai/practice', body); if (!mine()) { if (me === drillRun) moved(); return; } if (me === drillRun) closeNow(); done(r.questions, me !== drillRun); /* after Go back the set is paid for, so it is kept */ if (r.usage && r.usage.limit) root.toast(r.usage.remaining + ' of ' + r.usage.limit + ' trial practice sets left.'); }
       catch (e) { if (me === drillRun) { if (mine()) failed(e); else moved(); } }
     };
-    const about = '<p>For <b>' + E(topic) + '</b>, up to 8 questions.' + (again ? ' They replace the ones you have now, and your marks on those.' : '') + '</p>';
+    const about = '<p>For <b>' + E(topic) + '</b>, up to 8 questions.' + (again ? ' They replace the ones you have now, and your marks on those in every part of this topic.' : '') + '</p>';
     const needAccount = () => dialog('Premium needs an account', '<p>Create an account or sign in from Settings, and confirm your email. Accounts are for ages 18 and up.</p>', [{ label: 'Open Settings', go: () => root.go('settings') }, back]);
     if (!acct().active() || !acct().verified()) return needAccount();
     const me = ++drillRun; dialog('Checking your account…', '<p role="status">One moment.</p>', [back]);
