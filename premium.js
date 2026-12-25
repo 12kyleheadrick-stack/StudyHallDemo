@@ -6,7 +6,6 @@
   'use strict';
   const MAX_BYTES = 88000;            // the Worker refuses more than 90,000
   const seen = new WeakMap();         // draft -> {key, free, topics, cut, id}: one answer per set of files, kept in memory only
-  const wished = new WeakSet();       // drafts that got suggested topics
   const PORTAL = 'https://billing.stripe.com/p/login/dRm7sL2bjg8n4ZNa1e3gk00'; // Stripe's public sign-in page for our customers, for when our own server cannot answer
   const E = s => root.esc(String(s));
   const aiOn = () => root.flag('aiPlans') && root.flag('coverage') && root.flag('accounts') && !!base();
@@ -86,15 +85,18 @@
     const uid = acct().accountId(), mine = () => !!uid && uid === acct().accountId();
     goal = goal.trim(); if (!goal) prefs = '';
     const sent = pack(sources, goal && goal + ' '.repeat(200)), key = JSON.stringify([course || '', sent.sources, uid || '', ...(goal ? [goal] : []), ...(wish ? ['wish'] : [])]); let memo = seen.get(draft);
+    /* Paid suggestions stay with the draft (intake-ui.js saves it), so a reload, Back or going back to earlier words never asks for them twice. */
+    const had = wish && (draft.wishes || []).find(w => w.key === key);
+    if (had) { next({ ai: had.topics, order: '', goal: null, cut: false, wish: had.wish }); return true; }
     if (!memo || memo.key !== key) seen.set(draft, memo = { key, id: crypto.randomUUID ? crypto.randomUUID() : 'r' + Date.now() + Math.random().toString(36).slice(2) });
     if (memo.topics) { next({ ai: memo.topics, order: memo.order, goal: memo.goal, cut: sent.cut, wish: memo.wish }); return true; }
     if (memo.free && !(wish && (wish.asked || !wish.own))) return false;
     const free = { label: wish ? 'Use only my topics' : 'Use the free reader', go: () => { memo.free = true; next({ ai: null }); } }, back = { label: 'Go back', back: true };
-    const ways = wish && !wish.own ? [back] : [free, back], sentNote = wish ? WISH.sent : SENT(goal), countNote = wish ? WISH.counts : COUNTS(goal);
+    const ways = wish && !wish.own ? [back] : [free, back], FREE = wish && !wish.own ? '<p class="small">Or go back and type your own topics. That is free.</p>' : '', sentNote = wish ? WISH.sent : SENT(goal), countNote = wish ? WISH.counts : COUNTS(goal);
     if (!aiOn()) { dialog('Please check your topics', SORRY, [{ ...free, label: 'Continue' }, back]); return true; }
 
     const APART = apart ? '<p>Premium will make a separate plan called “' + E(apart.to) + '”. “' + E(apart.from) + '” stays as it is. Changes you have not saved there are not kept.</p>' : '';
-    const failed = e => dialog('Premium could not finish', '<p>' + E(why(e, wish)) + '</p>', ways);
+    const failed = e => dialog('Premium could not finish', '<p>' + E(why(e, wish)) + '</p>' + FREE, ways);
     let live = 0;
     const read = trial => {
       closeNow();
@@ -110,7 +112,7 @@
         if (memo.prefs == null) memo.prefs = prefs; // as first sent: a retry repeats the same request, and changing them later is no reason to pay for another read
         const r = await call('/ai/plan', wish ? { requestId: memo.id, consent: true, suggest: true, course: course || '', goal, names: memo.names || (memo.names = wish.names) } : { requestId: memo.id, consent: true, course: course || '', ...(goal ? { goal, prefs: memo.prefs } : {}), sources: sent.send.map(text => ({ text })) });
         if (!mine()) throw Error('moved');
-        if (wish) { memo.topics = r.topics.map(t => ({ name: t.name, unit: t.unit || '', status: 'included', quote: '', src: '' })); memo.wish = { title: r.title || '', about: r.about || '' }; memo.goal = null; memo.order = ''; wished.add(draft); }
+        if (wish) { memo.topics = r.topics.map(t => ({ name: t.name, unit: t.unit || '', status: 'included', quote: '', src: '' })); memo.wish = { title: r.title || '', about: r.about || '' }; memo.goal = null; memo.order = ''; draft.wishes = [...(draft.wishes || []), { key, topics: memo.topics, wish: memo.wish }].slice(-5); }
         else {
         const texts = sent.sources.map(s => flat(s.text)), from = q => (sent.sources[Math.max(0, texts.findIndex(x => x.includes(flat(q))))] || sent.sources[0]).name;
         memo.topics = r.topics.map(t => ({ name: t.name, status: t.status, quote: t.quote, unit: t.unit || '', src: from(t.quote), ...(goal && r.goal ? { wanted: t.wanted !== false } : {}) })); memo.goal = (goal && r.goal) || null; memo.order = r.order || ''; }
@@ -118,23 +120,27 @@
         if (r.usage && r.usage.limit) root.toast(r.usage.remaining + ' of ' + r.usage.limit + ' Premium plans left.');
       } catch (e) { if (e.message === 'conflict' || e.message === 'repeat_reserved') memo.id = 'r' + Date.now() + Math.random().toString(36).slice(2); if (me === live) { if (mine()) failed(e); else moved(); } }
     };
-    const offer = canStart => dialog(wish ? 'Let Premium pick the topics?' : 'Want more accurate topics?', (wish ? '<p><b>Premium uses AI to turn what you wrote into a list of topics.</b> You check the list before anything is planned. Try' : SORRY + '<p><b>Premium reads your files with AI and gives better results.</b> Try') + ' 3 plans free for 7 days. No card needed. The trial ends automatically.' + (root.flag('billing') ? ' A separate subscription costs $4.99 USD per month plus applicable tax for up to 20 plans.' : '') + '</p>' + (canStart ? countNote + APART + sentNote : ''),
+    const offer = canStart => dialog(wish ? 'Let Premium pick the topics?' : 'Want more accurate topics?', (wish ? '<p><b>Premium uses AI to turn what you wrote into a list of topics.</b> You check the list before anything is planned. Try' : SORRY + '<p><b>Premium reads your files with AI and gives better results.</b> Try') + ' 3 plans free for 7 days. No card needed. The trial ends automatically.' + (root.flag('billing') ? ' A separate subscription costs $4.99 USD per month plus applicable tax for up to 20 plans.' : '') + '</p>' + (canStart ? countNote + APART + sentNote : '') + FREE,
       [canStart ? { label: 'Start my free trial', keep: true, go: () => read(true) } : { label: 'Get 7 days free', keep: true, go: needAccount }, ...ways]);
-    const needAccount = () => dialog('Premium needs an account', '<p>Create an account or sign in from Settings, and confirm your email. Accounts are for ages 18 and up.</p><p>Then start your plan again.' + (wish ? '' : ' You will need to add your files again too.') + '</p>', [{ label: 'Open Settings', go: () => root.go('settings') }, ...ways]);
+    const needAccount = () => dialog('Premium needs an account', '<p>Create an account or sign in from Settings, and confirm your email. Accounts are for ages 18 and up.</p><p>Then start your plan again.' + (wish ? ' Your request will be filled in for you. Anything else you typed has to be added again.' : ' You will need to add your files again too.') + '</p>' + FREE, [{ label: 'Open Settings', go: () => { if (wish) keepAsk(goal); root.go('settings'); } }, ...ways]);
     if (!acct().active()) { offer(false); return true; }
     if (!acct().verified()) { needAccount(); return true; }
     const me = ++live; dialog('Checking your account…', '<p role="status">One moment.</p>', [...ways.filter(b => b !== back), { label: 'Go back', back: true, go: () => { live++; } }]);
     call('/ai/status').then(s => {
       if (me !== live || !closeNow) return;
       if (!mine()) return moved();
-      if (s.tier === 'free') return s.trialAvailable ? offer(true) : dialog(wish ? 'Premium is unavailable' : 'Please check your topics', (wish ? '<p>Your account has no Premium right now.' : SORRY + '<p>Premium is unavailable.') + (root.flag('billing') ? ' Check Settings for your options.' : '') + '</p>', ways);
+      if (s.tier === 'free') return s.trialAvailable ? offer(true) : dialog(wish ? 'Premium is unavailable' : 'Please check your topics', (wish ? '<p>Your account has no Premium right now.' : SORRY + '<p>Premium is unavailable.') + (root.flag('billing') ? ' Check Settings for your options.' : '') + '</p>' + FREE, ways);
       if (s.remaining === 0) { const short = s.short || { why: 'limit' }; return failed(Object.assign(new Error(short.why), { info: { ...s, ...short } })); } // short: plans are left, but the money for them is not
       dialog(wish ? 'Let Premium pick the topics?' : 'Read these files with Premium?', (wish ? '<p>From what you wrote: “' + E(goal) + '”</p>' : '') + '<p>' + (s.limit ? 'You have <b>' + s.remaining + ' of ' + s.limit + '</b> Premium plans left.' : 'Developer account: no plan limit.') + '</p>' + (s.limit ? countNote : '') + APART + sentNote, [{ label: wish ? 'Suggest topics' : 'Read with Premium', keep: true, go: () => read(false) }, ...ways]);
     }, e => { if (me === live && closeNow) { if (mine()) failed(e); else moved(); } });
     return true;
   }
+  /* A request written before signing in waits for the next new plan in this tab, once. */
+  const ASK = 'studyHallDemo_ask';
+  const keepAsk = goal => { try { sessionStorage.setItem(ASK, goal); } catch (e) { /* storage blocked: the request has to be written again */ } };
+  const takeAsk = () => { try { const t = suggestOn() && sessionStorage.getItem(ASK); if (t) sessionStorage.removeItem(ASK); return t || ''; } catch (e) { return ''; } };
   /* This draft already has suggested topics, so a new review asks for them again instead of dropping them. */
-  const suggested = draft => wished.has(draft);
+  const suggested = draft => !!(draft.wishes || []).length;
   const filesNote = () => aiOn() ? 'Files stay on this device unless you choose Premium.' : 'Files stay on this device.';
   const returning = () => ['return', 'cancelled', 'card'].includes(new URLSearchParams(location.search).get('premium'));
   function settings() {
@@ -217,5 +223,5 @@
     load(refresh ? 'refresh' : 'status');
   });
 
-  root.StudyHallPremium = { settings, returning, gate, suggestOn, suggested, filesNote, pack };
+  root.StudyHallPremium = { settings, returning, gate, suggestOn, suggested, takeAsk, filesNote, pack };
 })(window);

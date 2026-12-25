@@ -46,15 +46,18 @@ const WISH_EXAMPLES = ['Teach me what the first 2 weeks of macroeconomics usuall
 const examples = () => suggestOn() && !((ikDraft() || {}).sources || []).length ? WISH_EXAMPLES : oneOn() ? ONE_EXAMPLES : steerOn() ? STEER_EXAMPLES : EXAMPLES;
 function goalReadHTML(text) {
   if (!String(text || '').trim()) return '<div class="small">Say which weeks or chapters you need, when your test is, and what you want more or less of.</div>';
-  const g = readGoal(text), day = c => c.k === 'date' ? c.t + ' (' + dayText(g.date) + ')' : c.t;
+  const g = readGoal(text), k = ikDraft(), alone = suggestOn() && !!k && !k.sources.length && (draft.isEdit ? !savedPlan(draft) || goalChanged(draft) : !(draft.topics || []).length) && !((document.getElementById('topicsInput') || {}).value || '').trim();
+  if (alone) { g.chips = g.chips.filter(c => !/^(?:scope|skip|exam|behind)$/.test(c.k)); g.unclear = false; } /* nothing to cut weeks or chapters from: they only help the AI pick topics */
+  const day = c => c.k === 'date' ? c.t + ' (' + dayText(g.date) + ')' : c.t;
   const same = savedPlan(draft) && !goalChanged(draft), vague = g.unclear ? '<div class="small">You name more than one kind of part, such as weeks and chapters, so StudyMeadow cannot tell what to leave out. Name just one kind.</div>' : '';
   return vague + (g.chips.length ? '<div class="small"><b>' + (same ? 'This plan was made with:' : 'Your plan will follow this:') + '</b></div><ul class="ik-steer">' + g.chips.map(c => '<li>' + E(day(c)) + '</li>').join('') + '</ul>'
-    : vague ? '' : '<div class="small">StudyMeadow will look for topics in this. To steer the plan, name weeks or chapters, a test date, or what you want more of.</div>');
+    : vague ? '' : alone ? '<div class="small">Premium can turn this into a list of topics.</div>' : '<div class="small">StudyMeadow will look for topics in this. To steer the plan, name weeks or chapters, a test date, or what you want more of.</div>');
 }
 const E = s => root.esc ? root.esc(s) : String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const uid = () => 'k' + (++IK.seq) + Math.random().toString(36).slice(2, 5);
 const toast = (m, ms) => root.toast && root.toast(m, ms);
-const ikDraft = () => { const d = typeof draft !== 'undefined' ? draft : null; if (d && !d.ik) { const sb = d.isEdit && d.id ? state.subjects.find(x => x.id === d.id) : null; d.ik = { subject: (sb && sb.subjectArea) || '', course: (sb && sb.course) || '', goal: (sb && sb.goal && sb.goal.text) || '', sources: [], links: '' }; } return d && d.ik; };
+let resuming = false; /* a resumed review has its own request: the waiting one stays for the next new plan */
+const ikDraft = () => { const d = typeof draft !== 'undefined' ? draft : null; if (d && !d.ik) { const sb = d.isEdit && d.id ? state.subjects.find(x => x.id === d.id) : null; d.ik = { subject: (sb && sb.subjectArea) || '', course: (sb && sb.course) || '', goal: (sb && sb.goal && sb.goal.text) || (!d.isEdit && !resuming && root.StudyHallPremium && root.StudyHallPremium.takeAsk && root.StudyHallPremium.takeAsk()) || '', sources: [], links: '' }; } return d && d.ik; };
 const repaint = () => root.render && root.render();
 
 /* ---------------- Reading files ---------------- */
@@ -454,7 +457,7 @@ function ikAddLink() {
 }
 function ikRemoveSource(id) { const k = ikDraft(); if (!k) return; k.sources = k.sources.filter(s => s.id !== id); repaint(); }
 function ikExample(i) { const k = ikDraft(); if (!k) return; k.goal = examples()[+i] || ''; repaint(); const g = document.getElementById('ik-goal'); if (g) g.focus(); }
-function draftIk(el) { const k = ikDraft(); if (!k) return; k[el.dataset.k] = el.value; const r = el.dataset.k === 'goal' && document.getElementById('ik-goalread'); if (r) { const h = goalReadHTML(el.value); if (r.dataset.h !== h) { r.dataset.h = h; r.innerHTML = h; } } }
+function draftIk(el) { const k = ikDraft(); if (!k) return; k[el.dataset.k] = el.value; if (el.dataset.k === 'goal' && draft.err === ASK_FIRST) { draft.err = ''; const e = document.getElementById('planErr'); if (e) e.textContent = ''; } const r = el.dataset.k === 'goal' && document.getElementById('ik-goalread'); if (r) { const h = goalReadHTML(el.value); if (r.dataset.h !== h) { r.dataset.h = h; r.innerHTML = h; } } }
 
 /* ---------------- Review ---------------- */
 function flat(rv) { const out = []; rv.mods.forEach(m => m.items.forEach(id => { const it = rv.map[id]; if (it) out.push(it); })); return out; }
@@ -666,19 +669,24 @@ function goalAnswer(p, ai, g) {
   if (g.found === 'none' || (g.found === 'part' && (g.missing || !skills.length))) p.warnings.unshift(g.found === 'none' ? 'Your files do not have what your goal asks for' + (g.missing ? ' (' + g.missing + ')' : '') + ', so nothing was left out. Add a file that has it, or change your goal.' : g.missing ? 'Your files do not have everything your goal asks for. Not found: ' + g.missing + '.' : 'Your files may not have everything your goal asks for.');
   p.inClassOrder = true; p.goalCut = cut ? 'done' : ''; return p;
 }
+/* Topics typed after the goal change what the goal can do. */
+document.addEventListener('input', e => { if (e.target.id === 'topicsInput' && suggestOn()) { const g = document.getElementById('ik-goal'); if (g) draftIk(g); } });
+const ASK_FIRST = 'Write what you want to learn first, such as “the first 2 weeks of macroeconomics”.';
 function ikSuggest() {
   const d = draft, k = ikDraft(); if (!d || !k) return;
-  if (!/\p{L}{2}/u.test(k.goal || '')) { d.err = 'Write what you want to learn first, such as “the first 2 weeks of macroeconomics”.'; repaint(); const g = document.getElementById('ik-goal'); if (g) g.focus(); return; }
+  if (!/\p{L}{2}/u.test(k.goal || '')) { d.err = ASK_FIRST; repaint(); const g = document.getElementById('ik-goal'); if (g) g.focus(); return; }
   d.err = ''; const e = document.getElementById('planErr'); if (e) e.textContent = '';
   startReview(null, null, true);
 }
 function startReview(choice, approved, asked) {
   const d = draft; if (!d) return; const k = ikDraft(); let edit = !!d.isEdit; asked = asked === true;
   const goodNow = k.sources.filter(s => s.status === 'ok');
-  if (!(d.name || '').trim() && goodNow.length && !edit) { const f0 = goodNow.find(s => s.kind === 'file') || goodNow[0]; d.name = String(f0.name || 'My study plan').replace(/\.[a-z0-9]+$/i, '').replace(/[_-]+/g, ' ').trim().slice(0, 60) || 'My study plan'; const pn = document.getElementById('planName'); if (pn) pn.value = d.name; }
+  /* A name that came from an earlier answer is not the student's choice: it says nothing about a new request or a file and gives way. */
+  const auto = !!d.autoName && d.name === d.autoName;
+  if ((auto || !(d.name || '').trim()) && goodNow.length && !edit) { const f0 = goodNow.find(s => s.kind === 'file') || goodNow[0]; d.name = String(f0.name || 'My study plan').replace(/\.[a-z0-9]+$/i, '').replace(/[_-]+/g, ' ').trim().slice(0, 60) || 'My study plan'; if (d.wishes) d.autoName = d.name; const pn = document.getElementById('planName'); if (pn) pn.value = d.name; }
   const box0 = document.getElementById('topicsInput'), own = (!edit && (d.topics || []).length > 0) || !!(box0 && box0.value.trim());
   const wish = !choice && suggestOn() && !k.sources.length && /\p{L}{2}/u.test(k.goal || '') && (asked || (!edit && !own) || root.StudyHallPremium.suggested(d)), said = (choice && choice.wish) || null;
-  if (said && !(d.name || '').trim()) d.name = said.title || 'My study plan';
+  if (said && (auto || !(d.name || '').trim())) d.name = d.autoName = said.title || 'My study plan';
   let name = (d.name || '').trim(); if (!name && !wish) { d.err = 'Enter a subject name.'; repaint(); const f = document.getElementById('planName'); if (f) f.focus(); return; }
   const el = document.getElementById('topicsInput'); const typedText = edit ? (el ? el.value : '') : [(d.topics || []).join('\n'), el ? el.value : ''].join('\n');
   if (k.sources.some(s => s.status === 'reading')) { d.err = 'StudyMeadow is still reading your files. Wait a moment, then try again.'; repaint(); return; }
@@ -691,7 +699,7 @@ function startReview(choice, approved, asked) {
   if (!choice && (good.length || wish) && root.StudyHallPremium) {
     const beforeRead = proceed => (!edit || apart) && confirmReplacement(d, current => { approved = current; proceed(); });
     const next = c => { if (draft === d) startReview(c, approved); };
-    if (root.StudyHallPremium.gate({ draft: d, sources: good, course: k.course, ...(wish ? { goal: k.goal, wish: { names: I.topicNames(k.goal, [k.course, k.subject, name].filter(Boolean).join(' ')).names, asked, own } } : oneOn() ? { goal: k.goal || '', prefs: prefsText(d) } : {}), apart, beforeRead, next })) return;
+    if (root.StudyHallPremium.gate({ draft: d, sources: good, course: k.course, ...(wish ? { goal: k.goal, wish: { names: I.topicNames(k.goal, [k.course, k.subject, auto ? '' : name].filter(Boolean).join(' ')).names, asked, own } } : oneOn() ? { goal: k.goal || '', prefs: prefsText(d) } : {}), apart, beforeRead, next })) return;
   }
   if (!name) { d.err = 'Enter a subject name.'; repaint(); return; }
   const split = apart && choice && choice.ai;
@@ -721,6 +729,7 @@ function startReview(choice, approved, asked) {
     p.warnings.unshift('Premium read your files. AI can make mistakes, so check the list before you build your plan.');
     if (choice.cut) p.warnings.push('Some of your text was too long for Premium, so part of it was left out. Check for missing topics.');
   }
+  if (!said && good.length && (d.wishes || []).length) p.warnings.unshift('This list comes from your files. The topics Premium suggested earlier are not in it. Remove the files to get them back.');
   if (root.flag('spellHint')) p.items.forEach(it => spellCheck(it, p.ctx));
   namesApply(p.items);
   if (daysOn()) p.items.forEach(it => { if (!it.locked) it.days = daysFor(d.topicDays, it); });
@@ -753,7 +762,7 @@ function persist(approved) {
     if (!current || (root.flag('aiPlans') && current.raw && !matches(slots.get(d), current) && !matches(approved, current) && savedDraft(current)?.rv)) return;
     const raw = JSON.stringify({
       rv: { ...rv, map: undefined, items: undefined, all: coverageOn() ? rv.all.map(it => ({ ...it, from: it.from?.slice(0, 3) })) : rv.all },
-      draft: { name: d.name, apart: d.apart, endDate: d.endDate, mode: d.mode, difficulty: d.difficulty, topicsPerDay: d.topicsPerDay, dayMins: d.dayMins, ...(d.autoFill || d.steered ? { offDays: d.offDays, tw: d.tw } : {}), ...(d.steered ? { steered: d.steered } : {}), learnBalance: d.learnBalance, vocabBalance: d.vocabBalance, reviewAmount: d.reviewAmount, ik: { subject: d.ik.subject, course: d.ik.course, goal: d.ik.goal } }
+      draft: { name: d.name, ...(d.wishes ? { wishes: d.wishes, autoName: d.autoName } : {}), apart: d.apart, endDate: d.endDate, mode: d.mode, difficulty: d.difficulty, topicsPerDay: d.topicsPerDay, dayMins: d.dayMins, ...(d.autoFill || d.steered ? { offDays: d.offDays, tw: d.tw } : {}), ...(d.steered ? { steered: d.steered } : {}), learnBalance: d.learnBalance, vocabBalance: d.vocabBalance, reviewAmount: d.reviewAmount, ik: { subject: d.ik.subject, course: d.ik.course, goal: d.ik.goal } }
     });
     storage().setItem(current.key, raw);
     slots.set(d, { key: current.key, raw });
@@ -767,7 +776,7 @@ function clearSaved(d) {
   } catch (e) { /* ignore */ }
 }
 function resumeCardHTML() { const s = savedDraft(); if (!s || !s.rv) return ''; return '<div class="card ik-resume" role="status"><b>You have an unfinished plan: “' + E(s.rv.name || 'New plan') + '”</b><div class="small">Its topic review was not finished, so nothing was scheduled.</div><div class="flex mt"><button class="btn btn-small" onclick="ikResume()">Resume review</button><button class="btn-ghost btn-small" onclick="ikDiscard()">Discard</button></div></div>'; }
-function ikResume() { const current = slot(); if (IK.rv && typeof draft !== 'undefined' && draft && (!root.flag('aiPlans') || matches(slots.get(draft), current))) { state.view = 'review'; repaint(); return; } const s = savedDraft(current); if (!s) return; root.goAdd(); const d = draft; slots.set(d, current); Object.assign(d, s.draft); d.ik = Object.assign({ sources: [], links: '' }, s.draft.ik); const rv = s.rv; rv.map = {}; rv.items = rv.all; rv.all.forEach(i => { rv.map[i.id] = i; }); IK.rv = rv; state.view = 'review'; repaint(); }
+function ikResume() { const current = slot(); if (IK.rv && typeof draft !== 'undefined' && draft && (!root.flag('aiPlans') || matches(slots.get(draft), current))) { state.view = 'review'; repaint(); return; } const s = savedDraft(current); if (!s) return; resuming = true; try { root.goAdd(); ikDraft(); } finally { resuming = false; } const d = draft; slots.set(d, current); Object.assign(d, s.draft); d.ik = Object.assign({ sources: [], links: '' }, s.draft.ik); const rv = s.rv; rv.map = {}; rv.items = rv.all; rv.all.forEach(i => { rv.map[i.id] = i; }); IK.rv = rv; state.view = 'review'; repaint(); }
 function ikDiscard() { clearSaved(); IK.rv = null; repaint(); }
 
 const BADGE = { existing: ['Already in your plan', 'b-typed'], material: ['From your material', 'b-mat'], suggested: ['Suggested by AI', 'b-mat'], typed: ['You typed this', 'b-typed'], interpreted: ['Reworded by StudyMeadow', 'b-interp'], prereq: ['Suggested prerequisite', 'b-pre'], goal: ['From your goal', 'b-goal'], applied: ['Practice on your file', 'b-goal'] };

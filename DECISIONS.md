@@ -3,6 +3,8 @@
 ## 2026-12-25 · Topics from a written request (flag `aiTopics`, off)
 - Kyle asked that a student can write "the first 2 weeks of macroeconomics" or "become a better Java programmer" and get topics that make sense.
 - Part of Premium: same sign-in, 20 plans, $0.75 per member and monthly total. A separate flag, so it can be shown or undone without touching the file reader.
+- Suggested topics are saved with the unfinished review, because the first version lost a paid answer on reload (found by independent QA). A plan name taken from an answer gives way to the next answer or file.
+- 2026-12-25 Kyle raised the AI limit per member from $0.75 to $2.25 a month for AI practice (monthly total unchanged). It is not in the code yet: plans keep their own $0.75, and practice gets a separate $1.50 when it is built, so practice can never use up plans.
 - The AI gets the app's own topic names for that subject and is told to prefer them. It returns only names in an order. Books, links and advice are not asked for and addresses are dropped, because nothing here could check them.
 - The page says that AI chose the topics, how it read the request, that it has not seen the class, and how many topics the app has no entry for.
 - With files the file reader is used, never both. Rejected: mixing them, because "never add topics the material does not name" is the rule for files.
