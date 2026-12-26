@@ -821,3 +821,7 @@ Kyle allowed work on saved data as long as it makes the data safer and never lea
 - Most of the "top five" were out-of-date checks in `simtest/`, not app problems. Practice now says "Start test" (mini tests), the Today card already has a "Start" timer button, a finished Today shows "Completed" instead of Start, `ik-goal` has `aria-labelledby`, and a topic list left undecided (for example "lecture 3 notes") correctly saves no plan. The simulator was fixed to match; it still reports what a student would really not find.
 - Real finding: the day-list arrows are 32px on phones. New flag `tap44` makes them 44px under 600px wide; on by default at Kyle's standing rule for finished no-cost work. Rollback: set its default to false (or `?flag=tap44:off`).
 - Rejected: adding a second stopwatch or a second "Start practice" button to satisfy the old checks.
+
+## 2026-12-26 - A second tab stops asking "Combine both?" once the first tab has answered
+- **Problem:** the autosave test failed now and then in CI. The cause was in the app: with StudyMeadow open in two tabs, the second tab kept asking about combining plans after the first had answered, or asked it needlessly when it read the account between the first tab's upload and its note that plans are combined. It saved nothing until answered. No plans were lost.
+- **Decision:** when that note (the base) appears in storage, a tab that still asks closes the question and saves normally (`accounts.js`, storage listener). A longer wait in the test was rejected: it would have hidden the fault.
