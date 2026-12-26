@@ -548,6 +548,7 @@ const guestState = (name, id = 'g1') => ({ subjects: [subj(id, name)], quickTask
       ok('no page errors when the account check fails at startup', Z4.errs.length === 0, Z4.errs.join(' | ')); for (const c of [Z4]) await c.context().close().catch(() => {}); }
     { const srvA = fakeFirebase(); const N = await open(browser, srvA, { seed: guestState('Chemistry', 'g4') }); await settings(N); await signUp(N, 'nia@example.com');
       await N.waitForSelector('text=Add my plans'); await N.click('text=Add my plans'); await N.waitForSelector('text=I have verified my email');
+      await N.evaluate(() => { Object.defineProperty(document, 'hidden', { value: true, configurable: true }); }); /* this page's own 10 second check must not notice first: the reload below should */
       Object.values(srvA.users)[0].verified = true; // confirmed elsewhere; this device has plans and the account has no cloud copy yet
       let nf = 1; await N.context().route('**/documents/users/**', r => { if (r.request().method() === 'GET' && nf-- > 0) return r.abort(); return r.fallback(); });
       await N.reload(); await N.waitForSelector('#navDash'); await N.click('#navSet'); for (let i = 0; i < 100 && nf > 0; i++) await N.waitForTimeout(200); await N.waitForTimeout(2500); // wait until the read really failed (a slow machine may not have asked yet)
