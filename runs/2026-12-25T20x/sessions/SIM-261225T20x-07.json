@@ -1,0 +1,250 @@
+{
+ "persona": {
+  "key": "efficiency-pro",
+  "label": "Highly organized student who wants efficiency",
+  "age": 17,
+  "tech": 4,
+  "patience": 4,
+  "focus": "plan",
+  "device": "desktop",
+  "hours": 3,
+  "messy": 0.1,
+  "power": true,
+  "subjects": [
+   "Physics",
+   "Calculus",
+   "AP US History"
+  ],
+  "id": "SIM-261225T20x-07",
+  "name": "Diego",
+  "planName": "Physics",
+  "topicsText": "momentum, Energy conservation, kinematics, Newton's laws",
+  "daysToDeadline": 33,
+  "seed": 441949958
+ },
+ "device": "desktop",
+ "steps": [
+  {
+   "name": "first impression",
+   "ok": true,
+   "ms": 441,
+   "clicks": 0,
+   "newFindings": 0
+  },
+  {
+   "name": "get a plan",
+   "ok": true,
+   "ms": 5073,
+   "clicks": 6,
+   "newFindings": 1
+  },
+  {
+   "name": "look at today",
+   "ok": true,
+   "ms": 7,
+   "clicks": 0,
+   "newFindings": 0
+  },
+  {
+   "name": "practice questions",
+   "ok": true,
+   "ms": 3480,
+   "clicks": 2,
+   "newFindings": 1
+  },
+  {
+   "name": "flashcards",
+   "ok": true,
+   "ms": 1195,
+   "clicks": 7,
+   "newFindings": 0
+  },
+  {
+   "name": "settings",
+   "ok": true,
+   "ms": 218,
+   "clicks": 1,
+   "newFindings": 1
+  },
+  {
+   "name": "stress inputs",
+   "ok": true,
+   "ms": 1303,
+   "clicks": 4,
+   "newFindings": 1
+  },
+  {
+   "name": "stopwatch",
+   "ok": true,
+   "ms": 1734,
+   "clicks": 1,
+   "newFindings": 0
+  },
+  {
+   "name": "come back later",
+   "ok": true,
+   "ms": 620,
+   "clicks": 0,
+   "newFindings": 0
+  },
+  {
+   "name": "export data",
+   "ok": true,
+   "ms": 277,
+   "clicks": 2,
+   "newFindings": 0
+  }
+ ],
+ "findings": [
+  {
+   "sev": "a11y",
+   "kind": "unlabeled-input",
+   "area": "get a plan",
+   "text": "1 form field(s) on plan-form have no label."
+  },
+  {
+   "sev": "friction",
+   "kind": "cannot-find",
+   "area": "practice questions",
+   "text": "Looked for \"Start practice\" and could not find it on this screen."
+  },
+  {
+   "sev": "friction",
+   "kind": "no-hours",
+   "area": "settings",
+   "text": "Could not find where to say how many hours per day are available."
+  },
+  {
+   "sev": "a11y",
+   "kind": "unlabeled-input",
+   "area": "stress inputs",
+   "text": "1 form field(s) on long-names have no label."
+  },
+  {
+   "sev": "env",
+   "kind": "third-party-blocked",
+   "area": "export data",
+   "text": "2 request(s) to another site failed in this test run (e.g. console: Access to fetch at 'studyhall-youtube-proxy.12kyleheadrick.workers.dev from origin 'http://127.0.0.1:). Often a test-origin/CORS limit, not an app bug."
+  }
+ ],
+ "pageErrors": [
+  "console: Access to fetch at 'https://studyhall-youtube-proxy.12kyleheadrick.workers.dev/?subject=Physics&topic=Momentum&level=Moderate' from origin 'http://127.0.0.1:8765' has been blocked by CORS policy: The 'Access-Control-Allow-Origin' header has a value 'https://studymeadow.app' that is not equal to the supplied origin. Have the server send the header with a valid value.",
+  "console: Failed to load resource: net::ERR_FAILED"
+ ],
+ "clicks": 23,
+ "gaveUp": false,
+ "probes": {
+  "first-screen": {
+   "horizontalOverflow": false,
+   "controls": 7,
+   "smallTargets": [],
+   "unnamedControls": [],
+   "inputsWithoutLabel": 0,
+   "imagesNoAlt": 0,
+   "lowContrast": [],
+   "minFontPx": 12,
+   "visibleTextChars": 513
+  },
+  "plan-form": {
+   "horizontalOverflow": false,
+   "controls": 18,
+   "smallTargets": [],
+   "unnamedControls": [],
+   "inputsWithoutLabel": 1,
+   "imagesNoAlt": 0,
+   "lowContrast": [],
+   "minFontPx": 13,
+   "visibleTextChars": 428
+  },
+  "today": {
+   "horizontalOverflow": false,
+   "controls": 26,
+   "smallTargets": [],
+   "unnamedControls": [],
+   "inputsWithoutLabel": 0,
+   "imagesNoAlt": 0,
+   "lowContrast": [],
+   "minFontPx": 12,
+   "visibleTextChars": 564
+  },
+  "flashcards": {
+   "horizontalOverflow": false,
+   "controls": 24,
+   "smallTargets": [],
+   "unnamedControls": [],
+   "inputsWithoutLabel": 0,
+   "imagesNoAlt": 0,
+   "lowContrast": [],
+   "minFontPx": 13,
+   "visibleTextChars": 628
+  },
+  "settings": {
+   "horizontalOverflow": false,
+   "controls": 50,
+   "smallTargets": [],
+   "unnamedControls": [],
+   "inputsWithoutLabel": 0,
+   "imagesNoAlt": 0,
+   "lowContrast": [],
+   "minFontPx": 13,
+   "visibleTextChars": 2190
+  },
+  "long-names": {
+   "horizontalOverflow": false,
+   "controls": 23,
+   "smallTargets": [],
+   "unnamedControls": [],
+   "inputsWithoutLabel": 1,
+   "imagesNoAlt": 0,
+   "lowContrast": [],
+   "minFontPx": 13,
+   "visibleTextChars": 775
+  }
+ },
+ "startedAt": 1798247431972,
+ "loadMs": 364,
+ "firstScreenButtons": 5,
+ "tasksOnToday": 2,
+ "misses": 1,
+ "totalMs": 14348,
+ "review": {
+  "label": "AI-GENERATED SIMULATED FEEDBACK — not a real student review",
+  "draft": false,
+  "rating": 3,
+  "short": "★★★☆☆ I used it as highly organized student who wants efficiency. The Today list was the strongest part. My main issue: 1 form field(s) on plan-form have no label. Suggestion: add <label for> or aria-label. I am undecided until that is addressed.",
+  "favoriteFeature": "the Today list",
+  "biggestFrustration": "1 form field(s) on plan-form have no label.",
+  "mostImportantSuggestion": "Add <label for> or aria-label.",
+  "wouldContinue": "maybe",
+  "answers": {
+   "1 liked most": "The Today list worked smoothly for me.",
+   "2 disliked": "1 form field(s) on plan-form have no label.",
+   "3 confused": "Looked for \"Start practice\" and could not find it on this screen.",
+   "4 unnecessary": "Nothing felt unnecessary in what I used.",
+   "5 hard to find": "I looked for \"Start practice\" and could not find it.",
+   "6 worked well": "the Today list, flashcards, the stopwatch, my plan still being there when I came back, export.",
+   "7 slow/frustrating": "the app threw errors in the background",
+   "8 expected but missing": "Could not find where to say how many hours per day are available.",
+   "9 use again if": "If this got fixed: Add <label for> or aria-label.",
+   "10 stop using if": "The friction above keeps happening.",
+   "11 would change": "Add <label for> or aria-label.",
+   "12 recommend": "Maybe, once the rough spots are smoothed out."
+  },
+  "completedSteps": "10/10",
+  "liked": [
+   "The Today list worked smoothly."
+  ],
+  "disliked": [
+   "1 form field(s) on plan-form have no label.",
+   "Looked for \"Start practice\" and could not find it on this screen.",
+   "Could not find where to say how many hours per day are available.",
+   "1 form field(s) on long-names have no label."
+  ],
+  "suggestions": [
+   "Add <label for> or aria-label.",
+   "Use the plain word students expect and keep it near the related content.",
+   "Make hours discoverable from the plan or Today screen.",
+   "Confirm on the deployed site; if real, show a calm fallback instead of failing."
+  ]
+ }
+}

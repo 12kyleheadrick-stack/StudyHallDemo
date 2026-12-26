@@ -1,0 +1,120 @@
+{
+ "persona": {
+  "key": "own-way-answers",
+  "journey": "own-way-answers",
+  "label": "Student who types answers their own way",
+  "age": 26,
+  "tech": 2,
+  "patience": 3,
+  "focus": "practice",
+  "device": "desktop",
+  "hours": 2,
+  "messy": 0,
+  "subjects": [
+   "Algebra"
+  ],
+  "id": "SIM-261225T20x-03",
+  "name": "Tariq",
+  "planName": "Algebra",
+  "topicsText": "domain and range\nlinear equations\ninequalities",
+  "daysToDeadline": 54,
+  "seed": 438642470
+ },
+ "device": "desktop",
+ "steps": [
+  {
+   "name": "first impression",
+   "ok": true,
+   "ms": 489,
+   "clicks": 0,
+   "newFindings": 0
+  },
+  {
+   "name": "get a plan",
+   "ok": true,
+   "ms": 794,
+   "clicks": 0,
+   "newFindings": 0
+  },
+  {
+   "name": "type answers their own way",
+   "ok": false,
+   "error": "locator.click: Timeout 30000ms exceeded.",
+   "ms": 30339,
+   "clicks": 0,
+   "newFindings": 1
+  }
+ ],
+ "findings": [
+  {
+   "sev": "bug",
+   "kind": "step-failed",
+   "area": "type answers their own way",
+   "text": "While trying to \"type answers their own way\": locator.click: Timeout 30000ms exceeded."
+  },
+  {
+   "sev": "env",
+   "kind": "third-party-blocked",
+   "area": "type answers their own way",
+   "text": "2 request(s) to another site failed in this test run (e.g. console: Access to fetch at 'studyhall-youtube-proxy.12kyleheadrick.workers.dev from origin 'http://127.0.0.1:). Often a test-origin/CORS limit, not an app bug."
+  }
+ ],
+ "pageErrors": [
+  "console: Access to fetch at 'https://studyhall-youtube-proxy.12kyleheadrick.workers.dev/?subject=Algebra&topic=Quadratic+formula&level=Moderate' from origin 'http://127.0.0.1:8765' has been blocked by CORS policy: The 'Access-Control-Allow-Origin' header has a value 'https://studymeadow.app' that is not equal to the supplied origin. Have the server send the header with a valid value.",
+  "console: Failed to load resource: net::ERR_FAILED"
+ ],
+ "clicks": 0,
+ "gaveUp": false,
+ "probes": {
+  "first-screen": {
+   "horizontalOverflow": false,
+   "controls": 7,
+   "smallTargets": [],
+   "unnamedControls": [],
+   "inputsWithoutLabel": 0,
+   "imagesNoAlt": 0,
+   "lowContrast": [],
+   "minFontPx": 12,
+   "visibleTextChars": 513
+  }
+ },
+ "startedAt": 1798247382950,
+ "loadMs": 377,
+ "firstScreenButtons": 5,
+ "totalMs": 31622,
+ "review": {
+  "label": "AI-GENERATED SIMULATED FEEDBACK — not a real student review",
+  "draft": false,
+  "rating": 3,
+  "short": "★★★☆☆ While trying to \"type answers their own way\": locator.click: Timeout 30000ms exceeded. That's the problem. Creating a plan was fine. I do not have time to fight an app.",
+  "favoriteFeature": "creating a plan",
+  "biggestFrustration": "While trying to \"type answers their own way\": locator.click: Timeout 30000ms exceeded.",
+  "mostImportantSuggestion": "See the step name and error in the finding.",
+  "wouldContinue": "maybe",
+  "answers": {
+   "1 liked most": "Creating a plan worked smoothly for me.",
+   "2 disliked": "While trying to \"type answers their own way\": locator.click: Timeout 30000ms exceeded.",
+   "3 confused": "Nothing confused me in the parts I tried.",
+   "4 unnecessary": "Nothing felt unnecessary in what I used.",
+   "5 hard to find": "Everything I looked for was findable.",
+   "6 worked well": "creating a plan.",
+   "7 slow/frustrating": "type answers their own way took 30s; the app threw errors in the background",
+   "8 expected but missing": "Nothing I expected was missing in the parts I tried.",
+   "9 use again if": "If this got fixed: See the step name and error in the finding.",
+   "10 stop using if": "It keeps breaking or loses my work.",
+   "11 would change": "See the step name and error in the finding.",
+   "12 recommend": "Maybe, once the rough spots are smoothed out."
+  },
+  "completedSteps": "2/3",
+  "liked": [
+   "Creating a plan worked smoothly."
+  ],
+  "disliked": [
+   "While trying to \"type answers their own way\": locator.click: Timeout 30000ms exceeded."
+  ],
+  "suggestions": [
+   "See the step name and error in the finding.",
+   "Confirm on the deployed site; if real, show a calm fallback instead of failing."
+  ]
+ }
+}

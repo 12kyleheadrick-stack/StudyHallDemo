@@ -1,0 +1,176 @@
+{
+ "persona": {
+  "key": "distractible",
+  "label": "Easily distracted; abandons tasks mid-way",
+  "age": 16,
+  "tech": 3,
+  "patience": 1,
+  "focus": "practice",
+  "device": "phone",
+  "hours": 1,
+  "messy": 0.5,
+  "abandons": true,
+  "subjects": [
+   "Algebra",
+   "Biology"
+  ],
+  "rare": true,
+  "id": "SIM-261225T20x-02",
+  "name": "Mina",
+  "planName": "Algebra",
+  "topicsText": "systems of equations\nLinear equations\nFactoring\ninequalities",
+  "daysToDeadline": 47,
+  "seed": 565348081
+ },
+ "device": "phone",
+ "steps": [
+  {
+   "name": "first impression",
+   "ok": true,
+   "ms": 472,
+   "clicks": 0,
+   "newFindings": 0
+  },
+  {
+   "name": "get a plan",
+   "ok": true,
+   "ms": 5088,
+   "clicks": 6,
+   "newFindings": 1
+  },
+  {
+   "name": "look at today",
+   "ok": true,
+   "ms": 7,
+   "clicks": 0,
+   "newFindings": 0
+  },
+  {
+   "name": "practice questions",
+   "ok": true,
+   "ms": 3562,
+   "clicks": 2,
+   "newFindings": 1
+  },
+  {
+   "name": "stopwatch",
+   "ok": true,
+   "ms": 1731,
+   "clicks": 1,
+   "newFindings": 0
+  },
+  {
+   "name": "come back later",
+   "ok": true,
+   "ms": 633,
+   "clicks": 0,
+   "newFindings": 0
+  }
+ ],
+ "findings": [
+  {
+   "sev": "a11y",
+   "kind": "unlabeled-input",
+   "area": "get a plan",
+   "text": "1 form field(s) on plan-form have no label."
+  },
+  {
+   "sev": "friction",
+   "kind": "cannot-find",
+   "area": "practice questions",
+   "text": "Looked for \"Start practice\" and could not find it on this screen."
+  },
+  {
+   "sev": "env",
+   "kind": "third-party-blocked",
+   "area": "come back later",
+   "text": "2 request(s) to another site failed in this test run (e.g. console: Access to fetch at 'studyhall-youtube-proxy.12kyleheadrick.workers.dev from origin 'http://127.0.0.1:). Often a test-origin/CORS limit, not an app bug."
+  }
+ ],
+ "pageErrors": [
+  "console: Access to fetch at 'https://studyhall-youtube-proxy.12kyleheadrick.workers.dev/?subject=Algebra&topic=Systems+of+equations&level=Moderate' from origin 'http://127.0.0.1:8765' has been blocked by CORS policy: The 'Access-Control-Allow-Origin' header has a value 'https://studymeadow.app' that is not equal to the supplied origin. Have the server send the header with a valid value.",
+  "console: Failed to load resource: net::ERR_FAILED"
+ ],
+ "clicks": 9,
+ "gaveUp": false,
+ "probes": {
+  "first-screen": {
+   "horizontalOverflow": false,
+   "controls": 7,
+   "smallTargets": [],
+   "unnamedControls": [],
+   "inputsWithoutLabel": 0,
+   "imagesNoAlt": 0,
+   "lowContrast": [],
+   "minFontPx": 12,
+   "visibleTextChars": 513
+  },
+  "plan-form": {
+   "horizontalOverflow": false,
+   "controls": 18,
+   "smallTargets": [
+    "Privacy policy"
+   ],
+   "unnamedControls": [],
+   "inputsWithoutLabel": 1,
+   "imagesNoAlt": 0,
+   "lowContrast": [],
+   "minFontPx": 12.48,
+   "visibleTextChars": 416
+  },
+  "today": {
+   "horizontalOverflow": false,
+   "controls": 26,
+   "smallTargets": [],
+   "unnamedControls": [],
+   "inputsWithoutLabel": 0,
+   "imagesNoAlt": 0,
+   "lowContrast": [],
+   "minFontPx": 12,
+   "visibleTextChars": 573
+  }
+ },
+ "startedAt": 1798247371416,
+ "loadMs": 371,
+ "firstScreenButtons": 5,
+ "tasksOnToday": 2,
+ "misses": 1,
+ "totalMs": 11493,
+ "review": {
+  "label": "AI-GENERATED SIMULATED FEEDBACK — not a real student review",
+  "draft": false,
+  "rating": 4,
+  "short": "★★★★☆ ok so the Today list was actually fine. But 1 form field(s) on plan-form have no label. Would use again.",
+  "favoriteFeature": "the Today list",
+  "biggestFrustration": "1 form field(s) on plan-form have no label.",
+  "mostImportantSuggestion": "Add <label for> or aria-label.",
+  "wouldContinue": "yes",
+  "answers": {
+   "1 liked most": "The Today list worked smoothly for me.",
+   "2 disliked": "1 form field(s) on plan-form have no label.",
+   "3 confused": "Looked for \"Start practice\" and could not find it on this screen.",
+   "4 unnecessary": "Nothing felt unnecessary in what I used.",
+   "5 hard to find": "I looked for \"Start practice\" and could not find it.",
+   "6 worked well": "the Today list, the stopwatch, my plan still being there when I came back.",
+   "7 slow/frustrating": "the app threw errors in the background",
+   "8 expected but missing": "Nothing I expected was missing in the parts I tried.",
+   "9 use again if": "If this got fixed: Add <label for> or aria-label.",
+   "10 stop using if": "The friction above keeps happening.",
+   "11 would change": "Add <label for> or aria-label.",
+   "12 recommend": "Yes, to friends who want something simple."
+  },
+  "completedSteps": "6/6",
+  "liked": [
+   "The Today list worked smoothly."
+  ],
+  "disliked": [
+   "1 form field(s) on plan-form have no label.",
+   "Looked for \"Start practice\" and could not find it on this screen."
+  ],
+  "suggestions": [
+   "Add <label for> or aria-label.",
+   "Use the plain word students expect and keep it near the related content.",
+   "Confirm on the deployed site; if real, show a calm fallback instead of failing."
+  ]
+ }
+}

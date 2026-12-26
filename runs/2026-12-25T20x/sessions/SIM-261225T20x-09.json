@@ -1,0 +1,234 @@
+{
+ "persona": {
+  "key": "techie",
+  "label": "Tech-comfortable student expecting advanced features",
+  "age": 19,
+  "tech": 5,
+  "patience": 4,
+  "focus": "explore",
+  "device": "desktop",
+  "hours": 3,
+  "messy": 0.1,
+  "power": true,
+  "edgeCases": true,
+  "subjects": [
+   "Computer Science",
+   "Linear Algebra"
+  ],
+  "id": "SIM-261225T20x-09",
+  "name": "Theo",
+  "planName": "Linear Algebra",
+  "topicsText": "exponents\nInequalities\nQuadratic formula \nfactoring",
+  "daysToDeadline": 57,
+  "seed": 235320738
+ },
+ "device": "desktop",
+ "steps": [
+  {
+   "name": "first impression",
+   "ok": true,
+   "ms": 476,
+   "clicks": 0,
+   "newFindings": 0
+  },
+  {
+   "name": "get a plan",
+   "ok": true,
+   "ms": 4968,
+   "clicks": 6,
+   "newFindings": 1
+  },
+  {
+   "name": "look at today",
+   "ok": true,
+   "ms": 7,
+   "clicks": 0,
+   "newFindings": 0
+  },
+  {
+   "name": "flashcards",
+   "ok": true,
+   "ms": 1208,
+   "clicks": 7,
+   "newFindings": 0
+  },
+  {
+   "name": "settings",
+   "ok": true,
+   "ms": 212,
+   "clicks": 1,
+   "newFindings": 1
+  },
+  {
+   "name": "stress inputs",
+   "ok": true,
+   "ms": 1275,
+   "clicks": 4,
+   "newFindings": 1
+  },
+  {
+   "name": "stopwatch",
+   "ok": true,
+   "ms": 1740,
+   "clicks": 1,
+   "newFindings": 0
+  },
+  {
+   "name": "come back later",
+   "ok": true,
+   "ms": 545,
+   "clicks": 0,
+   "newFindings": 0
+  },
+  {
+   "name": "export data",
+   "ok": true,
+   "ms": 280,
+   "clicks": 2,
+   "newFindings": 0
+  }
+ ],
+ "findings": [
+  {
+   "sev": "a11y",
+   "kind": "unlabeled-input",
+   "area": "get a plan",
+   "text": "1 form field(s) on plan-form have no label."
+  },
+  {
+   "sev": "friction",
+   "kind": "no-hours",
+   "area": "settings",
+   "text": "Could not find where to say how many hours per day are available."
+  },
+  {
+   "sev": "a11y",
+   "kind": "unlabeled-input",
+   "area": "stress inputs",
+   "text": "1 form field(s) on long-names have no label."
+  },
+  {
+   "sev": "env",
+   "kind": "third-party-blocked",
+   "area": "export data",
+   "text": "2 request(s) to another site failed in this test run (e.g. console: Access to fetch at 'studyhall-youtube-proxy.12kyleheadrick.workers.dev from origin 'http://127.0.0.1:). Often a test-origin/CORS limit, not an app bug."
+  }
+ ],
+ "pageErrors": [
+  "console: Access to fetch at 'https://studyhall-youtube-proxy.12kyleheadrick.workers.dev/?subject=Linear+Algebra&topic=Exponents&level=Moderate' from origin 'http://127.0.0.1:8765' has been blocked by CORS policy: The 'Access-Control-Allow-Origin' header has a value 'https://studymeadow.app' that is not equal to the supplied origin. Have the server send the header with a valid value.",
+  "console: Failed to load resource: net::ERR_FAILED"
+ ],
+ "clicks": 21,
+ "gaveUp": false,
+ "probes": {
+  "first-screen": {
+   "horizontalOverflow": false,
+   "controls": 7,
+   "smallTargets": [],
+   "unnamedControls": [],
+   "inputsWithoutLabel": 0,
+   "imagesNoAlt": 0,
+   "lowContrast": [],
+   "minFontPx": 12,
+   "visibleTextChars": 513
+  },
+  "plan-form": {
+   "horizontalOverflow": false,
+   "controls": 18,
+   "smallTargets": [],
+   "unnamedControls": [],
+   "inputsWithoutLabel": 1,
+   "imagesNoAlt": 0,
+   "lowContrast": [],
+   "minFontPx": 13,
+   "visibleTextChars": 428
+  },
+  "today": {
+   "horizontalOverflow": false,
+   "controls": 26,
+   "smallTargets": [],
+   "unnamedControls": [],
+   "inputsWithoutLabel": 0,
+   "imagesNoAlt": 0,
+   "lowContrast": [],
+   "minFontPx": 12,
+   "visibleTextChars": 578
+  },
+  "flashcards": {
+   "horizontalOverflow": false,
+   "controls": 24,
+   "smallTargets": [],
+   "unnamedControls": [],
+   "inputsWithoutLabel": 0,
+   "imagesNoAlt": 0,
+   "lowContrast": [],
+   "minFontPx": 13,
+   "visibleTextChars": 692
+  },
+  "settings": {
+   "horizontalOverflow": false,
+   "controls": 50,
+   "smallTargets": [],
+   "unnamedControls": [],
+   "inputsWithoutLabel": 0,
+   "imagesNoAlt": 0,
+   "lowContrast": [],
+   "minFontPx": 13,
+   "visibleTextChars": 2197
+  },
+  "long-names": {
+   "horizontalOverflow": false,
+   "controls": 23,
+   "smallTargets": [],
+   "unnamedControls": [],
+   "inputsWithoutLabel": 1,
+   "imagesNoAlt": 0,
+   "lowContrast": [],
+   "minFontPx": 13,
+   "visibleTextChars": 775
+  }
+ },
+ "startedAt": 1798247454726,
+ "loadMs": 362,
+ "firstScreenButtons": 5,
+ "tasksOnToday": 2,
+ "totalMs": 10711,
+ "review": {
+  "label": "AI-GENERATED SIMULATED FEEDBACK — not a real student review",
+  "draft": false,
+  "rating": 4,
+  "short": "★★★★☆ The Today list is solid. Friction: 1 form field(s) on plan-form have no label. I would want: add <label for> or aria-label. Usable daily.",
+  "favoriteFeature": "the Today list",
+  "biggestFrustration": "1 form field(s) on plan-form have no label.",
+  "mostImportantSuggestion": "Add <label for> or aria-label.",
+  "wouldContinue": "yes",
+  "answers": {
+   "1 liked most": "The Today list worked smoothly for me.",
+   "2 disliked": "1 form field(s) on plan-form have no label.",
+   "3 confused": "Nothing confused me in the parts I tried.",
+   "4 unnecessary": "Nothing felt unnecessary in what I used.",
+   "5 hard to find": "Everything I looked for was findable.",
+   "6 worked well": "the Today list, flashcards, the stopwatch, my plan still being there when I came back, export.",
+   "7 slow/frustrating": "the app threw errors in the background",
+   "8 expected but missing": "Could not find where to say how many hours per day are available.",
+   "9 use again if": "If this got fixed: Add <label for> or aria-label.",
+   "10 stop using if": "The friction above keeps happening.",
+   "11 would change": "Add <label for> or aria-label.",
+   "12 recommend": "Yes, to friends who want something simple."
+  },
+  "completedSteps": "9/9",
+  "liked": [
+   "The Today list worked smoothly."
+  ],
+  "disliked": [
+   "1 form field(s) on plan-form have no label.",
+   "Could not find where to say how many hours per day are available.",
+   "1 form field(s) on long-names have no label."
+  ],
+  "suggestions": [
+   "Add <label for> or aria-label.",
+   "Make hours discoverable from the plan or Today screen.",
+   "Confirm on the deployed site; if real, show a calm fallback instead of failing."
+  ]
+ }
+}
