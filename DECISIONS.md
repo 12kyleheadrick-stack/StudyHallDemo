@@ -806,3 +806,10 @@ Kyle allowed work on saved data as long as it makes the data safer and never lea
 - What the button was needed for now happens alone: a failed save is tried again (30 s, then doubling, up to 10 minutes), coming back online saves at once, and coming back to a tab after one minute (was five) fetches what other devices saved. That is at most one extra read per return to the tab.
 - Signing out still saves first. If that fails and work would be lost (shared computer, or a full browser), the student can try again, stay signed in, or sign out anyway. "Try again" shows only when a save is possible; otherwise the message says why (email not confirmed, a question to answer).
 - Undo: revert the pull request. No saved data changed shape. Tests: `tests/autosave.e2e.js`.
+
+## 2026-12-26 - Profile menu and sign-in screens (flag `profileMenu`, off)
+- Kyle: a profile icon at the top right with everything in a dropdown, and signing in "like other apps". Hidden until Kyle approves the screenshots.
+- The menu replaces the Settings tab. Themes and sound are inside the menu itself; longer things (backup, deleting the account) stay on the Settings page and the menu opens it at the right place.
+- Sign-in is a page, not a pop-up: it holds the confirm-email and combine steps too, and works with password managers. The rules did not change (18+, shared computer, email confirmed before anything uploads). `accounts.js` stays the only code that touches accounts.
+- Not included: "Sign in with Google". It needs changes in the Firebase console and in the security policy of the page.
+- Undo: set the flag to false.

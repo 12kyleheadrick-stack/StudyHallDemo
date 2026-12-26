@@ -170,13 +170,13 @@
     if (host.pauseTimer) host.pauseTimer(key); /* a guest timer left running would count these hours for the guest */
     host.switchStore(st, key, local);
     var owner = session, mine = ++firstSeq; /* firstSeq: once a retry has started, an older first read may no longer change the account's status */
-    ui.starting = true; /* until the account has been read and the combine question decided, nothing uploads (not even on sign-out) */
+    ui.unread = true; ui.starting = true; /* unread: nothing is known about this account yet; starting: until the account has been read and the combine question decided, nothing uploads (not even on sign-out) */
     setTimeout(function () { if (current(owner) && ui.starting) { firstSeq++; tries = 0; startCheck(owner); } }, 31000); /* a first read that never answers is tried again on its own */
     return lookup().then(function (ok) {
       requireCurrent(owner);
-      if (!ok) { if (current(owner)) ui.starting = false; ui.msg = 'We sent you a verification email. Open it and tap the link. When you come back to this tab we will notice on our own.'; host.render(); return null; }
+      if (!ok) { if (current(owner)) ui.starting = ui.unread = false; ui.msg = 'We sent you a verification email. Open it and tap the link. When you come back to this tab we will notice on our own.'; host.render(); return null; }
       return backend.get(session.uid).then(function (remote) {
-        if (current(owner)) ui.starting = false;
+        if (current(owner)) ui.starting = ui.unread = false;
         requireCurrent(owner);
         if (remote && hasData(host.getState()) && !getEngine().baseExists()) { ui.choice = true; host.render(); return null; }
         return syncNow({ force: true });
@@ -390,6 +390,8 @@
       else if (!deleting(session)) h += '<div class="small mt" id="acctAuto">Your plans save to your account by themselves. Sign in on another device and they are there too.</div>';
       h += '<div class="flex mt"><button class="btn btn-small" onclick="acct(\'signOut\')">Sign out</button><button class="btn btn-small" onclick="acct(\'del\')">' + (ui.confirmDelete ? 'Really delete my account and cloud data?' : 'Delete my account') + '</button></div>';
       if (ui.confirmDelete && root.flag('premiumPay')) h += '<p class="small mt">Paid time that is left is lost, and plans made with Premium on this device become view only.</p>';
+    } else if (root.flag('profileMenu')) {
+      h += '<div class="small">Optional. With an account your plans are on every device you use (ages 18 and up). Without one, StudyMeadow works fully and stays in this browser only.</div><div class="flex mt"><button class="btn" onclick="pfAuth(\'up\')">Create account</button><button class="btn-ghost" onclick="pfAuth(\'in\')">Sign in</button></div>';
     } else {
       h += '<div class="small">Optional. Sign in to keep your plans on every device (accounts are for ages 18 and up). Without an account, StudyMeadow works fully and stays on this browser only.</div>';
       h += '<div class="mt"><label class="label" for="acctEmail">Email</label><input id="acctEmail" type="email" autocomplete="username" ' + inp + '></div><div class="mt"><label class="label" for="acctPw">Password</label><input id="acctPw" type="password" autocomplete="current-password" ' + inp + '></div>';
@@ -443,7 +445,7 @@
           return syncNow({ force: true, adoptAlways: !getEngine().baseExists() });
         }).then(function () { ui.busy = false; host.render(); }, function (e) {
           /* The cloud could not be read, so the choice has not been made: go back to waiting, and try again on the next check. */
-          if (session === owner && current(owner)) { session.emailVerified = false; saveSession(); }
+          if (session === owner && current(owner)) { session.emailVerified = false; ui.unread = true; saveSession(); }
           ui.busy = false; fail(e);
         });
       }, function () { watching = false; });
@@ -467,6 +469,11 @@
     }
     return api;
   }
-  var api = { uid: function () { return session && session.uid; }, store: function () { return session && store(session.shared); }, init: init, storage: storage, card: card, act: function (a, b) { if (removing) return; if (session && !current(session)) { host.render(); return; } var f = acts[a]; if (f) return f(b); }, changed: function () { if (session && session.emailVerified) schedule(); }, accountId: function () { return current(session) ? session.uid : null; }, active: function () { return current(session); }, verified: function () { return !!(current(session) && session.emailVerified); }, token: function () { return refresh(false); }, wantsSettings: function () { return !!(ui.verifyCode || ui.resetCode); } };
+  /* What the profile menu and the sign-in screens draw from (profile.js). A copy: changing it changes nothing here. */
+  function info() {
+    return { ready: ready(), active: !!session, moved: !!(session && !current(session)), email: session ? session.email : '', shared: !!(session && session.shared), verified: !!(session && session.emailVerified), removing: !!removing, deleting: !!(session && deleting(session)),
+      busy: !!ui.busy, starting: !!ui.starting, unread: !!ui.unread, err: ui.err || '', msg: ui.msg || '', choice: !!ui.choice, addGuest: !!(session && ui.addGuest), confirmSignOut: !!ui.confirmSignOut, verifyCode: !!ui.verifyCode, resetCode: !!ui.resetCode };
+  }
+  var api = { info: info, uid: function () { return session && session.uid; }, store: function () { return session && store(session.shared); }, init: init, storage: storage, card: card, act: function (a, b) { if (removing) return; if (session && !current(session)) { host.render(); return; } var f = acts[a]; if (f) return f(b); }, changed: function () { if (session && session.emailVerified) schedule(); }, accountId: function () { return current(session) ? session.uid : null; }, active: function () { return current(session); }, verified: function () { return !!(current(session) && session.emailVerified); }, token: function () { return refresh(false); }, wantsSettings: function () { return !!(ui.verifyCode || ui.resetCode); } };
   root.StudyHallAccounts = api;
 })(window);
