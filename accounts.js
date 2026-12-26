@@ -487,6 +487,9 @@
       } else if (event.key === SESSION_KEY && ui.addGuest && answeredElsewhere()) {
         /* The plans are stored just before the answer, so this tab now opens the same ones. */
         ui.addGuest = false; ui.busy = true; host.render(); begin().then(function () { ui.busy = false; host.render(); }, fail);
+      } else if (event.newValue && ui.choice && current(session) && event.key === S.keys.base(session.uid)) {
+        /* Another tab combined the plans, or saved them just after this tab read the account. The plans are stored just before that note, so there is nothing left to ask. */
+        ui.choice = null; syncNow({ force: true });
       }
     });
     try {
