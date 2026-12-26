@@ -157,7 +157,7 @@ const Q = require('./lib/qa'); const t = Q.counter();
       await view.evaluate(fields=>{
         for(const [id,value] of Object.entries(fields))document.getElementById(id).value=value;
       },pending);
-      await view.locator('#navSet').click();
+      await view.locator('#pfBtn').click(); await view.locator('#pfAll').click();
       await view.locator('.tf-back').click();
       check('unsaved module, material and link fields survive Settings',await view.evaluate(fields=>
         Object.entries(fields).every(([id,value])=>document.getElementById(id).value===value),pending));
@@ -167,7 +167,7 @@ const Q = require('./lib/qa'); const t = Q.counter();
       check('Cancel restores dashboard without saving',Math.abs(await scroll()-before)<2 &&
         await edit.evaluate(e=>e===document.activeElement && !state.subjects[0].topics.includes('Practice only')));
     }
-    await view.locator('#navSet').click();
+    await view.locator('#pfBtn').click(); await view.locator('#pfAll').click();
     check('Settings starts at heading',await scroll()===0 && await view.locator('h1').first().innerText()==='Settings');
     await view.locator('.tf-back').click();
     check('Settings returns to same spot',Math.abs(await scroll()-before)<2);
@@ -305,7 +305,7 @@ const Q = require('./lib/qa'); const t = Q.counter();
     await search.fill('flashcards');
     await search.press('Enter');
     t.ok(width + ' keyboard highlights without navigating', await p.locator('#navFlash.guide-highlight:focus').count() === 1);
-    for (const [name, selector] of [['New plan','[data-click="goAdd"]'],['Today','[data-click="goToday"]'],['Quick tasks','#quickInput'],['Progress','#navProg'],['Settings','#navSet']]) {
+    for (const [name, selector] of [['New plan','[data-click="goAdd"]'],['Today','[data-click="goToday"]'],['Quick tasks','#quickInput'],['Progress','#navProg'],['Settings','#pfBtn']]) {
       await guide.locator('> summary').click();
       await search.fill('');
       await guide.getByRole('button', { name }).click();
@@ -339,7 +339,7 @@ const Q = require('./lib/qa'); const t = Q.counter();
     await p.reload(); await p.waitForFunction(() => document.querySelector('#quickInput'));
     t.ok(width + ' progress survives a reload', /6 of 7/.test(await guide.locator('.guide-progress').textContent({ timeout: 3000 })));
     await use('Settings');
-    t.ok(width + ' guide goes away after the last shortcut, which stays highlighted', await guide.count() === 0 && await p.locator('#navSet.guide-highlight:focus').count() === 1);
+    t.ok(width + ' guide goes away after the last shortcut, which stays highlighted', await guide.count() === 0 && await p.locator('#pfBtn.guide-highlight:focus').count() === 1);
     await p.evaluate(() => { go('settings'); go('dashboard'); });
     t.ok(width + ' finished guide stays hidden after moving around', await guide.count() === 0);
     await p.reload(); await p.waitForFunction(() => document.querySelector('#quickInput'));

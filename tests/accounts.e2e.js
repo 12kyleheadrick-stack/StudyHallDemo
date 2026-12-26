@@ -15,10 +15,10 @@ const subj = (id, name) => ({ id, name, topics: ['T-' + name], schedule: {}, car
 const stateOf = p => p.evaluate(() => JSON.parse(JSON.stringify(state)));
 const pressVerified = async p => { await p.waitForSelector('text=I have verified my email'); await p.evaluate(() => { const b = document.querySelector('[data-a="verified"]'); if (b) b.click(); }); }; // a click by script: the button is redrawn while the page works, so a mouse click can keep missing it
 async function open(browser, srv, { query = '', seed } = {}) {
-  const ctx = await browser.newContext({ viewport: { width: 900, height: 1000 } }); if (srv) await srv.attach(ctx);
+  const ctx = await browser.newContext({ viewport: { width: 900, height: 1000 } }); /* These checks use the account card with its own form (flag profileMenu off, the way back). The saving code is the same; the new screens are in profile.e2e.js. */ await ctx.addInitScript(() => { try { const k = 'studyHallDemo_flags', f = JSON.parse(localStorage.getItem(k) || '{}'); if (!('profileMenu' in f)) { f.profileMenu = false; localStorage.setItem(k, JSON.stringify(f)); } } catch (e) {} }); if (srv) await srv.attach(ctx);
   if (seed) await ctx.addInitScript(s => { if (!localStorage.getItem('__seeded')) { localStorage.setItem('studyHallDemo_v1', JSON.stringify(s)); localStorage.setItem('__seeded', '1'); } }, seed);
   const page = await ctx.newPage(); const errs = []; page.on('pageerror', e => errs.push(String(e))); page.errs = errs;
-  await page.goto(PAGE + query); await page.waitForSelector('#navSet'); return page;
+  await page.goto(PAGE + query); await page.waitForSelector('#navDash'); return page;
 }
 const settings = async p => { await p.click('#navSet'); await p.waitForSelector('#acctCard'); };
 const signUp = async (p, email, { shared = false, age = true } = {}) => { await p.fill('#acctEmail', email); await p.fill('#acctPw', 'pw-123456'); if (shared) await p.check('#acctShared'); if (age) await p.check('#acctAge'); await p.click('text=Create account'); };
@@ -255,7 +255,7 @@ const guestState = (name, id = 'g1') => ({ subjects: [subj(id, name)], quickTask
     const member0 = { at: T0 - 40 * DAY, now: T0 - 40 * DAY, state: 'member', plansOpen: true, renews: true, until: T0 - 10 * DAY, graceUntil: T0 - 3 * DAY };
     const start = async ({ net = true, exp = T0 + 59 * 60000, reply = member, saved } = {}) => {
       const fake = fakeFirebase(); fake.users.a = { uid: 'a', email: 'a@example.com', pw: 'pw-123456', verified: true };
-      const ctx = await browser.newContext({ serviceWorkers: 'block' }); await fake.attach(ctx); const c = { net, reply, status: 200, calls: 0, fake };
+      const ctx = await browser.newContext({ serviceWorkers: 'block' }); await ctx.addInitScript(() => { try { const k = 'studyHallDemo_flags', f = JSON.parse(localStorage.getItem(k) || '{}'); if (!('profileMenu' in f)) { f.profileMenu = false; localStorage.setItem(k, JSON.stringify(f)); } } catch (e) {} }); await fake.attach(ctx); const c = { net, reply, status: 200, calls: 0, fake };
       await ctx.route(/googleapis\.com/, r => c.net ? r.fallback() : r.abort());
       const p = c.p = await ctx.newPage(); p.errs = []; p.on('pageerror', e => p.errs.push(String(e)));
       await ctx.route('**/premium/status', async r => { if (r.request().method() === 'OPTIONS') return r.fulfill({ status: 204, headers: cors }); if (!c.net) return r.abort(); c.calls++; const now = await p.evaluate(() => Date.now()).catch(() => 0); if (!now) return; /* the test closed its page */ return r.fulfill({ status: c.status, headers: cors, json: c.reply(now) }); });
@@ -263,7 +263,7 @@ const guestState = (name, id = 'g1') => ({ subjects: [subj(id, name)], quickTask
       await p.addInitScript(([e, s]) => { if (localStorage.getItem('__s')) return; localStorage.setItem('__s', '1'); localStorage.setItem('studyHallDemo_session', JSON.stringify({ uid: 'a', email: 'a@example.com', idToken: 'none', refreshToken: 'rt-a', expiresAt: e, emailVerified: true })); if (s) localStorage.setItem('studyHallDemo_premium_a', JSON.stringify({ answer: s, firstFail: 0 })); }, [exp, saved]);
       c.wait = async ms => { for (let i = 0; i < 12; i++) { await p.clock.runFor(Math.round(ms / 12)); await new Promise(r => setTimeout(r, 25)); } };
       c.isOpen = () => p.evaluate(() => StudyHallPay.open()); c.fire = (name, n = 1) => p.evaluate(([e, k]) => { for (let i = 0; i < k; i++) (e === 'online' ? window : document).dispatchEvent(new Event(e)); }, [name, n]);
-      await p.goto(PAGE + '?flag=aiPlans:on&flag=premiumPay:on'); await p.waitForSelector('#navSet'); await c.wait(3000); return c;
+      await p.goto(PAGE + '?flag=aiPlans:on&flag=premiumPay:on'); await p.waitForSelector('#navDash'); await c.wait(3000); return c;
     };
     await Promise.all([
       (async () => { const c = await start({ net: false, exp: T0 - 1, saved: member0 }); const before = await c.isOpen(); c.net = true; await c.fire('online'); await c.wait(10000);
@@ -280,7 +280,7 @@ const guestState = (name, id = 'g1') => ({ subjects: [subj(id, name)], quickTask
         ok('membership: one failed check is repeated by itself while the page stays on screen', failed && await c.isOpen(), String(c.calls)); await c.p.context().close(); })(),
       (async () => { const c = await start({ net: false, exp: T0 - 1, saved: member0 }); c.net = true; c.status = 500; await c.fire('online'); for (let i = 0; i < 8; i++) await c.wait(120000);
         ok('membership: and gives up after three more tries', c.calls === 4, String(c.calls)); await c.p.context().close(); })(),
-      (async () => { const c = await start(); const o = await c.p.context().newPage(); await o.goto(PAGE); await o.waitForSelector('#navSet'); let go; const g = new Promise(r => { go = r; }); let held; const h = new Promise(r => { held = r; });
+      (async () => { const c = await start(); const o = await c.p.context().newPage(); await o.goto(PAGE); await o.waitForSelector('#navDash'); let go; const g = new Promise(r => { go = r; }); let held; const h = new Promise(r => { held = r; });
         await c.p.route('**/premium/status', async r => { if (r.request().method() !== 'OPTIONS') { held(); await g; } await r.fallback(); }); await c.p.evaluate(() => { StudyHallPay.check('settings'); }); await soon(h, 'the held request');
         await o.evaluate(() => { localStorage.removeItem('studyHallDemo_session'); localStorage.removeItem('studyHallDemo_premium_a'); }); await c.p.waitForFunction(() => !localStorage.getItem('studyHallDemo_premium_a')); go(); await c.wait(3000);
         ok('membership: a late answer cannot restore the record after the account is gone in another tab', !(await c.p.evaluate(() => localStorage.getItem('studyHallDemo_premium_a')))); await c.p.context().close(); })(),
@@ -337,7 +337,7 @@ const guestState = (name, id = 'g1') => ({ subjects: [subj(id, name)], quickTask
       (async () => { const f = mk(), p = await signedIn(f); await synced(p); await p.evaluate(add, 'X1'); await upload(f, p); const o = await second(p); const h = await hold(p, '**/accounts:delete**', 'POST'); await del(p); await soon(h.started, 'the held request'); await o.click('#acctCard button:text-is("Sign out")'); const ask = o.locator('button:text-is("Sign out anyway")'); await o.waitForTimeout(300); if (await ask.count()) await ask.click(); await o.waitForSelector('#acctEmail'); await signIn(o, 'a@example.com'); await o.waitForTimeout(800); const uploaded = !!f.docs.a; h.go(); await p.waitForSelector('text=were deleted');
         ok('signing in again during a deletion cannot bring the cloud copy back', !uploaded && !f.docs.a && !f.users.a); await p.context().close(); })(),
       (async () => { const f = mk(), g = guestState('Biology'); g.subjects[0].materials = [{ id: 'file1', name: 'notes.txt', stored: 'idb' }]; const p = await open(browser, f, { seed: g }); p.context().setDefaultTimeout(30000); await settings(p); await p.evaluate(() => idbPut('file1', 'data:text/plain,hi')); await signIn(p, 'a@example.com'); await p.click('text=Start with my account only'); await synced(p); await p.evaluate(add, 'M'); await p.evaluate(() => { state.subjects[0].materials = [{ id: 'file2', name: 'b.txt', stored: 'idb' }]; save(); return Promise.all([idbPut('file2', 'data:text/plain,b'), idbTx('readwrite', st => st.put({ id: 'orphan', dataUrl: 'data:text/plain,o', t: Date.now() - 8 * 864e5 }))]); });
-        await p.reload(); await p.waitForSelector('#navSet'); for (let i = 0; i < 50 && (await p.evaluate(() => idbKeys())).includes('orphan'); i++) await p.waitForTimeout(100); /* removed after the first sync, and only when a week old */ ok('signed in: files of guest plans survive the start-up cleanup, orphans do not', await p.evaluate(() => idbKeys().then(k => k.includes('file1') && k.includes('file2') && !k.includes('orphan'))));
+        await p.reload(); await p.waitForSelector('#navDash'); for (let i = 0; i < 50 && (await p.evaluate(() => idbKeys())).includes('orphan'); i++) await p.waitForTimeout(100); /* removed after the first sync, and only when a week old */ ok('signed in: files of guest plans survive the start-up cleanup, orphans do not', await p.evaluate(() => idbKeys().then(k => k.includes('file1') && k.includes('file2') && !k.includes('orphan'))));
         await p.evaluate(() => doDelete(state.subjects[0].id)); await p.waitForTimeout(300); ok('deleting a plan still deletes its own file', await p.evaluate(() => idbKeys().then(k => !k.includes('file2') && k.includes('file1')))); await p.context().close(); })(),
       (async () => { const f = mk(), g = guestState('Biology'); g.subjects[0].materials = [{ id: 'file1', name: 'notes.txt', stored: 'idb' }]; const p = await open(browser, f, { seed: g }); p.context().setDefaultTimeout(30000); await p.evaluate(() => { state.subjects.push(Object.assign(JSON.parse(JSON.stringify(state.subjects[0])), { id: 'copy' })); save(); return idbPut('file1', 'data:text/plain,hi'); });
         await p.evaluate(() => doDelete('copy')); await p.waitForTimeout(300); const kept = await p.evaluate(() => idbGet('file1')); await p.evaluate(() => { state.currentSubjectId = state.subjects[0].id; removeMaterialSubject('file1'); }); await p.waitForTimeout(300);
@@ -364,7 +364,7 @@ const guestState = (name, id = 'g1') => ({ subjects: [subj(id, name)], quickTask
       const note = (name, r) => { c.steps.push(name); if (/cancel|leave/.test(name)) c.auth.push(r.request().headers().authorization); };
       await p.route('**/premium/*', async r => { const q = r.request(); if (q.method() === 'OPTIONS') return r.fulfill({ status: 204, headers: cors }); const name = q.url().split('/').pop(); if (!['cancel', 'leave'].includes(name)) return r.fulfill({ status: 503, headers: cors, json: {} }); note(name, r); const a = c[name]; if (a === 'hang') return; if (a.held) await a.held; if (a === 'down') return r.abort(); return r.fulfill({ status: a.error ? 502 : 200, headers: cors, json: a }); });
       const step = (url, method, name) => p.route(url, r => { if (r.request().method() !== method) return r.fallback(); note(name, r); return c.fail[name] ? r.fulfill({ status: 500, headers: cors, json: { error: { message: 'BROKEN' } } }) : r.fallback(); }); await step('**/documents/users/a**', 'DELETE', 'cloud'); await step('**/accounts:delete**', 'POST', 'login');
-      await p.evaluate(() => idbPut('file1', 'data:text/plain,hi')); if (flags) { await p.goto(PAGE + '?' + flags.slice(1)); await p.waitForSelector('#navSet'); }
+      await p.evaluate(() => idbPut('file1', 'data:text/plain,hi')); if (flags) { await p.goto(PAGE + '?' + flags.slice(1)); await p.waitForSelector('#navDash'); }
       await settings(p); await signIn(p, 'a@example.com'); await p.click('text=Start with my account only'); await p.waitForSelector('text=Saved to your account just now'); await p.evaluate(() => { state.quickTasks.push({ id: 'MINE', text: 'MINE', done: false }); save(); });
       c.press = async (until = 'text=were deleted') => { await p.click('text=Delete my account'); c.question = await text(p); await p.click('text=Really delete'); await p.waitForSelector(until); await p.waitForTimeout(300); return text(p); };
       c.intact = () => !!f.users.a && !c.steps.includes('cloud') && !c.steps.includes('login');
@@ -447,7 +447,7 @@ const guestState = (name, id = 'g1') => ({ subjects: [subj(id, name)], quickTask
   ok('shared logout clears in-memory and session reviews before returning to guest', await E.evaluate(() =>
     !StudyHallIntakeUI.active() && !draft && !Object.keys(sessionStorage).some(k=>k.startsWith('studyHallDemo_intake_v1_'))));
   // 8. reload keeps the session; legacy key untouched
-  await A.evaluate(() => localStorage.setItem('studyPlannerV2', '{"keep":"me"}')); const A2 = await A.context().newPage(); A2.errs = A.errs; await A.close(); A = A2; await A.goto(PAGE); /* a fresh page in the same browser context reads the live storage; a same-tab reload of a file:// page can read an older flushed copy */ await A.waitForSelector('#navSet'); await settings(A);
+  await A.evaluate(() => localStorage.setItem('studyPlannerV2', '{"keep":"me"}')); const A2 = await A.context().newPage(); A2.errs = A.errs; await A.close(); A = A2; await A.goto(PAGE); /* a fresh page in the same browser context reads the live storage; a same-tab reload of a file:// page can read an older flushed copy */ await A.waitForSelector('#navDash'); await settings(A);
   ok('reload: still signed in', (await text(A)).includes('ann@example.com'));
   ok('studyPlannerV2 is untouched by accounts', await A.evaluate(() => localStorage.getItem('studyPlannerV2')) === '{"keep":"me"}');
   // 9. sign out on own device keeps cache; guest data back; delete account
@@ -532,25 +532,26 @@ const guestState = (name, id = 'g1') => ({ subjects: [subj(id, name)], quickTask
     const Z = await openChoice();
     await Z.evaluate(() => { window.__acct = true; }); await Z.click('button:text-is("Sign out")'); await Z.waitForTimeout(3000);
     ok('signing out while the combine question is open uploads nothing', !!cloud && srv9.docs.u1.blob === cloud);
-    const Z2 = await openChoice(); await Z2.reload(); await Z2.waitForSelector('#navSet'); await Z2.click('#navSet'); await Z2.waitForSelector('text=Combine both', { timeout: 15000 });
+    const Z2 = await openChoice(); await Z2.reload(); await Z2.waitForSelector('#navDash'); await Z2.click('#navSet'); await Z2.waitForSelector('text=Combine both', { timeout: 15000 });
     ok('reloading while the combine question is open asks again and uploads nothing', srv9.docs.u1.blob === cloud);
     { const Z3 = await openChoice(); let fails = 1; await Z3.context().route('**/documents/users/**', r => { if (r.request().method() === 'GET' && fails-- > 0) return r.abort(); return r.fallback(); });
-      await Z3.reload(); await Z3.waitForSelector('#navSet'); await Z3.click('#navSet');
+      await Z3.reload(); await Z3.waitForSelector('#navDash'); await Z3.click('#navSet');
       await Z3.evaluate(() => { Object.defineProperty(document, 'hidden', { value: true, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); }); // leaving the tab right away
       await Z3.waitForSelector('text=Combine both', { timeout: 40000 }); await Z3.waitForTimeout(1500);
       ok('reloading when the cloud cannot be read still asks before any upload', fails < 0 || fails === 0 ? srv9.docs.u1.blob === cloud : false);
       ok('no page errors when the cloud read fails at startup', Z3.errs.length === 0, Z3.errs.join(' | ')); for (const c of [Z3]) await c.context().close().catch(() => {}); }
     { const Z4 = await openChoice(); let lf = 1; await Z4.context().route('**/accounts:lookup**', r => { if (lf-- > 0) return r.abort(); return r.fallback(); });
-      await Z4.reload(); await Z4.waitForSelector('#navSet'); await Z4.click('#navSet');
+      await Z4.reload(); await Z4.waitForSelector('#navDash'); await Z4.click('#navSet');
       await Z4.evaluate(() => { Object.defineProperty(document, 'hidden', { value: true, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); });
       await Z4.waitForSelector('text=Combine both', { timeout: 40000 }); await Z4.waitForTimeout(1500);
       ok('reloading when the account check fails still asks before any upload', lf <= 0 && srv9.docs.u1.blob === cloud);
       ok('no page errors when the account check fails at startup', Z4.errs.length === 0, Z4.errs.join(' | ')); for (const c of [Z4]) await c.context().close().catch(() => {}); }
     { const srvA = fakeFirebase(); const N = await open(browser, srvA, { seed: guestState('Chemistry', 'g4') }); await settings(N); await signUp(N, 'nia@example.com');
       await N.waitForSelector('text=Add my plans'); await N.click('text=Add my plans'); await N.waitForSelector('text=I have verified my email');
+      await N.evaluate(() => { Object.defineProperty(document, 'hidden', { value: true, configurable: true }); }); /* this page's own 10 second check must not notice first: the reload below should */
       Object.values(srvA.users)[0].verified = true; // confirmed elsewhere; this device has plans and the account has no cloud copy yet
       let nf = 1; await N.context().route('**/documents/users/**', r => { if (r.request().method() === 'GET' && nf-- > 0) return r.abort(); return r.fallback(); });
-      await N.reload(); await N.waitForSelector('#navSet'); await N.click('#navSet'); for (let i = 0; i < 100 && nf > 0; i++) await N.waitForTimeout(200); await N.waitForTimeout(2500); // wait until the read really failed (a slow machine may not have asked yet)
+      await N.reload(); await N.waitForSelector('#navDash'); await N.click('#navSet'); for (let i = 0; i < 100 && nf > 0; i++) await N.waitForTimeout(200); await N.waitForTimeout(2500); // wait until the read really failed (a slow machine may not have asked yet)
       ok('an unreadable cloud at startup never offers to replace plans with an empty account', nf <= 0 && !(await text(N)).includes('Use my account copy only') && !srvA.docs.u1, 'nf=' + nf + ' choice=' + (await text(N)).includes('Use my account copy only') + ' doc=' + !!srvA.docs.u1);
       for (let i = 0; i < 600 && !srvA.docs.u1; i++) await N.waitForTimeout(100);
       ok('once the cloud can be read again the plans upload normally', !!srvA.docs.u1 && (await stateOf(N)).subjects.some(s => s.name === 'Chemistry'));
@@ -572,7 +573,7 @@ const guestState = (name, id = 'g1') => ({ subjects: [subj(id, name)], quickTask
       for (let i = 0; i < 100 && !srvC.docs.u1; i++) await Pa.waitForTimeout(50);
       srvC.users.bee = { uid: 'bee', email: 'bee@example.com', pw: 'pw-123456', verified: true }; srvC.docs.bee = JSON.parse(JSON.stringify(srvC.docs.u1));
       let pf = 1; await Pa.context().route('**/documents/users/u1**', r => { if (r.request().method() === 'GET' && pf-- > 0) return r.abort(); return r.fallback(); }); // account A's startup read fails
-      await Pa.reload(); await Pa.waitForSelector('#navSet'); await Pa.click('#navSet'); await Pa.waitForTimeout(2500);
+      await Pa.reload(); await Pa.waitForSelector('#navDash'); await Pa.click('#navSet'); await Pa.waitForTimeout(2500);
       await Pa.click('button:text-is("Sign out")'); await Pa.waitForSelector('button:text-is("Sign out anyway"), #acctEmail', { timeout: 15000 }); const any = Pa.locator('button:text-is("Sign out anyway")'); if (await any.count()) await any.click(); await Pa.waitForSelector('#acctEmail');
       await signIn(Pa, 'bee@example.com'); await Pa.waitForTimeout(20000); // longer than A's 15 second retry
       ok('no page errors when switching accounts during a retry', Pa.errs.length === 0, Pa.errs.join(' | ')); for (const c of [Pa]) await c.context().close().catch(() => {}); }
@@ -585,7 +586,7 @@ const guestState = (name, id = 'g1') => ({ subjects: [subj(id, name)], quickTask
       ok('signing out while the first account read is still pending uploads nothing', seen && srv9.docs.u1.blob === cloud);
       ok('no page errors when signing out during the first account read', Zs.errs.length === 0, Zs.errs.join(' | ')); for (const c of [Zs]) await c.context().close().catch(() => {}); }
     { const Zh = await openChoice(); let hung = 0; await Zh.context().route('**/documents/users/**', async r => { if (r.request().method() === 'GET' && hung++ === 0) return; /* never answered */ return r.fallback(); });
-      await Zh.reload(); await Zh.waitForSelector('#navSet'); await Zh.click('#navSet');
+      await Zh.reload(); await Zh.waitForSelector('#navDash'); await Zh.click('#navSet');
       await Zh.waitForSelector('text=Combine both', { timeout: 70000 }); // the stuck read is given up after 30 s and tried again
       ok('a startup read that never answers is retried, and the combine question still comes first', hung >= 2 && srv9.docs.u1.blob === cloud);
       ok('no page errors when a startup read never answers', Zh.errs.length === 0, Zh.errs.join(' | ')); for (const c of [Zh]) await c.context().close().catch(() => {}); }

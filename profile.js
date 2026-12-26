@@ -1,4 +1,4 @@
-/* StudyMeadow profile menu and sign-in screens (flag `profileMenu`, off until Kyle approves screenshots). With the flag off nothing here runs.
+/* StudyMeadow profile menu and sign-in screens (flag `profileMenu`, on since 2026-12-26). With the flag off nothing here runs.
    Draws the round button at the top right with its menu (account, themes, sound, backup, settings) and the full-page sign-in and sign-up screens.
    It only draws and forwards: signing in, saving and deleting stay in accounts.js (act, info), and themes in app.js. */
 (function (root) {

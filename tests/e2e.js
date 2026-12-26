@@ -66,7 +66,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   await page.reload();
   ok('plan persists after reload', (await LS(page)).subjects[0].topics.length === 5);
   ok('no leftover available-time concept in the UI', !/availab|hours per day|hours a day/i.test(await page.evaluate(() => document.body.innerText)));
-  await page.click('#navSet');
+  await page.evaluate(() => go('settings')); /* the button is #navSet or the profile menu, depending on the flag */
   ok('settings has no availability inputs', !/availab|hours/i.test(await page.locator('#app').innerText()));
   ok('no leftover availability in app state', await page.evaluate(() => { const bad = []; const walk = (o, p) => { if (o && typeof o === 'object') Object.keys(o).forEach(k => { if (/avail/i.test(k)) bad.push(p + k); walk(o[k], p + k + '.') }) }; walk(state, ''); return bad.join() }) === '');
   ok('sync.js is loaded (inert in phase 1)', await page.evaluate(() => typeof window.StudyHallSync === 'object' && typeof window.StudyHallSync.merge === 'function'));
