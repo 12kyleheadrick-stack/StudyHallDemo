@@ -1,0 +1,169 @@
+{
+ "persona": {
+  "key": "todo-only",
+  "label": "Only wants a simple to-do list",
+  "age": 22,
+  "tech": 2,
+  "patience": 2,
+  "focus": "todo",
+  "device": "phone",
+  "hours": 1,
+  "messy": 0.4,
+  "subjects": [
+   "Homework"
+  ],
+  "id": "SIM-0261225T21-05",
+  "name": "Aiko",
+  "planName": "Homework",
+  "topicsText": "Chapter 1 review, key vocabulary, Past papers , practice test, Lecture 3 notes, Chapter 1 review",
+  "daysToDeadline": 43,
+  "seed": 73927619
+ },
+ "device": "phone",
+ "steps": [
+  {
+   "name": "first impression",
+   "ok": true,
+   "ms": 2549,
+   "clicks": 0,
+   "newFindings": 0
+  },
+  {
+   "name": "get a plan",
+   "ok": true,
+   "ms": 289,
+   "clicks": 1,
+   "newFindings": 0
+  },
+  {
+   "name": "look at today",
+   "ok": true,
+   "ms": 164,
+   "clicks": 1,
+   "newFindings": 2
+  },
+  {
+   "name": "quick to-do list",
+   "ok": true,
+   "ms": 235,
+   "clicks": 3,
+   "newFindings": 1
+  },
+  {
+   "name": "stopwatch",
+   "ok": true,
+   "ms": 4931,
+   "clicks": 2,
+   "newFindings": 1
+  },
+  {
+   "name": "come back later",
+   "ok": true,
+   "ms": 778,
+   "clicks": 0,
+   "newFindings": 0
+  }
+ ],
+ "findings": [
+  {
+   "sev": "friction",
+   "kind": "tap-target",
+   "area": "look at today",
+   "text": "Tiny tap targets on today (phone): ▾, ▾, ▾, ▾."
+  },
+  {
+   "sev": "friction",
+   "kind": "empty-today",
+   "area": "look at today",
+   "text": "After creating a plan, the first screen showed no tasks for today."
+  },
+  {
+   "sev": "idea",
+   "kind": "todo-first",
+   "area": "quick to-do list",
+   "text": "Aiko only wanted a to-do list; the study-plan machinery around it is more than they need."
+  },
+  {
+   "sev": "friction",
+   "kind": "buried-feature",
+   "area": "stopwatch",
+   "text": "The stopwatch is not on the Today screen; it only appears after opening a plan."
+  }
+ ],
+ "pageErrors": [],
+ "clicks": 7,
+ "gaveUp": false,
+ "probes": {
+  "first-screen": {
+   "horizontalOverflow": false,
+   "controls": 7,
+   "smallTargets": [],
+   "unnamedControls": [],
+   "inputsWithoutLabel": 0,
+   "imagesNoAlt": 0,
+   "lowContrast": [],
+   "minFontPx": 12,
+   "visibleTextChars": 504
+  },
+  "today": {
+   "horizontalOverflow": false,
+   "controls": 55,
+   "smallTargets": [
+    "▾",
+    "▾",
+    "▾",
+    "▾"
+   ],
+   "unnamedControls": [],
+   "inputsWithoutLabel": 0,
+   "imagesNoAlt": 0,
+   "lowContrast": [],
+   "minFontPx": 12,
+   "visibleTextChars": 1914
+  }
+ },
+ "startedAt": 1798253846937,
+ "loadMs": 2412,
+ "firstScreenButtons": 5,
+ "tasksOnToday": 0,
+ "totalMs": 8946,
+ "review": {
+  "label": "AI-GENERATED SIMULATED FEEDBACK — not a real student review",
+  "draft": false,
+  "rating": 4,
+  "short": "★★★★☆ I liked creating a plan; it was simple. I got stuck: tiny tap targets on today (phone): ▾, ▾, ▾, ▾. I would keep using it.",
+  "favoriteFeature": "creating a plan",
+  "biggestFrustration": "Tiny tap targets on today (phone): ▾, ▾, ▾, ▾.",
+  "mostImportantSuggestion": "Raise touch targets to about 44px.",
+  "wouldContinue": "yes",
+  "answers": {
+   "1 liked most": "Creating a plan worked smoothly for me.",
+   "2 disliked": "Tiny tap targets on today (phone): ▾, ▾, ▾, ▾.",
+   "3 confused": "Nothing confused me in the parts I tried.",
+   "4 unnecessary": "The planning features were more than I needed; I only wanted a list.",
+   "5 hard to find": "Everything I looked for was findable.",
+   "6 worked well": "creating a plan, my plan still being there when I came back.",
+   "7 slow/frustrating": "tiny tap targets on today (phone): ▾, ▾, ▾, ▾",
+   "8 expected but missing": "Nothing I expected was missing in the parts I tried.",
+   "9 use again if": "If this got fixed: Raise touch targets to about 44px.",
+   "10 stop using if": "The friction above keeps happening.",
+   "11 would change": "Raise touch targets to about 44px.",
+   "12 recommend": "Yes, to friends who want something simple."
+  },
+  "completedSteps": "6/6",
+  "liked": [
+   "Creating a plan worked smoothly."
+  ],
+  "disliked": [
+   "Tiny tap targets on today (phone): ▾, ▾, ▾, ▾.",
+   "After creating a plan, the first screen showed no tasks for today.",
+   "The stopwatch is not on the Today screen; it only appears after opening a plan."
+  ],
+  "suggestions": [
+   "Raise touch targets to about 44px.",
+   "Land on Today with the first task visible.",
+   "Make the quick to-do list prominent on Today instead of creating a new mode.",
+   "Make the existing stopwatch reachable from Today (reuse it, do not add a second timer)."
+  ]
+ }
+}
