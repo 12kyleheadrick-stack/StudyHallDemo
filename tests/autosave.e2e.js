@@ -14,7 +14,7 @@ let pass = 0, fail = 0; const ok = (n, c, d) => { if (c) { pass++; console.log('
   const start = async ({ shared, verified = true, seed, cloud, clock } = {}) => {
     const srv = fakeFirebase(); srv.users.ann = { uid: 'ann', email: 'ann@example.com', pw: 'pw-123456', verified };
     if (cloud) srv.docs.ann = { blob: await S.encode({ state: { subjects: [plan('c1', cloud)], quickTasks: [], assignments: [], activity: {}, settings: {}, logged: {} }, meta: { t: 1, s: {} } }), t: '2026-12-01T00:00:00Z' };
-    const c = await browser.newContext({ viewport: { width: 900, height: 900 } }); await srv.attach(c); c.setDefaultTimeout(20000);
+    const c = await browser.newContext({ viewport: { width: 900, height: 900 } }); /* These checks use the account card with its own form (flag profileMenu off, the way back). The saving code is the same; the new screens are in profile.e2e.js. */ await c.addInitScript(() => { try { const k = 'studyHallDemo_flags', f = JSON.parse(localStorage.getItem(k) || '{}'); if (!('profileMenu' in f)) { f.profileMenu = false; localStorage.setItem(k, JSON.stringify(f)); } } catch (e) {} }); await srv.attach(c); c.setDefaultTimeout(20000);
     const p = await c.newPage(); p.on('pageerror', e => errs.push(String(e))); if (clock) await p.clock.install();
     await p.goto(PAGE); await p.click('#navSet');
     await p.fill('#acctEmail', 'ann@example.com'); await p.fill('#acctPw', 'pw-123456'); if (shared) await p.check('#acctShared'); await p.click('button:text-is("Sign in")');
@@ -112,7 +112,7 @@ let pass = 0, fail = 0; const ok = (n, c, d) => { if (c) { pass++; console.log('
 
   /* a guest with a plan of their own; the request that sends the verification email can be cut off */
   const guestTab = async ({ noMail, clock, plans = [plan('g1', 'Biology')] } = {}) => {
-    const srv = fakeFirebase(), c = await browser.newContext({ viewport: { width: 900, height: 900 } }); await srv.attach(c); c.setDefaultTimeout(20000); if (noMail) await c.route('**/accounts:sendOobCode**', r => c.__mail ? r.fallback() : r.abort());
+    const srv = fakeFirebase(), c = await browser.newContext({ viewport: { width: 900, height: 900 } }); await c.addInitScript(() => { try { const k = 'studyHallDemo_flags', f = JSON.parse(localStorage.getItem(k) || '{}'); if (!('profileMenu' in f)) { f.profileMenu = false; localStorage.setItem(k, JSON.stringify(f)); } } catch (e) {} }); await srv.attach(c); c.setDefaultTimeout(20000); if (noMail) await c.route('**/accounts:sendOobCode**', r => c.__mail ? r.fallback() : r.abort());
     await c.addInitScript(s => { if (!localStorage.getItem('__seeded')) { localStorage.setItem('studyHallDemo_v1', JSON.stringify(s)); localStorage.setItem('__seeded', '1'); } }, { subjects: plans, quickTasks: [], settings: {}, logged: {}, stopwatch: { elapsed: 0, loggedToday: 0, running: false, lastStart: 0 } });
     const p = await c.newPage(); p.on('pageerror', e => errs.push(String(e))); if (clock) await p.clock.install(); await p.goto(PAGE); await p.click('#navSet'); await p.fill('#acctEmail', 'ann@example.com'); await p.fill('#acctPw', 'pw-123456'); return { srv, c, p };
   };

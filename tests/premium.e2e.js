@@ -22,7 +22,7 @@ const usage = (n, limit = 20) => ({ tier: limit === 3 ? 'trial' : 'premium', lim
     await ctx.route(/workers\.dev/, async r => { const q = r.request(), u = new URL(q.url()); if (q.method() === 'OPTIONS') return r.fulfill({ status: 204, headers: CORS }); p.calls.push({ path: u.pathname, auth: q.headers().authorization, body: q.postData() && JSON.parse(q.postData()) });
       let w = worker[u.pathname]; if (typeof w === 'function') w = await w(p.calls.filter(c => c.path === u.pathname).length); if (!w) return r.fulfill({ status: 503, headers: CORS, contentType: 'application/json', body: '{"error":"off"}' }); return r.fulfill({ status: w.error ? 429 : 200, headers: CORS, contentType: 'application/json', body: JSON.stringify(w) }); });
     if (session) await ctx.addInitScript(s => { localStorage.setItem('studyHallDemo_session', JSON.stringify(s)); }, { uid: 'u1', email: 'a@example.com', idToken: 'tok', refreshToken: 'rt', expiresAt: Date.now() + 36e5, ...session });
-    await p.goto(base + file + flags); if (file === '/index.html') await p.waitForSelector('#navSet'); if (session) await p.waitForTimeout(1600); return p; };
+    await p.goto(base + file + flags); if (file === '/index.html') await p.waitForSelector('#navDash'); if (session) await p.waitForTimeout(1600); return p; };
   const start = async (p, text = TEXT, name = 'bio.txt') => { await p.click('text=/\\+ New plan|Create my plan/'); await p.fill('#planName', 'Biology'); await p.setInputFiles('#ikfile', { name, mimeType: 'text/plain', buffer: Buffer.from(text) }); await p.waitForFunction(() => !/Reading/.test(document.getElementById('ik-sources').innerText)); await p.click('button:has-text("Review topics")'); };
   start.files = async (p, name = 'Biology') => { if (name) await p.fill('#planName', name); await p.setInputFiles('#ikfile', { name: 'bio.txt', mimeType: 'text/plain', buffer: Buffer.from(TEXT) }); await p.waitForFunction(() => /bio\.txt/.test(document.getElementById('ik-sources').innerText) && !/Reading/.test(document.getElementById('ik-sources').innerText)); await p.click('button[data-click*="ikStartReview"]'); };
   const dlg = p => p.locator('#confirmBox.show .pm'), title = p => p.locator('#pmT').innerText(), review = p => p.waitForSelector('h1:has-text("Review your topics")');
@@ -84,7 +84,7 @@ const usage = (n, limit = 20) => ({ tier: limit === 3 ? 'trial' : 'premium', lim
         const p = await open({ flags: A + '&flag=billing:on', session: me, worker: { ...worker, [slow]: async () => { began(); await gate; return worker[slow]; } } }); await p.route('https://checkout.stripe.com/**', r => r.fulfill({ body: 'x', contentType: 'text/html' }));
         await act(p); await started; await switched(p, to); const n = p.calls.length; free(); await p.waitForFunction(() => /Your account changed/.test(document.body.innerText), null, { timeout: 4000 }).catch(() => {}); const text = await p.innerText('body');
         ok('late ' + name + ', ' + who + ': nothing of A is shown', /Your account changed/.test(text) && !/of 20|of 3 |plans left|Review your topics/.test(text), text.slice(-300)); ok('late ' + name + ', ' + who + ': nothing more is sent', p.calls.length === n && !p.errs.length, JSON.stringify([p.calls.slice(n), p.errs])); await p.context().close(); } };
-      const bill = async p => { await p.click('#navSet'); await p.click('#pmBilling'); };
+      const bill = async p => { await p.click('#pfBtn'); await p.click('#pfAll'); await p.click('#pmBilling'); };
       await Promise.all([
       late('allowance', '/ai/status', { '/ai/status': usage(5) }, start),
       late('topics', '/ai/plan', { '/ai/status': usage(5), '/ai/plan': plan }, async p => { await start(p); await p.click('button:has-text("Read with Premium")'); }),
@@ -95,7 +95,7 @@ const usage = (n, limit = 20) => ({ tier: limit === 3 ? 'trial' : 'premium', lim
       ok('old Read button after a switch sends nothing and says why', p.calls.length === n && /Your account changed/.test(await title(p)), await title(p)); ok('account changed: the dialog is accessible', !(await a11y(p)), await a11y(p)); await shot(p, 'account-changed-phone'); await p.context().close(); },
     async () => {
       const p = await open({ session: me });
-      await p.click('#navSet');
+      await p.click('#pfBtn'); await p.click('#pfAll');
       ok('billing hidden by default', !await p.locator('#pmBilling').count());
       await p.context().close();
     },
@@ -121,7 +121,7 @@ const usage = (n, limit = 20) => ({ tier: limit === 3 ? 'trial' : 'premium', lim
         '/premium/checkout': { url: 'https://checkout.stripe.com/c/pay/synthetic' }
       } });
       await p.route('https://checkout.stripe.com/**', r => r.fulfill({ body: 'Synthetic checkout', contentType: 'text/html' }));
-      await p.click('#navSet'); await p.click('#pmBilling'); await p.waitForSelector('text=Continue to Stripe');
+      await p.click('#pfBtn'); await p.click('#pfAll'); await p.click('#pmBilling'); await p.waitForSelector('text=Continue to Stripe');
       ok('subscription price before purchase', (await dlg(p).innerText()).includes('$4.99 USD') && !p.calls.some(c => c.path === '/premium/checkout'));
       await p.click('text=Continue to Stripe'); await p.waitForURL('https://checkout.stripe.com/c/pay/synthetic');
       ok('checkout sends no course data', p.calls.some(c => c.path === '/premium/checkout' && c.auth === 'Bearer tok' && JSON.stringify(c.body) === '{}'));
@@ -129,7 +129,7 @@ const usage = (n, limit = 20) => ({ tier: limit === 3 ? 'trial' : 'premium', lim
     },
     async () => {
       const p = await open({ width: 390, flags: A + '&flag=billing:on', session: me, worker: { '/premium/status': { state: 'member', renews: true, failed: true, canManage: false, canBuy: true, remaining: 3, limit: 20, until: Date.now() - 864e5, graceUntil: Date.now() + 6 * 864e5 }, '/premium/checkout': () => ({ error: 'sales_paused' }) } });
-      await p.click('#navSet'); await p.click('#pmBilling'); await p.waitForSelector('text=Continue to Stripe'); const said = await dlg(p).innerText();
+      await p.click('#pfBtn'); await p.click('#pfAll'); await p.click('#pmBilling'); await p.waitForSelector('text=Continue to Stripe'); const said = await dlg(p).innerText();
       ok('a renewal Stripe gave up on: says so, offers to subscribe again, and never says renewal is on', /did not go through/.test(said) && /Renewal is off/.test(said) && !/Renewal is on|payment method in Stripe/.test(said), said);
       await p.context().close();
     },
@@ -152,7 +152,7 @@ const usage = (n, limit = 20) => ({ tier: limit === 3 ? 'trial' : 'premium', lim
         '/premium/status': { state: 'none', trialAvailable: true, canBuy: true },
         '/ai/trial': { tier: 'trial', remaining: 3, limit: 3, until: Date.UTC(2027,1,1) }
       } });
-      await p.click('#navSet'); await p.click('#pmBilling'); await p.click('text=Start free trial');
+      await p.click('#pfBtn'); await p.click('#pfAll'); await p.click('#pmBilling'); await p.click('text=Start free trial');
       await p.waitForSelector('text=3 of 3');
       ok('trial requires no checkout or file', p.calls.some(c => c.path === '/ai/trial') && !p.calls.some(c => /checkout|ai\/plan/.test(c.path)));
       await p.context().close();
@@ -296,10 +296,10 @@ const usage = (n, limit = 20) => ({ tier: limit === 3 ? 'trial' : 'premium', lim
       const at = s[0].premium.at, same = async (n, q) => { const x = (await plans(q || p)).find(y => y.id === s[0].id); ok(n, x && x.premium && x.premium.at === at, JSON.stringify(x && x.premium)); };
       await p.evaluate(id => { goEdit(id); draft.name = 'Renamed'; document.getElementById('planName').value = 'Renamed'; savePlan(); }, s[0].id); await same('mark: survives an edit'); ok('mark: the edit was saved', (await plans(p))[0].name === 'Renamed');
       const out = await p.evaluate(async () => JSON.stringify(await stateWithFiles())); ok('mark: is in the backup file', JSON.parse(out).subjects[0].premium.at === at);
-      const q = await p.context().newPage(); await q.goto(base + '/index.html'); await q.waitForSelector('#navSet'); await q.evaluate(() => { state.quickTasks.push({ id: 'qt', text: 'from tab two', done: false }); state.subjects[0].difficulty = 'Hard'; save(); }); await p.evaluate(() => { state.subjects[0].name = 'Tab one'; save(); }); await same('mark: survives two open tabs');
+      const q = await p.context().newPage(); await q.goto(base + '/index.html'); await q.waitForSelector('#navDash'); await q.evaluate(() => { state.quickTasks.push({ id: 'qt', text: 'from tab two', done: false }); state.subjects[0].difficulty = 'Hard'; save(); }); await p.evaluate(() => { state.subjects[0].name = 'Tab one'; save(); }); await same('mark: survives two open tabs');
       await p.evaluate(k => { const o = JSON.parse(localStorage.getItem(k)); delete o.subjects[0].premium; o.subjects[0].name = 'Old tab'; localStorage.setItem(k, JSON.stringify(o)); state.settings.x1 = 1; save(); }, KEY); await same('mark: a copy without it from another tab does not remove it'); ok('mark: the other tab\u2019s change is still taken', (await plans(p))[0].name === 'Old tab');
       const g = await open(); await g.evaluate(async j => { state.view = 'settings'; render(); document.getElementById('importChk').checked = true; document.getElementById('importJson').value = j; await importData(); }, out); ok('mark: survives export and import', (await g.evaluate(() => JSON.parse(localStorage.getItem('studyHallDemo_v1')).subjects[0].premium)).at === at);
-      p = await prem(); await p.evaluate(() => { StudyHallIntakeUI._IK.rv.all.filter(i => i.include).forEach((i, n) => ikName(i.id, 'My own name ' + n)); }); await p.reload(); await p.waitForSelector('#navSet'); await p.waitForTimeout(1600); await p.click('text=Resume review'); await review(p); await build(p); await built(p, 1); s = await plans(p); ok('mark: is set after renaming every topic, reloading and resuming', !!s[0].premium && s[0].topics.every(t => /My own name/.test(t)), JSON.stringify([s[0].premium, s[0].topics]));
+      p = await prem(); await p.evaluate(() => { StudyHallIntakeUI._IK.rv.all.filter(i => i.include).forEach((i, n) => ikName(i.id, 'My own name ' + n)); }); await p.reload(); await p.waitForSelector('#navDash'); await p.waitForTimeout(1600); await p.click('text=Resume review'); await review(p); await build(p); await built(p, 1); s = await plans(p); ok('mark: is set after renaming every topic, reloading and resuming', !!s[0].premium && s[0].topics.every(t => /My own name/.test(t)), JSON.stringify([s[0].premium, s[0].topics]));
       p = await open({ flags: A, session: me, worker }); await p.click('text=/\\+ New plan|Create my plan/'); await p.fill('#topicsInput', 'Mitosis, Meiosis'); await start.files(p); await p.click('button:has-text("Read with Premium")'); await review(p); await untick(p, ['Cell structure', 'Photosynthesis']); await build(p); await built(p, 1); s = await plans(p); ok('mark: not set when every topic Premium added is unticked, even if it also found one the student typed', none(s) && s[0].topics.includes('Mitosis'), JSON.stringify([s[0].premium, s[0].topics]));
       p = await open({ flags: A, session: me, worker }); await start(p); await p.waitForSelector('text=Read with Premium'); await p.click('text=Use the free reader'); await review(p); await build(p); await built(p, 1); ok('mark: not set by the free reader', none(await plans(p)));
       p = await open({ flags: A, session: me, worker }); await p.click('text=/\\+ New plan|Create my plan/'); await p.fill('#planName', 'Typed'); await p.fill('#topicsInput', 'Limits, Derivatives'); await p.click('button:has-text("Review topics")'); await review(p); await build(p); await built(p, 1); ok('mark: not set for typed topics', none(await plans(p)));
@@ -320,7 +320,7 @@ const usage = (n, limit = 20) => ({ tier: limit === 3 ? 'trial' : 'premium', lim
       const p = await open(); const r = await p.evaluate(() => { delete StudyHallSync.keepMarks; delete StudyHallSync.premiumMark; const o = JSON.parse(localStorage.getItem('studyHallDemo_v1') || JSON.stringify(state)); o.quickTasks = [{ id: 'other', text: 'other tab', done: false }]; localStorage.setItem('studyHallDemo_v1', JSON.stringify(o)); state.settings.mine = 1; try { save(); } catch (e) { return e.message; } const n = JSON.parse(localStorage.getItem('studyHallDemo_v1')); return n.settings.mine === 1 && n.quickTasks.length === 1; }); ok('an older cached sync.js does not stop saving', r === true, r); },
     async () => { // saved plans from before this change
       const p = await open(); await p.click('text=/\\+ New plan|Create my plan/'); await p.fill('#planName', 'Old'); await p.fill('#topicsInput', 'Limits, Derivatives, Chain rule, Integrals'); await p.click('button:has-text("Review topics")'); await review(p); await build(p); await p.waitForFunction(() => (JSON.parse(localStorage.getItem('studyHallDemo_v1') || '{}').subjects || []).length === 1);
-      const get = () => p.evaluate(() => JSON.stringify(JSON.parse(localStorage.getItem('studyHallDemo_v1')).subjects)), again = async () => { await p.reload(); await p.waitForSelector('#navSet'); await p.evaluate(() => save()); };
+      const get = () => p.evaluate(() => JSON.stringify(JSON.parse(localStorage.getItem('studyHallDemo_v1')).subjects)), again = async () => { await p.reload(); await p.waitForSelector('#navDash'); await p.evaluate(() => save()); };
       await p.evaluate(() => { const s = state.subjects[0]; delete s.autoFill; delete s.fillKey; s.topicsPerDay = 2; s.schedule = {}; generateSchedule(s); save(); }); /* as such a plan was stored: two topics a day, no autoFill */ await again(); /* the first load adds an empty moduleDesc, as it always has */ const a = await get(); await again(); ok('older plans load and save unchanged, with no mark', await get() === a && !/"premium"/.test(a));
       const o = JSON.parse(a)[0]; await p.evaluate(() => { goEdit(state.subjects[0].id); savePlan(); }); const n = JSON.parse(await get())[0]; ok('older plans keep their pace and every day after Edit and Save', o.topicsPerDay === 2 && Object.values(o.schedule).filter(l => l.length).length === 2 && n.autoFill === undefined && n.topicsPerDay === 2 && JSON.stringify(n.schedule) === JSON.stringify(o.schedule), JSON.stringify([o.topicsPerDay, n.topicsPerDay, n.autoFill, Object.keys(o.schedule)])); },
   ];

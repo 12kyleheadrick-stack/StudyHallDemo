@@ -63,6 +63,8 @@ async function simulate(browser, P) {
     if (p.lowContrast.length) find('a11y', 'contrast', `Low-contrast text on ${name}: ${p.lowContrast.slice(0, 3).join('; ')}.`);
     if (p.minFontPx < 11 && phone) find('friction', 'small-text', `Text as small as ${p.minFontPx}px on ${name} (${P.device}).`);
   } catch (e) { } };
+  /* Settings is in the profile menu since 2026-12-26; the tab is still there when that menu is switched off. */
+  const settings = async () => { const b = page.locator('#pfBtn').filter({ visible: true }); if (!await b.count()) return click('Settings', [page.locator('.nav').getByText(/settings/i), btn(/settings/i), text(/^settings$/i)]); return await click('Profile menu', [b]) && click('All settings', [page.locator('#pfAll')]); };
   const home = async () => { const l = page.locator('#navDash').filter({ visible: true }).first(); if (await l.count()) { await l.click().catch(() => { }); await page.waitForTimeout(150); } };
   async function step(name, fn) {
     curStep = name; const t0 = Date.now(), c0 = T.clicks, f0 = T.findings.length, s = { name, ok: true };
@@ -153,7 +155,7 @@ async function simulate(browser, P) {
     });
 
     if (P.power || P.themeFiddler || P.tinyHours) await step('settings', async () => {
-      if (!await click('Settings', [page.locator('.nav').getByText(/settings/i), btn(/settings/i), text(/^settings$/i)])) return;
+      if (!await settings()) return;
       await doProbe('settings');
       const av = page.locator('input[id^="av-"]'); const avN = await av.count();
       if (avN) { for (let i = 0; i < avN; i++) await av.nth(i).fill(String(P.tinyHours ? 0.5 : P.hours)); await click('Apply', [btn(/apply|save/i)]); }
@@ -206,7 +208,7 @@ async function simulate(browser, P) {
       T.daysPastDeadline = over; if (over > 0) find('bug', 'schedule-past-deadline', `${P.name}'s exam is on a set date, but ${over} study day(s) were scheduled after it.`);
     });
 
-    if (P.power) await step('export data', async () => { if (!await click('Settings', [page.locator('.nav').getByText(/settings/i)])) return; const b = await look('Save a backup file', [btn(/save a backup|export/i)], { timeout: 900 }); if (b) { const [d] = await Promise.all([page.waitForEvent('download', { timeout: 3000 }).catch(() => null), b.click()]); T.clicks++; if (!d) find('bug', 'export', 'Export did not produce a downloadable file.'); } });
+    if (P.power) await step('export data', async () => { if (!await settings()) return; const b = await look('Save a backup file', [btn(/save a backup|export/i)], { timeout: 900 }); if (b) { const [d] = await Promise.all([page.waitForEvent('download', { timeout: 3000 }).catch(() => null), b.click()]); T.clicks++; if (!d) find('bug', 'export', 'Export did not produce a downloadable file.'); } });
   } catch (e) { if (e.message !== 'gave-up') T.fatal = e.message; }
 
   // Blocked requests to other sites (CORS, offline, DNS) are properties of the test environment, not app bugs.
