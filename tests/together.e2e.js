@@ -2,6 +2,7 @@
 // Saved work, all parts together: a guest and two accounts, each with their own plans, attached files, progress, study time, assignments and quick tasks, through backups, tabs, devices,
 // sign-outs, late replies, a full browser and a changed clock. Nothing may get lost silently, be overwritten, cross to another account or stay on a shared computer.
 // The real app against the FAKE Firebase of datasafety.e2e.js. Run: NODE_PATH=$(npm root -g) node tests/together.e2e.js [index.html]   (ONLY=<part> runs one part)
+/* Saving to the account has no button. Coming back online saves right away, which is what a test uses to not wait a minute. */ const saveNow = p => p.evaluate(() => { window.dispatchEvent(new Event('online')); });
 const { chromium } = require('playwright'); const path = require('path'); const fs = require('fs'); const http = require('http');
 const { fakeFirebase } = require('./lib/fake-firebase'); const S = require('../sync.js');
 const indexPath = path.resolve(process.argv[2] || path.join(__dirname, '..', 'index.html')), root = path.dirname(indexPath); let PAGE = '';
@@ -33,7 +34,7 @@ const CORS = { 'access-control-allow-origin': '*', 'access-control-allow-headers
   const account = (srv, who) => { srv.users[who] = { uid: who, email: who + '@example.com', pw: 'pw-123456', verified: true }; };
   const settings = p => p.evaluate(() => { state.view = 'settings'; render(); });
   const signIn = async (p, who, shared) => { await settings(p); await p.fill('#acctEmail', who + '@example.com'); await p.fill('#acctPw', 'pw-123456'); if (shared) await p.check('#acctShared'); await p.click('button:text-is("Sign in")'); };
-  const synced = p => p.waitForSelector('text=Synced just now'); const sync = async p => { await settings(p); await p.evaluate(() => StudyHallAccounts.act('sync')); };
+  const synced = p => p.waitForSelector('text=Saved to your account just now'); const sync = async p => { await settings(p); await saveNow(p); };
   const signOut = p => p.evaluate(() => { StudyHallAccounts.act('signOut'); }), out = p => p.waitForFunction(() => !StudyHallAccounts.active()), asks = p => p.waitForSelector('text=Sign out anyway', { timeout: 3000 }).then(() => true, () => false);
   const cloud = async (srv, who) => srv.docs[who] ? (await S.decode(srv.docs[who].blob)).state : null;
   const restore = (p, text) => p.evaluate(async j => { state.view = 'settings'; render(); document.getElementById('importChk').checked = true; document.getElementById('importJson').value = j; await importData(); }, text);
@@ -182,7 +183,7 @@ const CORS = { 'access-control-allow-origin': '*', 'access-control-allow-headers
   });
   for (const method of ['GET', 'PATCH']) await part('late reply', async () => {
     const srv = fakeFirebase(); account(srv, 'ann'); account(srv, 'bob'); const p = await device(srv, 'ann', { mine: 1, guest: work('guest') }), h = await hold(p, '**/documents/users/ann**', method);
-    await edit(p, () => { state.quickTasks.push({ id: 'l', text: 'ann-late', done: false }); save(); }); await p.evaluate(() => { StudyHallAccounts.act('sync'); }); await h.started; await p.evaluate(() => { StudyHallAccounts.act('signOutAnyway'); }); await out(p);
+    await edit(p, () => { state.quickTasks.push({ id: 'l', text: 'ann-late', done: false }); save(); }); await saveNow(p); await h.started; await p.evaluate(() => { StudyHallAccounts.act('signOutAnyway'); }); await out(p);
     await signIn(p, 'bob'); await p.click('text=Start with my account only'); await synced(p); h.go(); await p.waitForTimeout(500);
     ok('a reply (' + method + ') for ann that arrives after bob signed in changes nothing of bob', (await shot(p)).includes('"plans":[]') && !(await p.evaluate(() => localStorage.getItem('studyHallDemo_acct_bob') || '')).includes('ann-'));
     await signOut(p); await out(p); await signIn(p, 'ann'); await synced(p); ok('and ann’s last change is still there after coming back (' + method + ')', (await shot(p)).includes('ann-late') && JSON.stringify(await cloud(srv, 'ann')).includes('ann-late'));
@@ -206,7 +207,7 @@ const CORS = { 'access-control-allow-origin': '*', 'access-control-allow-headers
     const srv = fakeFirebase(); account(srv, 'ann'); const p = await tab(await context(srv)); await signIn(p, 'ann', true); await synced(p); srv.quota = true;
     await edit(p, () => { state.quickTasks.push({ id: 'only', text: 'ann-only-a-task', done: false }); save(); }); await signOut(p);
     ok('shared computer without a connection: a task alone is also reason to ask before losing it', await asks(p) && (await shot(p)).includes('ann-only-a-task'));
-    srv.quota = false; if (await p.evaluate(() => StudyHallAccounts.active())) { await p.click('#acctCard button:text-is("Sync now")'); await synced(p); } ok('and once it is saved the question goes away', await p.locator('text=Sign out anyway').count() === 0 && JSON.stringify(await cloud(srv, 'ann')).includes('ann-only-a-task'));
+    srv.quota = false; if (await p.evaluate(() => StudyHallAccounts.active())) { await saveNow(p); await synced(p); } ok('and once it is saved the question goes away', await p.locator('text=Sign out anyway').count() === 0 && JSON.stringify(await cloud(srv, 'ann')).includes('ann-only-a-task'));
   });
   await part('no answer', async () => {
     const srv = fakeFirebase(); account(srv, 'ann'); const p = await device(srv, 'ann', { shared: true }), h = await hold(p, '**/documents/users/ann**', 'GET'); await edit(p, () => { state.quickTasks.push({ id: 'sl', text: 'ann-slow', done: false }); save(); }); await signOut(p); await h.started;
@@ -221,13 +222,13 @@ const CORS = { 'access-control-allow-origin': '*', 'access-control-allow-headers
   await part('file during sync', async () => {
     const srv = fakeFirebase(); account(srv, 'ann'); const p = await device(srv, 'ann', { mine: 1 }); await p.evaluate(() => { const r = FileReader.prototype.readAsDataURL; FileReader.prototype.readAsDataURL = function (f) { setTimeout(() => r.call(this, f), 900); }; state.currentSubjectId = 'ann1'; subjectTab = 'materials'; state.view = 'subject'; render(); });
     const env = await S.decode(srv.docs.ann.blob); env.state.subjects.find(s => s.id === 'ann1').name = 'Changed on the phone'; env.meta = { t: Date.now() + 5, s: { ann1: Date.now() + 5 } }; srv.docs.ann = { blob: await S.encode(env), t: '2026-12-14T00:00:00Z' };
-    await p.setInputFiles('#subFile', { name: 'new.txt', mimeType: 'text/plain', buffer: Buffer.from('new file') }); await p.evaluate(() => StudyHallAccounts.act('sync')); await p.waitForFunction(() => state.subjects.some(s => s.name === 'Changed on the phone')); await p.waitForTimeout(1300);
+    await p.setInputFiles('#subFile', { name: 'new.txt', mimeType: 'text/plain', buffer: Buffer.from('new file') }); await saveNow(p); await p.waitForFunction(() => state.subjects.some(s => s.name === 'Changed on the phone')); await p.waitForTimeout(1300);
     ok('a file attached while a sync brings changes is really added', (await shot(p)).includes(Buffer.from('new file').toString('base64')), (await p.evaluate(() => document.getElementById('toast').textContent)));
   });
 
   await part('closing', async () => {
     const srv = fakeFirebase(); account(srv, 'ann'); const p = await device(srv, 'ann', { mine: 1 }), c = p.context(), h = await hold(p, '**/documents/users/ann**', 'PATCH');
-    await edit(p, () => { state.subjects = state.subjects.filter(s => s.id !== 'ann2'); state.quickTasks.push({ id: 'cl', text: 'ann-closing', done: false }); save(); }); await p.evaluate(() => { StudyHallAccounts.act('sync'); }); await h.started; const want = await shot(p); await p.close(); h.go();
+    await edit(p, () => { state.subjects = state.subjects.filter(s => s.id !== 'ann2'); state.quickTasks.push({ id: 'cl', text: 'ann-closing', done: false }); save(); }); await saveNow(p); await h.started; const want = await shot(p); await p.close(); h.go();
     const q = await tab(c); await q.waitForTimeout(1800); await sync(q); await synced(q); const s = await cloud(srv, 'ann');
     ok('page closed in the middle of a sync: nothing is lost, and the deleted plan stays deleted', await shot(q) === want && s.subjects.map(x => x.id).join() === 'ann1' && JSON.stringify(s).includes('ann-closing'), await shot(q));
   });

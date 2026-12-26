@@ -800,3 +800,19 @@ Kyle allowed work on saved data as long as it makes the data safer and never lea
 - Whole-chapter topics ("Acids and bases", "Photosynthesis") and topics that name several things keep the broad set.
 - Every calculated answer is worked out a second time in `tests/focus.test.js` from the text of the question alone.
 - Found by the independent review and fixed: typing "+2" for a charge or "40 g" for a mass was marked wrong (`units` in `typedNum`), 13 topics got a wrong set ("Mass-energy equivalence" matched "valence"), and rows in `catalog/material.js` changed old practice of topics that already had some. Those rows now match only names that had nothing; a comparison with the live version over question versions 0 to 4 shows no other change.
+
+## 2026-12-26 - No "Sync now" button; saving to the account is automatic
+- Kyle: "remove the sync feature". Read as the button and the word: students did not know what it meant. Plans still save to the account by themselves, because without that an account would lose plans between devices.
+- What the button was needed for now happens alone: a failed save is tried again (30 s, then doubling, up to 10 minutes), coming back online saves at once, steady typing is saved at least every 3 minutes, and other devices' changes arrive on coming back to a tab (after a minute) or every 5 minutes in an open tab. An open tab stops asking after 30 minutes without a touch, to stay well inside the free Firestore limit.
+- Signing out still saves first. If that fails and work would be lost (shared computer, or a full browser), the student can try again, stay signed in, or sign out anyway. "Try again" shows only when a save is possible; otherwise the message says why (email not confirmed, a question to answer).
+- Undo: revert the pull request. No saved data changed shape. Tests: `tests/autosave.e2e.js`.
+- Older faults on the live site, found by the independent review and fixed with it: a sign-up whose verification email could not be sent left the tab on the guest's plans (they later went up unasked, and on a shared computer stayed behind); a reload at "Add the plans on this device?" lost the question; a save could start while an account was being deleted; a second save during "Combine both" brought the question back and stopped saving.
+- Two new optional fields in the stored sign-in (not in the plans): `askGuest` (that question still waits for an answer) and `unsent` (the confirmation email could not be sent).
+- After the second review: signing out or coming back to the tab asks the account at once after a long outage; the app opens at an unanswered "add this device's plans?" question; an answer in one tab closes it in the others; background saves never redraw over a playing video or an open editor; requests give up after 25 seconds. When the server ends a sign-in (for example a changed password), the card asks for the password and goes on, instead of saying "offline" for good.
+
+## 2026-12-26 - Profile menu and sign-in screens (flag `profileMenu`, off)
+- Kyle: a profile icon at the top right with everything in a dropdown, and signing in "like other apps". Hidden until Kyle approves the screenshots.
+- The menu replaces the Settings tab. Themes and sound are inside the menu itself; longer things (backup, deleting the account) stay on the Settings page and the menu opens it at the right place.
+- Sign-in is a page, not a pop-up: it holds the confirm-email and combine steps too, and works with password managers. The rules did not change (18+, shared computer, email confirmed before anything uploads). `accounts.js` stays the only code that touches accounts.
+- Not included: "Sign in with Google". It needs changes in the Firebase console and in the security policy of the page.
+- Undo: set the flag to false.
