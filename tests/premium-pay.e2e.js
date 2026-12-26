@@ -113,7 +113,7 @@ async function runAction({ sid, at, run, base, open }) {
       if (q.method() === 'GET' && c.cloud) return J(200, c.cloud); // a test put the account's plans there
       return q.method() === 'GET' ? J(404, {}) : J(200, { updateTime: 't1' }); });
     await p.route(/workers\.dev/, async r => { const q = r.request(), u = new URL(q.url()); if (!c.net) return r.abort(); if (q.method() === 'OPTIONS') return r.fulfill({ status: 204, headers: CORS });
-      if (u.pathname === '/premium/status') { c.calls++; const who = (q.headers().authorization || '').replace('Bearer tok-', ''); const now = await p.evaluate(() => Date.now()); const a = await c.reply(now, who); return a ? r.fulfill({ status: 200, headers: CORS, json: a }) : r.fulfill({ status: 500, headers: CORS, json: {} }); }
+      if (u.pathname === '/premium/status') { c.calls++; const who = (q.headers().authorization || '').replace('Bearer tok-', ''); const now = await p.evaluate(() => Date.now()).catch(() => null); if (now === null) return r.abort().catch(() => {}); /* the page was just left: nobody waits for this answer */ const a = await c.reply(now, who); return a ? r.fulfill({ status: 200, headers: CORS, json: a }) : r.fulfill({ status: 500, headers: CORS, json: {} }); }
       return r.fulfill({ status: 200, headers: CORS, json: { items: [{ id: 'zzzzzzzzzzz', title: 'Auto', channel: 'C', durationSec: 600, embeddable: true }], terms: [{ term: 'New term', definition: 'D' }] } }); });
     if (!second) await p.clock.install({ time: T0 }); /* one clock for all tabs of a context: installing it again would set it back */
     if (uid) await p.addInitScript(([s, sh]) => { if (window !== top || location.protocol === 'about:') return; if (sessionStorage.getItem('__s') || localStorage.getItem('__s')) return; localStorage.setItem('__s', '1'); (sh ? sessionStorage : localStorage).setItem('studyHallDemo_session', JSON.stringify(s)); }, [session(uid), shared]);
@@ -251,7 +251,7 @@ async function runAction({ sid, at, run, base, open }) {
     await c.close();
   }); }
   task(async () => {
-    const end = T0 + 30 * MIN, c = await open({ reply: trialTo(end) }); c.name = 'timer, late press'; await start(c); const from = await c.p.evaluate(() => state.stopwatch.lastStart); await c.p.clock.setSystemTime(end + 5 * MIN);
+    const end = T0 + 30 * MIN, c = await open({ reply: trialTo(end) }); c.name = 'timer, late press'; await start(c); const from = await c.p.evaluate(() => state.stopwatch.lastStart); await c.p.clock.pauseAt(await c.p.evaluate(() => Date.now()) + 1000); /* the app's own tick must not come between the clock and the press */ await c.p.clock.setSystemTime(end + 5 * MIN);
     await c.p.evaluate(() => toggleStopwatch('start')); const t = await timed(c), want = await wanted(c, from, end); ok('timer: pressing Pause just after the end stops it, and does not start it again', !t.running && near(t.sec, want), JSON.stringify([t, want])); await c.close();
   });
   task(async () => {
