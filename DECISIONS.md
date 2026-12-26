@@ -807,7 +807,8 @@ Kyle allowed work on saved data as long as it makes the data safer and never lea
 - Signing out still saves first. If that fails and work would be lost (shared computer, or a full browser), the student can try again, stay signed in, or sign out anyway. "Try again" shows only when a save is possible; otherwise the message says why (email not confirmed, a question to answer).
 - Undo: revert the pull request. No saved data changed shape. Tests: `tests/autosave.e2e.js`.
 - Older faults on the live site, found by the independent review and fixed with it: a sign-up whose verification email could not be sent left the tab on the guest's plans (they later went up unasked, and on a shared computer stayed behind); a reload at "Add the plans on this device?" lost the question; a save could start while an account was being deleted; a second save during "Combine both" brought the question back and stopped saving.
-- One new optional field, `askGuest`, in the stored sign-in (not in the plans): whether that question still waits for an answer.
+- Two new optional fields in the stored sign-in (not in the plans): `askGuest` (that question still waits for an answer) and `unsent` (the confirmation email could not be sent).
+- After the second review: signing out or coming back to the tab asks the account at once after a long outage; the app opens at an unanswered "add this device's plans?" question; an answer in one tab closes it in the others; background saves never redraw over a playing video or an open editor; requests give up after 25 seconds. When the server ends a sign-in (for example a changed password), the card asks for the password and goes on, instead of saying "offline" for good.
 
 ## 2026-12-26 - Profile menu and sign-in screens (flag `profileMenu`, off)
 - Kyle: a profile icon at the top right with everything in a dropdown, and signing in "like other apps". Hidden until Kyle approves the screenshots.
