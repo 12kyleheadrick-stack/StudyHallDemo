@@ -816,3 +816,8 @@ Kyle allowed work on saved data as long as it makes the data safer and never lea
 - Sign-in is a page, not a pop-up: it holds the confirm-email and combine steps too, and works with password managers. The rules did not change (18+, shared computer, email confirmed before anything uploads). `accounts.js` stays the only code that touches accounts.
 - Not included: "Sign in with Google". It needs changes in the Firebase console and in the security policy of the page.
 - Undo: set the flag to false. The suites that sign in through the old account card (accounts, datasafety, autosave, together, premium-pay) run with the flag off, so that way back stays tested; `tests/profile.e2e.js` covers the new screens.
+- Undo: set the flag to false.
+## 2026-12-26 - Simulated-user report of 12-25 (issue #343): checked on the app first
+- Most of the "top five" were out-of-date checks in `simtest/`, not app problems. Practice now says "Start test" (mini tests), the Today card already has a "Start" timer button, a finished Today shows "Completed" instead of Start, `ik-goal` has `aria-labelledby`, and a topic list left undecided (for example "lecture 3 notes") correctly saves no plan. The simulator was fixed to match; it still reports what a student would really not find.
+- Real finding: the day-list arrows are 32px on phones. New flag `tap44` makes them 44px under 600px wide; on by default at Kyle's standing rule for finished no-cost work. Rollback: set its default to false (or `?flag=tap44:off`).
+- Rejected: adding a second stopwatch or a second "Start practice" button to satisfy the old checks.

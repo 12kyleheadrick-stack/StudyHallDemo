@@ -59,7 +59,7 @@ async function simulate(browser, P) {
     if (p.horizontalOverflow) find('bug', 'layout', `Page scrolls sideways on the ${name} screen (${P.device}).`);
     if (p.smallTargets.length > 2) find('friction', 'tap-target', `Tiny tap targets on ${name} (${P.device}): ${p.smallTargets.slice(0, 5).join(', ')}.`);
     if (p.unnamedControls.length) find('a11y', 'unlabeled', `Controls without an accessible name on ${name}: ${p.unnamedControls.slice(0, 4).join(', ')}.`);
-    if (p.inputsWithoutLabel > 0) find('a11y', 'unlabeled-input', `${p.inputsWithoutLabel} form field(s) on ${name} have no label.`);
+    if (p.inputsWithoutLabel > 0) find('a11y', 'unlabeled-input', `${p.inputsWithoutLabel} form field(s) on ${name} have no label (${(p.unlabeledDetail||[]).join(' ; ')}).`);
     if (p.lowContrast.length) find('a11y', 'contrast', `Low-contrast text on ${name}: ${p.lowContrast.slice(0, 3).join('; ')}.`);
     if (p.minFontPx < 11 && phone) find('friction', 'small-text', `Text as small as ${p.minFontPx}px on ${name} (${P.device}).`);
   } catch (e) { } };
@@ -102,14 +102,15 @@ async function simulate(browser, P) {
       if (await page.locator('#ik-build').count()) { await click('Build my schedule', [page.locator('#ik-build')]); await page.waitForTimeout(300); }
       const err = (await page.locator('#planErr').count()) ? await page.locator('#planErr').innerText({ timeout: 1000 }).catch(() => '') : '';
       if (err) find('friction', 'form-error', `Saving the plan showed an error ("${err.slice(0, 80)}") — ${P.name} typed topics as "${P.topicsText.replace(/\n/g, ' / ').slice(0, 60)}".`);
-      planned = !err;
+      T.planErr = !!err;
+      planned = !err && await page.evaluate(() => (state.subjects || []).length > 0).catch(() => false); // a review left undecided (for example 'lecture 3 notes' is not a topic) saves no plan: that is the app asking, not an empty Today
       await shot('after-plan');
     });
-    if (!planned) { find('bug', 'blocked', `${P.name} could not get a plan created.`); }
+    if (!planned && T.planErr) { find('bug', 'blocked', `${P.name} could not get a plan created.`); }
 
     await step('look at today', async () => {
       await doProbe('today');
-      const tasks = page.locator('.trow, .trow2, .assign, [class*=task]').filter({ visible: true });
+      const tasks = page.locator('.trow, .trow2, .assign, .tc, article, [class*=task]').filter({ visible: true });
       T.tasksOnToday = await tasks.count();
       if (T.tasksOnToday === 0 && planned) find('friction', 'empty-today', 'After creating a plan, the first screen showed no tasks for today.');
       const boxes = page.locator('input[type=checkbox]').filter({ visible: true });
@@ -120,10 +121,10 @@ async function simulate(browser, P) {
 
     if (['practice', 'plan'].includes(P.focus) || P.examSoon) await step('practice questions', async () => {
       await home();
-      if (!await page.locator('button:has-text("Start practice")').count()) { if (!await click('Open plan', [text(/^open$/i), btn(/open/i)])) return; }
-      if (!await page.locator('button:has-text("Start practice")').filter({ visible: true }).count()) { const row = page.getByRole('button', { name: /^Practice\b/ }).filter({ visible: true }).first(); if (await row.count()) { await row.click(); T.clicks++; await page.waitForTimeout(300); } } // current app: task rows expand on click
+      if (!await page.locator('button:has-text("Start practice"), button:has-text("Start test")').count()) { if (!await click('Open plan', [text(/^open$/i), btn(/open/i)])) return; }
+      if (!await page.locator('button:has-text("Start practice"), button:has-text("Start test")').filter({ visible: true }).count()) { const row = page.getByRole('button', { name: /^Practice\b/ }).filter({ visible: true }).first(); if (await row.count()) { await row.click(); T.clicks++; await page.waitForTimeout(300); } } // current app: task rows expand on click
       if (await page.locator('#noPractice').filter({ visible: true }).count()) { find('friction','self-check','No built-in set for this topic. The app offers a self-check.'); return; }
-      const start = await look('Start practice', [btn(/start practice|practice/i)], { timeout: 1200 }); if (!start) return; await start.click(); T.clicks++;
+      const start = await look('Start practice', [btn(/start (practice|test)|practice/i)], { timeout: 1200 }); if (!start) return; await start.click(); T.clicks++;
       const inp = page.locator('input[id^="qa-"]').first(); if (!await inp.count()) { if (await page.locator('input[type=radio][name^="q-"]').count()) { await doProbe('practice'); return; } if (!/self-check|self check|check yourself|no generated|no built-in practice questions/i.test(await page.locator('body').innerText())) find('friction', 'no-questions', 'Pressing Start practice showed no question to answer.'); return; } // non-math topics legitimately show a self-check instead of typed questions
       await doProbe('practice');
       const tries = P.abandons ? 1 : 3; let right = 0;
@@ -159,7 +160,8 @@ async function simulate(browser, P) {
       await doProbe('settings');
       const av = page.locator('input[id^="av-"]'); const avN = await av.count();
       if (avN) { for (let i = 0; i < avN; i++) await av.nth(i).fill(String(P.tinyHours ? 0.5 : P.hours)); await click('Apply', [btn(/apply|save/i)]); }
-      else find('friction', 'no-hours', 'Could not find where to say how many hours per day are available.');
+      else if (await page.getByRole('button', { name: /^Change daily pace for / }).count()) { /* current app: Daily pace card with a Change button per plan */ }
+      else if (await page.evaluate(() => (state.subjects || []).length > 0).catch(() => false)) find('friction', 'no-hours', 'Could not find where to say how many hours per day are available.');
       if (P.themeFiddler) { const hex = page.locator('#hexInput'); if (await hex.count()) { await hex.fill('#fff'); await click('Apply', [btn(/apply|save/i)]); await doProbe('settings-light-theme'); } }
     });
 
@@ -179,7 +181,9 @@ async function simulate(browser, P) {
     await step('stopwatch', async () => {
       await home();
       let s = await look('Start timer', [btn(/^start timer for /i), page.locator('#swStart'), btn(/^start$/i)], { timeout: 700, quiet: true });
-      if (!s) { // a student wondering where the timer is would open one of their plans
+      if (!s && process.env.SIM_DEBUG) { await page.screenshot({ path: '/tmp/claude-0/s/dbg-' + P.id + '.png' }); console.log(P.id, (await page.locator('body').innerText()).slice(0, 600)); }
+      const allDone = !s && /\b(\d+) of \1 done\b/.test(await page.locator('body').innerText().catch(() => '')); // nothing left to start today: not a missing stopwatch
+      if (!s && !allDone) { // a student wondering where the timer is would open one of their plans
         const open = page.getByRole('button', { name: /^open(?: plan:.*)?$/i }).filter({ visible: true }).first();
         if (await open.count()) { await open.click(); T.clicks++; await page.waitForTimeout(200); s = await look('Start timer', [btn(/^start timer for /i), page.locator('#swStart'), btn(/^start$/i)], { timeout: 900 }); if (s) find('friction', 'buried-feature', 'The stopwatch is not on the Today screen; it only appears after opening a plan.'); }
         else await look('Start timer', [btn(/^start$/i)], { timeout: 500 });

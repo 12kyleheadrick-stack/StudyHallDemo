@@ -1629,3 +1629,5 @@ html[data-tone=dark] .au-say ul{color:#d6e8dc}
   .au-x{top:0;left:-8px}
 }
 @media(pointer:coarse){.au-a{min-height:44px}}
+/* tap44 (flag, off): 44px touch targets for the day-list arrows on phones. Rollback: leave the flag off. */
+@media(max-width:600px){html.tap44.list-day .ld-tog{min-width:44px;min-height:44px;font-size:20px}html.tap44.list-day .day-ld>.day-head{grid-template-columns:44px minmax(0,1fr)}}
