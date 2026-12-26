@@ -497,7 +497,7 @@ const guestState = (name, id = 'g1') => ({ subjects: [subj(id, name)], quickTask
     ok('answering the question then syncs normally', Object.values(srv6.users)[0].verified === true);
     ok('no page errors in the guest question flow', G.errs.length === 0, G.errs.join(' | ')); }
   { const srv7 = fakeFirebase(); const Y = await open(browser, srv7, { seed: guestState('Physics', 'g2') }); await settings(Y); await signUp(Y, 'yan@example.com');
-    await Y.waitForSelector('text=Add my plans'); await Y.click('text=Add my plans'); await Y.waitForSelector('text=I have verified my email');
+    await Y.waitForSelector('text=Add my plans'); await Y.click('text=Add my plans'); await Y.waitForSelector('text=We sent you a verification email'); /* shown once the app's own first check is over: a check still under way would already see the confirmed email */
     await Y.evaluate(() => { Object.defineProperty(document, 'hidden', { value: true, configurable: true }); }); // this tab is in the background
     Object.values(srv7.users)[0].verified = true; // confirmed on another device, which then uploads its own plans
     const X = await open(browser, srv7, { seed: guestState('Biology', 'g3') }); await settings(X); await signIn(X, 'yan@example.com'); await X.waitForSelector('text=Add my plans'); await X.click('text=Add my plans');

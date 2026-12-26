@@ -26,12 +26,13 @@
     var s = sound(); if (!s.on || !s.vol) return;
     try {
       var C = root.AudioContext || root.webkitAudioContext; if (!C) return;
-      var c = new C(), peak = 0.08 * s.vol / 50, end = 0;
+      var c = new C(), peak = 0.08 * s.vol / 50, end = 0, final;
       ({ beep: [[880, 0, 0.4]], chime: [[659, 0, 0.5], [988, 0.18, 0.9]], soft: [[440, 0, 1.1]] })[s.tone].forEach(function (n) {
         var o = c.createOscillator(), g = c.createGain(), t = c.currentTime + n[1]; o.frequency.value = n[0]; g.gain.setValueAtTime(peak, t);
         if (s.tone !== 'beep') g.gain.exponentialRampToValueAtTime(0.0001, t + n[2]);
-        o.connect(g); g.connect(c.destination); o.start(t); o.stop(t + n[2]); if (n[1] + n[2] >= end) { end = n[1] + n[2]; o.onended = function () { c.close(); }; }
+        o.connect(g); g.connect(c.destination); o.start(t); o.stop(t + n[2]); if (n[1] + n[2] >= end) { end = n[1] + n[2]; final = o; }
       });
+      final.onended = function () { c.close(); }; /* only after the last note: an earlier one would cut it off */
     } catch (e) {}
   }
 
