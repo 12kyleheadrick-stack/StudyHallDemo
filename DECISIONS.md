@@ -800,3 +800,9 @@ Kyle allowed work on saved data as long as it makes the data safer and never lea
 - Whole-chapter topics ("Acids and bases", "Photosynthesis") and topics that name several things keep the broad set.
 - Every calculated answer is worked out a second time in `tests/focus.test.js` from the text of the question alone.
 - Found by the independent review and fixed: typing "+2" for a charge or "40 g" for a mass was marked wrong (`units` in `typedNum`), 13 topics got a wrong set ("Mass-energy equivalence" matched "valence"), and rows in `catalog/material.js` changed old practice of topics that already had some. Those rows now match only names that had nothing; a comparison with the live version over question versions 0 to 4 shows no other change.
+
+## 2026-12-26 - No "Sync now" button; saving to the account is automatic
+- Kyle: "remove the sync feature". Read as the button and the word: students did not know what it meant. Plans still save to the account by themselves, because without that an account would lose plans between devices.
+- What the button was needed for now happens alone: a failed save is tried again (30 s, then doubling, up to 10 minutes), coming back online saves at once, and coming back to a tab after one minute (was five) fetches what other devices saved. That is at most one extra read per return to the tab.
+- Signing out still saves first. If that fails and work would be lost (shared computer, or a full browser), the student can try again, stay signed in, or sign out anyway. "Try again" shows only when a save is possible; otherwise the message says why (email not confirmed, a question to answer).
+- Undo: revert the pull request. No saved data changed shape. Tests: `tests/autosave.e2e.js`.

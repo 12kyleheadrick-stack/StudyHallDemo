@@ -34,8 +34,8 @@
   }
   function setDeleting(s, value) { try { if (value) store(s.shared).setItem(deletingKey(s), value); else store(s.shared).removeItem(deletingKey(s)); } catch (e) {} }
   function deletionRunning(s) { var since = Date.now() - Number(deleting(s).replace('busy ', '')); return since >= 0 && since < 60000; }
-  var HALF_DELETED = 'Your cloud copy was removed but the account was not, so syncing is paused. Save a backup file in Settings first. Then sign out, sign in again and delete again.';
-  var NOT_FINISHED = 'Deleting your account did not finish, so syncing is paused. Save a backup file in Settings first. Then sign out and sign in again. After that, delete it again, or keep using it.';
+  var HALF_DELETED = 'Your cloud copy was removed but the account was not, so saving to your account is paused. Save a backup file in Settings first. Then sign out, sign in again and delete again.';
+  var NOT_FINISHED = 'Deleting your account did not finish, so saving to your account is paused. Save a backup file in Settings first. Then sign out and sign in again. After that, delete it again, or keep using it.';
   var NO_ROOM = 'Nothing was deleted. This browser has no room to keep your plans after the account is gone. Tap "Save a backup file" in Settings first, or press the button again to delete the account and its plans.';
   function clearSession() { try { if (current(session)) store(session.shared).removeItem(SESSION_KEY); } catch (e) {} session = null; engine = null; }
 
@@ -99,15 +99,15 @@
     if (current(session) && session.emailVerified && deleting(session)) {
       var running = deletionRunning(session);
       if (running) { clearTimeout(timer); timer = setTimeout(function () { syncNow(); }, 61000); }
-      if (opts.force) { ui.msg = ''; ui.err = running ? 'Syncing is paused because this account was being deleted a moment ago. It starts again within a minute if the account still exists.' : deleting(session) === 'half' ? HALF_DELETED : NOT_FINISHED; host.render(); }
+      if (opts.force) { ui.msg = ''; ui.err = running ? 'Saving to your account is paused because this account was being deleted a moment ago. It starts again within a minute if the account still exists.' : deleting(session) === 'half' ? HALF_DELETED : NOT_FINISHED; host.render(); }
       return Promise.resolve(null);
     }
-    /* While the student has not answered "combine or keep the account's plans" (or "add this device's plans?"), nothing is uploaded, even when asked to (sign out, Sync now). */
+    /* While the student has not answered "combine or keep the account's plans" (or "add this device's plans?"), nothing is uploaded, even when signing out. */
     if (!current(session) || !session.emailVerified || ui.choice || ui.addGuest || ui.starting || (ui.busy && !opts.force)) return Promise.resolve(null);
     /* base first, then this device's plans including what another tab just stored: tabs store plans first and the base second, so the base read here is never the newer one */
     var sess = session, eng = getEngine(), base = eng.base && eng.base(); /* the checks are for a browser that still holds an older sync.js or app.js */ if (host.refresh) host.refresh();
     var before = snap(), beforeSt = JSON.parse(before), local = S.syncable(host.getState());
-    if (opts.force) { ui.msg = 'Syncing...'; ui.err = ''; host.render(); }
+    if (opts.force) { ui.msg = 'Saving to your account...'; ui.err = ''; host.render(); }
     var held = false, guard = !opts.decided && !eng.baseExists() ? function (r) { if (r && !eng.baseExists() && hasWork(opts.local || local)) { held = true; return true; } return false; } : null;
     return eng.sync(opts.local || local, base, undefined, guard).then(function (merged) {
       if (held && current(sess)) { ui.choice = true; ui.msg = ''; host.render(); return null; }
@@ -124,11 +124,18 @@
         if (eng.commit) eng.commit(merged, !host.isSaved || host.isSaved());
         if (host.synced) host.synced();
       }
-      var s = getEngine().status().status; ui.msg = s === 'ok' ? 'Synced just now.' : ''; ui.err = s === 'paused' ? 'Syncing is paused for today (free limit reached). Your plans are safe on this device.' : s === 'toobig' ? 'Your plans are too big to sync. They are safe on this device. Press "Save a backup file" in Settings to keep a copy.' : s === 'offline' ? 'Offline or busy. Saved on this device; will retry.' : '';
+      var s = getEngine().status().status; ui.msg = s === 'ok' ? 'Saved to your account just now.' : ''; ui.err = s === 'paused' ? 'Saving to your account is paused for now (free limit reached). Your plans are safe on this device and we will keep trying.' : s === 'toobig' ? 'Your plans are too big for your account. They are safe on this device. Press "Save a backup file" in Settings to keep a copy.' : s === 'offline' ? 'Offline or busy. Your plans are safe on this device and we will keep trying.' : '';
+      /* There is no button for this, so a save that failed is tried again without the student: after 30 s, then less often, up to every 10 minutes. */
+      if (s === 'ok' && opts.clean && ui.confirmSignOut) ui.confirmSignOut = false; /* saved after all: nothing to warn about */
+      if (s === 'offline' || s === 'paused') schedule(Math.min(30000 * Math.pow(2, misses++), 600000)); else misses = 0;
       host.render(); return merged;
     });
   }
-  function schedule() { clearTimeout(timer); timer = setTimeout(function () { syncNow(); }, 60000); }
+  var misses = 0; /* failed saves in a row */
+  function schedule(ms) {
+    clearTimeout(timer);
+    timer = setTimeout(function () { if (current(session) && session.emailVerified && (ui.busy || ui.starting)) return schedule(); syncNow(); }, ms || 60000);
+  }
 
   function guestState() { try { var r = root.localStorage.getItem(S.keys.guest); return r ? JSON.parse(r) : null; } catch (e) { return null; } }
   /* What this device keeps after an account is deleted: the account's plans and the guest plans. A plan that is in both and was changed as a guest since it was added to the account is kept twice. */
@@ -180,13 +187,14 @@
       });
     }).then(null, function (e) { if (current(owner)) ui.starting = false; throw e; });
   }
-  var tries = 0, firstSeq = 0;
+  var tries = 0, firstSeq = 0, waiting = null; /* waiting: the first check that failed and is due to be tried again */
   function startCheck(owner) {
     /* Bound to the login that was open at the reload: a retry never runs for another account. */
+    if (waiting) { clearTimeout(waiting.timer); waiting = null; }
     if (!current(owner)) return;
     var unsure = function () { return !!(session === owner && hasWork(host.getState()) && !getEngine().baseExists()); };
     var over = false; /* one attempt: it ends once, by an answer, an error or the 30 second limit */
-    var again = function () { if (over) return; over = true; clearTimeout(limit); if (current(owner)) setTimeout(function () { startCheck(owner); }, ++tries < 4 ? 15000 : 60000); };
+    var again = function () { if (over) return; over = true; clearTimeout(limit); if (current(owner)) waiting = { owner: owner, timer: setTimeout(function () { startCheck(owner); }, ++tries < 4 ? 15000 : 60000) }; };
     var limit = setTimeout(again, 30000); /* a request that never answers must not block syncing for good */
     lookup().then(function (ok) {
       if (over) return null; over = true; clearTimeout(limit);
@@ -236,7 +244,7 @@
       var em = (document.getElementById('acctEmail') || {}).value || ''; if (!em.trim()) { ui.err = 'Type your email above first.'; host.render(); return; }
       return post(IT + 'accounts:sendOobCode?key=' + encodeURIComponent(cfg.apiKey), { requestType: 'PASSWORD_RESET', email: em.trim() }).then(function () { ui.msg = 'If that email has an account, a reset link is on its way.'; ui.err = ''; host.render(); }, function (e) { if (e && e.code === 'EMAIL_NOT_FOUND') { ui.msg = 'If that email has an account, a reset link is on its way.'; ui.err = ''; host.render(); } else fail(e); });
     },
-    sync: function () { ui.confirmSignOut = false; if (ui.choice || ui.addGuest || ui.starting) { host.render(); return Promise.resolve(null); } /* the question (or the first check after a reload) comes first: nothing uploads until it is answered */ return syncNow({ force: true }); },
+    stay: function () { ui.confirmSignOut = false; ui.err = ui.msg = ''; host.render(); },
     addGuest: function () { ui.addGuest = false; ui.busy = true; host.render(); return begin('add').then(function () { ui.busy = false; host.render(); }, fail); },
     skipGuest: function () { ui.addGuest = false; ui.busy = true; host.render(); return begin('skip').then(function () { ui.busy = false; host.render(); }, fail); },
     signOutAnyway: function () { return signOut(true, 'Signed out. Changes that were not saved to your account were discarded.'); },
@@ -322,6 +330,13 @@
       return go();
     }).then(null, fail);
   }
+  /* Trying again only helps when a save can happen at all. */
+  function canSave() { return !!(session && session.emailVerified && !ui.choice && !ui.addGuest && !deleting(session)); }
+  function unsavedText() {
+    if (canSave()) return 'Your latest changes are not saved to your account yet. Check your connection and try again, or sign out anyway and lose them.';
+    var why = !session.emailVerified ? 'your email is not confirmed' : ui.choice || ui.addGuest ? 'there is a question about your plans to answer first' : 'saving to your account is paused';
+    return 'Your latest changes are not saved to your account yet, because ' + why + '. Stay signed in to keep them, or sign out anyway and lose them.';
+  }
   function signOut(skipSync, message) {
     var done = function () {
       var shared = session && session.shared, uid = session && session.uid;
@@ -332,7 +347,7 @@
     };
     if (!session || removing) return Promise.resolve();
     if (skipSync) { done(); return Promise.resolve(); }
-    var sess = session, tries = 3;
+    var sess = session, tries = 3; if (ui.confirmSignOut) { ui.confirmSignOut = false; ui.err = ''; host.render(); } /* "Try again" */
     if (host.pauseTimer) host.pauseTimer(); /* a running timer is not synced: record its time first */
     var round = function () {
       var o = { force: true };
@@ -349,7 +364,7 @@
       var saved = clean && !deleting(sess), kept = !sess.shared && (!host.isSaved || host.isSaved()); /* kept: this browser stores the latest changes and keeps them */
       /* on a shared computer sign-out deletes the local copy: never do that silently if the latest edits are not in the cloud */
       var agreed = (getEngine().base() || {}).state || {}; /* what the account had last: deleting all of it is a change too */
-      if (!kept && !saved && (hasWork(host.getState()) || hasWork(agreed))) { ui.confirmSignOut = true; ui.err = 'Your latest changes are not saved to your account yet. Try Sync now, or sign out anyway and lose them.'; ui.msg = ''; host.render(); return; }
+      if (!kept && !saved && (hasWork(host.getState()) || hasWork(agreed))) { ui.confirmSignOut = true; ui.err = unsavedText(); ui.msg = ''; host.render(); return; }
       done();
     });
   }
@@ -357,9 +372,9 @@
   /* Public */
   function card() {
     var e = host.esc, inp = 'style="max-width:320px;width:100%"';
-    var h = '<div class="card" style="max-width:640px" id="acctCard"><h2>Account and sync</h2>';
+    var h = '<div class="card" style="max-width:640px" id="acctCard"><h2>Account</h2>';
     if (!ready()) return h + '<div class="small">Accounts are not configured on this site.</div></div>';
-    if (session && !current(session)) return h + (ui.err ? '<p role="alert">' + e(ui.err) + '</p>' : '') + '<p role="alert">Your sign-in changed in another tab. Sync is paused. Save any edits on this device before reloading.</p></div>';
+    if (session && !current(session)) return h + (ui.err ? '<p role="alert">' + e(ui.err) + '</p>' : '') + '<p role="alert">Your sign-in changed in another tab, so nothing is saved to an account from here. Save any edits on this device before reloading.</p></div>';
     if (removing) return h + '<div class="small" role="status">Deleting your account. ' + (slow ? 'This is taking longer than usual. You can reload this page' + (noCopy ? '.' : ': your plans stay on this device.') : 'Keep this page open.') + '</div><div class="flex mt"><button class="btn btn-small" disabled>Sign out</button><button class="btn btn-small" disabled>Delete my account</button></div></div>';
     if (ui.err) h += '<div class="small" role="alert" style="color:#d33">' + e(ui.err) + '</div>';
     if (ui.msg) h += '<div class="small" role="status">' + e(ui.msg) + '</div>';
@@ -369,10 +384,10 @@
       h += '<div class="panel mt"><b>Add the plans on this device to your account?</b><div class="small">This device already has plans (made before you signed in). Only choose Add if they are yours.</div><div class="flex mt"><button class="btn" onclick="acct(\'addGuest\')">Add my plans</button><button class="btn btn-small" onclick="acct(\'skipGuest\')">Start with my account only</button></div></div>';
     } else if (session) {
       h += '<div class="mt">Signed in as <b>' + e(session.email) + '</b>' + (session.shared ? ' <span class="small">(shared computer: nothing is kept here after you sign out)</span>' : '') + '</div>';
-      if (ui.confirmSignOut) h += '<div class="flex mt"><button class="btn" onclick="acct(\'sync\')">Sync now</button><button class="btn btn-small" onclick="acct(\'signOutAnyway\')">Sign out anyway</button></div>';
+      if (ui.confirmSignOut) h += '<div class="flex mt">' + (canSave() ? '<button class="btn" onclick="acct(\'signOut\')">Try again</button>' : '') + '<button class="btn' + (canSave() ? ' btn-small' : '') + '" onclick="acct(\'stay\')">Stay signed in</button><button class="btn btn-small" onclick="acct(\'signOutAnyway\')">Sign out anyway</button></div>';
       else if (ui.choice) h += '<div class="panel mt"><b>This device and your account both have plans.</b><div class="small">Combining keeps everything from both. Nothing is deleted.</div><div class="flex mt"><button class="btn" onclick="acct(\'combine\')">Combine both (recommended)</button><button class="btn btn-small" onclick="acct(\'cloud\')">Use my account copy only</button></div></div>';
       else if (!session.emailVerified) h += '<div class="flex mt"><button class="btn" onclick="acct(\'verified\')">I have verified my email</button><button class="btn btn-small" onclick="acct(\'resend\')">Send email again</button></div><div class="small mt">Tap the link in the email, then come back here. This page checks by itself. If the link page says "already used", that is fine: your email is probably confirmed already.</div>';
-      else h += '<div class="flex mt"><button class="btn" onclick="acct(\'sync\')"' + (ui.busy ? ' disabled' : '') + '>Sync now</button></div>';
+      else if (!deleting(session)) h += '<div class="small mt" id="acctAuto">Your plans save to your account by themselves. Sign in on another device and they are there too.</div>';
       h += '<div class="flex mt"><button class="btn btn-small" onclick="acct(\'signOut\')">Sign out</button><button class="btn btn-small" onclick="acct(\'del\')">' + (ui.confirmDelete ? 'Really delete my account and cloud data?' : 'Delete my account') + '</button></div>';
       if (ui.confirmDelete && root.flag('premiumPay')) h += '<p class="small mt">Paid time that is left is lost, and plans made with Premium on this device become view only.</p>';
     } else {
@@ -398,7 +413,7 @@
     root.addEventListener('storage', function (event) {
       if ((event.key === SESSION_KEY || event.key === null) && session && !current(session)) {
         clearTimeout(timer);
-        if (root.toastSticky) root.toastSticky('Sign-in changed in another tab. Sync is paused. Save any edits before reloading.');
+        if (root.toastSticky) root.toastSticky('Sign-in changed in another tab, so nothing is saved to an account from here. Save any edits before reloading.');
       }
     });
     try {
@@ -438,7 +453,9 @@
     document.addEventListener('visibilitychange', watchSoon);
     root.addEventListener('focus', watchSoon);
     setTimeout(watchTick, watchDelay);
-    document.addEventListener('visibilitychange', function () { if (session && session.emailVerified && (document.hidden || Date.now() - lastSync > 300000)) syncNow(); });
+    document.addEventListener('visibilitychange', function () { if (session && session.emailVerified && (document.hidden || Date.now() - lastSync > 60000)) syncNow(); });
+    /* back online: save what waited, right away */
+    root.addEventListener('online', function () { if (waiting && current(waiting.owner)) { startCheck(waiting.owner); return; } if (current(session) && session.emailVerified && !ui.busy && !ui.starting && !ui.choice && !ui.addGuest) syncNow({ force: true }); });
     /* Plans set aside by a deletion that was cut off: the account copy is still here, so the spare one only takes up room. */
     if (session && !deletionRunning(session)) { try { if (root.localStorage.getItem(S.keys.account(session.uid))) root.localStorage.removeItem('studyHallDemo_v1_keep_' + session.uid); } catch (e) {} }
     if (session && host.loadedOk && !host.loadedOk()) dropBase();
