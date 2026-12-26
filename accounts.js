@@ -256,9 +256,9 @@
   }
   function fail(e) { ui.busy = false; ui.err = session && !current(session) ? '' : nice(e && e.code); ui.msg = ''; host.render(); }
 
-  /* The answer to the combine question. Without a result, for whatever reason, the question stays open. */
+  /* The answer to the combine question. Without a result, for whatever reason, the question stays open, unless another tab has settled it. */
   function answer(opts) {
-    var sess = session, end = function (m) { ui.answering = false; if (!m && current(sess)) ui.choice = true; }; ui.choice = null; ui.answering = true; opts.force = opts.decided = true;
+    var sess = session, end = function (m) { ui.answering = false; if (!m && current(sess) && !getEngine().baseExists()) ui.choice = true; /* a base: another tab answered meanwhile */ }; ui.choice = null; ui.answering = true; opts.force = opts.decided = true;
     return syncNow(opts).then(function (m) { end(m); host.render(); }, function (e) { end(null); fail(e); });
   }
   var acts = {
@@ -487,9 +487,9 @@
       } else if (event.key === SESSION_KEY && ui.addGuest && answeredElsewhere()) {
         /* The plans are stored just before the answer, so this tab now opens the same ones. */
         ui.addGuest = false; ui.busy = true; host.render(); begin().then(function () { ui.busy = false; host.render(); }, fail);
-      } else if (event.newValue && ui.choice && current(session) && event.key === S.keys.base(session.uid)) {
+      } else if (event.newValue && ui.choice && current(session) && event.storageArea === store(session.shared) && event.key === S.keys.base(session.uid)) {
         /* Another tab combined the plans, or saved them just after this tab read the account. The plans are stored just before that note, so there is nothing left to ask. */
-        ui.choice = null; syncNow({ force: true });
+        ui.choice = null; host.update(); if (ui.busy) schedule(1000); else syncNow(); /* nobody pressed anything here: a playing video stays */
       }
     });
     try {
