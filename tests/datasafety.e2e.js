@@ -15,8 +15,8 @@ const PNG = 'data:text/plain;base64,' + Buffer.from('secret essay').toString('ba
 (async () => {
   await new Promise(r => server.listen(0, '127.0.0.1', r)); PAGE = 'http://127.0.0.1:' + server.address().port + '/' + path.basename(indexPath);
   const browser = await chromium.launch(); const errs = [];
-  const context = async srv => { const c = await browser.newContext({ viewport: { width: 900, height: 1000 }, serviceWorkers: 'block' }); await c.route(/workers\.dev/, r => r.abort()); if (srv) await srv.attach(c); return c; };
-  const tab = async (c, q = '') => { const p = await c.newPage(); p.on('pageerror', e => errs.push(String(e))); await p.goto(PAGE + q); await p.waitForSelector('#navSet'); return p; };
+  const context = async srv => { const c = await browser.newContext({ viewport: { width: 900, height: 1000 }, serviceWorkers: 'block' }); /* These checks use the account card with its own form (flag profileMenu off, the way back). The saving code is the same; the new screens are in profile.e2e.js. */ await c.addInitScript(() => { try { const k = 'studyHallDemo_flags', f = JSON.parse(localStorage.getItem(k) || '{}'); if (!('profileMenu' in f)) { f.profileMenu = false; localStorage.setItem(k, JSON.stringify(f)); } } catch (e) {} }); await c.route(/workers\.dev/, r => r.abort()); if (srv) await srv.attach(c); return c; };
+  const tab = async (c, q = '') => { const p = await c.newPage(); p.on('pageerror', e => errs.push(String(e))); await p.goto(PAGE + q); await p.waitForSelector('#navDash'); return p; };
   const names = p => p.evaluate(() => state.subjects.map(s => s.name).sort().join());
   /* a verified account with these plans in the cloud, and its owner signed in on a new device */
   const cloud = async (srv, ...plans) => { srv.users[UID] = { uid: UID, email: 'a@b.co', pw: 'pw-123456', verified: true }; srv.docs[UID] = { blob: await S.encode({ state: guest(...plans), meta: { t: 1, s: {} } }), t: '2026-12-13T00:00:00Z' }; };
@@ -30,16 +30,16 @@ const PNG = 'data:text/plain;base64,' + Buffer.from('secret essay').toString('ba
     const srv = fakeFirebase(); await cloud(srv, subj('p1', 'Biology'), subj('p2', 'Chemistry')); const c = await context(srv); const p = await tab(c);
     /* a browser with no room for the plans: writing the account's plans fails, everything else works */
     await c.addInitScript(k => { if (window.__room) return; const set = Storage.prototype.setItem; Storage.prototype.setItem = function (a, b) { if (a === k && !sessionStorage.getItem('__room') && String(b).includes('Biology')) throw new DOMException('full', 'QuotaExceededError'); return set.call(this, a, b); }; }, KEY);
-    await p.reload(); await p.waitForSelector('#navSet'); await signIn(p); await p.waitForFunction(() => state.subjects.length === 2);
+    await p.reload(); await p.waitForSelector('#navDash'); await signIn(p); await p.waitForFunction(() => state.subjects.length === 2);
     ok('full browser: the plans still show', await names(p) === 'Biology,Chemistry');
-    await p.reload(); await p.waitForSelector('#navSet'); await p.waitForTimeout(2200); await synced(p);
+    await p.reload(); await p.waitForSelector('#navDash'); await p.waitForTimeout(2200); await synced(p);
     ok('full browser: a reload does not delete the plans from the account', await inCloud(srv) === 'Biology,Chemistry', await inCloud(srv));
     ok('full browser: the plans come back', await names(p) === 'Biology,Chemistry', await names(p)); await c.close();
   });
   for (const [what, bad] of [['cut-off text', '{"subjects":[{"id":"p1"'], ['missing', null], ['not a plan list', '{"subjects":"x"}'], ['null', 'null']]) await part('damaged', async () => {
     const srv = fakeFirebase(); await cloud(srv, subj('p1', 'Biology'), subj('p2', 'Chemistry')); const c = await context(srv); const p = await tab(c); await signIn(p); await p.waitForFunction(() => state.subjects.length === 2); await p.waitForTimeout(300);
     await p.evaluate(([k, b]) => { b === null ? localStorage.removeItem(k) : localStorage.setItem(k, b); }, [KEY, bad]);
-    await p.reload(); await p.waitForSelector('#navSet'); await p.waitForTimeout(2200);
+    await p.reload(); await p.waitForSelector('#navDash'); await p.waitForTimeout(2200);
     ok('damaged account copy (' + what + '): the account keeps every plan', await inCloud(srv) === 'Biology,Chemistry', await inCloud(srv));
     ok('damaged account copy (' + what + '): the plans come back on this device', await names(p) === 'Biology,Chemistry', await names(p)); await c.close();
   });
@@ -50,7 +50,7 @@ const PNG = 'data:text/plain;base64,' + Buffer.from('secret essay').toString('ba
   });
   await part('account copy only', async () => {
     const srv = fakeFirebase(); await cloud(srv, subj('p1', 'Biology'), subj('p2', 'Chemistry')); const c = await context(srv); const p = await tab(c);
-    await p.evaluate(s => { localStorage.setItem('studyHallDemo_v1', s); }, JSON.stringify(guest(subj('g1', 'Guest plan')))); await p.reload(); await p.waitForSelector('#navSet');
+    await p.evaluate(s => { localStorage.setItem('studyHallDemo_v1', s); }, JSON.stringify(guest(subj('g1', 'Guest plan')))); await p.reload(); await p.waitForSelector('#navDash');
     await signIn(p); await p.click('text=Add my plans'); await p.waitForSelector('text=Use my account copy only');
     await p.evaluate(() => document.dispatchEvent(new Event('visibilitychange'))); await p.waitForTimeout(400);
     ok('while the student chooses, nothing is combined in the background', await inCloud(srv) === 'Biology,Chemistry', await inCloud(srv));
@@ -64,9 +64,9 @@ const PNG = 'data:text/plain;base64,' + Buffer.from('secret essay').toString('ba
   await part('old base', async () => {
     const srv = fakeFirebase(); await cloud(srv, subj('p1', 'Biology'), subj('p2', 'Chemistry')); const c = await context(srv); const p = await tab(c); await signIn(p); await p.waitForFunction(() => state.subjects.length === 2); await p.waitForTimeout(300);
     await p.evaluate(([k, s]) => { const b = JSON.parse(localStorage.getItem(k + '_base')); delete b.v; localStorage.setItem(k + '_base', JSON.stringify(b)); localStorage.setItem(k, s); }, [KEY, JSON.stringify(guest(subj('p2', 'Chemistry')))]);
-    await p.reload(); await p.waitForSelector('#navSet'); await p.waitForTimeout(2200);
+    await p.reload(); await p.waitForSelector('#navDash'); await p.waitForTimeout(2200);
     ok('a browser that lost a plan to the old bug gets it back', await inCloud(srv) === 'Biology,Chemistry' && await names(p) === 'Biology,Chemistry', await inCloud(srv));
-    await p.evaluate(() => { doDelete('p1'); doDelete('p2'); }); await p.reload(); await p.waitForSelector('#navSet'); await p.waitForTimeout(2200);
+    await p.evaluate(() => { doDelete('p1'); doDelete('p2'); }); await p.reload(); await p.waitForSelector('#navDash'); await p.waitForTimeout(2200);
     ok('deleting every plan and reloading before it synced still deletes it', await inCloud(srv) === '', await inCloud(srv)); await c.close();
   });
   await part('full session', async () => {
@@ -99,7 +99,7 @@ const PNG = 'data:text/plain;base64,' + Buffer.from('secret essay').toString('ba
     const env = await S.decode(srv.docs[UID].blob); env.state.subjects[0].name = 'Biology 2'; env.meta = { t: Date.now() + 9e5, s: { p1: Date.now() + 9e5 } }; srv.docs[UID] = { blob: await S.encode(env), t: '2026-12-14T00:00:00Z' };
     await synced(p); ok('shared computer: a sync that changes the plan keeps the file', await names(p) === 'Biology 2' && (await own()).length > 0, await names(p));
     ok('the file itself is not sent to the account', !srv.docs[UID].blob.includes(Buffer.from('secret essay').toString('base64')));
-    await p.reload(); await p.waitForSelector('#navSet'); ok('shared computer: the file survives a reload of the tab', (await own()).length > 0);
+    await p.reload(); await p.waitForSelector('#navDash'); ok('shared computer: the file survives a reload of the tab', (await own()).length > 0);
     await p.evaluate(() => { vcPut('biology 2|t-biology', [{ id: 'x' }]); STORE.setItem(STORE_KEY + '_corrupt_backup', 'Biology'); });
     let answer; await c.route(/workers\.dev/, async r => { await new Promise(go => { answer = go; }); await r.fulfill({ json: { items: [{ id: 'abcdefghijk', title: 'v', channel: 'c', thumb: 'https://i.ytimg.com/vi/abcdefghijk/mqdefault.jpg', durationSec: 60, embeddable: true }] }, headers: { 'access-control-allow-origin': '*' } }); });
     await p.evaluate(() => { loadVideos('p1', 'T-Biology', true); }); await p.waitForTimeout(200);
@@ -110,7 +110,7 @@ const PNG = 'data:text/plain;base64,' + Buffer.from('secret essay').toString('ba
   });
   await part('damaged shared', async () => {
     const srv = fakeFirebase(); await cloud(srv, subj('p1', 'Biology')); const c = await context(srv); const p = await tab(c); await signIn(p, true); await p.waitForFunction(() => state.subjects.length === 1);
-    await p.evaluate(k => sessionStorage.setItem(k, '{"subjects":[{"name":"Biology"'), KEY); await p.reload(); await p.waitForSelector('#navSet');
+    await p.evaluate(k => sessionStorage.setItem(k, '{"subjects":[{"name":"Biology"'), KEY); await p.reload(); await p.waitForSelector('#navDash');
     ok('shared computer: the copy of damaged plans stays in the tab too', await p.evaluate(k => !JSON.stringify(Object.entries(localStorage)).includes('Biology') && sessionStorage.getItem(k + '_corrupt_backup').includes('Biology'), KEY)); await c.close();
   });
   const seeded = async (s, extra) => { const c = await context(); await c.addInitScript(([s, extra]) => { if (localStorage.getItem('__s')) return; localStorage.setItem('__s', '1'); localStorage.setItem('studyHallDemo_v1', JSON.stringify(s)); Object.entries(extra || {}).forEach(([k, v]) => localStorage.setItem(k, v)); }, [s, extra]); return c; };
@@ -133,7 +133,7 @@ const PNG = 'data:text/plain;base64,' + Buffer.from('secret essay').toString('ba
   await part('unused files', async () => {
     const c = await seeded(guest()); const p = await tab(c); const put = (id, days) => p.evaluate(([id, days]) => idbTx('readwrite', st => st.put({ id, dataUrl: 'data:,x', t: Date.now() - days * 864e5 })), [id, days]);
     await put('fresh', 1); await put('stale', 8); await put('acct', 30); await p.evaluate(() => localStorage.setItem('studyHallDemo_acct_u9', JSON.stringify({ subjects: [{ materials: [{ id: 'acct' }] }] })));
-    await p.reload(); await p.waitForSelector('#navSet'); await p.waitForTimeout(400); const k = (await files(p)).join();
+    await p.reload(); await p.waitForSelector('#navDash'); await p.waitForTimeout(400); const k = (await files(p)).join();
     ok('old files nothing refers to are removed, also when there are no plans; new files and files of another account stay', k === 'acct,fresh', k);
     await p.evaluate(() => { document.body.insertAdjacentHTML('beforeend', '<input type=checkbox id=clearChk checked>'); ['studyHallDemo_names', 'studyHallDemo_videoCache_v1', 'studyHallDemo_v1_corrupt_backup', 'studyHallDemo_v1_premerge_backup'].forEach(k => localStorage.setItem(k, '{"Biology":1}')); clearAll(); }); await p.click('#cbOk'); await p.waitForTimeout(400);
     ok('Clear all data leaves no copy of the plans behind', !(await p.evaluate(() => JSON.stringify(Object.entries(localStorage)))).includes('Biology'));
@@ -165,7 +165,7 @@ const PNG = 'data:text/plain;base64,' + Buffer.from('secret essay').toString('ba
     ok('restore from a file: a wrong file changes nothing and says so in plain words', await names(p) === 'Biology' && /not a StudyMeadow backup\. Nothing was changed/.test(await p.innerText('#toast')) && !/JSON|import/i.test(await p.innerText('.backup-card')));
     await c.close();
   });
-  const reload = async p => { await p.reload(); await p.waitForSelector('#navSet'); await p.waitForTimeout(500); }, copyIds = p => p.evaluate(async () => (await copyTx('readonly', st => st.getAllKeys())).join());
+  const reload = async p => { await p.reload(); await p.waitForSelector('#navDash'); await p.waitForTimeout(500); }, copyIds = p => p.evaluate(async () => (await copyTx('readonly', st => st.getAllKeys())).join());
   await part('copies', async () => {
     const c = await seeded(full()), p = await tab(c); await p.waitForTimeout(500); ok('a daily safety copy is made', /^studyHallDemo_v1\|day\|\d{4}-\d\d-\d\d$/.test(await copyIds(p)), await copyIds(p));
     await p.evaluate(() => idbTx('readwrite', st => st.put({ id: 'f1', dataUrl: 'data:,x', t: 1 })));
@@ -181,7 +181,7 @@ const PNG = 'data:text/plain;base64,' + Buffer.from('secret essay').toString('ba
     ok('only the last 5 days are kept', (await copyIds(p)).split(',').filter(x => x.includes('|day|')).length === 5, await copyIds(p));
     await p.evaluate(async () => { doDelete('p1'); }); await reload(p); ok('a plan the student deleted does not come back by itself', await names(p) === '');
     await p.evaluate(async () => { for (const x of await copiesOf(STORE_KEY)) if (x.day.startsWith('2026-01')) { x.at = Date.now() - 60 * 864e5; await copyTx('readwrite', st => st.put(x)); } }); await reload(p); ok('copies older than 30 days are removed even when there are no plans', !(await copyIds(p)).includes('|x'), await copyIds(p));
-    await p.goto(PAGE); await p.waitForSelector('#navSet'); await p.waitForTimeout(400); await p.click('#navSet'); await p.locator('button:text-is("Bring back")').first().click(); await p.waitForFunction(() => state.subjects.length === 1);
+    await p.goto(PAGE); await p.waitForSelector('#navDash'); await p.waitForTimeout(400); await p.click('#navSet'); await p.locator('button:text-is("Bring back")').first().click(); await p.waitForFunction(() => state.subjects.length === 1);
     ok('a deleted plan can be brought back from the list in Settings', await names(p) === 'Biology');
     await p.evaluate(async ([a, b1, b2]) => { state.subjects = []; save(); for (const x of await copiesOf(STORE_KEY)) await copyTx('readwrite', st => st.delete(x.id)); const put = (day, ago, subjects) => copyTx('readwrite', st => st.put({ id: STORE_KEY + '|day|' + day, key: STORE_KEY, kind: 'day', day, at: Date.now() - ago * 864e5, plans: subjects.length, text: JSON.stringify({ subjects, assignments: subjects.map(s => ({ id: 'hw-' + s.id, sid: s.id, title: 'HW ' + s.name, due: '2026-12-30', topics: [], done: false })) }) })); await put('2026-12-01', 2, [a, b1]); await put('2026-12-02', 1, [b2]); }, [subj('a', 'Algebra'), subj('b', 'Botany old'), subj('b', 'Botany new')]); await reload(p); await p.click('#navSet');
     await p.locator('.copy-row', { hasText: 'Algebra' }).getByRole('button').click(); await p.waitForFunction(() => state.subjects.length >= 1); ok('bringing back one deleted plan does not bring back another from an older copy', await names(p) === 'Algebra' && await p.evaluate(() => state.assignments.filter(x => /^hw-/.test(x.id)).map(x => x.title).join()) === 'HW Algebra', await names(p));
@@ -235,7 +235,7 @@ const PNG = 'data:text/plain;base64,' + Buffer.from('secret essay').toString('ba
       await p.click('#acctCard button:text-is("Sign out")'); await p.waitForSelector('#acctEmail'); if (back) { await signIn(p, false); await p.waitForFunction(() => state.subjects.length === 1 && state.subjects[0].name === 'Biology'); }
       await p.evaluate(() => { const t = document.getElementById('toast'); t.textContent = ''; t.className = ''; t.style.display = 'none'; window.release(); }); await p.waitForTimeout(500);
       const r = await p.evaluate(b => ({ msg: document.getElementById('toast').textContent, open: state.subjects.map(x => x.name).join(), date: (JSON.parse(localStorage.getItem(b) || '{}')).made || 0, clicks: window.clicks, leak: /Account secret|2026-12-01/.test(JSON.stringify(state)), asks: document.getElementById('confirmBox').classList.contains('show'), copies: copies.length, list: (localStorage.setItem('studyHallDemo_flags', JSON.stringify({ copyList: true })), copiesHTML()) }), 'studyHallDemo_backup');
-      await p.reload(); await p.waitForSelector('#navSet'); r.saved = await p.evaluate(() => JSON.parse(localStorage.getItem('studyHallDemo_v1')).subjects.map(x => x.name).join()); r.leak = r.leak || await p.evaluate(() => /Account secret|2026-12-01/.test(localStorage.getItem('studyHallDemo_v1') + JSON.stringify(state))); await c.close(); return r;
+      await p.reload(); await p.waitForSelector('#navDash'); r.saved = await p.evaluate(() => JSON.parse(localStorage.getItem('studyHallDemo_v1')).subjects.map(x => x.name).join()); r.leak = r.leak || await p.evaluate(() => /Account secret|2026-12-01/.test(localStorage.getItem('studyHallDemo_v1') + JSON.stringify(state))); await c.close(); return r;
     };
     const own = r => !r.leak && r.open === 'Guest plan' && r.saved === 'Guest plan' && /cancelled/.test(r.msg);
     const save = await during(() => { const f = stateWithFiles; window.stateWithFiles = async () => { const d = await f(); await gate; return d; }; }, () => { exportData(); });
@@ -296,10 +296,10 @@ const PNG = 'data:text/plain;base64,' + Buffer.from('secret essay').toString('ba
   await part('unverified', async () => {
     const srv = fakeFirebase(); srv.users[UID] = { uid: UID, email: 'a@b.co', pw: 'pw-123456', verified: false }; const c = await context(srv), p = await tab(c); await signIn(p); await p.waitForSelector('text=I have verified my email');
     ok('Settings does not claim an unverified account syncs', await p.evaluate(() => { state.view = 'settings'; render(); const x = document.querySelector('.backup-card').innerText; return /does not keep a copy yet/.test(x) && !/keeps a copy too/.test(x); }));
-    await p.evaluate(s => { state.subjects.push(s); save(); }, subj('p1', 'Biology')); await reload(p); await p.evaluate(k => localStorage.setItem(k, '{"subj'), KEY); await p.reload(); await p.waitForSelector('#navSet'); const early = await names(p); await p.waitForTimeout(2200);
+    await p.evaluate(s => { state.subjects.push(s); save(); }, subj('p1', 'Biology')); await reload(p); await p.evaluate(k => localStorage.setItem(k, '{"subj'), KEY); await p.reload(); await p.waitForSelector('#navDash'); const early = await names(p); await p.waitForTimeout(2200);
     ok('an unverified account has no cloud copy, so its safety copy is used, after the check', early === '' && await names(p) === 'Biology', early + '/' + await names(p));
     await p.evaluate(k => { const s = JSON.parse(localStorage.getItem('studyHallDemo_session')); s.emailVerified = false; localStorage.setItem('studyHallDemo_session', JSON.stringify(s)); localStorage.setItem(k, '{"subj'); }, KEY); srv.users[UID].verified = true;
-    srv.docs[UID] = { blob: await S.encode({ state: guest(subj('p1', 'Newer from the phone')), meta: { t: 1, s: {} } }), t: '2026-12-14T00:00:00Z' }; await p.reload(); await p.waitForSelector('#navSet'); await p.waitForTimeout(2200);
+    srv.docs[UID] = { blob: await S.encode({ state: guest(subj('p1', 'Newer from the phone')), meta: { t: 1, s: {} } }), t: '2026-12-14T00:00:00Z' }; await p.reload(); await p.waitForSelector('#navDash'); await p.waitForTimeout(2200);
     ok('an old safety copy never replaces newer plans in the account', await inCloud(srv) === 'Newer from the phone' && await names(p) === 'Newer from the phone', await inCloud(srv) + '/' + await names(p)); await c.close();
   });
   await part('account copies', async () => {

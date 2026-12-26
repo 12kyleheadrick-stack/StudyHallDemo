@@ -810,9 +810,9 @@ Kyle allowed work on saved data as long as it makes the data safer and never lea
 - Two new optional fields in the stored sign-in (not in the plans): `askGuest` (that question still waits for an answer) and `unsent` (the confirmation email could not be sent).
 - After the second review: signing out or coming back to the tab asks the account at once after a long outage; the app opens at an unanswered "add this device's plans?" question; an answer in one tab closes it in the others; background saves never redraw over a playing video or an open editor; requests give up after 25 seconds. When the server ends a sign-in (for example a changed password), the card asks for the password and goes on, instead of saying "offline" for good.
 
-## 2026-12-26 - Profile menu and sign-in screens (flag `profileMenu`, off)
-- Kyle: a profile icon at the top right with everything in a dropdown, and signing in "like other apps". Hidden until Kyle approves the screenshots.
+## 2026-12-26 - Profile menu and sign-in screens (flag `profileMenu`, on)
+- Kyle: a profile icon at the top right with everything in a dropdown, and signing in "like other apps". Kyle saw the screenshots and chose to switch it on (2026-12-26).
 - The menu replaces the Settings tab. Themes and sound are inside the menu itself; longer things (backup, deleting the account) stay on the Settings page and the menu opens it at the right place.
 - Sign-in is a page, not a pop-up: it holds the confirm-email and combine steps too, and works with password managers. The rules did not change (18+, shared computer, email confirmed before anything uploads). `accounts.js` stays the only code that touches accounts.
 - Not included: "Sign in with Google". It needs changes in the Firebase console and in the security policy of the page.
-- Undo: set the flag to false.
+- Undo: set the flag to false. The suites that sign in through the old account card (accounts, datasafety, autosave, together, premium-pay) run with the flag off, so that way back stays tested; `tests/profile.e2e.js` covers the new screens.

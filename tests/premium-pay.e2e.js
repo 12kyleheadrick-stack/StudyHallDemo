@@ -101,7 +101,7 @@ async function runAction({ sid, at, run, base, open }) {
   await new Promise(r => server.listen(0, '127.0.0.1', r)); const PAGE = 'http://127.0.0.1:' + server.address().port + '/index.html'; const browser = await chromium.launch();
   const open = async ({ flags = ON, reply = member, uid = 'a', width = 1280, seed = true, mark = true, shared = false, ctx, app } = {}) => {
     const c = { net: true, reply, calls: 0, saves: 1, cloud: null };
-    const second = !!ctx; ctx = ctx || await browser.newContext({ viewport: { width, height: 900 }, serviceWorkers: 'block', timezoneId: 'America/New_York' });
+    const second = !!ctx; ctx = ctx || await browser.newContext({ viewport: { width, height: 900 }, serviceWorkers: 'block', timezoneId: 'America/New_York' }); /* These checks use the account card with its own form (flag profileMenu off, the way back). The saving code is the same; the new screens are in profile.e2e.js. */ if (!second) await ctx.addInitScript(() => { try { const k = 'studyHallDemo_flags', f = JSON.parse(localStorage.getItem(k) || '{}'); if (!('profileMenu' in f)) { f.profileMenu = false; localStorage.setItem(k, JSON.stringify(f)); } } catch (e) {} });
     const p = c.p = await ctx.newPage(); c.ctx = ctx; p.errs = []; p.on('pageerror', e => p.errs.push(String(e))); p.on('console', m => { if (/Content Security|Unsupported handler/.test(m.text())) p.errs.push(m.text()); });
     await p.route(/youtube|ytimg/, r => r.abort()); if (app) await p.route(/\/app\.js/, r => r.fulfill({ contentType: 'text/javascript', body: app }));
     await p.route(/googleapis\.com/, r => { const q = r.request(), u = q.url(); if (!c.net) return r.abort(); if (q.method() === 'OPTIONS') return r.fulfill({ status: 204, headers: CORS });
@@ -118,7 +118,7 @@ async function runAction({ sid, at, run, base, open }) {
     if (!second) await p.clock.install({ time: T0 }); /* one clock for all tabs of a context: installing it again would set it back */
     if (uid) await p.addInitScript(([s, sh]) => { if (window !== top || location.protocol === 'about:') return; if (sessionStorage.getItem('__s') || localStorage.getItem('__s')) return; localStorage.setItem('__s', '1'); (sh ? sessionStorage : localStorage).setItem('studyHallDemo_session', JSON.stringify(s)); }, [session(uid), shared]);
     await p.addInitScript(() => { window.closeAny = () => { const b = document.getElementById('confirmBox'); b.classList.remove('show'); b.innerHTML = ''; const t = document.getElementById('toast'); t.textContent = ''; t.style.display = 'none'; }; });
-    await p.goto(PAGE + flags); await p.waitForSelector('#navSet'); await p.clock.runFor(2500); await p.waitForTimeout(150);
+    await p.goto(PAGE + flags); await p.waitForSelector('#navDash'); await p.clock.runFor(2500); await p.waitForTimeout(150);
     // The first answer must have arrived, or a plan is still open while the test expects it to be paused.
     if (uid && seed && flags === ON) await p.waitForFunction(() => StudyHallPay.answer(), null, { timeout: 10000, polling: 20 }).catch(() => ok('the first answer arrived', false));
     if (seed) c.sid = await p.evaluate(seedPlans, mark);
@@ -240,13 +240,13 @@ async function runAction({ sid, at, run, base, open }) {
   });
   task(async () => {
     const end = T0 + 30 * MIN, c = await open({ reply: trialTo(end) }); c.name = 'timer, page closed'; await start(c); const from = await c.p.evaluate(() => state.stopwatch.lastStart); await c.p.evaluate(() => save());
-    await c.p.goto('about:blank'); await c.p.clock.setSystemTime(end + 3 * H); await c.p.goto(PAGE + ON); await c.p.waitForSelector('#navSet'); await wait(c, 3000); const t = await timed(c), want = await wanted(c, from, end);
-    ok('timer: page closed before the trial ended and opened 3 hours later: only time up to the end counts', !t.running && near(t.sec, want) && near(t.day, want), JSON.stringify([t, want])); await c.p.reload(); await c.p.waitForSelector('#navSet'); await wait(c, 3000); ok('timer: another reload does not count it again', near((await timed(c)).sec, want)); await c.close();
+    await c.p.goto('about:blank'); await c.p.clock.setSystemTime(end + 3 * H); await c.p.goto(PAGE + ON); await c.p.waitForSelector('#navDash'); await wait(c, 3000); const t = await timed(c), want = await wanted(c, from, end);
+    ok('timer: page closed before the trial ended and opened 3 hours later: only time up to the end counts', !t.running && near(t.sec, want) && near(t.day, want), JSON.stringify([t, want])); await c.p.reload(); await c.p.waitForSelector('#navDash'); await wait(c, 3000); ok('timer: another reload does not count it again', near((await timed(c)).sec, want)); await c.close();
   });
   // 6 hours is past the 4-hour forgotten-timer limit, 20 hours is also past the 3 AM reset. Neither may count time after the end.
   for (const hours of [6, 20]) for (const online of [true, false]) { task(async () => {
     const end = T0 + 30 * MIN, c = await open({ reply: trialTo(end) }); c.name = 'timer, reopened ' + hours + ' hours later, online ' + online; await start(c); const from = await c.p.evaluate(() => state.stopwatch.lastStart); await c.p.evaluate(() => save());
-    await c.p.goto('about:blank'); c.net = online; await c.p.clock.setSystemTime(end + hours * H); await c.p.goto(PAGE + ON); await c.p.waitForSelector('#navSet'); await wait(c, 3000); const t = await timed(c), want = (end - from) / 1000, day = await c.p.evaluate(() => (state.activity['2027-01-13'] || {}).sec || 0);
+    await c.p.goto('about:blank'); c.net = online; await c.p.clock.setSystemTime(end + hours * H); await c.p.goto(PAGE + ON); await c.p.waitForSelector('#navDash'); await wait(c, 3000); const t = await timed(c), want = (end - from) / 1000, day = await c.p.evaluate(() => (state.activity['2027-01-13'] || {}).sec || 0);
     ok('timer: reopened ' + hours + ' hours after the end, online ' + online + ': only time up to the end counts, on the day it was earned', !t.running && near(t.sec, want) && near(day, want), JSON.stringify([t, day, want]));
     await c.close();
   }); }
@@ -321,7 +321,7 @@ async function runAction({ sid, at, run, base, open }) {
     const b = await open({ ctx: c.ctx, reply: trialTo(end), seed: false }); await begin(b.p); const both = await saved(p); // a second tab with the same work open
     await p.clock.fastForward(end - await p.evaluate(() => Date.now()) + 2000); await wait(c, 3000); ok(what + ': access is closed at the end of the trial', !(await c.isOpen()) && !(await b.isOpen()));
     for (const q of [p, b.p]) { const said = await answer(q, 'late'); ok(what + ': a late answer reaches the app and is refused', /^This plan is view only/.test(said), said); } await p.waitForTimeout(150); ok(what + ': an answer after the end is not saved, in either tab', await saved(p) === both, (await saved(p)).slice(0, 200));
-    await p.reload(); await p.waitForSelector('#navSet'); await wait(c, 3000); await begin(p); const said = await answer(p, 'after a reload'); ok(what + ': after a reload it is refused too', (what === 'practice' ? /^This plan is view only/ : /^no question\. This plan is view only/).test(said), said); ok(what + ': and not after a reload; the earlier work is still there', await saved(p) === both && await record() === wrong && await p.evaluate(id => planPaused(state.subjects.find(x => x.id === id)), c.sid));
+    await p.reload(); await p.waitForSelector('#navDash'); await wait(c, 3000); await begin(p); const said = await answer(p, 'after a reload'); ok(what + ': after a reload it is refused too', (what === 'practice' ? /^This plan is view only/ : /^no question\. This plan is view only/).test(said), said); ok(what + ': and not after a reload; the earlier work is still there', await saved(p) === both && await record() === wrong && await p.evaluate(id => planPaused(state.subjects.find(x => x.id === id)), c.sid));
     c.reply = member; await c.check(); await begin(p); if (what === 'practice') await p.evaluate(id => newSet(topicBlocks(state.subjects.find(x => x.id === id), 'Quadratic Formula').Practice[0].a.id), c.sid); ok(what + ': and the answer is taken', await answer(p, 'paid again') === 'taken'); ok(what + ': it works again once Premium is confirmed', await c.isOpen() && await saved(p) !== both); await c.close();
   }); }
   task(async () => { // the exact end of the extra days, with the network gone since the last answer
@@ -330,15 +330,15 @@ async function runAction({ sid, at, run, base, open }) {
     ok('offline: a renewing member can work until 7 days after the paid date, and not a second longer', before && !(await c.isOpen()) && await c.plan() === plan, before); await c.close();
   });
   task(async () => { // the daily safety copy (flag safetyCopies) and a view-only plan
-    const c = await open({ uid: null }); c.name = 'safety copy'; const p = c.p, again = async () => { await p.reload(); await p.waitForSelector('#navSet'); await wait(c, 1500); await p.waitForTimeout(300); }; await again(); const plan = await c.plan(); await p.waitForFunction(async () => (await copiesOf(STORE_KEY)).length > 0, null, { timeout: 10000 }).catch(() => {});
+    const c = await open({ uid: null }); c.name = 'safety copy'; const p = c.p, again = async () => { await p.reload(); await p.waitForSelector('#navDash'); await wait(c, 1500); await p.waitForTimeout(300); }; await again(); const plan = await c.plan(); await p.waitForFunction(async () => (await copiesOf(STORE_KEY)).length > 0, null, { timeout: 10000 }).catch(() => {});
     await p.evaluate(() => { localStorage.setItem('studyHallDemo_v1', '{damaged'); lastStored = '{damaged'; }); await again(); await p.waitForFunction(() => state.subjects.length === 2, null, { timeout: 10000, polling: 50 }).catch(() => {});
     ok('a view-only plan comes back from its safety copy complete, and is still view only', await c.plan() === plan && await p.evaluate(id => planPaused(state.subjects.find(x => x.id === id)), c.sid), await p.evaluate(() => JSON.stringify(state.subjects).slice(0, 300))); await c.close();
   });
 
   /* 6. Offline, reload, another tab, another account. */
   task(async () => {
-    const end = T0 + 2 * H, c = await open({ reply: trialTo(end) }); c.name = 'offline trial'; c.net = false; await c.p.reload(); await c.p.waitForSelector('#navSet'); await wait(c, 3000); ok('offline: a trial stays open until its end', await c.isOpen());
-    await c.p.clock.fastForward(2 * H); await wait(c, 3000); ok('offline: and is view only after it, also after a reload', !(await c.isOpen())); await c.p.reload(); await c.p.waitForSelector('#navSet'); await wait(c, 3000); ok('offline: a reload does not reopen it', !(await c.isOpen()) && await c.p.evaluate(id => planPaused(state.subjects.find(s => s.id === id)), c.sid));
+    const end = T0 + 2 * H, c = await open({ reply: trialTo(end) }); c.name = 'offline trial'; c.net = false; await c.p.reload(); await c.p.waitForSelector('#navDash'); await wait(c, 3000); ok('offline: a trial stays open until its end', await c.isOpen());
+    await c.p.clock.fastForward(2 * H); await wait(c, 3000); ok('offline: and is view only after it, also after a reload', !(await c.isOpen())); await c.p.reload(); await c.p.waitForSelector('#navDash'); await wait(c, 3000); ok('offline: a reload does not reopen it', !(await c.isOpen()) && await c.p.evaluate(id => planPaused(state.subjects.find(s => s.id === id)), c.sid));
     c.net = true; c.reply = member; await c.p.evaluate(() => window.dispatchEvent(new Event('online'))); await wait(c, 8000); ok('reconnecting with a paid membership opens it again', await c.isOpen()); await c.close();
   });
   task(async () => {
@@ -413,7 +413,7 @@ async function runAction({ sid, at, run, base, open }) {
     const look = () => p.evaluate(id => { const now = state.subjects.find(x => x.id === id), kept = JSON.parse(STORE.getItem(STORE_KEY)).subjects.find(x => x.id === id); return { notes: now.topicMeta['Quadratic Formula'].notes, saved: kept.topicMeta['Quadratic Formula'].notes, marked: !!kept.premium, paused: planPaused(now), free: planPaused(state.subjects.find(x => x.name === 'History')), n: state.subjects.length }; }, c.sid);
     const good = r => r.notes === 'From the other device' && r.saved === r.notes && r.marked && r.paused && !r.free && r.n === 2; let r = await look(); ok('view only: work from another device arrives through the account, the plan stays marked, and the free plan stays open', good(r), JSON.stringify(r));
     ok('and the account gets the mark back', c.saves > 1 && await p.evaluate(async ([body, id]) => !!(await StudyHallSync.decode(JSON.parse(body).fields.blob.stringValue)).state.subjects.find(x => x.id === id).premium, [c.sent, c.sid]), c.saves);
-    await p.reload(); await p.waitForSelector('#navSet'); await wait(c, 3000); await sync(); r = await look(); ok('view only: all of it is still so after a reload', good(r), JSON.stringify(r));
+    await p.reload(); await p.waitForSelector('#navDash'); await wait(c, 3000); await sync(); r = await look(); ok('view only: all of it is still so after a reload', good(r), JSON.stringify(r));
     const plan = await c.plan(); c.reply = member; await c.check(); ok('renewal opens the plan exactly as it was', await c.plan() === plan && await c.p.evaluate(id => { toggleTopic(id, 'Quadratic Formula'); return topicDone(state.subjects.find(x => x.id === id), 'Quadratic Formula'); }, c.sid)); await c.close();
   });
   task(async () => { // right after an update the browser can still hold the app.js from before, which knows nothing about view-only plans
@@ -427,7 +427,7 @@ async function runAction({ sid, at, run, base, open }) {
     const held = JSON.parse(await c.plan()).topicMeta['Quadratic Formula'].difficulty; c.reply = member; await c.check(); await p.waitForTimeout(100); ok('a difficulty picked while view only is saved when Premium is back, as the screen shows', !held && await p.inputValue('#tmDiff') === 'Hard' && JSON.parse(await c.plan()).topicMeta['Quadratic Formula'].difficulty === 'Hard'); await c.close();
   });
   task(async () => {
-    const c = await open({ shared: true }); c.name = 'shared sign-out after a rollback'; await c.check(); const had = await c.p.evaluate(() => sessionStorage.getItem('studyHallDemo_premium_a') !== null); await c.p.goto(PAGE + '?flag=premiumPay:off'); await c.p.waitForSelector('#navSet'); await wait(c, 3000); await signOutPress(c); await c.p.waitForSelector('#acctEmail');
+    const c = await open({ shared: true }); c.name = 'shared sign-out after a rollback'; await c.check(); const had = await c.p.evaluate(() => sessionStorage.getItem('studyHallDemo_premium_a') !== null); await c.p.goto(PAGE + '?flag=premiumPay:off'); await c.p.waitForSelector('#navDash'); await wait(c, 3000); await signOutPress(c); await c.p.waitForSelector('#acctEmail');
     ok('shared computer: the stored membership answer is removed at sign-out even with the flag off', had && await c.p.evaluate(() => sessionStorage.getItem('studyHallDemo_premium_a') === null), had); await c.close();
   });
   for (const shared of [false, true]) { task(async () => {

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// The profile menu and the sign-in screens (flag profileMenu, off). A FAKE Firebase, nothing reaches Google.
+// The profile menu and the sign-in screens (flag profileMenu, on since 2026-12-26). A FAKE Firebase, nothing reaches Google.
 // Run: NODE_PATH=$(npm root -g) node tests/profile.e2e.js [index.html]     ONLY=word runs the parts with that word in their name
 const { chromium } = require('playwright'); const path = require('path'); const fs = require('fs'); const http = require('http');
 const S = require('../sync.js'); const { fakeFirebase } = require('./lib/fake-firebase');
@@ -14,7 +14,7 @@ let pass = 0, fail = 0; const ok = (n, c, d) => { if (c) { pass++; console.log('
   const plan = (id, name) => ({ id, name, topics: [], schedule: {}, cards: [], materials: [], topicMeta: {} });
   const guest = (...s) => ({ subjects: s, quickTasks: [], settings: { theme: 'studyhall', themeMode: 'light' }, logged: {}, stopwatch: { elapsed: 0, loggedToday: 0, running: false, lastStart: 0 } });
   const env = async (...s) => ({ blob: await S.encode({ state: { subjects: s, quickTasks: [], assignments: [], activity: {}, settings: {}, logged: {} }, meta: { t: 1, s: {} } }), t: '2026-12-01T00:00:00Z' });
-  const open = async ({ flags = '?flag=profileMenu:on', seed, size = [1200, 850], srv = fakeFirebase(), user, clock } = {}) => {
+  const open = async ({ flags = '', seed, size = [1200, 850], srv = fakeFirebase(), user, clock } = {}) => {
     if (user) srv.users.ann = { uid: 'ann', email: 'ann@example.com', pw: 'pw-123456', verified: user !== 'unconfirmed' };
     const c = await browser.newContext({ viewport: { width: size[0], height: size[1] } }); await srv.attach(c); c.setDefaultTimeout(15000);
     await c.addInitScript(s => { window.__beeps = 0; const A = window.AudioContext; if (A) { const o = A.prototype.createOscillator; A.prototype.createOscillator = function () { window.__beeps++; return o.call(this); }; } if (s && !localStorage.getItem('__seeded')) { localStorage.setItem('studyHallDemo_v1', JSON.stringify(s)); localStorage.setItem('__seeded', '1'); } }, seed || null);
@@ -28,7 +28,7 @@ let pass = 0, fail = 0; const ok = (n, c, d) => { if (c) { pass++; console.log('
   const axe = async p => { await p.evaluate(AXE); return p.evaluate(async () => (await axe.run(document, { runOnly: ['wcag2a', 'wcag2aa'] })).violations.map(v => v.id + ' ' + v.nodes.map(n => n.target.join()).slice(0, 3).join(' ; ')).join(' | ')); };
 
   part('off', async () => {
-    const { p, c } = await open({ flags: '' }); ok('flag off: no profile button, Settings stays in the navigation, nothing extra is loaded into the page', await p.locator('#profile').count() === 0 && await p.locator('#navSet').isVisible() && !await p.evaluate(() => document.documentElement.classList.contains('profile-menu') || typeof window.pfToggle === 'function'));
+    const { p, c } = await open({ flags: '?flag=profileMenu:off' }); ok('flag off: no profile button, Settings stays in the navigation, nothing extra is loaded into the page', await p.locator('#profile').count() === 0 && await p.locator('#navSet').isVisible() && !await p.evaluate(() => document.documentElement.classList.contains('profile-menu') || typeof window.pfToggle === 'function'));
     await p.click('#navSet'); ok('flag off: the account card still has its own form', await p.locator('#acctCard #acctEmail').count() === 1);
     await p.evaluate(() => { localStorage.setItem('studyHallDemo_sound', '{"on":false}'); beep(); }); ok('flag off: the timer sound is as before, whatever the menu stored', await p.evaluate(() => window.__beeps) === 1); await c.close();
   });
@@ -154,10 +154,10 @@ let pass = 0, fail = 0; const ok = (n, c, d) => { if (c) { pass++; console.log('
     ok('a sign-out that fails later leaves the student on the page they moved to, and tells them', await view(p) === 'progress' && /still signed in/.test(await toast(p)) && /not saved yet/.test(await menu(p)), await view(p) + await toast(p)); await c.close();
   });
   part('editor', async () => {
-    const { p, c } = await open({ flags: '?flag=profileMenu:on&flag=askFirst:off', user: 1 }); await p.evaluate(() => { goAdd(); draft.name = 'Half made'; render(); }); await p.click('#pfBtn'); await p.click('#pfIn'); await p.click('#auClose'); ok('opening sign in from a half-made plan and going back keeps it', await view(p) === 'plan' && await p.evaluate(() => draft && draft.name) === 'Half made'); await c.close();
+    const { p, c } = await open({ flags: '?flag=askFirst:off', user: 1 }); await p.evaluate(() => { goAdd(); draft.name = 'Half made'; render(); }); await p.click('#pfBtn'); await p.click('#pfIn'); await p.click('#auClose'); ok('opening sign in from a half-made plan and going back keeps it', await view(p) === 'plan' && await p.evaluate(() => draft && draft.name) === 'Half made'); await c.close();
   });
   part('accounts off', async () => {
-    const { p, c } = await open({ flags: '?flag=profileMenu:on&flag=accounts:off' }); await p.click('#pfBtn'); const t = await p.innerText('#pfPanel'); ok('with accounts off the menu has themes and sound but no sign-in', /Themes/.test(t) && /Sound/.test(t) && !/Sign in|Create account/.test(t)); await c.close();
+    const { p, c } = await open({ flags: '?flag=accounts:off' }); await p.click('#pfBtn'); const t = await p.innerText('#pfPanel'); ok('with accounts off the menu has themes and sound but no sign-in', /Themes/.test(t) && /Sound/.test(t) && !/Sign in|Create account/.test(t)); await c.close();
   });
   part('hostile', async () => {
     const srv = fakeFirebase(); const bad = '"><img src=x onerror=window.__x=1>@e.co'; srv.users.ann = { uid: 'ann', email: bad, pw: 'pw-123456', verified: false }; const { p, c } = await open({ srv }); await p.click('#pfBtn'); await p.click('#pfIn'); await fill(p, bad); await p.click('#auGo'); await p.waitForSelector('text=Check your email'); await p.click('#pfBtn');
