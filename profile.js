@@ -4,7 +4,7 @@
 (function (root) {
   'use strict';
   var SOUND_KEY = 'studyHallDemo_sound', h = null, open = false, page = 'main', leaving = false, last = null, unsure = false, title = '';
-  var mode = 'in', showPw = false, sentTo = '', newPw = false;
+  var mode = 'in', showPw = false, sentTo = '', newPw = false, sent = false;
   var doc = root.document, $ = function (id) { return doc.getElementById(id); };
   var info = function () { var i = h.acc && h.acc.info(); return i && i.ready ? i : null; }; /* null: accounts are off or not set up */
   var icon = function (d) { return '<svg class="pf-ic" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="' + d + '"/></svg>'; };
@@ -38,15 +38,16 @@
 
   /* ===== menu ===== */
   /* Something about the account waits for the student. */
-  function needs(i) { return !!(i && i.active && !i.busy && !i.starting && (i.moved || i.choice || i.addGuest || !i.verified || i.confirmSignOut || i.deleting)); }
+  function needs(i) { return !!(i && i.active && !i.busy && (!i.starting || i.ended) && (i.moved || i.choice || i.addGuest || !i.verified || i.ended || i.confirmSignOut || i.deleting)); }
   function status(i) {
     if (i.moved) return 'Your sign-in changed in another tab';
     if (i.removing) return 'Deleting your account';
     if (i.deleting) return 'Saving to your account is paused';
     if (i.confirmSignOut) return 'Your latest changes are not saved yet';
     if (i.choice || i.addGuest) return 'One question about your plans';
-    if (i.busy || i.starting) return 'Checking your account';
-    if (i.unread) return 'Your account could not be reached yet';
+    if (i.ended) return 'Sign in again to keep saving';
+    if (i.busy || (i.starting && !i.err)) return 'Checking your account';
+    if (i.unread || i.starting) return 'Your account could not be reached yet';
     if (!i.verified) return 'Confirm your email to save your plans';
     return i.err ? 'Not saved to your account yet' : 'Plans save to your account';
   }
@@ -57,7 +58,7 @@
     var th = h.theme(), s = sound(), out = '';
     if (i && i.active) {
       out += '<div class="pf-who">' + avatar(i) + '<div class="pf-id"><b>' + h.esc(i.email) + '</b><span class="pf-st' + (needs(i) || i.err ? ' pf-warn' : '') + '">' + status(i) + '</span></div></div>';
-      if (needs(i)) out += '<div class="pf-cta"><button type="button" class="btn" id="pfFix" onclick="pfFix()">' + (i.choice || i.addGuest ? 'Answer the question' : i.unread ? 'Try again' : !i.verified && !i.moved && !i.deleting && !i.confirmSignOut ? 'Confirm email' : 'See what to do') + '</button></div>';
+      if (needs(i)) out += '<div class="pf-cta"><button type="button" class="btn" id="pfFix" onclick="pfFix()">' + (i.choice || i.addGuest ? 'Answer the question' : i.ended ? 'Sign in again' : i.unread ? 'Try again' : !i.verified && !i.moved && !i.deleting && !i.confirmSignOut ? 'Confirm email' : 'See what to do') + '</button></div>';
     } else if (i) {
       out += '<div class="pf-who">' + avatar(i) + '<div class="pf-id"><b>You are not signed in</b><span class="pf-st">Your plans are saved in this browser only</span></div></div><div class="pf-cta"><button type="button" class="btn" id="pfUp" onclick="pfAuth(\'up\')">Create account</button><button type="button" class="btn-ghost" id="pfIn" onclick="pfAuth(\'in\')">Sign in</button></div>';
     }
@@ -98,6 +99,8 @@
     }
     last = i;
     follow();
+    /* The button that was pressed is off during the request, which drops the focus: give it back when the answer is an error. */
+    if (sent && !(i && i.busy)) { var lost = !doc.activeElement || doc.activeElement === doc.body; sent = false; if (lost && i && i.err && h.view() === 'auth') { var to = $('acctPw') || $('acctNewPw') || $('acctEmail'); if (to) to.focus({ preventScroll: true }); } }
     var html = build(i);
     if (box._html === html) return;
     var f = box.contains(doc.activeElement) && doc.activeElement.id, y = ($('pfPanel') || {}).scrollTop || 0; painting = true; box.innerHTML = box._html = html; $('pfPanel').scrollTop = y; if (f && $(f)) $(f).focus({ preventScroll: true }); painting = false;
@@ -125,7 +128,7 @@
     if (!i) { h.setView('dashboard'); return; }
     if (i.active) showPw = false;
     newPw = i.active && (newPw || /^Password changed/.test(i.msg)); /* kept: the first save may still run and would replace the message */
-    if (i.moved || (i.active && i.deleting) || i.removing || i.confirmSignOut) { h.setView('settings'); return; }
+    if (i.moved || i.ended || (i.active && i.deleting) || i.removing || i.confirmSignOut) { h.setView('settings'); return; }
     if (i.active && i.verified && !i.busy && !i.starting && !i.choice && !i.addGuest && !i.verifyCode && !i.resetCode) { h.setView('dashboard'); mode = 'in'; unsure = false; var done = newPw; newPw = false; h.toast(done ? 'Password changed.' : i.err ? 'You are signed in. ' + i.err : 'You are signed in. Your plans save to your account.', 5000); }
   }
   /* Where the app goes when it changes to another person's plans (sign-in, sign-out). */
@@ -172,12 +175,12 @@
     pfAuth: openAuth,
     pfMode: function (m) { mode = m; sentTo = ''; h.acc.act('stay'); root.scrollTo(0, 0); var t = $('auH'); if (t) t.focus({ preventScroll: true }); },
     pfSettings: settings,
-    pfFix: function () { var i = info(); if (i && !i.moved && !i.deleting && !i.confirmSignOut) { close(); h.go('auth'); } else settings('acctCard'); },
+    pfFix: function () { var i = info(); if (i && !i.moved && !i.ended && !i.deleting && !i.confirmSignOut) { close(); h.go('auth'); } else settings('acctCard'); },
     pfLink: function () { mode = 'in'; h.acc.act('dropLink'); },
     pfLeave: function () { h.go('dashboard'); },
     pfEye: function () { showPw = !showPw; h.render(); },
     /* Signing out saves first. If that fails, the question is on the account card. */
-    pfOut: function () { if (leaving) return; leaving = true; paint(); Promise.resolve(h.acc.act('signOut')).catch(function () {}).then(function () { leaving = false; var i = info(); if (i && i.active) settings('acctCard'); else { close(); paint(); if (h.view() !== 'auth') $('pfBtn').focus({ preventScroll: true }); } }); },
+    pfOut: function () { if (leaving) return; var from = h.view(); leaving = true; paint(); Promise.resolve(h.acc.act('signOut')).catch(function () {}).then(function () { leaving = false; var i = info(); if (i && i.active) { if (!i.confirmSignOut && !i.removing) paint(); else if (open || h.view() === from) settings('acctCard'); else { paint(); h.toast('You are still signed in, because your latest changes are not saved yet. See your profile menu.', 7000); } } else { close(); paint(); if (h.view() !== 'auth') $('pfBtn').focus({ preventScroll: true }); } }); },
     pfSoundOn: function () { setSound('on', $('pfOn').checked); paint(); if (sound().on) play(); },
     pfVol: function () { setSound('vol', Number($('pfVol').value)); $('pfVolN').textContent = sound().vol + '%'; $('profile')._html = build(info()); /* already on screen: a redraw during a drag would drop the handle */ },
     pfTone: function (t) { setSound('tone', t); paint(); play(); },
@@ -191,7 +194,7 @@
     root.addEventListener('storage', function () { setTimeout(paint, 0); }); /* signed out in another tab */
     doc.addEventListener('submit', function (e) {
       var what = e.target.getAttribute && e.target.getAttribute('data-auth'); if (!what) return; e.preventDefault();
-      if ((info() || {}).busy) return;
+      if ((info() || {}).busy) return; sent = true;
       if (what !== 'reset') { h.acc.act(what); return; }
       var to = $('acctEmail').value.trim(); Promise.resolve(h.acc.act('reset')).then(function () { if (to && !info().err && h.view() === 'auth') { sentTo = to; h.render(); } });
     });

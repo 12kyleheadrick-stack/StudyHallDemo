@@ -107,7 +107,7 @@ let pass = 0, fail = 0; const ok = (n, c, d) => { if (c) { pass++; console.log('
     await p.click('#au-skipGuest'); await p.waitForSelector('text=could not be sent'); ok('then nothing claims that an email was sent', !/We sent a link/.test(await app(p)), await app(p)); down = false; await p.click('#au-resend'); await p.waitForSelector('text=We sent a link'); ok('sending it again fixes that', true); await c.close();
   });
   part('reload at bring plans', async () => {
-    const { p, c } = await open({ user: 1, seed: guest(plan('p1', 'Biology')) }); await signIn(p); await p.waitForSelector('text=Bring your plans'); await p.reload(); await p.waitForSelector('.pf-badge'); ok('after a reload the menu leads back to the question', /One question/.test(await menu(p))); await p.click('#pfFix'); await p.click('#au-addGuest'); await at(p, 'dashboard'); ok('and the plans come along; the focus is on the page', (await app(p)).includes('Biology') && await focused(p) === 'app', await focused(p)); await c.close();
+    const { p, c } = await open({ user: 1, seed: guest(plan('p1', 'Biology')) }); await signIn(p); await p.waitForSelector('text=Bring your plans'); await p.reload(); await p.waitForSelector('text=Bring your plans'); ok('after a reload the app opens at the question', await view(p) === 'auth'); await p.click('#auClose'); await p.waitForSelector('.pf-badge'); ok('and when it is put aside the menu leads back to it', /One question/.test(await menu(p))); await p.click('#pfFix'); await p.click('#au-addGuest'); await at(p, 'dashboard'); ok('and the plans come along; the focus is on the page', (await app(p)).includes('Biology') && await focused(p) === 'app', await focused(p)); await c.close();
   });
   for (const b of ['#au-cloud', '#au-combine']) part('answer fails', async () => {
     const srv = fakeFirebase(); srv.docs.ann = await env(plan('c1', 'Chemistry')); const { p, c } = await open({ srv, user: 1, seed: guest(plan('p1', 'Biology')) }); await signIn(p); await p.click('#au-addGuest'); await p.waitForSelector('text=already has plans'); srv.quota = true; await p.click(b); await p.waitForSelector('.au-err');
@@ -135,6 +135,23 @@ let pass = 0, fail = 0; const ok = (n, c, d) => { if (c) { pass++; console.log('
   });
   part('second tab', async () => {
     const { p, c } = await open({ user: 1 }); await signIn(p); await at(p, 'dashboard'); const q = await c.newPage(); await q.goto(PAGE); await q.waitForSelector('#pfBtn'); await q.evaluate(() => StudyHallAccounts.act('signOutAnyway')); await p.waitForSelector('.pf-badge'); ok('signed out in another tab: the button shows it', /changed in another tab/.test(await p.getAttribute('#pfBtn', 'aria-label'))); await c.close();
+  });
+  part('wrong password', async () => {
+    const { p, c } = await open({ user: 1 }); await p.click('#pfBtn'); await p.click('#pfIn'); await fill(p, 'ann@example.com', 'wrong-pw'); await p.focus('#auGo'); await p.keyboard.press('Enter'); await p.waitForSelector('.au-err'); ok('after a wrong password the focus is on the password', await focused(p) === 'acctPw', await focused(p)); await c.close();
+  });
+  part('ended', async () => {
+    const { p, c } = await open({ user: 1 }); await signIn(p); await at(p, 'dashboard'); await c.route('**/v1/token**', r => r.fulfill({ status: 400, headers: { 'access-control-allow-origin': '*' }, body: '{"error":{"message":"TOKEN_EXPIRED"}}' })); await p.reload(); await p.waitForSelector('.pf-badge');
+    ok('a sign-in that was ended shows on the button and in the menu', /Sign in again to keep saving/.test(await menu(p))); await p.click('#pfFix'); ok('and leads to the password box', await p.locator('#acctAgainPw').isVisible()); await c.close();
+  });
+  part('offline start', async () => {
+    const { p, c } = await open({ user: 1 }); await signIn(p); await at(p, 'dashboard'); await c.route(/googleapis\.com/, r => r.abort()); await p.reload(); await p.waitForSelector('#pfBtn'); await p.waitForFunction(() => StudyHallAccounts.info().err); const t = await menu(p); ok('offline after a reload the menu says that the account could not be reached', /could not be reached/.test(t) && !/Checking/.test(t), t); await c.close();
+  });
+  part('email not sent, reload', async () => {
+    const { p, c } = await open(); await c.route('**/accounts:sendOobCode**', r => r.abort()); await p.click('#pfBtn'); await p.click('#pfUp'); await fill(p, 'new@example.com'); await p.check('#acctAge'); await p.click('#auGo'); await p.waitForSelector('text=could not be sent'); await p.reload(); await p.waitForSelector('.pf-badge'); await p.click('#pfBtn'); await p.click('#pfFix'); await p.waitForSelector('#au-resend'); ok('after a reload it still does not claim that an email was sent', !/We sent a link/.test(await app(p)), await app(p)); await c.close();
+  });
+  part('slow sign-out', async () => {
+    const { p, c } = await open({ user: 1, clock: true }); await signIn(p, { shared: true }); await at(p, 'dashboard'); await p.evaluate(s => { state.subjects.push(s); save(); }, plan('m1', 'Mine')); await c.route('**/documents/users/**', () => {}); await p.click('#pfBtn'); await p.click('#pfOut'); await p.keyboard.press('Escape'); await p.click('#navProg'); await p.clock.runFor(16000); await p.waitForFunction(() => StudyHallAccounts.info().confirmSignOut); await p.waitForTimeout(100);
+    ok('a sign-out that fails later leaves the student on the page they moved to, and tells them', await view(p) === 'progress' && /still signed in/.test(await toast(p)) && /not saved yet/.test(await menu(p)), await view(p) + await toast(p)); await c.close();
   });
   part('editor', async () => {
     const { p, c } = await open({ flags: '?flag=profileMenu:on&flag=askFirst:off', user: 1 }); await p.evaluate(() => { goAdd(); draft.name = 'Half made'; render(); }); await p.click('#pfBtn'); await p.click('#pfIn'); await p.click('#auClose'); ok('opening sign in from a half-made plan and going back keeps it', await view(p) === 'plan' && await p.evaluate(() => draft && draft.name) === 'Half made'); await c.close();
