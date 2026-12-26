@@ -2,6 +2,7 @@
 // View-only Premium plans in a real browser (flag premiumPay). Google and the Worker are fakes: nothing leaves the machine.
 // Every action that changes a plan runs twice: paused (the saved plan must stay byte for byte the same) and open (it must change, so the check is known to work).
 // Usage: NODE_PATH=$(npm root -g) node tests/premium-pay.e2e.js [index.html]
+/* Saving to the account has no button. Coming back online saves right away, which is what a test uses to not wait a minute. */ const saveNow = p => p.evaluate(() => { window.dispatchEvent(new Event('online')); });
 const { chromium } = require('playwright'); const http = require('http'); const fs = require('fs'); const path = require('path');
 const root = path.dirname(path.resolve(process.argv[2] || path.join(__dirname, '..', 'index.html')));
 let pass = 0, fail = 0; const ok = (n, c, d) => { if (c) pass++; else fail++; console.log((c ? 'PASS ' : 'FAIL ') + n + (!c && d !== undefined ? '  [' + String(d).slice(0, 400) + ']' : '')); };
@@ -112,7 +113,7 @@ async function runAction({ sid, at, run, base, open }) {
       if (q.method() === 'GET' && c.cloud) return J(200, c.cloud); // a test put the account's plans there
       return q.method() === 'GET' ? J(404, {}) : J(200, { updateTime: 't1' }); });
     await p.route(/workers\.dev/, async r => { const q = r.request(), u = new URL(q.url()); if (!c.net) return r.abort(); if (q.method() === 'OPTIONS') return r.fulfill({ status: 204, headers: CORS });
-      if (u.pathname === '/premium/status') { c.calls++; const who = (q.headers().authorization || '').replace('Bearer tok-', ''); const now = await p.evaluate(() => Date.now()); const a = await c.reply(now, who); return a ? r.fulfill({ status: 200, headers: CORS, json: a }) : r.fulfill({ status: 500, headers: CORS, json: {} }); }
+      if (u.pathname === '/premium/status') { c.calls++; const who = (q.headers().authorization || '').replace('Bearer tok-', ''); const now = await p.evaluate(() => Date.now()).catch(() => null); if (now === null) return r.abort().catch(() => {}); /* the page was just left: nobody waits for this answer */ const a = await c.reply(now, who); return a ? r.fulfill({ status: 200, headers: CORS, json: a }) : r.fulfill({ status: 500, headers: CORS, json: {} }); }
       return r.fulfill({ status: 200, headers: CORS, json: { items: [{ id: 'zzzzzzzzzzz', title: 'Auto', channel: 'C', durationSec: 600, embeddable: true }], terms: [{ term: 'New term', definition: 'D' }] } }); });
     if (!second) await p.clock.install({ time: T0 }); /* one clock for all tabs of a context: installing it again would set it back */
     if (uid) await p.addInitScript(([s, sh]) => { if (window !== top || location.protocol === 'about:') return; if (sessionStorage.getItem('__s') || localStorage.getItem('__s')) return; localStorage.setItem('__s', '1'); (sh ? sessionStorage : localStorage).setItem('studyHallDemo_session', JSON.stringify(s)); }, [session(uid), shared]);
@@ -250,7 +251,7 @@ async function runAction({ sid, at, run, base, open }) {
     await c.close();
   }); }
   task(async () => {
-    const end = T0 + 30 * MIN, c = await open({ reply: trialTo(end) }); c.name = 'timer, late press'; await start(c); const from = await c.p.evaluate(() => state.stopwatch.lastStart); await c.p.clock.setSystemTime(end + 5 * MIN);
+    const end = T0 + 30 * MIN, c = await open({ reply: trialTo(end) }); c.name = 'timer, late press'; await start(c); const from = await c.p.evaluate(() => state.stopwatch.lastStart); await c.p.clock.pauseAt(await c.p.evaluate(() => Date.now()) + 1000); /* the app's own tick must not come between the clock and the press */ await c.p.clock.setSystemTime(end + 5 * MIN);
     await c.p.evaluate(() => toggleStopwatch('start')); const t = await timed(c), want = await wanted(c, from, end); ok('timer: pressing Pause just after the end stops it, and does not start it again', !t.running && near(t.sec, want), JSON.stringify([t, want])); await c.close();
   });
   task(async () => {
@@ -362,7 +363,7 @@ async function runAction({ sid, at, run, base, open }) {
   task(async () => {
     const c = await open(); c.name = 'account switch'; const p = c.p; let free; c.reply = async (now, who) => { if (who === 'a') await new Promise(r => { free = r; }); return who === 'a' ? member(now) : ended(now); };
     await p.evaluate(() => { StudyHallPay.check('x'); }); await p.waitForTimeout(100); await p.click('#navSet'); await p.click('#acctCard button:text-is("Sign out")'); await p.waitForSelector('#acctEmail');
-    ok('signed out: Premium access is closed', !(await c.isOpen())); await p.fill('#acctEmail', 'b@example.com'); await p.fill('#acctPw', 'pw-123456'); await p.click('#acctCard button:text-is("Sign in")'); await p.waitForSelector('text=Sync now'); await p.waitForTimeout(200); free(); await p.waitForTimeout(200);
+    ok('signed out: Premium access is closed', !(await c.isOpen())); await p.fill('#acctEmail', 'b@example.com'); await p.fill('#acctPw', 'pw-123456'); await p.click('#acctCard button:text-is("Sign in")'); await p.waitForSelector('#acctAuto'); await p.waitForTimeout(200); free(); await p.waitForTimeout(200);
     ok('a late answer for the first account does not open the second', !(await c.isOpen()) && await p.evaluate(() => StudyHallAccounts.uid() === 'b' && StudyHallPay.answer().state === 'ended'), await p.evaluate(() => JSON.stringify(StudyHallPay.answer()))); await c.close();
   });
   const planSec = (c, name) => c.p.evaluate(n => Object.values(state.subjects.find(x => x.name === n).schedule).flat().reduce((n, a) => n + (a.actualSec || 0), 0), name);
@@ -405,7 +406,7 @@ async function runAction({ sid, at, run, base, open }) {
     await c.p.evaluate(() => toggleStopwatch('start')); const sec = await planSec(c, 'History'); ok('a clock moved ' + what + ' again does not change the time studied', sec >= want - 5 && sec < want + 25, sec); await c.close();
   }); }
   task(async () => { // sync keeps working on a view-only plan: work done elsewhere arrives through the account, and nothing is lost on renewal
-    const c = await open({ reply: ended }); c.name = 'work from another device'; const p = c.p, sync = () => p.evaluate(() => StudyHallAccounts.act('sync')); await sync();
+    const c = await open({ reply: ended }); c.name = 'work from another device'; const p = c.p, sync = async () => { const r = p.waitForResponse(/documents\/users/); await saveNow(p); await r; await p.waitForTimeout(400); }; await sync();
     const blob = await p.evaluate(async ([body, id]) => { const d = await StudyHallSync.decode(JSON.parse(body).fields.blob.stringValue), s = d.state.subjects.find(x => x.id === id), at = Date.now() + 1000;
       s.topicMeta['Quadratic Formula'].notes = 'From the other device'; delete s.premium; d.meta.t = d.meta.s[id] = at; return StudyHallSync.encode(d); }, [c.sent, c.sid]); // an old app there dropped the mark
     c.cloud = { fields: { ...JSON.parse(c.sent).fields, blob: { stringValue: blob } }, updateTime: 't1' }; await sync();

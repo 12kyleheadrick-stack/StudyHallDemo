@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Saved-data safety: a student's plans must survive a full browser, damaged storage, two tabs and a restore, and a shared computer must keep nothing.
 // The real app in a browser against a FAKE Firebase. Run: NODE_PATH=$(npm root -g) node tests/datasafety.e2e.js [index.html]
+/* Saving to the account has no button. Coming back online saves right away, which is what a test uses to not wait a minute. */ const saveNow = p => p.evaluate(() => { window.dispatchEvent(new Event('online')); });
 const { chromium } = require('playwright'); const path = require('path'); const fs = require('fs'); const http = require('http');
 const { fakeFirebase } = require('./lib/fake-firebase'); const S = require('../sync.js');
 const indexPath = path.resolve(process.argv[2] || path.join(__dirname, '..', 'index.html')), root = path.dirname(indexPath); let PAGE = '';
@@ -21,7 +22,7 @@ const PNG = 'data:text/plain;base64,' + Buffer.from('secret essay').toString('ba
   const cloud = async (srv, ...plans) => { srv.users[UID] = { uid: UID, email: 'a@b.co', pw: 'pw-123456', verified: true }; srv.docs[UID] = { blob: await S.encode({ state: guest(...plans), meta: { t: 1, s: {} } }), t: '2026-12-13T00:00:00Z' }; };
   const inCloud = async srv => (await S.decode(srv.docs[UID].blob)).state.subjects.map(s => s.name).sort().join();
   const signIn = async (p, shared) => { await p.click('#navSet'); await p.fill('#acctEmail', 'a@b.co'); await p.fill('#acctPw', 'pw-123456'); if (shared) await p.check('#acctShared'); await p.click('button:text-is("Sign in")'); };
-  const synced = async p => { await p.evaluate(() => StudyHallAccounts.act('sync')); await p.waitForTimeout(100); };
+  const synced = async p => { const r = p.waitForResponse(/documents\/users/, { timeout: 1500 }).catch(() => {}); await saveNow(p); await r; await p.waitForTimeout(300); }; /* no answer: nothing may be sent right now */
   const only = process.env.ONLY; const part = async (name, fn) => { if (only && !name.includes(only)) return; try { await fn(); } catch (e) { ok(name + ': ran to the end', false, String(e).slice(0, 300)); } };
 
   // ---- 1. sync never mistakes missing local data for deletions
@@ -53,7 +54,7 @@ const PNG = 'data:text/plain;base64,' + Buffer.from('secret essay').toString('ba
     await signIn(p); await p.click('text=Add my plans'); await p.waitForSelector('text=Use my account copy only');
     await p.evaluate(() => document.dispatchEvent(new Event('visibilitychange'))); await p.waitForTimeout(400);
     ok('while the student chooses, nothing is combined in the background', await inCloud(srv) === 'Biology,Chemistry', await inCloud(srv));
-    srv.quota = true; await p.click('text=Use my account copy only'); await p.waitForSelector('text=Syncing is paused');
+    srv.quota = true; await p.click('text=Use my account copy only'); await p.waitForSelector('text=saving to your account is paused');
     ok('"Use my account copy only" without a connection to the account changes nothing and asks again', await names(p) === 'Guest plan' && await p.evaluate(k => localStorage.getItem(k).includes('Guest plan'), KEY) && await p.locator('text=Use my account copy only').count() === 1, await names(p)); srv.quota = false;
     /* the worst case: a base is there all the same */
     await p.evaluate(b => localStorage.setItem('studyHallDemo_acct_u1_base', b), JSON.stringify({ v: 2, state: S.syncable(guest(subj('p1', 'Biology'), subj('p2', 'Chemistry'))), meta: { t: 1, s: {} } }));
@@ -294,7 +295,7 @@ const PNG = 'data:text/plain;base64,' + Buffer.from('secret essay').toString('ba
   });
   await part('unverified', async () => {
     const srv = fakeFirebase(); srv.users[UID] = { uid: UID, email: 'a@b.co', pw: 'pw-123456', verified: false }; const c = await context(srv), p = await tab(c); await signIn(p); await p.waitForSelector('text=I have verified my email');
-    ok('Settings does not claim an unverified account syncs', await p.evaluate(() => { state.view = 'settings'; render(); const x = document.querySelector('.backup-card').innerText; return /does not sync yet/.test(x) && !/keeps a copy too/.test(x); }));
+    ok('Settings does not claim an unverified account syncs', await p.evaluate(() => { state.view = 'settings'; render(); const x = document.querySelector('.backup-card').innerText; return /does not keep a copy yet/.test(x) && !/keeps a copy too/.test(x); }));
     await p.evaluate(s => { state.subjects.push(s); save(); }, subj('p1', 'Biology')); await reload(p); await p.evaluate(k => localStorage.setItem(k, '{"subj'), KEY); await p.reload(); await p.waitForSelector('#navSet'); const early = await names(p); await p.waitForTimeout(2200);
     ok('an unverified account has no cloud copy, so its safety copy is used, after the check', early === '' && await names(p) === 'Biology', early + '/' + await names(p));
     await p.evaluate(k => { const s = JSON.parse(localStorage.getItem('studyHallDemo_session')); s.emailVerified = false; localStorage.setItem('studyHallDemo_session', JSON.stringify(s)); localStorage.setItem(k, '{"subj'); }, KEY); srv.users[UID].verified = true;
