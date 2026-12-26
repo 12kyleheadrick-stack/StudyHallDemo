@@ -800,3 +800,8 @@ Kyle allowed work on saved data as long as it makes the data safer and never lea
 - Whole-chapter topics ("Acids and bases", "Photosynthesis") and topics that name several things keep the broad set.
 - Every calculated answer is worked out a second time in `tests/focus.test.js` from the text of the question alone.
 - Found by the independent review and fixed: typing "+2" for a charge or "40 g" for a mass was marked wrong (`units` in `typedNum`), 13 topics got a wrong set ("Mass-energy equivalence" matched "valence"), and rows in `catalog/material.js` changed old practice of topics that already had some. Those rows now match only names that had nothing; a comparison with the live version over question versions 0 to 4 shows no other change.
+
+## 2026-12-26 - Simulated-user report of 12-25 (issue #343): checked on the app first
+- Most of the "top five" were out-of-date checks in `simtest/`, not app problems. Practice now says "Start test" (mini tests), the Today card already has a "Start" timer button, a finished Today shows "Completed" instead of Start, `ik-goal` has `aria-labelledby`, and a topic list left undecided (for example "lecture 3 notes") correctly saves no plan. The simulator was fixed to match; it still reports what a student would really not find.
+- Real finding: the day-list arrows are 32px on phones. New flag `tap44` (off) makes them 44px under 600px wide. Rollback: leave it off. Turn on with `?flag=tap44:on`.
+- Rejected: adding a second stopwatch or a second "Start practice" button to satisfy the old checks.

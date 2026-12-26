@@ -1523,3 +1523,6 @@ html.list-day[data-tone=light] .day-ld .week-label{color:var(--text)}
 html.simple-day .cp-stop{--cp:var(--sd-gold)}
 html.simple-day .cp-stop.is-done{--cp:#1F8A4C}
 html.simple-day .cp-stop .cp-go{background:var(--sd-gold);color:var(--sd-gold-ink);border-color:var(--sd-gold);font-weight:700}
+
+/* tap44 (flag, off): 44px touch targets for the day-list arrows on phones. Rollback: leave the flag off. */
+@media(max-width:600px){html.tap44.list-day .ld-tog{min-width:44px;min-height:44px;font-size:20px}}
