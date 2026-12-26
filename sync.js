@@ -382,11 +382,12 @@
       if (stored) try { store.setItem(bk, p.text); inMemory = null; } catch (e) { /* the older base on disk is safe */ }
     }
     /* One sync round: pull, merge, push. Returns the merged state for the app to adopt. retries covers other devices writing in between. */
-    function sync(localState, base, tries) {
+    function sync(localState, base, tries, guard) {
       if (base === undefined) base = readAny();
       base = withoutOldDeletions(base, localState); tries = tries == null ? 3 : tries; st.status = 'syncing'; pending = null;
       var local = stamp(localState, base, (base && base.meta) || { t: 0, s: {} }, now());
       return Promise.resolve().then(function () { allowed(); return pull(); }).then(function (r) {
+        if (guard && guard(r)) { var held = new Error('held'); held.code = 'held'; throw held; } /* the caller must ask the student first: nothing is merged or uploaded */
         var merged = r ? merge(base, local, r.env) : local, expect = r ? r.rev : 0;
         if (r && eq(merged, r.env)) { st.rev = r.rev; return merged; }
         return encode(merged).then(function (blob) {
@@ -400,7 +401,8 @@
         if (!opts.manualCommit) commit(merged.state, true);
         st.status = 'ok'; st.error = null; return merged.state;
       }, function (e) {
-        if (e && e.code === 'conflict' && tries > 0) return sync(localState, base, tries - 1);
+        if (e && e.code === 'conflict' && tries > 0) return sync(localState, base, tries - 1, guard);
+        if (e && e.code === 'held') { st.status = 'idle'; st.error = null; return null; }
         st.status = e && e.code === 'quota' ? 'paused' : e && e.code === 'toobig' ? 'toobig' : 'offline'; st.error = (e && e.code) || String(e); return null;
       });
     }

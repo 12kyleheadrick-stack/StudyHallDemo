@@ -3,7 +3,7 @@
 // Prints PASS/FAIL lines and exits 1 if anything failed.
 const { chromium } = require('playwright'); const fs = require('fs'); const path = require('path'); const os = require('os');
 function copyTestSite(src, dest) {
-  for (const f of ['app.js', 'sync.js', 'accounts.js', 'mastery.js', 'intake.js', 'goal.js', 'premium.js', 'premium-state.js', 'premium-pay.js', 'intake-ui.js', 'style.css',
+  for (const f of ['app.js', 'sync.js', 'accounts.js', 'profile.js', 'mastery.js', 'intake.js', 'goal.js', 'premium.js', 'premium-state.js', 'premium-pay.js', 'intake-ui.js', 'style.css',
     'icons', 'vendor/poppins.woff2', 'vendor/nunito.woff2', 'catalog']) {
     fs.cpSync(path.join(src, f), path.join(dest, f), { recursive: true });
   }
@@ -66,7 +66,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   await page.reload();
   ok('plan persists after reload', (await LS(page)).subjects[0].topics.length === 5);
   ok('no leftover available-time concept in the UI', !/availab|hours per day|hours a day/i.test(await page.evaluate(() => document.body.innerText)));
-  await page.click('#navSet');
+  await page.evaluate(() => go('settings')); /* the button is #navSet or the profile menu, depending on the flag */
   ok('settings has no availability inputs', !/availab|hours/i.test(await page.locator('#app').innerText()));
   ok('no leftover availability in app state', await page.evaluate(() => { const bad = []; const walk = (o, p) => { if (o && typeof o === 'object') Object.keys(o).forEach(k => { if (/avail/i.test(k)) bad.push(p + k); walk(o[k], p + k + '.') }) }; walk(state, ''); return bad.join() }) === '');
   ok('sync.js is loaded (inert in phase 1)', await page.evaluate(() => typeof window.StudyHallSync === 'object' && typeof window.StudyHallSync.merge === 'function'));

@@ -2,6 +2,7 @@
 // Saved work, all parts together: a guest and two accounts, each with their own plans, attached files, progress, study time, assignments and quick tasks, through backups, tabs, devices,
 // sign-outs, late replies, a full browser and a changed clock. Nothing may get lost silently, be overwritten, cross to another account or stay on a shared computer.
 // The real app against the FAKE Firebase of datasafety.e2e.js. Run: NODE_PATH=$(npm root -g) node tests/together.e2e.js [index.html]   (ONLY=<part> runs one part)
+/* Saving to the account has no button. Coming back online saves right away, which is what a test uses to not wait a minute. */ const saveNow = p => p.evaluate(() => { window.dispatchEvent(new Event('online')); });
 const { chromium } = require('playwright'); const path = require('path'); const fs = require('fs'); const http = require('http');
 const { fakeFirebase } = require('./lib/fake-firebase'); const S = require('../sync.js');
 const indexPath = path.resolve(process.argv[2] || path.join(__dirname, '..', 'index.html')), root = path.dirname(indexPath); let PAGE = '';
@@ -23,17 +24,17 @@ const CORS = { 'access-control-allow-origin': '*', 'access-control-allow-headers
   await new Promise(r => server.listen(0, '127.0.0.1', r)); PAGE = 'http://127.0.0.1:' + server.address().port + '/' + path.basename(indexPath);
   const browser = await chromium.launch(); const errs = [];
   const context = async (srv, seed) => {
-    const c = await browser.newContext({ viewport: { width: 900, height: 1000 }, serviceWorkers: 'block' }); c.setDefaultTimeout(8000); await c.route(/workers\.dev/, r => r.abort()); if (srv) await srv.attach(c); await c.route(/googleapis\.com/, r => c.__off ? r.abort() : r.fallback());
+    const c = await browser.newContext({ viewport: { width: 900, height: 1000 }, serviceWorkers: 'block' }); /* These checks use the account card with its own form (flag profileMenu off, the way back). The saving code is the same; the new screens are in profile.e2e.js. */ await c.addInitScript(() => { try { const k = 'studyHallDemo_flags', f = JSON.parse(localStorage.getItem(k) || '{}'); if (!('profileMenu' in f)) { f.profileMenu = false; localStorage.setItem(k, JSON.stringify(f)); } } catch (e) {} }); c.setDefaultTimeout(8000); await c.route(/workers\.dev/, r => r.abort()); if (srv) await srv.attach(c); await c.route(/googleapis\.com/, r => c.__off ? r.abort() : r.fallback());
     if (seed) await c.addInitScript(s => { if (localStorage.getItem('__s')) return; localStorage.setItem('__s', '1'); localStorage.setItem('studyHallDemo_v1', s); }, JSON.stringify(seed)); return c;
   };
-  const tab = async c => { const p = await c.newPage(); p.on('pageerror', e => errs.push(String(e))); await p.goto(PAGE); await p.waitForSelector('#navSet'); await p.waitForTimeout(150); return p; };
+  const tab = async c => { const p = await c.newPage(); p.on('pageerror', e => errs.push(String(e))); await p.goto(PAGE); await p.waitForSelector('#navDash'); await p.waitForTimeout(150); return p; };
   /* what a person would miss if it were gone, with the contents of the files, as text to compare (without the ids of files: a restore gives new ones) */
   const shot = p => p.evaluate(async () => { const o = await stateWithFiles(), canon = x => Array.isArray(x) ? x.map(canon) : x && typeof x === 'object' ? Object.keys(x).sort().reduce((r, k) => { if (x[k] !== undefined) r[k] = canon(x[k]); return r; }, {}) : x, byId = l => l.map(canon).sort((a, b) => a.id < b.id ? -1 : 1);
     return JSON.stringify({ order: [o.subjects, o.quickTasks, o.assignments].map(l => l.map(x => x.id)), plans: byId(o.subjects).map(s => ({ ...s, blocks: Object.values(s.schedule).flat().map(b => [b.id, !!b.done, b.actualSec || 0].join(':')).sort(), materials: s.materials.map(({ id, ...m }) => m), files: s.materials.map(m => m.name + m.dataUrl) })), tasks: byId(o.quickTasks), work: byId(o.assignments), time: Object.keys(o.activity).sort().map(d => d + JSON.stringify(canon(o.activity[d]))) }); });
   const account = (srv, who) => { srv.users[who] = { uid: who, email: who + '@example.com', pw: 'pw-123456', verified: true }; };
   const settings = p => p.evaluate(() => { state.view = 'settings'; render(); });
   const signIn = async (p, who, shared) => { await settings(p); await p.fill('#acctEmail', who + '@example.com'); await p.fill('#acctPw', 'pw-123456'); if (shared) await p.check('#acctShared'); await p.click('button:text-is("Sign in")'); };
-  const synced = p => p.waitForSelector('text=Synced just now'); const sync = async p => { await settings(p); await p.evaluate(() => StudyHallAccounts.act('sync')); };
+  const synced = p => p.waitForSelector('text=Saved to your account just now'); const sync = async p => { await settings(p); await saveNow(p); };
   const signOut = p => p.evaluate(() => { StudyHallAccounts.act('signOut'); }), out = p => p.waitForFunction(() => !StudyHallAccounts.active()), asks = p => p.waitForSelector('text=Sign out anyway', { timeout: 3000 }).then(() => true, () => false);
   const cloud = async (srv, who) => srv.docs[who] ? (await S.decode(srv.docs[who].blob)).state : null;
   const restore = (p, text) => p.evaluate(async j => { state.view = 'settings'; render(); document.getElementById('importChk').checked = true; document.getElementById('importJson').value = j; await importData(); }, text);
@@ -65,11 +66,11 @@ const CORS = { 'access-control-allow-origin': '*', 'access-control-allow-headers
     const p = await tab(await context(null, work('guest'))); const before = await shot(p), file = await backup(p);
     ok('the starting work is complete, with its file', before.includes(body('guest')) && before.includes('guest-notes'));
     const e = await tab(await context()); await restore(e, file); ok('restore into an empty browser brings back plans, files, progress, time, tasks and assignments exactly', await shot(e) === before, await shot(e));
-    await e.reload(); await e.waitForSelector('#navSet'); ok('and all of it is still there after a reload', await shot(e) === before);
+    await e.reload(); await e.waitForSelector('#navDash'); ok('and all of it is still there after a reload', await shot(e) === before);
     await e.evaluate(() => { state.subjects[0].topicMeta['guest-topicA'].notes = 'newer notes'; state.activity['2026-12-01'].sec = 9999; state.quickTasks[0].done = true; save(); }); const newer = await shot(e); await restore(e, file);
     ok('restore over newer work changes none of it', await shot(e) === newer, await shot(e));
     for (const [what, text] of [['cut off', file.slice(0, file.length - 40)], ['not a backup', '{"hello":1}'], ['empty', ''], ['broken inside', JSON.stringify({ subjects: [{ id: 'zz', name: 'Broken', schedule: { [D1]: [{ id: 'k', type: 'Watch', topic: { a: 1 } }] }, topics: 'x', cards: 7, materials: [{ dataUrl: 5 }] }, null, 3] })]]) {
-      await restore(e, text); const now = await shot(e); await e.evaluate(() => save()); await e.reload(); await e.waitForSelector('#navSet'); const later = await shot(e);
+      await restore(e, text); const now = await shot(e); await e.evaluate(() => save()); await e.reload(); await e.waitForSelector('#navDash'); const later = await shot(e);
       /* the last file has one usable plan, which may be added; everything else has to be exactly as before */
       const same = t => { const k = JSON.parse(t); k.plans = k.plans.filter(x => x.id !== 'zz'); k.order[0] = k.order[0].filter(x => x !== 'zz'); return JSON.stringify(k) === newer; };
       ok('a damaged backup (' + what + ') changes nothing that was here and the app still starts', same(now) && same(later) && (what === 'broken inside' || now === newer), now + ' / ' + later);
@@ -82,7 +83,7 @@ const CORS = { 'access-control-allow-origin': '*', 'access-control-allow-headers
     const p = await tab(await context(null, work('guest'))), before = await shot(p);
     await p.evaluate(async () => { const big = { subjects: Array.from({ length: 12 }, (_, i) => ({ id: 'big' + i, name: 'Big ' + i, topics: ['T'], endDate: '2099-01-30', schedule: {}, cards: [], topicMeta: { T: { notes: 'n'.repeat(1e6) } }, materials: [] })) }; state.view = 'settings'; render(); document.getElementById('importChk').checked = true; document.getElementById('importJson').value = JSON.stringify(big); await importData(); });
     const msg = await p.evaluate(() => document.getElementById('toast').textContent); await p.evaluate(() => { state.quickTasks.push({ id: 'after', text: 'after the huge file', done: false }); save(); });
-    p.on('dialog', d => d.accept()); await p.reload({ timeout: 40000 }); await p.waitForSelector('#navSet'); const now = JSON.parse(await shot(p)), was = JSON.parse(before);
+    p.on('dialog', d => d.accept()); await p.reload({ timeout: 40000 }); await p.waitForSelector('#navDash'); const now = JSON.parse(await shot(p)), was = JSON.parse(before);
     ok('a backup too big for this browser: the work that was here is untouched', JSON.stringify(now.plans) === JSON.stringify(was.plans), JSON.stringify(now));
     ok('a backup too big for this browser: the student is told', /too big|full/i.test(msg), msg); ok('and what the student does next is still saved', now.tasks.some(q => q.text === 'after the huge file'), JSON.stringify(now.tasks));
   });
@@ -99,7 +100,7 @@ const CORS = { 'access-control-allow-origin': '*', 'access-control-allow-headers
     const meet = async (texts, ms) => { for (const [i, p] of [a, b].entries()) await p.evaluate(([late, ms]) => { Object.keys(localStorage).filter(k => k.startsWith('t_')).forEach(k => localStorage.removeItem(k)); window.lonely = false; const put = window.realPut = window.realPut || idbPut; idbPut = async (...x) => { idbPut = put; localStorage.setItem('t_' + Math.random(), 1); const end = Date.now() + ms; while (Object.keys(localStorage).filter(k => k.startsWith('t_')).length < 2) { if (Date.now() > end) { window.lonely = true; break; } await new Promise(r => setTimeout(r, 10)); } await put(...x); await new Promise(r => setTimeout(r, late)); }; }, [i * 500, ms]);
       await Promise.all([restore(a, texts[0]), restore(b, texts[1])]); for (const p of [a, b]) await p.evaluate(() => { idbPut = window.realPut; }); return !(await a.evaluate(() => window.lonely)) && !(await b.evaluate(() => window.lonely)); };
     const t0 = Date.now(), alone = await meet([one('lone', 'body-l'), 'not a backup'], 1500); ok('the check of two restores at once notices when one tab never gets to its file, and does not hang', !alone && Date.now() - t0 < 10000, alone + ' ' + (Date.now() - t0));
-    const met = await meet([one('fromA', 'body-a'), one('fromB', 'body-b')], 10000); await a.reload(); await a.waitForSelector('#navSet'); const got = JSON.parse(await shot(a)).plans.map(s => s.id + s.files.join()).filter(x => x.startsWith('from')).sort().join('|');
+    const met = await meet([one('fromA', 'body-a'), one('fromB', 'body-b')], 10000); await a.reload(); await a.waitForSelector('#navDash'); const got = JSON.parse(await shot(a)).plans.map(s => s.id + s.files.join()).filter(x => x.startsWith('from')).sort().join('|');
     ok('two tabs restoring different backups with the same file id at once: each plan keeps its own file', met && got === 'fromAodata:text/plain,body-a|fromBodata:text/plain,body-b', met + ' ' + got);
     ok('a restore never replaces a stored file', await a.evaluate(() => idbGet('oldfile')) === 'data:text/plain,mine');
     const was = await disk(a), only = t => JSON.stringify(JSON.parse(t)[2]), before = await shot(a); await restore(a, one('fromA', 'body-a')); ok('restoring the same backup again adds no plan and no file', only(await disk(a)) === only(was) && await shot(a) === before);
@@ -162,7 +163,7 @@ const CORS = { 'access-control-allow-origin': '*', 'access-control-allow-headers
     await edit(a, () => { const s = state.subjects[0]; s.name = 'Renamed on the laptop'; s.endDate = '2099-04-04'; s.topics.push('Laptop topic'); s.topicMeta['ann-topicA'].notes = 'laptop notes'; s.schedule['2099-01-10'][1].qa = { 0: 'answered' }; state.assignments[0].due = '2099-01-09'; save(); }); await sync(a);
     await b.waitForTimeout(20); await edit(b, () => { const s = state.subjects[0]; s.schedule['2099-01-10'][0].actualSec = 1500; s.topics.push('Phone topic'); s.topicMeta['ann-topicB'] = { notes: 'phone notes' }; state.assignments[0].title = 'Essay, final'; state.quickTasks.push({ id: 'ph', text: 'from phone', done: false }); save(); }); await sync(b);
     for (const [n, p, words] of [['laptop', a, ['laptop notes', 'Laptop topic', '2099-01-09']], ['phone', b, ['phone notes', 'Phone topic', 'Essay, final', 'from phone']]]) {
-      const was = await shot(p); await p.reload(); await p.waitForSelector('#navSet'); const text = await p.evaluate(() => localStorage.getItem('studyHallDemo_acct_ann') + JSON.stringify(state)); ok(n + ' offline: its own edits are all there after a reload, before reconnecting', await shot(p) === was && words.every(x => text.split(x).length > 2), await shot(p)); }
+      const was = await shot(p); await p.reload(); await p.waitForSelector('#navDash'); const text = await p.evaluate(() => localStorage.getItem('studyHallDemo_acct_ann') + JSON.stringify(state)); ok(n + ' offline: its own edits are all there after a reload, before reconnecting', await shot(p) === was && words.every(x => text.split(x).length > 2), await shot(p)); }
     net(a, true); net(b, true);
     for (const p of [a, b, a]) { await sync(p); await synced(p); } await a.waitForTimeout(200);
     for (const [n, p] of [['laptop', a], ['phone', b]]) { const s = await p.evaluate(() => state), x = s.subjects.find(y => y.id === 'ann1');
@@ -182,7 +183,7 @@ const CORS = { 'access-control-allow-origin': '*', 'access-control-allow-headers
   });
   for (const method of ['GET', 'PATCH']) await part('late reply', async () => {
     const srv = fakeFirebase(); account(srv, 'ann'); account(srv, 'bob'); const p = await device(srv, 'ann', { mine: 1, guest: work('guest') }), h = await hold(p, '**/documents/users/ann**', method);
-    await edit(p, () => { state.quickTasks.push({ id: 'l', text: 'ann-late', done: false }); save(); }); await p.evaluate(() => { StudyHallAccounts.act('sync'); }); await h.started; await p.evaluate(() => { StudyHallAccounts.act('signOutAnyway'); }); await out(p);
+    await edit(p, () => { state.quickTasks.push({ id: 'l', text: 'ann-late', done: false }); save(); }); await saveNow(p); await h.started; await p.evaluate(() => { StudyHallAccounts.act('signOutAnyway'); }); await out(p);
     await signIn(p, 'bob'); await p.click('text=Start with my account only'); await synced(p); h.go(); await p.waitForTimeout(500);
     ok('a reply (' + method + ') for ann that arrives after bob signed in changes nothing of bob', (await shot(p)).includes('"plans":[]') && !(await p.evaluate(() => localStorage.getItem('studyHallDemo_acct_bob') || '')).includes('ann-'));
     await signOut(p); await out(p); await signIn(p, 'ann'); await synced(p); ok('and ann’s last change is still there after coming back (' + method + ')', (await shot(p)).includes('ann-late') && JSON.stringify(await cloud(srv, 'ann')).includes('ann-late'));
@@ -206,7 +207,7 @@ const CORS = { 'access-control-allow-origin': '*', 'access-control-allow-headers
     const srv = fakeFirebase(); account(srv, 'ann'); const p = await tab(await context(srv)); await signIn(p, 'ann', true); await synced(p); srv.quota = true;
     await edit(p, () => { state.quickTasks.push({ id: 'only', text: 'ann-only-a-task', done: false }); save(); }); await signOut(p);
     ok('shared computer without a connection: a task alone is also reason to ask before losing it', await asks(p) && (await shot(p)).includes('ann-only-a-task'));
-    srv.quota = false; if (await p.evaluate(() => StudyHallAccounts.active())) { await p.click('#acctCard button:text-is("Sync now")'); await synced(p); } ok('and once it is saved the question goes away', await p.locator('text=Sign out anyway').count() === 0 && JSON.stringify(await cloud(srv, 'ann')).includes('ann-only-a-task'));
+    srv.quota = false; if (await p.evaluate(() => StudyHallAccounts.active())) { await saveNow(p); await synced(p); } ok('and once it is saved the question goes away', await p.locator('text=Sign out anyway').count() === 0 && JSON.stringify(await cloud(srv, 'ann')).includes('ann-only-a-task'));
   });
   await part('no answer', async () => {
     const srv = fakeFirebase(); account(srv, 'ann'); const p = await device(srv, 'ann', { shared: true }), h = await hold(p, '**/documents/users/ann**', 'GET'); await edit(p, () => { state.quickTasks.push({ id: 'sl', text: 'ann-slow', done: false }); save(); }); await signOut(p); await h.started;
@@ -221,13 +222,13 @@ const CORS = { 'access-control-allow-origin': '*', 'access-control-allow-headers
   await part('file during sync', async () => {
     const srv = fakeFirebase(); account(srv, 'ann'); const p = await device(srv, 'ann', { mine: 1 }); await p.evaluate(() => { const r = FileReader.prototype.readAsDataURL; FileReader.prototype.readAsDataURL = function (f) { setTimeout(() => r.call(this, f), 900); }; state.currentSubjectId = 'ann1'; subjectTab = 'materials'; state.view = 'subject'; render(); });
     const env = await S.decode(srv.docs.ann.blob); env.state.subjects.find(s => s.id === 'ann1').name = 'Changed on the phone'; env.meta = { t: Date.now() + 5, s: { ann1: Date.now() + 5 } }; srv.docs.ann = { blob: await S.encode(env), t: '2026-12-14T00:00:00Z' };
-    await p.setInputFiles('#subFile', { name: 'new.txt', mimeType: 'text/plain', buffer: Buffer.from('new file') }); await p.evaluate(() => StudyHallAccounts.act('sync')); await p.waitForFunction(() => state.subjects.some(s => s.name === 'Changed on the phone')); await p.waitForTimeout(1300);
+    await p.setInputFiles('#subFile', { name: 'new.txt', mimeType: 'text/plain', buffer: Buffer.from('new file') }); await saveNow(p); await p.waitForFunction(() => state.subjects.some(s => s.name === 'Changed on the phone')); await p.waitForTimeout(1300);
     ok('a file attached while a sync brings changes is really added', (await shot(p)).includes(Buffer.from('new file').toString('base64')), (await p.evaluate(() => document.getElementById('toast').textContent)));
   });
 
   await part('closing', async () => {
     const srv = fakeFirebase(); account(srv, 'ann'); const p = await device(srv, 'ann', { mine: 1 }), c = p.context(), h = await hold(p, '**/documents/users/ann**', 'PATCH');
-    await edit(p, () => { state.subjects = state.subjects.filter(s => s.id !== 'ann2'); state.quickTasks.push({ id: 'cl', text: 'ann-closing', done: false }); save(); }); await p.evaluate(() => { StudyHallAccounts.act('sync'); }); await h.started; const want = await shot(p); await p.close(); h.go();
+    await edit(p, () => { state.subjects = state.subjects.filter(s => s.id !== 'ann2'); state.quickTasks.push({ id: 'cl', text: 'ann-closing', done: false }); save(); }); await saveNow(p); await h.started; const want = await shot(p); await p.close(); h.go();
     const q = await tab(c); await q.waitForTimeout(1800); await sync(q); await synced(q); const s = await cloud(srv, 'ann');
     ok('page closed in the middle of a sync: nothing is lost, and the deleted plan stays deleted', await shot(q) === want && s.subjects.map(x => x.id).join() === 'ann1' && JSON.stringify(s).includes('ann-closing'), await shot(q));
   });
