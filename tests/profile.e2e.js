@@ -99,6 +99,42 @@ let pass = 0, fail = 0; const ok = (n, c, d) => { if (c) { pass++; console.log('
     await p.click('#pfBtn'); await p.click('#pfOut'); await p.waitForSelector('#acctCard button:text-is("Sign out anyway")'); ok('a sign-out that cannot save opens the account card with the question', await view(p) === 'settings' && await p.evaluate(() => state.quickTasks.length === 1) && await p.locator('.pf-badge').count() === 1);
     srv.quota = false; await p.click('#pfBtn'); await p.click('#pfOut'); await p.waitForFunction(() => !StudyHallAccounts.active()); ok('trying again from the menu saves and signs out', (await inCloud(srv)).includes('last')); await c.close();
   });
+  /* found by the independent review, 2026-12-26 */
+  const toast = p => p.innerText('#toast'), focused = p => p.evaluate(() => document.activeElement.id || document.activeElement.tagName), menu = async p => { if (!await p.locator('#pfPanel').isVisible()) await p.click('#pfBtn'); return p.innerText('#pfPanel'); };
+  part('email not sent', async () => {
+    const { p, c } = await open({ seed: guest(plan('p1', 'Biology')) }); let down = true; await p.route('**/accounts:sendOobCode**', r => down ? r.abort() : r.fallback()); await p.click('#pfBtn'); await p.click('#pfUp'); await fill(p, 'new@example.com'); await p.check('#acctAge'); await p.click('#auGo'); await p.waitForSelector('text=Bring your plans'); ok('the question comes also when the email could not be sent, and the focus is on its heading', await focused(p) === 'auH');
+    await p.click('#au-skipGuest'); await p.waitForSelector('text=could not be sent'); ok('then nothing claims that an email was sent', !/We sent a link/.test(await app(p)), await app(p)); down = false; await p.click('#au-resend'); await p.waitForSelector('text=We sent a link'); ok('sending it again fixes that', true); await c.close();
+  });
+  part('reload at bring plans', async () => {
+    const { p, c } = await open({ user: 1, seed: guest(plan('p1', 'Biology')) }); await signIn(p); await p.waitForSelector('text=Bring your plans'); await p.reload(); await p.waitForSelector('.pf-badge'); ok('after a reload the menu leads back to the question', /One question/.test(await menu(p))); await p.click('#pfFix'); await p.click('#au-addGuest'); await at(p, 'dashboard'); ok('and the plans come along; the focus is on the page', (await app(p)).includes('Biology') && await focused(p) === 'app', await focused(p)); await c.close();
+  });
+  for (const b of ['#au-cloud', '#au-combine']) part('answer fails', async () => {
+    const srv = fakeFirebase(); srv.docs.ann = await env(plan('c1', 'Chemistry')); const { p, c } = await open({ srv, user: 1, seed: guest(plan('p1', 'Biology')) }); await signIn(p); await p.click('#au-addGuest'); await p.waitForSelector('text=already has plans'); srv.quota = true; await p.click(b); await p.waitForSelector('.au-err');
+    ok('an answer that cannot be carried out stays on the page with the reason: ' + b, await view(p) === 'auth' && await p.locator('#au-combine').count() === 1 && !/You are signed in/.test(await toast(p))); srv.quota = false; await p.click(b); await at(p, 'dashboard'); ok('and works when pressed again', /You are signed in/.test(await toast(p))); await c.close();
+  });
+  part('confirmed with plans elsewhere', async () => {
+    const { p, c, srv } = await open({ user: 'unconfirmed' }); await signIn(p); await p.click('#auLater'); await p.evaluate(s => { state.subjects.push(s); save(); }, plan('m1', 'Mine')); srv.docs.ann = await env(plan('c1', 'Chemistry')); srv.verify('ann@example.com'); await p.evaluate(() => window.dispatchEvent(new Event('focus'))); await p.waitForFunction(() => StudyHallAccounts.info().choice); await p.waitForTimeout(200);
+    ok('with a question still open nothing says that plans save', !/now save/.test(await toast(p)) && /One question/.test(await menu(p)), await toast(p)); await c.close();
+  });
+  part('cut off', async () => {
+    const { p, c, srv } = await open({ user: 1 }); let down = true; await p.route('**/accounts:lookup**', r => down ? r.abort() : r.fallback()); await signIn(p); await p.waitForSelector('text=could not finish'); await p.click('#auLater'); const t = await menu(p); ok('a confirmed student whose sign-in was cut off is not told to confirm the email', !/Confirm/.test(t) && /could not be reached/.test(t), t);
+    await p.click('#pfFix'); srv.users.ann.verified = false; down = false; await p.evaluate(() => window.dispatchEvent(new Event('focus'))); await p.waitForSelector('text=Check your email'); ok('and once the account answers that it is unconfirmed, the page says that', !/could not finish/.test(await app(p))); await c.close();
+  });
+  part('idle', async () => {
+    const { p, c } = await open({ user: 1, clock: true }); await signIn(p, { shared: true }); await at(p, 'dashboard'); await p.evaluate(s => { state.subjects.push(s); save(); }, plan('m1', 'Mine')); for (let i = 0; i < 64 && await p.evaluate(() => StudyHallAccounts.active()); i++) { await p.clock.runFor(30000); await p.waitForTimeout(20); } await p.clock.runFor(60000);
+    ok('signed out for being idle: the sign-in page says why, for as long as it takes', /after 30 minutes of no use/.test(await app(p)) && await p.locator('#acctPw').count() === 1, await app(p)); await c.close();
+  });
+  part('link put aside', async () => {
+    const { p, c, srv } = await open({ user: 1 }); await p.goto(PAGE + '?mode=resetPassword&oobCode=reset-ann@example.com'); await p.click('#auIn'); ok('a reset link can be put aside to sign in', await p.locator('#acctEmail').count() === 1); await p.goto(PAGE + '?mode=resetPassword&oobCode=reset-ann@example.com'); await p.click('#auClose'); await p.click('#pfBtn'); await p.click('#pfUp'); ok('also through the menu', /Create your account/.test(await app(p)));
+    await p.click('#auIn'); await fill(p); await p.click('#auEye'); ok('the eye button says what it does', await p.getAttribute('#auEye', 'aria-label') === 'Hide password'); await p.click('#auGo'); await at(p, 'dashboard'); await p.goto(PAGE + '?mode=resetPassword&oobCode=reset-ann@example.com'); await p.fill('#acctNewPw', 'brand-new-1'); await p.press('#acctNewPw', 'Enter'); await p.waitForSelector('#toast:has-text("Password changed")'); ok('a new password while signed in is confirmed', srv.users.ann.pw === 'brand-new-1'); await c.close();
+  });
+  part('focus and drag', async () => {
+    const { p, c } = await open({ user: 1 }); await signIn(p); await at(p, 'dashboard'); await p.click('#pfBtn'); await p.click('#pfSound'); const b = await p.locator('#pfVol').boundingBox(), y = b.y + b.height / 2; await p.mouse.move(b.x + b.width / 2, y); await p.mouse.down(); await p.mouse.move(b.x + b.width * 0.7, y); await p.evaluate(() => render()); await p.mouse.move(b.x + b.width * 0.95, y); await p.mouse.up();
+    ok('a redraw in the background does not interrupt dragging the volume', Number(await p.inputValue('#pfVol')) > 85, await p.inputValue('#pfVol')); await p.click('#pfBack'); await p.click('#pfOut'); await p.waitForFunction(() => !StudyHallAccounts.active()); await p.waitForTimeout(100); ok('after signing out from the menu the focus is on the profile button', await focused(p) === 'pfBtn', await focused(p)); await c.close();
+  });
+  part('second tab', async () => {
+    const { p, c } = await open({ user: 1 }); await signIn(p); await at(p, 'dashboard'); const q = await c.newPage(); await q.goto(PAGE); await q.waitForSelector('#pfBtn'); await q.evaluate(() => StudyHallAccounts.act('signOutAnyway')); await p.waitForSelector('.pf-badge'); ok('signed out in another tab: the button shows it', /changed in another tab/.test(await p.getAttribute('#pfBtn', 'aria-label'))); await c.close();
+  });
   part('editor', async () => {
     const { p, c } = await open({ flags: '?flag=profileMenu:on&flag=askFirst:off', user: 1 }); await p.evaluate(() => { goAdd(); draft.name = 'Half made'; render(); }); await p.click('#pfBtn'); await p.click('#pfIn'); await p.click('#auClose'); ok('opening sign in from a half-made plan and going back keeps it', await view(p) === 'plan' && await p.evaluate(() => draft && draft.name) === 'Half made'); await c.close();
   });

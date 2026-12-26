@@ -3,8 +3,8 @@
    It only draws and forwards: signing in, saving and deleting stay in accounts.js (act, info), and themes in app.js. */
 (function (root) {
   'use strict';
-  var SOUND_KEY = 'studyHallDemo_sound', h = null, open = false, page = 'main', leaving = false, last = null;
-  var mode = 'in', showPw = false, sentTo = '';
+  var SOUND_KEY = 'studyHallDemo_sound', h = null, open = false, page = 'main', leaving = false, last = null, unsure = false, title = '';
+  var mode = 'in', showPw = false, sentTo = '', newPw = false;
   var doc = root.document, $ = function (id) { return doc.getElementById(id); };
   var info = function () { var i = h.acc && h.acc.info(); return i && i.ready ? i : null; }; /* null: accounts are off or not set up */
   var icon = function (d) { return '<svg class="pf-ic" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="' + d + '"/></svg>'; };
@@ -45,6 +45,7 @@
     if (i.confirmSignOut) return 'Your latest changes are not saved yet';
     if (i.choice || i.addGuest) return 'One question about your plans';
     if (i.busy || i.starting) return 'Checking your account';
+    if (i.unread) return 'Your account could not be reached yet';
     if (!i.verified) return 'Confirm your email to save your plans';
     return i.err ? 'Not saved to your account yet' : 'Plans save to your account';
   }
@@ -55,7 +56,7 @@
     var th = h.theme(), s = sound(), out = '';
     if (i && i.active) {
       out += '<div class="pf-who">' + avatar(i) + '<div class="pf-id"><b>' + h.esc(i.email) + '</b><span class="pf-st' + (needs(i) || i.err ? ' pf-warn' : '') + '">' + status(i) + '</span></div></div>';
-      if (needs(i)) out += '<div class="pf-cta"><button type="button" class="btn" id="pfFix" onclick="pfFix()">' + (i.choice || i.addGuest ? 'Answer the question' : !i.verified && !i.moved && !i.deleting && !i.confirmSignOut ? 'Confirm email' : 'See what to do') + '</button></div>';
+      if (needs(i)) out += '<div class="pf-cta"><button type="button" class="btn" id="pfFix" onclick="pfFix()">' + (i.choice || i.addGuest ? 'Answer the question' : i.unread ? 'Try again' : !i.verified && !i.moved && !i.deleting && !i.confirmSignOut ? 'Confirm email' : 'See what to do') + '</button></div>';
     } else if (i) {
       out += '<div class="pf-who">' + avatar(i) + '<div class="pf-id"><b>You are not signed in</b><span class="pf-st">Your plans are saved in this browser only</span></div></div><div class="pf-cta"><button type="button" class="btn" id="pfUp" onclick="pfAuth(\'up\')">Create account</button><button type="button" class="btn-ghost" id="pfIn" onclick="pfAuth(\'in\')">Sign in</button></div>';
     }
@@ -78,23 +79,37 @@
       '<div class="pf-lab" id="pfToneL">Tone</div><div class="seg pf-seg" role="group" aria-labelledby="pfToneL">' + TONES.map(function (t) { return '<button type="button" id="pfTone-' + t[0] + '" aria-pressed="' + (s.tone === t[0]) + '" onclick="pfTone(\'' + t[0] + '\')"' + (s.on ? '' : ' disabled') + '>' + t[1] + '</button>'; }).join('') + '</div>' +
       '<button type="button" class="btn-ghost pf-wide" id="pfPlay" onclick="pfPlay()"' + (s.on ? '' : ' disabled') + '>Play it</button><div class="pf-st">These choices stay on this device.</div></div>';
   }
+  function build(i) {
+    var dot = needs(i), name = i && i.active ? 'Profile and settings, signed in as ' + i.email + (dot ? '. ' + status(i) : '') : 'Profile and settings';
+    return h.hx('<button type="button" class="pf-btn" id="pfBtn" aria-expanded="' + open + '" aria-controls="pfPanel" aria-label="' + h.esc(name) + '" title="Profile and settings" onclick="pfToggle()">' + avatar(i) + (dot ? '<span class="pf-badge" aria-hidden="true"></span>' : '') + '</button>' +
+      '<div class="pf-panel" id="pfPanel" role="dialog" aria-label="Profile and settings"' + (open ? '' : ' hidden') + '>' + (!open ? '' : page === 'themes' && h.theme() ? themesHTML() : page === 'sound' ? soundHTML() : mainHTML(i)) + '</div>');
+  }
   /* Draws the button and, when open, the menu. Called after every render; the focus and the scroll place inside the menu are kept. */
   function paint() {
     var bar = doc.querySelector('.topbar-inner'), box = $('profile'), i = info(); if (!bar) return;
     doc.documentElement.classList.add('profile-menu');
     if (!box) { box = doc.createElement('div'); box.id = 'profile'; box.className = 'pf'; bar.appendChild(box); }
-    if (last && i && last.active && !i.active) { leaving = false; page = 'main'; if (h.view() !== 'settings' && h.view() !== 'auth' && i.msg) h.toast(i.msg, 6000); }
-    if (last && i && last.active && i.active && !last.verified && i.verified && !last.busy && h.view() !== 'auth') h.toast('Email confirmed. Your plans now save to your account.', 5000);
+    if (last && i && last.active && !i.active) { leaving = unsure = false; page = 'main'; if (h.view() !== 'settings' && h.view() !== 'auth' && i.msg) h.toast(i.msg, 6000); }
+    /* Confirmed while the student was elsewhere in the app: say so, but only once nothing is left to answer. */
+    if (i && i.active && !i.busy && !i.starting) {
+      if (!i.verified && !i.unread) unsure = true;
+      else if (i.verified && !i.choice && !i.addGuest && unsure) { unsure = false; if (h.view() !== 'auth' && !i.err) h.toast('Email confirmed. Your plans now save to your account.', 5000); }
+    }
     last = i;
-    var dot = needs(i), name = i && i.active ? 'Profile and settings, signed in as ' + i.email + (dot ? '. ' + status(i) : '') : 'Profile and settings';
-    var html = h.hx('<button type="button" class="pf-btn" id="pfBtn" aria-expanded="' + open + '" aria-controls="pfPanel" aria-label="' + h.esc(name) + '" title="Profile and settings" onclick="pfToggle()">' + avatar(i) + (dot ? '<span class="pf-badge" aria-hidden="true"></span>' : '') + '</button>' +
-      '<div class="pf-panel" id="pfPanel" role="dialog" aria-label="Profile and settings"' + (open ? '' : ' hidden') + '>' + (!open ? '' : page === 'themes' && h.theme() ? themesHTML() : page === 'sound' ? soundHTML() : mainHTML(i)) + '</div>');
+    follow();
+    var html = build(i);
     if (box._html === html) return;
     var f = box.contains(doc.activeElement) && doc.activeElement.id, y = ($('pfPanel') || {}).scrollTop || 0; painting = true; box.innerHTML = box._html = html; $('pfPanel').scrollTop = y; if (f && $(f)) $(f).focus({ preventScroll: true }); painting = false;
   }
   var painting = false;
+  /* A new sign-in step is a new page: the focus goes to its heading, so a screen reader reads it. After the last step it goes to the plans. */
+  function follow() {
+    var el = h.view() === 'auth' && $('auH'), now = el ? el.textContent : ''; if (now === title) return; title = now;
+    if (!el) el = $('app');
+    if (!open) el.focus({ preventScroll: true });
+  }
   function close(focus) { if (!open) return; open = false; page = 'main'; paint(); if (focus && $('pfBtn')) $('pfBtn').focus({ preventScroll: true }); }
-  function openAuth(m) { mode = m === 'up' || m === 'reset' ? m : 'in'; showPw = false; sentTo = ''; close(); if (h.acc && !info().active) h.acc.act('stay'); h.go('auth'); }
+  function openAuth(m) { mode = m === 'up' || m === 'reset' ? m : 'in'; showPw = false; sentTo = ''; close(); if (h.acc && !info().active) h.acc.act('dropLink'); h.go('auth'); }
   function settings(place) {
     close(); h.go('settings'); if (!place) return;
     var el = $(place) || doc.querySelector('.' + place), bar = doc.querySelector('.topbar'); if (!el) return;
@@ -107,31 +122,33 @@
   function route() {
     if (h.view() !== 'auth') return; var i = info();
     if (!i) { h.setView('dashboard'); return; }
+    if (i.active) showPw = false;
+    newPw = i.active && (newPw || /^Password changed/.test(i.msg)); /* kept: the first save may still run and would replace the message */
     if (i.moved || (i.active && i.deleting) || i.removing || i.confirmSignOut) { h.setView('settings'); return; }
-    if (i.active && i.verified && !i.busy && !i.starting && !i.choice && !i.addGuest && !i.verifyCode && !i.resetCode) { h.setView('dashboard'); mode = 'in'; h.toast(i.err ? 'You are signed in. ' + i.err : 'You are signed in. Your plans save to your account.', 5000); }
+    if (i.active && i.verified && !i.busy && !i.starting && !i.choice && !i.addGuest && !i.verifyCode && !i.resetCode) { h.setView('dashboard'); mode = 'in'; unsure = false; var done = newPw; newPw = false; h.toast(done ? 'Password changed.' : i.err ? 'You are signed in. ' + i.err : 'You are signed in. Your plans save to your account.', 5000); }
   }
   /* Where the app goes when it changes to another person's plans (sign-in, sign-out). */
-  function nextView(was) { return was === 'auth' || was === 'settings' ? was : 'dashboard'; }
+  function nextView(was) { var i = info(); if (i && !i.active && /minutes of no use/.test(i.msg)) { mode = 'in'; return 'auth'; } /* nobody was there to see a short message */ return was === 'auth' || was === 'settings' ? was : 'dashboard'; }
   function field(id, label, type, auto, note, extra) {
     return '<div class="au-f"><div class="au-fl"><label for="' + id + '">' + label + '</label>' + (extra || '') + '</div><div class="au-in"><input id="' + id + '" type="' + (type === 'password' && showPw ? 'text' : type) + '" autocomplete="' + auto + '"' + (type === 'email' ? ' inputmode="email" autocapitalize="none" spellcheck="false" placeholder="you@example.com"' : ' autocapitalize="none" spellcheck="false"') + (note ? ' aria-describedby="' + id + 'N"' : '') + '>' +
-      (type === 'password' ? '<button type="button" class="au-eye" id="auEye" aria-pressed="' + showPw + '" aria-label="Show password" onclick="pfEye()">' + (showPw ? 'Hide' : 'Show') + '</button>' : '') + '</div>' + (note ? '<div class="small" id="' + id + 'N">' + note + '</div>' : '') + '</div>';
+      (type === 'password' ? '<button type="button" class="au-eye" id="auEye" aria-label="' + (showPw ? 'Hide' : 'Show') + ' password" onclick="pfEye()">' + (showPw ? 'Hide' : 'Show') + '</button>' : '') + '</div>' + (note ? '<div class="small" id="' + id + 'N">' + note + '</div>' : '') + '</div>';
   }
   function tick(id, text) { return '<label class="au-ck"><input type="checkbox" id="' + id + '"><span>' + text + '</span></label>'; }
   function submit(label, busy) { return '<button type="submit" class="btn au-go" id="auGo"' + (busy ? ' disabled' : '') + '>' + (busy ? 'One moment…' : label) + '</button>'; }
   function link(call, label, id) { return '<button type="button" class="au-a" id="' + id + '" onclick="' + call + '">' + label + '</button>'; }
   function button(name, label, ghost, busy) { return '<button type="button" class="' + (ghost ? 'btn-ghost' : 'btn') + ' au-go" id="au-' + name + '" onclick="acct(\'' + name + '\')"' + (busy ? ' disabled' : '') + '>' + label + '</button>'; }
   function screen(i) {
-    var e = h.esc, b = i.busy, t = function (title, sub) { return '<h1 id="auH">' + title + '</h1>' + (sub ? '<p class="au-sub">' + sub + '</p>' : ''); };
+    var e = h.esc, b = i.busy, t = function (title, sub) { return '<h1 id="auH" tabindex="-1">' + title + '</h1>' + (sub ? '<p class="au-sub">' + sub + '</p>' : ''); };
     var say = (i.err ? '<p class="au-err" role="alert">' + e(i.err) + '</p>' : '') + (i.msg && !b && !i.err ? '<p class="au-ok" role="status">' + e(i.msg) + '</p>' : '');
     var form = function (what, inner) { return '<form class="au-form" data-auth="' + what + '" novalidate>' + inner + '</form>'; };
-    if (i.resetCode) return t('Choose a new password') + say + form('newPassword', field('acctNewPw', 'New password', 'password', 'new-password', 'At least 6 characters.') + submit('Save new password', b));
-    if (i.verifyCode) return t('Confirm your email', 'One tap and your account is ready.') + say + button('confirmEmail', b ? 'One moment…' : 'Confirm my email', false, b);
+    if (i.resetCode) return t('Choose a new password') + say + form('newPassword', field('acctNewPw', 'New password', 'password', 'new-password', 'At least 6 characters.') + submit('Save new password', b)) + '<p class="au-sw">' + link("pfLink()", i.active ? 'Not now' : 'Back to sign in', 'auIn') + '</p>';
+    if (i.verifyCode) return t('Confirm your email', 'One tap and your account is ready.') + say + button('confirmEmail', b ? 'One moment…' : 'Confirm my email', false, b) + '<p class="au-sw">' + link("pfLink()", 'Not now', 'auIn') + '</p>';
     if (i.active) {
       if (i.addGuest) return t('Bring your plans with you?', 'This device already has plans, made before you signed in. Add them only if they are yours.') + say + button('addGuest', 'Add my plans') + button('skipGuest', 'Start with my account only', true);
       if (i.choice) return t('Your account already has plans', 'This device has plans too. Combining keeps everything from both, and nothing is deleted.') + say + button('combine', 'Combine both (recommended)') + button('cloud', 'Use my account copy only', true);
       if (b || i.starting) return t('One moment…', 'Getting your account ready.') + '<div class="au-load" role="status" aria-label="Loading"></div>';
       if (i.unread) return t('We could not finish signing you in', 'Your account is fine. Check your connection and try again.') + say + button('verified', 'Try again') + '<p class="au-sw">' + link("pfLeave()", 'Continue without it for now', 'auLater') + '</p>';
-      return '<div class="au-big">' + icon(I.mail) + '</div>' + t('Check your email', 'We sent a link to <b>' + e(i.email) + '</b>. Tap it, then come back here. This page notices by itself. No email? Look in your spam folder.') + (i.err || /again/.test(i.msg) ? say : '') + button('verified', 'I have confirmed my email') + button('resend', 'Send the email again', true) +
+      return '<div class="au-big">' + icon(I.mail) + '</div>' + (i.unsent ? t('Confirm your email', 'Your account is ready. One step is left: confirming <b>' + e(i.email) + '</b>.') : t('Check your email', 'We sent a link to <b>' + e(i.email) + '</b>. Tap it, then come back here. This page notices by itself. No email? Look in your spam folder.')) + (i.err || /again/.test(i.msg) ? say : '') + button('verified', 'I have verified my email') + button('resend', 'Send email again', true) +
         '<p class="au-sw">' + link("pfLeave()", 'Continue to my plans', 'auLater') + ' · ' + link("pfOut()", 'Use another account', 'auOther') + '</p>';
     }
     if (mode === 'reset' && sentTo) return '<div class="au-big">' + icon(I.mail) + '</div>' + t('Check your email', 'If <b>' + e(sentTo) + '</b> has an account, a link to choose a new password is on its way. It can take a minute. Look in your spam folder too.') + '<button type="button" class="btn au-go" id="auBackIn" onclick="pfMode(\'in\')">Back to sign in</button>';
@@ -152,15 +169,16 @@
     pfToggle: function () { open = !open; page = 'main'; paint(); },
     pfPage: function (p) { var from = page; page = p; paint(); var el = $(p === 'main' ? from === 'themes' ? 'pfThemes' : 'pfSound' : 'pfBack'); if (el) el.focus({ preventScroll: true }); if ($('pfPanel')) $('pfPanel').scrollTop = 0; },
     pfAuth: openAuth,
-    pfMode: function (m) { mode = m; sentTo = ''; h.acc.act('stay'); root.scrollTo(0, 0); var t = $('auH'); if (t) { t.tabIndex = -1; t.focus({ preventScroll: true }); } },
+    pfMode: function (m) { mode = m; sentTo = ''; h.acc.act('stay'); root.scrollTo(0, 0); var t = $('auH'); if (t) t.focus({ preventScroll: true }); },
     pfSettings: settings,
     pfFix: function () { var i = info(); if (i && !i.moved && !i.deleting && !i.confirmSignOut) { close(); h.go('auth'); } else settings('acctCard'); },
+    pfLink: function () { mode = 'in'; h.acc.act('dropLink'); },
     pfLeave: function () { h.go('dashboard'); },
     pfEye: function () { showPw = !showPw; h.render(); },
     /* Signing out saves first. If that fails, the question is on the account card. */
-    pfOut: function () { if (leaving) return; leaving = true; paint(); Promise.resolve(h.acc.act('signOut')).then(function () { leaving = false; var i = info(); if (i && i.active) settings('acctCard'); else { close(); paint(); } }); },
+    pfOut: function () { if (leaving) return; leaving = true; paint(); Promise.resolve(h.acc.act('signOut')).catch(function () {}).then(function () { leaving = false; var i = info(); if (i && i.active) settings('acctCard'); else { close(); paint(); if (h.view() !== 'auth') $('pfBtn').focus({ preventScroll: true }); } }); },
     pfSoundOn: function () { setSound('on', $('pfOn').checked); paint(); if (sound().on) play(); },
-    pfVol: function () { setSound('vol', Number($('pfVol').value)); $('pfVolN').textContent = sound().vol + '%'; },
+    pfVol: function () { setSound('vol', Number($('pfVol').value)); $('pfVolN').textContent = sound().vol + '%'; $('profile')._html = build(info()); /* already on screen: a redraw during a drag would drop the handle */ },
     pfTone: function (t) { setSound('tone', t); paint(); play(); },
     pfPlay: play
   };
@@ -169,6 +187,7 @@
     doc.addEventListener('pointerdown', function (e) { if (open && !$('profile').contains(e.target)) close(); }, true);
     doc.addEventListener('focusin', function (e) { if (open && !painting && e.target !== doc.body && !$('profile').contains(e.target)) close(); });
     doc.addEventListener('keydown', function (e) { if (e.key === 'Escape' && open) { e.preventDefault(); if (page !== 'main') on.pfPage('main'); else close(true); } });
+    root.addEventListener('storage', function () { setTimeout(paint, 0); }); /* signed out in another tab */
     doc.addEventListener('submit', function (e) {
       var what = e.target.getAttribute && e.target.getAttribute('data-auth'); if (!what) return; e.preventDefault();
       if ((info() || {}).busy) return;
