@@ -1,0 +1,31 @@
+{
+ "date": "2026-12-26",
+ "sessions": 30,
+ "attempted": 30,
+ "avgRating": 4.966666666666667,
+ "bugCount": 0,
+ "counts": {
+  "P0": 0,
+  "P1": 0,
+  "P2": 1,
+  "P3": 1
+ },
+ "issues": [
+  {
+   "key": "todo-first|quick to-do list",
+   "kind": "todo-first",
+   "title": "Some students only want a to-do list",
+   "p": "P2",
+   "count": 3,
+   "types": 2
+  },
+  {
+   "key": "self-check|practice questions",
+   "kind": "self-check",
+   "title": "A topic has no built-in practice",
+   "p": "P3",
+   "count": 1,
+   "types": 1
+  }
+ ]
+}
