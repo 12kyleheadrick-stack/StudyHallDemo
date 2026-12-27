@@ -203,7 +203,7 @@ const BROAD = [
   { re: /^(derivative rules?|differentiation rules?|rules for derivatives)$/i, kind: 'math', cands: ['power', 'product', 'quotient', 'chain'], says: 'Derivative rules' },
   { re: /^(derivatives? (topics?|stuff|techniques|skills|problems)|differentiation( topics?| stuff| techniques)?|calc(ulus)? derivatives?)$/i, kind: 'math', cands: ['diffdef', 'power', 'product', 'quotient', 'chain', 'implicit'], says: 'Derivatives', max: 6 },
   { re: /^(integration( topics?| stuff| methods| problems)?|integrals? (topics?|stuff|problems))$/i, kind: 'math', cands: ['antideriv', 'defint', 'usub', 'intparts', 'trigsub', 'partfrac'], says: 'Integration', max: 6 },
-  { re: /^((infinite )?series( topics?| stuff)?|sequences and series|series and sequences)$/i, kind: 'math', cands: ['arithseq', 'geoseq', 'seriesum', 'infseries', 'convtests', 'powerseries'], says: 'Sequences and series', max: 6 },
+  { re: /^((infinite )?series( topics?| stuff)?|series and sequences)$/i, kind: 'math', cands: ['arithseq', 'geoseq', 'seriesum', 'infseries', 'convtests', 'powerseries'], says: 'Sequences and series', max: 6 },
   { re: /^(trig( stuff)?|angles and triangles)$/i, kind: 'math', cands: ['trig', 'unitcircle', 'trigfn', 'trigid'], says: 'Trigonometry' },
   { re: /^(exponents? and logs?|powers and logs?)$/i, kind: 'math', cands: ['exps', 'expfn', 'logs'], says: 'Exponents and logs' },
   { re: /^(cell energy( stuff)?|energy in cells?|cell power|how cells (get|make) energy|powerhouse( of the cell)?( stuff)?)$/i, kind: 'biology', cands: ['cellresp', 'atp', 'photo', 'glycolysis'], says: 'Cell energy' },
@@ -303,7 +303,7 @@ function interpretEntry(entry, ctx) {
     res.status = 'broad'; return res;
   }
   /* 2. matches a known topic (keep the student's own wording) */
-  let hits = aliasHits(core, kinds); if (!hits.length && kinds && (ctx.kind !== 'math' || tokens(core).length > 1)) hits = aliasHits(core, null); /* one word from another subject ("induction", "integration") is not taken for a topic in this one */
+  let hits = aliasHits(core, kinds); if (!hits.length && kinds) { hits = aliasHits(core, null); if (ctx.kind === 'math' && tokens(core).length < 2) hits = hits.filter(h => ['physics', 'econ', 'cs', 'eng'].includes(h.node.kind)); } /* one word from another subject ("induction", "integration") is not taken for a topic in this one */
   const strongHit = hits.some(h => h.len >= core.length * 0.8); /* "Project management" and "Cornell notes" are topics even though they contain a worksheet word */
   /* "Lesson 3: Order of operations" is a topic with its number; "Chapter 4 test" and "Unit 2 review" are not */
   const numbered = /^(?:unit|chapter|ch\.?|section|module|lesson)\s*\d+(?:[.-]\d+)?\s*[:.–—-]?\s*(?=\p{L})(.+)$/iu.exec(core), named = !!numbered && /\p{L}{3}/u.test(numbered[1]) && !RES_WORDS.test(numbered[1]) && !SHEET_WORD.test(numbered[1]); RES_WORDS.lastIndex = 0;
