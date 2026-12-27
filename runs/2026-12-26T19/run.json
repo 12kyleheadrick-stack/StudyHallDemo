@@ -1,0 +1,863 @@
+{
+ "seed": "2026-12-26T19",
+ "target": "https://studymeadow.app/",
+ "generatedAt": "2026-12-27T00:41:38.048Z",
+ "status": "complete",
+ "count": 6,
+ "traces": [
+  {
+   "persona": {
+    "key": "syllabus-paster",
+    "journey": "syllabus-paster",
+    "label": "College student who pastes a whole syllabus",
+    "age": 18,
+    "tech": 3,
+    "patience": 3,
+    "focus": "plan",
+    "device": "desktop",
+    "hours": 3,
+    "messy": 0,
+    "subjects": [
+     "Pharmacology"
+    ],
+    "id": "SIM-0261226T19-01",
+    "name": "Maya",
+    "planName": "Pharmacology",
+    "topicsText": "photosynthesis, ecosystems, mitosis, cell membrane",
+    "daysToDeadline": 56,
+    "seed": 89098448
+   },
+   "device": "desktop",
+   "steps": [
+    {
+     "name": "first impression",
+     "ok": true,
+     "ms": 4239,
+     "clicks": 0,
+     "newFindings": 0
+    },
+    {
+     "name": "paste a syllabus",
+     "ok": true,
+     "ms": 909,
+     "clicks": 0,
+     "newFindings": 0
+    }
+   ],
+   "findings": [],
+   "pageErrors": [],
+   "clicks": 0,
+   "gaveUp": false,
+   "probes": {
+    "first-screen": {
+     "horizontalOverflow": false,
+     "controls": 7,
+     "smallTargets": [],
+     "unnamedControls": [],
+     "inputsWithoutLabel": 0,
+     "unlabeledDetail": [],
+     "imagesNoAlt": 0,
+     "lowContrast": [],
+     "minFontPx": 12,
+     "visibleTextChars": 504
+    }
+   },
+   "startedAt": 1798332040275,
+   "loadMs": 4119,
+   "firstScreenButtons": 5,
+   "totalMs": 5148,
+   "review": {
+    "label": "AI-GENERATED SIMULATED FEEDBACK — not a real student review",
+    "draft": false,
+    "rating": 5,
+    "short": "★★★★★ I used it as college student who pastes a whole syllabus. I did not hit any real problems. I would keep it in my rotation.",
+    "favoriteFeature": null,
+    "biggestFrustration": null,
+    "mostImportantSuggestion": null,
+    "wouldContinue": "yes",
+    "answers": {
+     "1 liked most": "Nothing stood out as a clear favorite this session.",
+     "2 disliked": "Nothing bothered me enough to mention.",
+     "3 confused": "Nothing confused me in the parts I tried.",
+     "4 unnecessary": "Nothing felt unnecessary in what I used.",
+     "5 hard to find": "Everything I looked for was findable.",
+     "6 worked well": "Little worked cleanly this session.",
+     "7 slow/frustrating": "Nothing felt slow.",
+     "8 expected but missing": "Nothing I expected was missing in the parts I tried.",
+     "9 use again if": "It already does what I need.",
+     "10 stop using if": "I would only stop if it started losing my plan.",
+     "11 would change": "No changes needed from this session.",
+     "12 recommend": "Yes, to friends who want something simple."
+    },
+    "completedSteps": "2/2",
+    "liked": [],
+    "disliked": [],
+    "suggestions": []
+   }
+  },
+  {
+   "persona": {
+    "key": "own-way-answers",
+    "journey": "own-way-answers",
+    "label": "Student who types answers their own way",
+    "age": 15,
+    "tech": 2,
+    "patience": 2,
+    "focus": "practice",
+    "device": "desktop",
+    "hours": 2,
+    "messy": 0,
+    "subjects": [
+     "Algebra"
+    ],
+    "id": "SIM-0261226T19-02",
+    "name": "Hana",
+    "planName": "Algebra",
+    "topicsText": "domain and range\nfactoring\nquadratic formula",
+    "daysToDeadline": 68,
+    "seed": 981883165
+   },
+   "device": "desktop",
+   "steps": [
+    {
+     "name": "first impression",
+     "ok": true,
+     "ms": 2451,
+     "clicks": 0,
+     "newFindings": 0
+    },
+    {
+     "name": "get a plan",
+     "ok": true,
+     "ms": 809,
+     "clicks": 0,
+     "newFindings": 0
+    },
+    {
+     "name": "type answers their own way",
+     "ok": true,
+     "ms": 1002,
+     "clicks": 0,
+     "newFindings": 0
+    }
+   ],
+   "findings": [],
+   "pageErrors": [],
+   "clicks": 0,
+   "gaveUp": false,
+   "probes": {
+    "first-screen": {
+     "horizontalOverflow": false,
+     "controls": 7,
+     "smallTargets": [],
+     "unnamedControls": [],
+     "inputsWithoutLabel": 0,
+     "unlabeledDetail": [],
+     "imagesNoAlt": 0,
+     "lowContrast": [],
+     "minFontPx": 12,
+     "visibleTextChars": 504
+    }
+   },
+   "startedAt": 1798332045478,
+   "loadMs": 2332,
+   "firstScreenButtons": 5,
+   "totalMs": 4262,
+   "review": {
+    "label": "AI-GENERATED SIMULATED FEEDBACK — not a real student review",
+    "draft": false,
+    "rating": 5,
+    "short": "★★★★★ It did the job. Creating a plan was fine. I will keep it.",
+    "favoriteFeature": "creating a plan",
+    "biggestFrustration": null,
+    "mostImportantSuggestion": null,
+    "wouldContinue": "yes",
+    "answers": {
+     "1 liked most": "Creating a plan worked smoothly for me.",
+     "2 disliked": "Nothing bothered me enough to mention.",
+     "3 confused": "Nothing confused me in the parts I tried.",
+     "4 unnecessary": "Nothing felt unnecessary in what I used.",
+     "5 hard to find": "Everything I looked for was findable.",
+     "6 worked well": "creating a plan.",
+     "7 slow/frustrating": "Nothing felt slow.",
+     "8 expected but missing": "Nothing I expected was missing in the parts I tried.",
+     "9 use again if": "It already does what I need.",
+     "10 stop using if": "I would only stop if it started losing my plan.",
+     "11 would change": "No changes needed from this session.",
+     "12 recommend": "Yes, to friends who want something simple."
+    },
+    "completedSteps": "3/3",
+    "liked": [
+     "Creating a plan worked smoothly."
+    ],
+    "disliked": [],
+    "suggestions": []
+   }
+  },
+  {
+   "persona": {
+    "key": "missed-week",
+    "journey": "missed-week",
+    "clock": true,
+    "label": "Student who misses a week and comes back",
+    "age": 21,
+    "tech": 3,
+    "patience": 3,
+    "focus": "plan",
+    "device": "phone",
+    "hours": 1,
+    "messy": 0,
+    "subjects": [
+     "Chemistry"
+    ],
+    "id": "SIM-0261226T19-03",
+    "name": "Priya",
+    "planName": "Chemistry",
+    "topicsText": "stoichiometry, reaction rates, periodic trends, electron configuration, acids and bases",
+    "daysToDeadline": 55,
+    "seed": 663971836
+   },
+   "device": "phone",
+   "steps": [
+    {
+     "name": "first impression",
+     "ok": true,
+     "ms": 3516,
+     "clicks": 0,
+     "newFindings": 0
+    },
+    {
+     "name": "get a plan",
+     "ok": true,
+     "ms": 946,
+     "clicks": 0,
+     "newFindings": 0
+    },
+    {
+     "name": "come back after a missed week",
+     "ok": true,
+     "ms": 1484,
+     "clicks": 0,
+     "newFindings": 0
+    }
+   ],
+   "findings": [],
+   "pageErrors": [],
+   "clicks": 0,
+   "gaveUp": false,
+   "probes": {
+    "first-screen": {
+     "horizontalOverflow": false,
+     "controls": 7,
+     "smallTargets": [],
+     "unnamedControls": [],
+     "inputsWithoutLabel": 0,
+     "unlabeledDetail": [],
+     "imagesNoAlt": 0,
+     "lowContrast": [],
+     "minFontPx": 12,
+     "visibleTextChars": 504
+    }
+   },
+   "startedAt": 1798332049797,
+   "loadMs": 3392,
+   "firstScreenButtons": 5,
+   "totalMs": 5946,
+   "review": {
+    "label": "AI-GENERATED SIMULATED FEEDBACK — not a real student review",
+    "draft": false,
+    "rating": 5,
+    "short": "★★★★★ ok so creating a plan was actually fine. No real complaints. Would use again.",
+    "favoriteFeature": "creating a plan",
+    "biggestFrustration": null,
+    "mostImportantSuggestion": null,
+    "wouldContinue": "yes",
+    "answers": {
+     "1 liked most": "Creating a plan worked smoothly for me.",
+     "2 disliked": "Nothing bothered me enough to mention.",
+     "3 confused": "Nothing confused me in the parts I tried.",
+     "4 unnecessary": "Nothing felt unnecessary in what I used.",
+     "5 hard to find": "Everything I looked for was findable.",
+     "6 worked well": "creating a plan.",
+     "7 slow/frustrating": "Nothing felt slow.",
+     "8 expected but missing": "Nothing I expected was missing in the parts I tried.",
+     "9 use again if": "It already does what I need.",
+     "10 stop using if": "I would only stop if it started losing my plan.",
+     "11 would change": "No changes needed from this session.",
+     "12 recommend": "Yes, to friends who want something simple."
+    },
+    "completedSteps": "3/3",
+    "liked": [
+     "Creating a plan worked smoothly."
+    ],
+    "disliked": [],
+    "suggestions": []
+   }
+  },
+  {
+   "persona": {
+    "key": "efficiency-pro",
+    "label": "Highly organized student who wants efficiency",
+    "age": 19,
+    "tech": 4,
+    "patience": 4,
+    "focus": "plan",
+    "device": "desktop",
+    "hours": 3,
+    "messy": 0.1,
+    "power": true,
+    "subjects": [
+     "Physics",
+     "Calculus",
+     "AP US History"
+    ],
+    "id": "SIM-0261226T19-04",
+    "name": "Aiko",
+    "planName": "Physics",
+    "topicsText": "Newton's laws\ncircuits\nenergy conservation\nKinematics\nmomentum",
+    "daysToDeadline": 67,
+    "seed": 521641802
+   },
+   "device": "desktop",
+   "steps": [
+    {
+     "name": "first impression",
+     "ok": true,
+     "ms": 2352,
+     "clicks": 0,
+     "newFindings": 0
+    },
+    {
+     "name": "get a plan",
+     "ok": true,
+     "ms": 5071,
+     "clicks": 6,
+     "newFindings": 0
+    },
+    {
+     "name": "look at today",
+     "ok": true,
+     "ms": 7,
+     "clicks": 0,
+     "newFindings": 0
+    },
+    {
+     "name": "practice questions",
+     "ok": true,
+     "ms": 2297,
+     "clicks": 3,
+     "newFindings": 0
+    },
+    {
+     "name": "flashcards",
+     "ok": true,
+     "ms": 1207,
+     "clicks": 7,
+     "newFindings": 0
+    },
+    {
+     "name": "settings",
+     "ok": true,
+     "ms": 419,
+     "clicks": 2,
+     "newFindings": 0
+    },
+    {
+     "name": "stress inputs",
+     "ok": true,
+     "ms": 1302,
+     "clicks": 4,
+     "newFindings": 0
+    },
+    {
+     "name": "stopwatch",
+     "ok": true,
+     "ms": 1740,
+     "clicks": 1,
+     "newFindings": 0
+    },
+    {
+     "name": "come back later",
+     "ok": true,
+     "ms": 813,
+     "clicks": 0,
+     "newFindings": 0
+    },
+    {
+     "name": "export data",
+     "ok": true,
+     "ms": 461,
+     "clicks": 3,
+     "newFindings": 0
+    }
+   ],
+   "findings": [],
+   "pageErrors": [],
+   "clicks": 26,
+   "gaveUp": false,
+   "probes": {
+    "first-screen": {
+     "horizontalOverflow": false,
+     "controls": 7,
+     "smallTargets": [],
+     "unnamedControls": [],
+     "inputsWithoutLabel": 0,
+     "unlabeledDetail": [],
+     "imagesNoAlt": 0,
+     "lowContrast": [],
+     "minFontPx": 12,
+     "visibleTextChars": 504
+    },
+    "plan-form": {
+     "horizontalOverflow": false,
+     "controls": 18,
+     "smallTargets": [],
+     "unnamedControls": [],
+     "inputsWithoutLabel": 0,
+     "unlabeledDetail": [],
+     "imagesNoAlt": 0,
+     "lowContrast": [],
+     "minFontPx": 13,
+     "visibleTextChars": 419
+    },
+    "today": {
+     "horizontalOverflow": false,
+     "controls": 26,
+     "smallTargets": [],
+     "unnamedControls": [],
+     "inputsWithoutLabel": 0,
+     "unlabeledDetail": [],
+     "imagesNoAlt": 0,
+     "lowContrast": [],
+     "minFontPx": 12,
+     "visibleTextChars": 546
+    },
+    "practice": {
+     "horizontalOverflow": false,
+     "controls": 68,
+     "smallTargets": [],
+     "unnamedControls": [],
+     "inputsWithoutLabel": 0,
+     "unlabeledDetail": [],
+     "imagesNoAlt": 0,
+     "lowContrast": [],
+     "minFontPx": 12,
+     "visibleTextChars": 2313
+    },
+    "flashcards": {
+     "horizontalOverflow": false,
+     "controls": 24,
+     "smallTargets": [],
+     "unnamedControls": [],
+     "inputsWithoutLabel": 0,
+     "unlabeledDetail": [],
+     "imagesNoAlt": 0,
+     "lowContrast": [],
+     "minFontPx": 13,
+     "visibleTextChars": 668
+    },
+    "settings": {
+     "horizontalOverflow": false,
+     "controls": 44,
+     "smallTargets": [],
+     "unnamedControls": [],
+     "inputsWithoutLabel": 0,
+     "unlabeledDetail": [],
+     "imagesNoAlt": 0,
+     "lowContrast": [],
+     "minFontPx": 13,
+     "visibleTextChars": 1986
+    },
+    "long-names": {
+     "horizontalOverflow": false,
+     "controls": 23,
+     "smallTargets": [],
+     "unnamedControls": [],
+     "inputsWithoutLabel": 0,
+     "unlabeledDetail": [],
+     "imagesNoAlt": 0,
+     "lowContrast": [],
+     "minFontPx": 13,
+     "visibleTextChars": 766
+    }
+   },
+   "startedAt": 1798332055787,
+   "loadMs": 2244,
+   "firstScreenButtons": 5,
+   "planErr": false,
+   "tasksOnToday": 2,
+   "totalMs": 15669,
+   "review": {
+    "label": "AI-GENERATED SIMULATED FEEDBACK — not a real student review",
+    "draft": false,
+    "rating": 5,
+    "short": "★★★★★ I used it as highly organized student who wants efficiency. Creating a plan was the strongest part. I did not hit any real problems. I would keep it in my rotation.",
+    "favoriteFeature": "creating a plan",
+    "biggestFrustration": null,
+    "mostImportantSuggestion": null,
+    "wouldContinue": "yes",
+    "answers": {
+     "1 liked most": "Creating a plan worked smoothly for me.",
+     "2 disliked": "Nothing bothered me enough to mention.",
+     "3 confused": "Nothing confused me in the parts I tried.",
+     "4 unnecessary": "Nothing felt unnecessary in what I used.",
+     "5 hard to find": "Everything I looked for was findable.",
+     "6 worked well": "creating a plan, the Today list, practice questions, flashcards, settings (hours and color), the stopwatch, my plan still being there when I came back, export.",
+     "7 slow/frustrating": "Nothing felt slow.",
+     "8 expected but missing": "Nothing I expected was missing in the parts I tried.",
+     "9 use again if": "It already does what I need.",
+     "10 stop using if": "I would only stop if it started losing my plan.",
+     "11 would change": "No changes needed from this session.",
+     "12 recommend": "Yes, to friends who want something simple."
+    },
+    "completedSteps": "10/10",
+    "liked": [
+     "Creating a plan worked smoothly."
+    ],
+    "disliked": [],
+    "suggestions": []
+   }
+  },
+  {
+   "persona": {
+    "key": "flashcard-heavy",
+    "label": "Relies heavily on flashcards",
+    "age": 18,
+    "tech": 3,
+    "patience": 3,
+    "focus": "flash",
+    "device": "phone",
+    "hours": 2,
+    "messy": 0.3,
+    "subjects": [
+     "Spanish Vocabulary",
+     "Biology Terms",
+     "Anatomy"
+    ],
+    "id": "SIM-0261226T19-05",
+    "name": "Sofia",
+    "planName": "Spanish Vocabulary",
+    "topicsText": "practice test, past papers, key vocabulary",
+    "daysToDeadline": 67,
+    "seed": 880422039
+   },
+   "device": "phone",
+   "steps": [
+    {
+     "name": "first impression",
+     "ok": true,
+     "ms": 2875,
+     "clicks": 0,
+     "newFindings": 0
+    },
+    {
+     "name": "get a plan",
+     "ok": true,
+     "ms": 5152,
+     "clicks": 6,
+     "newFindings": 0
+    },
+    {
+     "name": "look at today",
+     "ok": true,
+     "ms": 6,
+     "clicks": 0,
+     "newFindings": 0
+    },
+    {
+     "name": "flashcards",
+     "ok": true,
+     "ms": 1732,
+     "clicks": 13,
+     "newFindings": 0
+    },
+    {
+     "name": "stopwatch",
+     "ok": true,
+     "ms": 1761,
+     "clicks": 1,
+     "newFindings": 0
+    },
+    {
+     "name": "come back later",
+     "ok": true,
+     "ms": 749,
+     "clicks": 0,
+     "newFindings": 0
+    }
+   ],
+   "findings": [],
+   "pageErrors": [],
+   "clicks": 20,
+   "gaveUp": false,
+   "probes": {
+    "first-screen": {
+     "horizontalOverflow": false,
+     "controls": 7,
+     "smallTargets": [],
+     "unnamedControls": [],
+     "inputsWithoutLabel": 0,
+     "unlabeledDetail": [],
+     "imagesNoAlt": 0,
+     "lowContrast": [],
+     "minFontPx": 12,
+     "visibleTextChars": 504
+    },
+    "plan-form": {
+     "horizontalOverflow": false,
+     "controls": 18,
+     "smallTargets": [
+      "Privacy policy"
+     ],
+     "unnamedControls": [],
+     "inputsWithoutLabel": 0,
+     "unlabeledDetail": [],
+     "imagesNoAlt": 0,
+     "lowContrast": [],
+     "minFontPx": 12.48,
+     "visibleTextChars": 407
+    },
+    "today": {
+     "horizontalOverflow": false,
+     "controls": 26,
+     "smallTargets": [],
+     "unnamedControls": [],
+     "inputsWithoutLabel": 0,
+     "unlabeledDetail": [],
+     "imagesNoAlt": 0,
+     "lowContrast": [],
+     "minFontPx": 12,
+     "visibleTextChars": 589
+    },
+    "flashcards": {
+     "horizontalOverflow": false,
+     "controls": 21,
+     "smallTargets": [],
+     "unnamedControls": [],
+     "inputsWithoutLabel": 0,
+     "unlabeledDetail": [],
+     "imagesNoAlt": 0,
+     "lowContrast": [],
+     "minFontPx": 12.48,
+     "visibleTextChars": 589
+    }
+   },
+   "startedAt": 1798332071506,
+   "loadMs": 2724,
+   "firstScreenButtons": 5,
+   "planErr": false,
+   "tasksOnToday": 2,
+   "totalMs": 12275,
+   "review": {
+    "label": "AI-GENERATED SIMULATED FEEDBACK — not a real student review",
+    "draft": false,
+    "rating": 5,
+    "short": "★★★★★ ok so flashcards was actually fine. No real complaints. Would use again.",
+    "favoriteFeature": "flashcards",
+    "biggestFrustration": null,
+    "mostImportantSuggestion": null,
+    "wouldContinue": "yes",
+    "answers": {
+     "1 liked most": "Flashcards worked smoothly for me.",
+     "2 disliked": "Nothing bothered me enough to mention.",
+     "3 confused": "Nothing confused me in the parts I tried.",
+     "4 unnecessary": "Nothing felt unnecessary in what I used.",
+     "5 hard to find": "Everything I looked for was findable.",
+     "6 worked well": "creating a plan, the Today list, flashcards, the stopwatch, my plan still being there when I came back.",
+     "7 slow/frustrating": "Nothing felt slow.",
+     "8 expected but missing": "Nothing I expected was missing in the parts I tried.",
+     "9 use again if": "It already does what I need.",
+     "10 stop using if": "I would only stop if it started losing my plan.",
+     "11 would change": "No changes needed from this session.",
+     "12 recommend": "Yes, to friends who want something simple."
+    },
+    "completedSteps": "6/6",
+    "liked": [
+     "Flashcards worked smoothly."
+    ],
+    "disliked": [],
+    "suggestions": []
+   }
+  },
+  {
+   "persona": {
+    "key": "procrastinator",
+    "label": "Procrastinator who needs motivation",
+    "age": 19,
+    "tech": 4,
+    "patience": 1,
+    "focus": "plan",
+    "device": "phone",
+    "hours": 1,
+    "messy": 0.4,
+    "lateStart": true,
+    "subjects": [
+     "Chemistry",
+     "English Lit"
+    ],
+    "id": "SIM-0261226T19-06",
+    "name": "Felix",
+    "planName": "Chemistry",
+    "topicsText": "Reaction rates , periodic trends, electron configuration",
+    "daysToDeadline": 18,
+    "seed": 291796139
+   },
+   "device": "phone",
+   "steps": [
+    {
+     "name": "first impression",
+     "ok": true,
+     "ms": 2781,
+     "clicks": 0,
+     "newFindings": 0
+    },
+    {
+     "name": "get a plan",
+     "ok": true,
+     "ms": 5073,
+     "clicks": 6,
+     "newFindings": 0
+    },
+    {
+     "name": "look at today",
+     "ok": true,
+     "ms": 6,
+     "clicks": 0,
+     "newFindings": 0
+    },
+    {
+     "name": "practice questions",
+     "ok": true,
+     "ms": 2403,
+     "clicks": 3,
+     "newFindings": 0
+    },
+    {
+     "name": "flashcards",
+     "ok": true,
+     "ms": 1243,
+     "clicks": 7,
+     "newFindings": 0
+    },
+    {
+     "name": "stopwatch",
+     "ok": true,
+     "ms": 1761,
+     "clicks": 1,
+     "newFindings": 0
+    },
+    {
+     "name": "come back later",
+     "ok": true,
+     "ms": 918,
+     "clicks": 0,
+     "newFindings": 0
+    }
+   ],
+   "findings": [],
+   "pageErrors": [],
+   "clicks": 17,
+   "gaveUp": false,
+   "probes": {
+    "first-screen": {
+     "horizontalOverflow": false,
+     "controls": 7,
+     "smallTargets": [],
+     "unnamedControls": [],
+     "inputsWithoutLabel": 0,
+     "unlabeledDetail": [],
+     "imagesNoAlt": 0,
+     "lowContrast": [],
+     "minFontPx": 12,
+     "visibleTextChars": 504
+    },
+    "plan-form": {
+     "horizontalOverflow": false,
+     "controls": 18,
+     "smallTargets": [
+      "Privacy policy"
+     ],
+     "unnamedControls": [],
+     "inputsWithoutLabel": 0,
+     "unlabeledDetail": [],
+     "imagesNoAlt": 0,
+     "lowContrast": [],
+     "minFontPx": 12.48,
+     "visibleTextChars": 407
+    },
+    "today": {
+     "horizontalOverflow": false,
+     "controls": 26,
+     "smallTargets": [],
+     "unnamedControls": [],
+     "inputsWithoutLabel": 0,
+     "unlabeledDetail": [],
+     "imagesNoAlt": 0,
+     "lowContrast": [],
+     "minFontPx": 12,
+     "visibleTextChars": 579
+    },
+    "practice": {
+     "horizontalOverflow": false,
+     "controls": 39,
+     "smallTargets": [],
+     "unnamedControls": [],
+     "inputsWithoutLabel": 0,
+     "unlabeledDetail": [],
+     "imagesNoAlt": 0,
+     "lowContrast": [],
+     "minFontPx": 12,
+     "visibleTextChars": 1267
+    },
+    "flashcards": {
+     "horizontalOverflow": false,
+     "controls": 24,
+     "smallTargets": [],
+     "unnamedControls": [],
+     "inputsWithoutLabel": 0,
+     "unlabeledDetail": [],
+     "imagesNoAlt": 0,
+     "lowContrast": [],
+     "minFontPx": 12.48,
+     "visibleTextChars": 632
+    }
+   },
+   "startedAt": 1798332083830,
+   "loadMs": 2645,
+   "firstScreenButtons": 5,
+   "planErr": false,
+   "tasksOnToday": 2,
+   "totalMs": 14185,
+   "review": {
+    "label": "AI-GENERATED SIMULATED FEEDBACK — not a real student review",
+    "draft": false,
+    "rating": 5,
+    "short": "★★★★★ It did the job. Creating a plan was fine. I will keep it.",
+    "favoriteFeature": "creating a plan",
+    "biggestFrustration": null,
+    "mostImportantSuggestion": null,
+    "wouldContinue": "yes",
+    "answers": {
+     "1 liked most": "Creating a plan worked smoothly for me.",
+     "2 disliked": "Nothing bothered me enough to mention.",
+     "3 confused": "Nothing confused me in the parts I tried.",
+     "4 unnecessary": "Nothing felt unnecessary in what I used.",
+     "5 hard to find": "Everything I looked for was findable.",
+     "6 worked well": "creating a plan, the Today list, practice questions, flashcards, the stopwatch, my plan still being there when I came back.",
+     "7 slow/frustrating": "Nothing felt slow.",
+     "8 expected but missing": "Nothing I expected was missing in the parts I tried.",
+     "9 use again if": "It already does what I need.",
+     "10 stop using if": "I would only stop if it started losing my plan.",
+     "11 would change": "No changes needed from this session.",
+     "12 recommend": "Yes, to friends who want something simple."
+    },
+    "completedSteps": "7/7",
+    "liked": [
+     "Creating a plan worked smoothly."
+    ],
+    "disliked": [],
+    "suggestions": []
+   }
+  }
+ ]
+}
