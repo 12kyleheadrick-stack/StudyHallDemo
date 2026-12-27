@@ -1146,4 +1146,23 @@ for(const text of ['The exam will not cover chi-square tests but will cover t te
     const p = partial => I.buildProposal({ coverage: true, typed: [], typedText: '', planName: 'Bio', today: T0, sources: [{ name: 'a.pdf', kind: 'file', partial, lines: ['Exam on October 14', 'Mitosis', 'Osmosis', 'Enzymes'].map(x => ({ t: x, h: 0 })) }] }); assert.strictEqual(p(false).deadline.date, '2026-10-14'); assert.strictEqual(p(true).deadline, null);
   });
 }
+// ---------- Calculus plans stay in calculus (2026-12-26: a Calculus 2 prerequisite plan got biology prerequisites) ----------
+t('Z: "Induction" in a calculus plan with no course named is not read as embryonic induction', () => {
+  const p = I.buildProposal({ typed: ['Derivative topics', 'Induction', 'Integration', 'Series', 'Limits at infinity'], sources: [], goal: "I want to learn the prerequisite concepts to calculus 2 so I'm ready for class January 11th", course: '', subject: '' });
+  assert.ok(!p.items.some(i => (i.nodeIds || []).some(id => I.BY[id].kind === 'biology' || I.BY[id].kind === 'chemistry')), names(p.items).join(' | '));
+});
+t('Z: without a goal, the other typed calculus topics decide the subject', () => {
+  const p = I.buildProposal({ typed: ['Derivative topics', 'Induction', 'Integration', 'Series'], sources: [], goal: '', course: '', subject: '' });
+  assert.ok(!p.items.some(i => (i.nodeIds || []).some(id => I.BY[id].kind === 'biology')), names(p.items).join(' | '));
+});
+t('Z: broad calculus words list several specific topics to pick from', () => {
+  const ctx = { kind: 'math', level: 0, course: 'Calculus 2', evidenceIds: new Set() };
+  const d = I.interpretEntry('Derivative topics', ctx); assert.strictEqual(d.status, 'broad'); assert.ok(d.options.length >= 5 && d.options.some(o => o.id === 'chain') && d.options.some(o => o.id === 'product'));
+  const g = I.interpretEntry('Integration', ctx); assert.strictEqual(g.status, 'broad'); assert.ok(g.options.some(o => o.id === 'usub') && g.options.some(o => o.id === 'intparts'));
+  const r = I.interpretEntry('Series', ctx); assert.strictEqual(r.status, 'broad'); assert.ok(r.options.some(o => o.id === 'convtests'));
+});
+t('Z: a single word from another subject is not matched inside a math plan', () => {
+  const r = I.interpretEntry('Induction', { kind: 'math', level: 5, course: 'Calculus 2', evidenceIds: new Set() });
+  assert.deepStrictEqual(r.nodeIds, []);
+});
 console.log(pass + ' passed, ' + fail + ' failed'); process.exit(fail ? 1 : 0);
