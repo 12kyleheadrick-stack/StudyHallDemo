@@ -449,7 +449,7 @@
   word: [(r, L) => { const a = ri(r, 2, 6); return { q: 'A cost function is (x^2 - ' + (a * a) + ')/(x - ' + a + ') for x != ' + a + '. What value at x = ' + a + ' removes the break in the graph?', ans: String(2 * a) }; },
     (r, L) => { const c = ri(r, 1, 5), v = ri(r, 2, 15); return { q: 'A tax rule is $' + v + ' flat for income under ' + c + ' (thousand) and k x income - ' + (2 * c) + ' above. Find k so the rule has no jump at ' + c + '.', ans: fr(v + 2 * c, c) }; }] },
 { re: /squeeze/, drill: [
-  (r, L) => { const c = ri(r, 1, 6), k = ri(r, 0, 6); return { q: 'x + ' + k + ' <= f(x) <= 2x - ' + c + ' + ' + k + ' near x = ' + c + '. What is the limit of f(x) as x approaches ' + c + '?', ans: String(c + k) }; },
+  (r, L) => { const c = ri(r, 1, 6), k = ri(r, 0, 6); return { q: (2 * c) + 'x - ' + (c * c) + (k ? ' + ' + k : '') + ' <= f(x) <= x^2' + (k ? ' + ' + k : '') + ' near x = ' + c + '. What is the limit of f(x) as x approaches ' + c + '?', ans: String(c * c + k) }; },
   (r, L) => { const L0 = ri(r, 1, 9); return { q: 'g(x) <= f(x) <= h(x) and both g and h approach ' + L0 + ' at a point. What does f approach there?', ans: String(L0) }; },
   (r, L) => { const a = ri(r, 1, 9); return { q: '|f(x)| <= ' + a + 'x^2 near 0. What is the limit of f(x) as x approaches 0?', ans: '0' }; }],
   word: [(r, L) => { const a = ri(r, 2, 9); return { q: 'A sensor error satisfies |e(t)| <= ' + a + 't^2 and t approaches 0. What does e(t) approach?', ans: '0' }; }] },
@@ -605,7 +605,7 @@
   (r, L) => { const t = pick(r, TR), k = ri(r, 1, 3); return { q: 'What is the polar radius r of the point (' + (t[0] * k) + ', ' + (t[1] * k) + ')?', ans: String(t[2] * k) }; },
   (r, L) => { const t = pick(r, TR); return { q: 'What is the modulus of the complex number ' + t[0] + ' + ' + t[1] + 'i?', ans: String(t[2]) }; },
   (r, L) => { const m = ri(r, 2, 4), n = ri(r, 2, 4); return { q: 'A complex number has modulus ' + m + '. By De Moivre\'s theorem, what is the modulus of the number raised to the power ' + n + '?', ans: String(Math.pow(m, n)) }; }],
-  word: [(r, L) => { const a = ri(r, 2, 10), b = ri(r, 2, 6); return { q: 'A sector of a circle has radius ' + a + ' and angle ' + b + ' radians. What is its area (a^2 x b / 2)?', ans: D(a * a * b / 2) }; },
+  word: [(r, L) => { const a = ri(r, 2, 10), b = ri(r, 2, 6); return { q: 'A sector of a circle has radius ' + a + ' and angle ' + b + ' radians. What is its area? (Area = radius^2 x angle / 2)', ans: D(a * a * b / 2) }; },
     (r, L) => { const t = pick(r, TR), k = ri(r, 1, 3); return { q: 'A radar point has x = ' + (t[0] * k) + ' and y = ' + (t[1] * k) + '. How far is it from the origin?', ans: String(t[2] * k) }; }] },
 /* ---------- algebra extensions, geometry, discrete and linear algebra ---------- */
 { re: /vertex form|graphing parabolas/, drill: [
@@ -717,7 +717,7 @@
   (r, L) => { const n = ri(r, 4, 12) * 2, k = pick(r, [2, 4, 6, 3]); return { q: 'In the integers mod ' + n + ' under addition, what is the order of ' + k + '? (the smallest m with m x ' + k + ' = 0 mod ' + n + ')', ans: String(n / gcd(n, k)) }; },
   (r, L) => { const n = ri(r, 3, 6); return { q: 'How many elements does the symmetric group S' + n + ' (all rearrangements of ' + n + ' things) have?', ans: String(fact(n)) }; },
   (r, L) => { const m = ri(r, 2, 6), k = ri(r, 2, 6); return { q: 'A group has ' + (m * k) + ' elements and a subgroup of size ' + m + '. By Lagrange\'s theorem, how many cosets are there?', ans: String(k) }; }],
-  word: [(r, L) => { const n = ri(r, 3, 6); return { q: 'A lock has ' + n + ' dials and each full cycle returns to 0. A shift of the dial is counted mod ' + n + '. How many distinct shifts exist?', ans: String(n) }; },
+  word: [(r, L) => { const n = ri(r, 3, 6); return { q: 'A dial has ' + n + ' positions, and a full turn brings it back to the start. Turns are counted mod ' + n + '. How many different turns are there, counting no turn?', ans: String(n) }; },
     (r, L) => { const n = ri(r, 3, 5); return { q: 'In how many ways can ' + n + ' different cards be rearranged (the size of S' + n + ')?', ans: String(fact(n)) }; }] },
 { re: /real analysis|epsilon-delta/, drill: [
   (r, L) => { const a = ri(r, 1, 6), c = ri(r, 1, 6), b = ri(r, 1, 9), d = ri(r, 1, 9); return { q: 'What is the limit as n approaches infinity of (' + a + 'n + ' + b + ')/(' + c + 'n + ' + d + ')?', ans: fr(a, c) }; },

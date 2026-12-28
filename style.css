@@ -1631,3 +1631,18 @@ html[data-tone=dark] .au-say ul{color:#d6e8dc}
 @media(pointer:coarse){.au-a{min-height:44px}}
 /* tap44 (flag, off): 44px touch targets for the day-list arrows on phones. Rollback: leave the flag off. */
 @media(max-width:600px){html.tap44.list-day .ld-tog{min-width:44px;min-height:44px;font-size:20px}html.tap44.list-day .day-ld>.day-head{grid-template-columns:44px minmax(0,1fr)}}
+
+/* onePage (flag, on): all activities of a topic on one page with a bar that jumps between them. Rollback: ?flag=onePage:off or set the default false. */
+.one-nav{position:sticky;top:var(--tbh,56px);z-index:6;display:flex;gap:4px;margin:12px 0 0;padding:6px 0;background:var(--card);border-bottom:1px solid var(--border)}
+.one-nav button{flex:1 1 0;min-width:0;min-height:44px;padding:0 6px;border:0;border-bottom:3px solid transparent;border-radius:8px 8px 0 0;background:transparent;color:var(--muted);font:inherit;font-size:15px;font-weight:600;cursor:pointer;white-space:nowrap}
+.one-nav button:hover{color:var(--text);background:var(--panel)}
+.one-nav button.on{color:var(--text);background:var(--panel);border-bottom-color:var(--accent-strong)}
+.one-nav~.tc-sec{scroll-margin-top:calc(var(--tbh,56px) + 66px)}
+.one-flash{margin-top:18px}
+.one-x{margin-top:8px;font-weight:400}
+.one-next{display:flex;justify-content:flex-end;margin-top:20px}
+.one-next button{max-width:100%;min-height:44px;overflow-wrap:anywhere;white-space:normal}
+@media(max-width:420px){.one-nav{gap:0}.one-nav button{padding:0 2px;font-size:13px}.one-next button{width:100%}}
+@media(max-width:350px){.one-nav button{flex:1 1 auto;padding:0 1px;font-size:12px}}
+@media(max-height:480px){.one-nav{position:static}.one-nav~.tc-sec{scroll-margin-top:calc(var(--tbh,56px) + 8px)}}
+@media print{.one-nav,.one-next{display:none}}

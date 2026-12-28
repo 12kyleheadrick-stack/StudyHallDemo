@@ -56,7 +56,7 @@
  ["Homo erectus","An early human species that used fire and migrated out of Africa.","About 1.9 million years ago."],
  ["Neanderthals","An extinct human relative that lived in Europe and Asia.","Interbred with modern humans."]],
  q:[["The fossil “Lucy” belongs to:",["Australopithecus afarensis","Homo erectus","Neanderthals","Homo sapiens"],0,"Found in Ethiopia."],
- ["An early human species that used fire was:",["Homo erectus","Australopithecus","Neanderthal","Homo habilis"],0,"One of the first to leave Africa."],
+ ["The earliest human species widely linked to the use of fire is:",["Homo erectus","Australopithecus","Neanderthal","Homo habilis"],0,"One of the first to leave Africa."],
  ["Bipedalism freed the:",["Hands","Feet","Teeth","Ears"],0,"For tool use."]]},
 {k:"psychology",re:/cultural anthropology concepts: enculturation/i,mod:"Anthropology",desc:"Key ideas of cultural anthropology.",
  t:[["Enculturation","The process of learning one’s culture.","Starts in childhood."],

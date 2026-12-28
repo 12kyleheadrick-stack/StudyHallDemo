@@ -73,6 +73,8 @@ Fallback dashboard layout: wide left column = Your plans, Coming up, Quick tasks
 
 Progress totals recorded activity seconds plus the running segment. The chart covers the last seven days.
 
+Topic page (flag `onePage`, on since 2026-12-28): all activities are open under a sticky bar (`secGo`, `oneSpy`), flashcards sit in Vocabulary (`topicFlashHTML`), the next unfinished topic is at the end (`nextTopic`). `oneAnchor`/`oneRestore` keep the scroll position over a redraw. With the flag off only one activity is open.
+
 Today screen: every unfinished topic row has a **Start** button (`startTopicTimer`). It opens the topic page and starts the one existing timer tied to that topic; if the timer is already running for the same topic it is left running; if it is running for a different topic it moves to the new topic and the old topic keeps the time it earned up to that moment. There is no second timer and no new saved data.
 In the sticky top bar between the brand and nav. Start / Pause / Resume, Break (5 min), Reset (clears the display, the time stays in today's total), More: Pomodoro (25 min), 10-minute quick start. On phones the brand shortens to "Study Planner". Starting from a topic page logs time to that topic.
 

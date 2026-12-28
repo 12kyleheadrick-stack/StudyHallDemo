@@ -370,7 +370,7 @@
  t:[["Nativism","Favoring native-born people over immigrants.","The Know-Nothing Party of the 1850s was nativist."],
  ["Chinese Exclusion Act","An 1882 law that banned Chinese laborers from immigrating.","It was the first major law to bar a group by nationality."],
  ["Immigration Act of 1965","A law that ended national-origin quotas.","It opened immigration from Asia and Latin America."]],
- q:[["Where did most immigrants arrive from the East Coast in the late 1800s and early 1900s?",["Ellis Island","Plymouth","Angel Island","Jamestown"],0,"Ellis Island opened in 1892 in New York harbor."],
+ q:[["Which East Coast station did most immigrants pass through from the 1890s to the 1920s?",["Ellis Island","Plymouth","Angel Island","Jamestown"],0,"Ellis Island opened in 1892 in New York harbor."],
  ["The Immigration Act of 1924:",["Created citizenship tests","Ended all immigration permanently","Set quotas that favored northern and western Europe","Doubled quotas"],2,"It sharply cut southern and eastern European immigration."],
  ["Angel Island in San Francisco was an immigration station mainly for:",["Asian immigrants","European immigrants","Canadian travelers","Enslaved people"],0,"Immigrants there were often held for long interviews."]]},
 {k:"history",re:/native american policy and resistance/i,mod:"US social history",desc:"US government policy toward Native nations and Native resistance.",

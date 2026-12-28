@@ -101,7 +101,7 @@ const JOURNEYS = {
   async 'own-way-answers'({ page: p, step, find }) {
     await step('get a plan', () => makePlan(p, 'Algebra', 'quadratic formula, factoring'));
     await step('type answers their own way', async () => {
-      await startFirst(p); await p.locator('details.a-Practice > summary').click(); await p.getByRole('button', { name: /^Start (practice|test)$/ }).filter({ visible: true }).first().click(); await p.waitForTimeout(250);
+      await startFirst(p); if (!await p.locator('details.a-Practice[open]').count()) await p.locator('details.a-Practice > summary').click(); await p.getByRole('button', { name: /^Start (practice|test)$/ }).filter({ visible: true }).first().click(); await p.waitForTimeout(250);
       const qs = () => p.evaluate(() => { const s = state.subjects[0], a = Object.values(s.schedule).flat().find(x => x.type === 'Practice'); return { id: a.id, list: questionsFor(a, s).map(q => ({ kind: q.kind, q: q.q, ans: String(q.ans) })) }; });
       let set, i = -1; for (let k = 0; k < 10; k++) { set = await qs(); i = set.list.findIndex(q => q.kind === 'text' && /^Solve/.test(q.q) && /^-?\d+$/.test(q.ans)); if (i >= 0) break; const more = p.getByRole('button', { name: 'New set' }); if (!await more.count()) break; /* mini tests have no New set button */ await more.click(); await p.waitForTimeout(150); }
       if (i < 0) return; // no equation came up this time: nothing to judge
