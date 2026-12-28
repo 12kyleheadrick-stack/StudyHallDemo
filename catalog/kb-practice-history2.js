@@ -265,7 +265,7 @@
  ["Apartheid","South Africa’s system of legal racial segregation from 1948 to the early 1990s.","Ended with Nelson Mandela’s election."]],
  q:[["India gained independence in:",["1947","1919","1960","1857"],0,"From Britain."],
  ["Gandhi’s Salt March protested:",["The British salt tax","The opium trade with China","Caste","Railroads"],0,"Gandhi’s 1930 march protested the British tax and monopoly on salt."],
- ["Apartheid ended in South Africa under:",["Nelson Mandela","Desmond Tutu","Paul Kruger","Jan Smuts"],0,"He became president in 1994."]]},
+ ["Who was elected president of South Africa in 1994, after apartheid laws were repealed?",["Nelson Mandela","Desmond Tutu","Paul Kruger","Jan Smuts"],0,"He won the first election open to South Africans of every race."]]},
 {k:"history",re:/globalization, the information age/i,mod:"Contemporary",desc:"A more connected world and its challenges.",
  t:[["Globalization","The increasing interconnection of the world’s economies, cultures and people.","Driven by trade and technology."],
  ["European Union","A political and economic union of European countries.","Created by the Maastricht Treaty."],

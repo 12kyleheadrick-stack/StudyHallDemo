@@ -680,7 +680,7 @@ ok('app has no available-time code left', !/availab/i.test(fs.readFileSync(path.
 
   // =================== S4. topics with no practice questions ===================
   {
-    const np = await mk({}, url);
+    const np = await mk({}, url + '?flag=onePage:off'); /* the way back; the one-page version is in onepage.e2e.js */
     await addPlan(np, 'Gap test', ['Zzqx obscure topic']);
     ok('S4: the test topic really has no built-in questions', await np.evaluate(() => !hasPractice(state.subjects[0], 'Zzqx obscure topic')));
     await np.evaluate(() => { const s = state.subjects[0]; openTopic(s.id, 'Zzqx obscure topic', 'Practice'); }); await np.waitForTimeout(250);
