@@ -270,6 +270,9 @@ function aliasHits(text, kinds) {
   return hits;
 }
 function kindsFor(ctxKind, scope) { if (ctxKind === 'other' || !ctxKind || ctxKind === 'study') return null; const ks = new Set(ctxKind === 'physics' || ctxKind === 'chemistry' ? [ctxKind, 'math'] : ctxKind === 'gov' ? ['gov', 'history'] : ctxKind === 'econ' ? ['econ', 'math'] : ctxKind === 'business' ? ['business', 'econ', 'math'] : ctxKind === 'eng' ? ['eng', 'physics', 'math'] : [ctxKind]); if (scope) ks.scope = scope; return ks; }
+/* Which subjects may supply suggested prerequisites for a plan of this kind: its own, plus the ones it really builds on. Everything else is left out. */
+const PRE_FAMILY = { math: ['math'], biology: ['biology', 'chemistry', 'math'], chemistry: ['chemistry', 'math'], physics: ['physics', 'math'], earth: ['earth', 'biology', 'chemistry', 'physics', 'math'], psych: ['psych', 'biology', 'math'], econ: ['econ', 'math'], business: ['business', 'econ', 'math'], cs: ['cs', 'math'], eng: ['eng', 'physics', 'math'], gov: ['gov', 'history'], history: ['history'] };
+function prereqKinds(ctxKind) { return ctxKind && PRE_FAMILY[ctxKind] ? new Set(PRE_FAMILY[ctxKind]) : ctxKind && ctxKind !== 'other' && ctxKind !== 'study' ? new Set([ctxKind]) : null; }
 /* history classes are either US or world: ids start with us_ or wh_, and the class name decides which set is used when it says so */
 function histScope(txt) { const t = String(txt || ''); return /\b(world|global|european|ancient|medieval)\b/i.test(t) ? 'wh_' : /\bu\.?s\.?\b|american|united states|apush/i.test(t) ? 'us_' : ''; }
 const scopeOk = (n, kinds) => !(kinds && kinds.scope && /^(us|wh)_/.test(n.id) && n.id.slice(0, 3) !== kinds.scope);
@@ -1742,8 +1745,9 @@ function applyDirection(rv, goal, ctx, direction, depthExtra) {
   const depth = dir === 'foundations' ? 9 : 1 + (depthExtra || 0);
   const anc = ancestors([...new Set(keepTargets)], depth, new Set(keepTargets));
   const maxT = Math.max(0, ...keepTargets.map(id => BY[id].lv));
+  const fam = ctx && prereqKinds(ctx.kind);
   anc.forEach((info, id) => {
-    const n = BY[id]; if (known.has(id) || have.has(id)) return; if (dir === 'standard' && n.lv >= maxT && n.kind === BY[info.via].kind && n.lv > maxT) return;
+    const n = BY[id]; if (known.has(id) || have.has(id)) return; if (fam && !fam.has(n.kind)) return; /* a topic typed from another subject must not pull that subject's basics into this plan */ if (dir === 'standard' && n.lv >= maxT && n.kind === BY[info.via].kind && n.lv > maxT) return;
     if (ctx && ctx.level && dir !== 'foundations' && n.lv < ctx.level - 2 && info.depth > 1) return;
     const dependent = BY[info.via].name; const direct = BY[id].pre.length >= 0;
     items.push({ id: nid(), name: n.name, orig: n.name, origin: 'prereq', status: 'ok', include: dir === 'foundations' || dir === 'targeted', auto: 'prereq', nodeIds: [id], conf: 'med', count: 0, from: [],

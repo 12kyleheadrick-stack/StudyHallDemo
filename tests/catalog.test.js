@@ -268,5 +268,14 @@ t('spelling: breaking any topic name by one letter never breaks the check, and m
   assert(n > 20 && hit / n > 0.9, hit + ' of ' + n);
 });
 t('spelling: 200 misspelled names are checked quickly', () => { const t0 = Date.now(); for (let i = 0; i < 200; i++) sug(['stochiometry', 'cell resperation', 'french revoltion', 'unknowable gibberish words'][i % 4] + (i > 3 ? ' ' + String.fromCharCode(97 + i % 26) : '')); assert(Date.now() - t0 < 3000, (Date.now() - t0) + ' ms'); });
+// ---------- no wrong-subject topics in a plan ----------
+const planOf = (course, typed, goal) => I.buildProposal({ typed, course, subject: '', goal: goal || '' }).items;
+const kindsOfPlan = items => [...new Set(items.flatMap(i => (i.nodeIds || []).map(id => I.BY[id].kind)))];
+t('wrong subject: Algebra, Calculus 2, Anatomy, US History, Psychology and Accounting plans suggest no basics from an unrelated subject', () => {
+  const ok = { 'Algebra': ['math'], 'Calculus 2': ['math'], 'Anatomy & Physiology': ['biology', 'chemistry', 'math'], 'AP US History': ['history', 'econ', 'gov'], 'AP Psychology': ['psych', 'biology', 'math', 'geog'], 'Accounting': ['business', 'econ', 'math'] };
+  const lists = { 'Algebra': ['factoring', 'quadratic formula', 'systems of equations', 'induction', 'bonds and payroll'], 'Calculus 2': ['integration by parts', 'series', 'induction', 'sequences', 'partial fractions'], 'Anatomy & Physiology': ['the heart', 'valves and conduction', 'bones', 'nervous system', 'blood pressure'], 'AP US History': ['The Great Depression', 'Reconstruction', 'the New Deal', 'labor unions'], 'AP Psychology': ['memory', 'neurotransmitters', 'conditioning', 'ethnicity'], 'Accounting': ['bonds and payroll', 'the accounting equation', 'depreciation'] };
+  Object.keys(ok).forEach(c => ['', 'Build up from the basics, I struggle with the prerequisites'].forEach(g => planOf(c, lists[c], g).filter(i => i.origin === 'prereq').forEach(i => i.nodeIds.forEach(id => assert.ok((c === 'AP US History' ? ['history'] : c === 'AP Psychology' ? ['psych', 'biology', 'math'] : ok[c]).includes(I.BY[id].kind), c + ' got ' + i.name + ' (' + I.BY[id].kind + ')')))));
+});
+t('wrong subject: a calculus plan never gets a biology or chemistry suggestion', () => { const k = kindsOfPlan(planOf('Calculus 2', ['integration by parts', 'series', 'induction', 'sequences', 'partial fractions', 'integration'], 'from the basics')); assert.ok(!k.includes('biology') && !k.includes('chemistry'), k.join()); });
 console.log(I.NODES.length + ' topics');
 console.log(pass + ' passed, ' + fail + ' failed'); process.exit(fail ? 1 : 0);
