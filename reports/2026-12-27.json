@@ -1,0 +1,39 @@
+{
+ "date": "2026-12-27",
+ "sessions": 32,
+ "attempted": 32,
+ "avgRating": 4.96875,
+ "bugCount": 0,
+ "counts": {
+  "P0": 0,
+  "P1": 1,
+  "P2": 0,
+  "P3": 2
+ },
+ "issues": [
+  {
+   "key": "todo-first|quick to-do list",
+   "kind": "todo-first",
+   "title": "Some students only want a to-do list",
+   "p": "P1",
+   "count": 7,
+   "types": 3
+  },
+  {
+   "key": "self-check|practice questions",
+   "kind": "self-check",
+   "title": "A topic has no built-in practice",
+   "p": "P3",
+   "count": 1,
+   "types": 1
+  },
+  {
+   "key": "abandon|practice questions",
+   "kind": "abandon",
+   "title": "Distractible students leave mid-set",
+   "p": "P3",
+   "count": 1,
+   "types": 1
+  }
+ ]
+}
