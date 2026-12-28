@@ -11,8 +11,16 @@
      in the Google Cloud console. The three googleapis hosts in connect-src below are for sign-in and sync. tests/proxy.test.mjs checks they agree. -->
 <meta name="studyhall-firebase" content='{"apiKey":"AIzaSyBximjfo7dO1ZjPhFoLDfzXiPOIxnrUaFM","projectId":"studyhall-app"}'>
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://i.ytimg.com; font-src 'self'; manifest-src 'self'; frame-src https://www.youtube-nocookie.com; connect-src https://studyhall-youtube-proxy.12kyleheadrick.workers.dev https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com 'self'; base-uri 'none'; form-action 'none'">
-<title>StudyMeadow – Smart Study Planner</title>
-<meta name="description" content="A private study planner that builds a daily schedule, practice problems, quizzes and flashcards. Everything stays in your browser.">
+<title>StudyMeadow – Free Study Planner for Students</title>
+<meta name="description" content="StudyMeadow is a free study planner for students. Add your classes and topics, pick your study days and get a day-by-day schedule with practice, flashcards and a study timer. No account needed.">
+<link rel="canonical" href="https://studymeadow.app/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="StudyMeadow">
+<meta property="og:title" content="StudyMeadow – Free Study Planner for Students">
+<meta property="og:description" content="Add your classes and topics, pick your study days and get a day-by-day schedule with practice, flashcards and a study timer. No account needed.">
+<meta property="og:url" content="https://studymeadow.app/">
+<meta property="og:image" content="https://studymeadow.app/icons/share-card.png">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#123f33">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -22,7 +30,7 @@
 <body>
 <a class="skip" href="#app">Skip to content</a>
 <header class="topbar"><div class="topbar-inner"><div class="brand">Study<span class="mw">Meadow</span></div><div class="timer" id="timer" role="group" aria-label="Study timer"></div><nav class="nav" aria-label="Main"><button type="button" class="pill" id="navDash" data-click="go" data-a="dashboard">Dashboard</button><button type="button" class="pill" id="navFlash" hidden data-click="go" data-a="flash">Review cards</button><button type="button" class="pill" id="navProg" data-click="go" data-a="progress">Progress</button><button type="button" class="pill" id="navSet" data-click="go" data-a="settings">Settings</button></nav></div></header>
-<main class="wrap" id="app" tabindex="-1"><noscript>Smart Study Planner needs JavaScript turned on.</noscript></main>
+<main class="wrap" id="app" tabindex="-1"><noscript>StudyMeadow is a free study planner for students. It needs JavaScript turned on. <a href="about.html">About StudyMeadow</a></noscript></main>
 <div id="dropOverlay"><div><h2 style="margin:0 0 6px">Drop files to add to Course Materials</h2><div class="small">Files under 4 MB can be downloaded later. Over 4 MB saves name only.</div></div></div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <div id="confirmBox" aria-live="assertive"></div>
