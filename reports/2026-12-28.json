@@ -1,0 +1,63 @@
+{
+ "date": "2026-12-28",
+ "sessions": 26,
+ "attempted": 26,
+ "avgRating": 4.8076923076923075,
+ "bugCount": 0,
+ "counts": {
+  "P0": 0,
+  "P1": 0,
+  "P2": 5,
+  "P3": 1
+ },
+ "issues": [
+  {
+   "key": "todo-first|quick to-do list",
+   "kind": "todo-first",
+   "title": "Some students only want a to-do list",
+   "p": "P2",
+   "count": 3,
+   "types": 2
+  },
+  {
+   "key": "cannot-find|Open plan",
+   "kind": "cannot-find",
+   "title": "A student could not find a control by its name",
+   "p": "P2",
+   "count": 1,
+   "types": 1
+  },
+  {
+   "key": "cannot-find|New plan",
+   "kind": "cannot-find",
+   "title": "A student could not find a control by its name",
+   "p": "P2",
+   "count": 1,
+   "types": 1
+  },
+  {
+   "key": "cannot-find|plan name",
+   "kind": "cannot-find",
+   "title": "A student could not find a control by its name",
+   "p": "P2",
+   "count": 1,
+   "types": 1
+  },
+  {
+   "key": "cannot-find|topics",
+   "kind": "cannot-find",
+   "title": "A student could not find a control by its name",
+   "p": "P2",
+   "count": 1,
+   "types": 1
+  },
+  {
+   "key": "self-check|practice questions",
+   "kind": "self-check",
+   "title": "A topic has no built-in practice",
+   "p": "P3",
+   "count": 1,
+   "types": 1
+  }
+ ]
+}
