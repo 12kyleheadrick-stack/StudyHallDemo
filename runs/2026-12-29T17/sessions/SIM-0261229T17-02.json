@@ -1,0 +1,179 @@
+{
+ "persona": {
+  "key": "tiny-phone",
+  "label": "Uses an old small phone with a slow connection",
+  "age": 17,
+  "tech": 3,
+  "patience": 2,
+  "focus": "plan",
+  "device": "tiny",
+  "hours": 1,
+  "messy": 0.4,
+  "subjects": [
+   "Biology"
+  ],
+  "rare": true,
+  "id": "SIM-0261229T17-02",
+  "name": "Nadia",
+  "planName": "Biology",
+  "topicsText": "Mitosis, cell membrane, ecosystems, Mitosis",
+  "daysToDeadline": 33,
+  "seed": 917681127
+ },
+ "device": "tiny",
+ "steps": [
+  {
+   "name": "first impression",
+   "ok": true,
+   "ms": 3418,
+   "clicks": 0,
+   "newFindings": 0
+  },
+  {
+   "name": "get a plan",
+   "ok": true,
+   "ms": 4863,
+   "clicks": 6,
+   "newFindings": 0
+  },
+  {
+   "name": "look at today",
+   "ok": true,
+   "ms": 6,
+   "clicks": 0,
+   "newFindings": 1
+  },
+  {
+   "name": "practice questions",
+   "ok": true,
+   "ms": 2392,
+   "clicks": 3,
+   "newFindings": 0
+  },
+  {
+   "name": "stopwatch",
+   "ok": true,
+   "ms": 1749,
+   "clicks": 1,
+   "newFindings": 0
+  },
+  {
+   "name": "come back later",
+   "ok": true,
+   "ms": 863,
+   "clicks": 0,
+   "newFindings": 0
+  }
+ ],
+ "findings": [
+  {
+   "sev": "friction",
+   "kind": "tap-target",
+   "area": "look at today",
+   "text": "Tiny tap targets on today (tiny): Mon\n28, Tue\n29, Wed\n30, Thu\n31, Fri\n1."
+  }
+ ],
+ "pageErrors": [],
+ "clicks": 10,
+ "gaveUp": false,
+ "probes": {
+  "first-screen": {
+   "horizontalOverflow": false,
+   "controls": 7,
+   "smallTargets": [],
+   "unnamedControls": [],
+   "inputsWithoutLabel": 0,
+   "unlabeledDetail": [],
+   "imagesNoAlt": 0,
+   "lowContrast": [],
+   "minFontPx": 11,
+   "visibleTextChars": 504
+  },
+  "plan-form": {
+   "horizontalOverflow": false,
+   "controls": 18,
+   "smallTargets": [
+    "Privacy policy"
+   ],
+   "unnamedControls": [],
+   "inputsWithoutLabel": 0,
+   "unlabeledDetail": [],
+   "imagesNoAlt": 0,
+   "lowContrast": [],
+   "minFontPx": 11,
+   "visibleTextChars": 395
+  },
+  "today": {
+   "horizontalOverflow": false,
+   "controls": 26,
+   "smallTargets": [
+    "Mon\n28",
+    "Tue\n29",
+    "Wed\n30",
+    "Thu\n31",
+    "Fri\n1",
+    "Sat\n2",
+    "Sun\n3"
+   ],
+   "unnamedControls": [],
+   "inputsWithoutLabel": 0,
+   "unlabeledDetail": [],
+   "imagesNoAlt": 0,
+   "lowContrast": [],
+   "minFontPx": 11,
+   "visibleTextChars": 539
+  },
+  "practice": {
+   "horizontalOverflow": false,
+   "controls": 64,
+   "smallTargets": [],
+   "unnamedControls": [],
+   "inputsWithoutLabel": 0,
+   "unlabeledDetail": [],
+   "imagesNoAlt": 0,
+   "lowContrast": [],
+   "minFontPx": 11,
+   "visibleTextChars": 2525
+  }
+ },
+ "startedAt": 1798584203709,
+ "loadMs": 3350,
+ "firstScreenButtons": 5,
+ "planErr": false,
+ "tasksOnToday": 2,
+ "totalMs": 13291,
+ "review": {
+  "label": "AI-GENERATED SIMULATED FEEDBACK — not a real student review",
+  "draft": false,
+  "rating": 4,
+  "short": "★★★★☆ ok so creating a plan was actually fine. But tiny tap targets on today (tiny): Mon\n28, Tue\n29, Wed\n30, Thu\n31, Fri\n1. Would use again.",
+  "favoriteFeature": "creating a plan",
+  "biggestFrustration": "Tiny tap targets on today (tiny): Mon\n28, Tue\n29, Wed\n30, Thu\n31, Fri\n1.",
+  "mostImportantSuggestion": "Raise touch targets to about 44px.",
+  "wouldContinue": "yes",
+  "answers": {
+   "1 liked most": "Creating a plan worked smoothly for me.",
+   "2 disliked": "Tiny tap targets on today (tiny): Mon\n28, Tue\n29, Wed\n30, Thu\n31, Fri\n1.",
+   "3 confused": "Nothing confused me in the parts I tried.",
+   "4 unnecessary": "Nothing felt unnecessary in what I used.",
+   "5 hard to find": "Everything I looked for was findable.",
+   "6 worked well": "creating a plan, practice questions, the stopwatch, my plan still being there when I came back.",
+   "7 slow/frustrating": "tiny tap targets on today (tiny): Mon\n28, Tue\n29, Wed\n30, Thu\n31, Fri\n1",
+   "8 expected but missing": "Nothing I expected was missing in the parts I tried.",
+   "9 use again if": "If this got fixed: Raise touch targets to about 44px.",
+   "10 stop using if": "The friction above keeps happening.",
+   "11 would change": "Raise touch targets to about 44px.",
+   "12 recommend": "Yes, to friends who want something simple."
+  },
+  "completedSteps": "6/6",
+  "liked": [
+   "Creating a plan worked smoothly."
+  ],
+  "disliked": [
+   "Tiny tap targets on today (tiny): Mon\n28, Tue\n29, Wed\n30, Thu\n31, Fri\n1."
+  ],
+  "suggestions": [
+   "Raise touch targets to about 44px."
+  ]
+ }
+}
