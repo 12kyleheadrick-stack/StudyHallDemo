@@ -1,0 +1,194 @@
+{
+ "persona": {
+  "key": "techie",
+  "label": "Tech-comfortable student expecting advanced features",
+  "age": 23,
+  "tech": 5,
+  "patience": 3,
+  "focus": "explore",
+  "device": "desktop",
+  "hours": 3,
+  "messy": 0.1,
+  "power": true,
+  "edgeCases": true,
+  "subjects": [
+   "Computer Science",
+   "Linear Algebra"
+  ],
+  "id": "SIM-0261228T20-06",
+  "name": "Theo",
+  "planName": "Computer Science",
+  "topicsText": "chapter 1 review\nkey vocabulary\npractice test",
+  "daysToDeadline": 32,
+  "seed": 349060505
+ },
+ "device": "desktop",
+ "steps": [
+  {
+   "name": "first impression",
+   "ok": true,
+   "ms": 4398,
+   "clicks": 0,
+   "newFindings": 0
+  },
+  {
+   "name": "get a plan",
+   "ok": true,
+   "ms": 3880,
+   "clicks": 4,
+   "newFindings": 0
+  },
+  {
+   "name": "look at today",
+   "ok": true,
+   "ms": 374,
+   "clicks": 3,
+   "newFindings": 0
+  },
+  {
+   "name": "flashcards",
+   "ok": true,
+   "ms": 3167,
+   "clicks": 0,
+   "newFindings": 1
+  },
+  {
+   "name": "settings",
+   "ok": true,
+   "ms": 368,
+   "clicks": 2,
+   "newFindings": 0
+  },
+  {
+   "name": "stress inputs",
+   "ok": false,
+   "error": "gave-up",
+   "ms": 9205,
+   "clicks": 0,
+   "newFindings": 3
+  }
+ ],
+ "findings": [
+  {
+   "sev": "friction",
+   "kind": "cannot-find",
+   "area": "flashcards",
+   "text": "Looked for \"Open plan\" and could not find it on this screen."
+  },
+  {
+   "sev": "friction",
+   "kind": "cannot-find",
+   "area": "stress inputs",
+   "text": "Looked for \"New plan\" and could not find it on this screen."
+  },
+  {
+   "sev": "friction",
+   "kind": "cannot-find",
+   "area": "stress inputs",
+   "text": "Looked for \"plan name\" and could not find it on this screen."
+  },
+  {
+   "sev": "friction",
+   "kind": "cannot-find",
+   "area": "stress inputs",
+   "text": "Looked for \"topics\" and could not find it on this screen. Gave up."
+  }
+ ],
+ "pageErrors": [],
+ "clicks": 9,
+ "gaveUp": true,
+ "probes": {
+  "first-screen": {
+   "horizontalOverflow": false,
+   "controls": 7,
+   "smallTargets": [],
+   "unnamedControls": [],
+   "inputsWithoutLabel": 0,
+   "unlabeledDetail": [],
+   "imagesNoAlt": 0,
+   "lowContrast": [],
+   "minFontPx": 12,
+   "visibleTextChars": 504
+  },
+  "plan-form": {
+   "horizontalOverflow": false,
+   "controls": 18,
+   "smallTargets": [],
+   "unnamedControls": [],
+   "inputsWithoutLabel": 0,
+   "unlabeledDetail": [],
+   "imagesNoAlt": 0,
+   "lowContrast": [],
+   "minFontPx": 13,
+   "visibleTextChars": 419
+  },
+  "today": {
+   "horizontalOverflow": false,
+   "controls": 14,
+   "smallTargets": [],
+   "unnamedControls": [],
+   "inputsWithoutLabel": 0,
+   "unlabeledDetail": [],
+   "imagesNoAlt": 0,
+   "lowContrast": [],
+   "minFontPx": 13,
+   "visibleTextChars": 718
+  },
+  "settings": {
+   "horizontalOverflow": false,
+   "controls": 41,
+   "smallTargets": [],
+   "unnamedControls": [],
+   "inputsWithoutLabel": 0,
+   "unlabeledDetail": [],
+   "imagesNoAlt": 0,
+   "lowContrast": [],
+   "minFontPx": 13,
+   "visibleTextChars": 1843
+  }
+ },
+ "startedAt": 1798506263552,
+ "loadMs": 4324,
+ "firstScreenButtons": 5,
+ "planErr": false,
+ "tasksOnToday": 0,
+ "misses": 4,
+ "totalMs": 21392,
+ "review": {
+  "label": "AI-GENERATED SIMULATED FEEDBACK — not a real student review",
+  "draft": false,
+  "rating": 1,
+  "short": "★☆☆☆☆ Creating a plan is solid. Friction: looked for \"Open plan\" and could not find it on this screen. I would want: use the plain word students expect and keep it near the related content. Not yet a daily driver.",
+  "favoriteFeature": "creating a plan",
+  "biggestFrustration": "Looked for \"Open plan\" and could not find it on this screen.",
+  "mostImportantSuggestion": "Use the plain word students expect and keep it near the related content.",
+  "wouldContinue": "no",
+  "answers": {
+   "1 liked most": "Creating a plan worked smoothly for me.",
+   "2 disliked": "Looked for \"Open plan\" and could not find it on this screen.",
+   "3 confused": "Looked for \"Open plan\" and could not find it on this screen. Looked for \"New plan\" and could not find it on this screen.",
+   "4 unnecessary": "Nothing felt unnecessary in what I used.",
+   "5 hard to find": "I looked for \"Open plan\", \"New plan\", \"plan name\", \"topics\" and could not find it.",
+   "6 worked well": "creating a plan, the Today list, settings (hours and color).",
+   "7 slow/frustrating": "stress inputs took 9s",
+   "8 expected but missing": "Nothing I expected was missing in the parts I tried.",
+   "9 use again if": "If this got fixed: Use the plain word students expect and keep it near the related content.",
+   "10 stop using if": "The friction above keeps happening.",
+   "11 would change": "Use the plain word students expect and keep it near the related content.",
+   "12 recommend": "Not yet, because of the problems above."
+  },
+  "completedSteps": "5/6",
+  "liked": [
+   "Creating a plan worked smoothly."
+  ],
+  "disliked": [
+   "Looked for \"Open plan\" and could not find it on this screen.",
+   "Looked for \"New plan\" and could not find it on this screen.",
+   "Looked for \"plan name\" and could not find it on this screen.",
+   "Looked for \"topics\" and could not find it on this screen. Gave up."
+  ],
+  "suggestions": [
+   "Use the plain word students expect and keep it near the related content."
+  ]
+ }
+}
