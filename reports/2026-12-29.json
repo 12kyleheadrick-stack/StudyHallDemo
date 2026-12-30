@@ -1,0 +1,39 @@
+{
+ "date": "2026-12-29",
+ "sessions": 21,
+ "attempted": 21,
+ "avgRating": 4.904761904761905,
+ "bugCount": 0,
+ "counts": {
+  "P0": 0,
+  "P1": 0,
+  "P2": 0,
+  "P3": 3
+ },
+ "issues": [
+  {
+   "key": "todo-first|quick to-do list",
+   "kind": "todo-first",
+   "title": "Some students only want a to-do list",
+   "p": "P3",
+   "count": 1,
+   "types": 1
+  },
+  {
+   "key": "tap-target|look at today",
+   "kind": "tap-target",
+   "title": "Small tap targets on phones",
+   "p": "P3",
+   "count": 1,
+   "types": 1
+  },
+  {
+   "key": "self-check|practice questions",
+   "kind": "self-check",
+   "title": "A topic has no built-in practice",
+   "p": "P3",
+   "count": 1,
+   "types": 1
+  }
+ ]
+}
