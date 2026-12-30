@@ -1383,7 +1383,7 @@ html .card.form.p4.ask{background:transparent;border:0;box-shadow:none;padding:0
 .mq-bar i.right{background:#1F8A4C}
 .mq-bar i.wrong{background:var(--danger)}
 .mq-mark{font-size:14px;font-weight:700}
-.mq-ai>b,.mq-ai label,.mq-ai .fb{white-space:pre-wrap} /* spaces inside code can change the answer */
+.mq-ai>b,.mq-ai label,.mq-ai .fb,.q-text{white-space:pre-wrap} /* spaces inside code can change the answer */
 .mini label.mq-key{font-weight:700;border-color:#1F8A4C}
 .mini fieldset:disabled label{cursor:default}
 .mini .fb{flex:1 1 200px;min-width:0}
