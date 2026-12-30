@@ -550,9 +550,10 @@ const guestState = (name, id = 'g1') => ({ subjects: [subj(id, name)], quickTask
       await N.waitForSelector('text=Add my plans'); await N.click('text=Add my plans'); await N.waitForSelector('text=I have verified my email');
       await N.evaluate(() => { Object.defineProperty(document, 'hidden', { value: true, configurable: true }); }); /* this page's own 10 second check must not notice first: the reload below should */
       Object.values(srvA.users)[0].verified = true; // confirmed elsewhere; this device has plans and the account has no cloud copy yet
-      let nf = 1; await N.context().route('**/documents/users/**', r => { if (r.request().method() === 'GET' && nf-- > 0) return r.abort(); return r.fallback(); });
-      await N.reload(); await N.waitForSelector('#navDash'); await N.click('#navSet'); for (let i = 0; i < 100 && nf > 0; i++) await N.waitForTimeout(200); await N.waitForTimeout(2500); // wait until the read really failed (a slow machine may not have asked yet)
-      ok('an unreadable cloud at startup never offers to replace plans with an empty account', nf <= 0 && !(await text(N)).includes('Use my account copy only') && !srvA.docs.u1, 'nf=' + nf + ' choice=' + (await text(N)).includes('Use my account copy only') + ' doc=' + !!srvA.docs.u1);
+      let failed = 0, down = true; /* down until the check below is made: a second try that works would rightly upload */ await N.context().route('**/documents/users/**', r => { if (r.request().method() === 'GET' && down) { failed++; return r.abort(); } return r.fallback(); });
+      await N.reload(); await N.waitForSelector('#navDash'); await N.click('#navSet'); for (let i = 0; i < 100 && !failed; i++) await N.waitForTimeout(200); await N.waitForTimeout(2500); // wait until the read really failed (a slow machine may not have asked yet)
+      ok('an unreadable cloud at startup never offers to replace plans with an empty account', failed > 0 && !(await text(N)).includes('Use my account copy only') && !srvA.docs.u1, 'failed=' + failed + ' choice=' + (await text(N)).includes('Use my account copy only') + ' doc=' + !!srvA.docs.u1);
+      down = false; await N.evaluate(() => { window.dispatchEvent(new Event('online')); }); // tries again now, not after the growing wait between tries
       for (let i = 0; i < 600 && !srvA.docs.u1; i++) await N.waitForTimeout(100);
       ok('once the cloud can be read again the plans upload normally', !!srvA.docs.u1 && (await stateOf(N)).subjects.some(s => s.name === 'Chemistry'));
       ok('no page errors when the cloud is unreadable and empty', N.errs.length === 0, N.errs.join(' | ')); for (const c of [N]) await c.context().close().catch(() => {}); }
