@@ -35,8 +35,8 @@ const CORS = { 'access-control-allow-origin': '*', 'access-control-allow-headers
   const settings = p => p.evaluate(() => { state.view = 'settings'; render(); });
   const signIn = async (p, who, shared) => { await settings(p); await p.fill('#acctEmail', who + '@example.com'); await p.fill('#acctPw', 'pw-123456'); if (shared) await p.check('#acctShared'); await p.click('button:text-is("Sign in")'); };
   const synced = p => p.waitForSelector('text=Saved to your account just now'); const sync = async p => { await settings(p); await p.evaluate(() => { window.__net.last = performance.now(); }); await saveNow(p); await quiet(p); };
-  /* A save in the background leaves an older "just now" on the screen, so that text alone does not say that this save is done. A quarter of a second without requests does. A request that a check holds back on purpose is not waited for. */
-  const quiet = p => p.waitForFunction(() => !window.__net.open && performance.now() - window.__net.last > 250, null, { timeout: 5000, polling: 50 }).catch(() => {});
+  /* A save in the background leaves an older "just now" on the screen, so that text alone does not say that this save is done. A quarter of a second without requests does. A save that hangs fails here after 8 seconds. */
+  const quiet = p => p.waitForFunction(() => !window.__net.open && performance.now() - window.__net.last > 250, null, { polling: 50 });
   const signOut = p => p.evaluate(() => { StudyHallAccounts.act('signOut'); }), out = p => p.waitForFunction(() => !StudyHallAccounts.active()), asks = p => p.waitForSelector('text=Sign out anyway', { timeout: 3000 }).then(() => true, () => false);
   const cloud = async (srv, who) => srv.docs[who] ? (await S.decode(srv.docs[who].blob)).state : null;
   const restore = (p, text) => p.evaluate(async j => { state.view = 'settings'; render(); document.getElementById('importChk').checked = true; document.getElementById('importJson').value = j; await importData(); }, text);
