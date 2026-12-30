@@ -15,6 +15,8 @@
   Cache-Control: no-cache, no-transform
 /terms
   Cache-Control: no-cache, no-transform
+/about
+  Cache-Control: no-cache, no-transform
 /admin
   Cache-Control: no-cache, no-transform
 /*.html

@@ -201,6 +201,9 @@ const BROAD = [
   { re: /^(algebra( stuff)?|algebra skills)$/i, kind: 'math', cands: ['simplify', 'lineq', 'factor', 'quad', 'systems'], says: 'Algebra' },
   { re: /^(calc(ulus)?( stuff)?|calc (1|i)|calculus (1|i))$/i, kind: 'math', cands: ['limits', 'continuity', 'deriv', 'extrema', 'antideriv'], says: 'Calculus' },
   { re: /^(derivative rules?|differentiation rules?|rules for derivatives)$/i, kind: 'math', cands: ['power', 'product', 'quotient', 'chain'], says: 'Derivative rules' },
+  { re: /^(derivatives? (topics?|stuff|techniques|skills|problems)|differentiation( topics?| stuff| techniques)?|calc(ulus)? derivatives?)$/i, kind: 'math', cands: ['diffdef', 'power', 'product', 'quotient', 'chain', 'implicit'], says: 'Derivatives', max: 6 },
+  { re: /^(integration( topics?| stuff| methods| problems)?|integrals? (topics?|stuff|problems))$/i, kind: 'math', cands: ['antideriv', 'defint', 'usub', 'intparts', 'trigsub', 'partfrac'], says: 'Integration', max: 6 },
+  { re: /^((infinite )?series( topics?| stuff)?|series and sequences)$/i, kind: 'math', cands: ['arithseq', 'geoseq', 'seriesum', 'infseries', 'convtests', 'powerseries'], says: 'Sequences and series', max: 6 },
   { re: /^(trig( stuff)?|angles and triangles)$/i, kind: 'math', cands: ['trig', 'unitcircle', 'trigfn', 'trigid'], says: 'Trigonometry' },
   { re: /^(exponents? and logs?|powers and logs?)$/i, kind: 'math', cands: ['exps', 'expfn', 'logs'], says: 'Exponents and logs' },
   { re: /^(cell energy( stuff)?|energy in cells?|cell power|how cells (get|make) energy|powerhouse( of the cell)?( stuff)?)$/i, kind: 'biology', cands: ['cellresp', 'atp', 'photo', 'glycolysis'], says: 'Cell energy' },
@@ -267,6 +270,9 @@ function aliasHits(text, kinds) {
   return hits;
 }
 function kindsFor(ctxKind, scope) { if (ctxKind === 'other' || !ctxKind || ctxKind === 'study') return null; const ks = new Set(ctxKind === 'physics' || ctxKind === 'chemistry' ? [ctxKind, 'math'] : ctxKind === 'gov' ? ['gov', 'history'] : ctxKind === 'econ' ? ['econ', 'math'] : ctxKind === 'business' ? ['business', 'econ', 'math'] : ctxKind === 'eng' ? ['eng', 'physics', 'math'] : [ctxKind]); if (scope) ks.scope = scope; return ks; }
+/* Which subjects may supply suggested prerequisites for a plan of this kind: its own, plus the ones it really builds on. Everything else is left out. */
+const PRE_FAMILY = { math: ['math'], biology: ['biology', 'chemistry', 'math'], chemistry: ['chemistry', 'math'], physics: ['physics', 'math'], earth: ['earth', 'biology', 'chemistry', 'physics', 'math'], psych: ['psych', 'biology', 'math'], econ: ['econ', 'math'], business: ['business', 'econ', 'math'], cs: ['cs', 'math'], eng: ['eng', 'physics', 'math'], gov: ['gov', 'history'], history: ['history'] };
+function prereqKinds(ctxKind) { return ctxKind && PRE_FAMILY[ctxKind] ? new Set(PRE_FAMILY[ctxKind]) : ctxKind && ctxKind !== 'other' && ctxKind !== 'study' ? new Set([ctxKind]) : null; }
 /* history classes are either US or world: ids start with us_ or wh_, and the class name decides which set is used when it says so */
 function histScope(txt) { const t = String(txt || ''); return /\b(world|global|european|ancient|medieval)\b/i.test(t) ? 'wh_' : /\bu\.?s\.?\b|american|united states|apush/i.test(t) ? 'us_' : ''; }
 const scopeOk = (n, kinds) => !(kinds && kinds.scope && /^(us|wh)_/.test(n.id) && n.id.slice(0, 3) !== kinds.scope);
@@ -293,14 +299,14 @@ function interpretEntry(entry, ctx) {
     if (supported.length) { res.options = supported.map(id => ({ id, name: BY[id].name, pick: true, why: (ev instanceof Map && ev.get(id)) || 'Your material or goal mentions this.' })); res.note = 'This is broad. The rest of your plan points to these specific topics.'; res.conf = 'high'; }
     else {
       if (L) { const win = cands.filter(id => BY[id].lv <= L && BY[id].lv >= L - 1); if (win.length) cands = win; }
-      cands = cands.slice(0, 4);
+      cands = cands.slice(0, b.max || 4);
       res.options = cands.map(id => ({ id, name: BY[id].name, pick: false, why: 'A common ' + (ctx.course ? ctx.course + ' ' : '') + 'topic under ' + b.says.toLowerCase() + '.' }));
       res.note = 'This is broad and nothing in your materials narrows it down. Pick what you mean, or keep it as written.'; res.conf = 'low';
     }
     res.status = 'broad'; return res;
   }
   /* 2. matches a known topic (keep the student's own wording) */
-  let hits = aliasHits(core, kinds); if (!hits.length && kinds) hits = aliasHits(core, null);
+  let hits = aliasHits(core, kinds); if (!hits.length && kinds) { hits = aliasHits(core, null); if (ctx.kind === 'math' && tokens(core).length < 2) hits = hits.filter(h => ['physics', 'econ', 'cs', 'eng'].includes(h.node.kind)); } /* one word from another subject ("induction", "integration") is not taken for a topic in this one */
   const strongHit = hits.some(h => h.len >= core.length * 0.8); /* "Project management" and "Cornell notes" are topics even though they contain a worksheet word */
   /* "Lesson 3: Order of operations" is a topic with its number; "Chapter 4 test" and "Unit 2 review" are not */
   const numbered = /^(?:unit|chapter|ch\.?|section|module|lesson)\s*\d+(?:[.-]\d+)?\s*[:.–—-]?\s*(?=\p{L})(.+)$/iu.exec(core), named = !!numbered && /\p{L}{3}/u.test(numbered[1]) && !RES_WORDS.test(numbered[1]) && !SHEET_WORD.test(numbered[1]); RES_WORDS.lastIndex = 0;
@@ -314,7 +320,7 @@ function interpretEntry(entry, ctx) {
   }
   if (hits.length) {
     hits.sort((a, c) => (c.len - a.len) || ((c.node.kind === ctx.kind) - (a.node.kind === ctx.kind))); const top = hits[0];
-    const ids = hits.filter(h => h.len >= top.len * 0.5 || h.node.mod === top.node.mod).map(h => h.node.id).slice(0, 3);
+    const ids = hits.filter(h => (h.len >= top.len * 0.5 || h.node.mod === top.node.mod) && (ctx.kind !== 'math' || h.node.kind === top.node.kind)).map(h => h.node.id).slice(0, 3);
     const wordy = tokens(core).length > 7;
     if (wordy) { return Object.assign(res, { status: 'unclear', nodeIds: [top.node.id], conf: 'low', note: 'This reads like a description. StudyMeadow thinks it is about "' + top.node.name + '". Edit it or accept the suggestion.', options: [{ id: top.node.id, name: top.node.name, pick: true, why: 'Matched the words you used.' }] }); }
     const keep = !asked && core.length >= 3 && core === orig.replace(/[?!.]+$/, '') ;
@@ -1530,6 +1536,10 @@ function buildProposal(input) {
   const headTopics = [];
   analyses.forEach(a => { a.found.forEach(f => { const e = matEv.get(f.id) || { count: 0, quotes: [], srcs: [] }; e.count += f.count; f.quotes.forEach(q => { if (e.quotes.length < 3) e.quotes.push({ src: f.src, q }); }); if (!e.srcs.includes(f.src)) e.srcs.push(f.src); matEv.set(f.id, e); }); a.heads.forEach(h => headTopics.push(h)); });
   if (input.ai && ctxKind === 'other') { ctxKind = kindOf(ok.map(s => s.name + ' ' + s.lines.slice(0, 5).map(l => l.t).join(' ')).join(' ')); baseCtx.kind = ctxKind; }
+  if (ctxKind === 'other' && !input.ai) { /* no course named: the goal's words, then what most typed topics belong to, say which subject this plan is */
+    let k = kindOf(input.goal || ''); if (k === 'other') { const tally = {}; let n = 0; parseList((input.typed || []).join('\n'), {}).forEach(t => { const bd = BROAD.find(x => x.re.test(stripFiller(t).toLowerCase())), hs = aliasHits(t, null).sort((a, c) => c.len - a.len); if (bd || hs.length) { n++; const kd = bd ? bd.kind : hs[0].node.kind; tally[kd] = (tally[kd] || 0) + 1; } }); const best = Object.keys(tally).sort((a, c) => tally[c] - tally[a])[0]; if (best && best !== 'study' && tally[best] >= 2 && tally[best] * 2 > n) k = best; }
+    if (k !== 'other' && k !== 'study') { ctxKind = k; baseCtx.kind = k; }
+  }
   const goal = parseGoal(input.goal, baseCtx);
   const goalHits = aliasHits(input.goal || '', kindsFor(ctxKind, baseCtx.hscope)).map(h => h.node.id);
   let clipped = false;
@@ -1735,8 +1745,9 @@ function applyDirection(rv, goal, ctx, direction, depthExtra) {
   const depth = dir === 'foundations' ? 9 : 1 + (depthExtra || 0);
   const anc = ancestors([...new Set(keepTargets)], depth, new Set(keepTargets));
   const maxT = Math.max(0, ...keepTargets.map(id => BY[id].lv));
+  const fam = ctx && prereqKinds(ctx.kind);
   anc.forEach((info, id) => {
-    const n = BY[id]; if (known.has(id) || have.has(id)) return; if (dir === 'standard' && n.lv >= maxT && n.kind === BY[info.via].kind && n.lv > maxT) return;
+    const n = BY[id]; if (known.has(id) || have.has(id)) return; if (fam && !fam.has(n.kind)) return; /* a topic typed from another subject must not pull that subject's basics into this plan */ if (dir === 'standard' && n.lv >= maxT && n.kind === BY[info.via].kind && n.lv > maxT) return;
     if (ctx && ctx.level && dir !== 'foundations' && n.lv < ctx.level - 2 && info.depth > 1) return;
     const dependent = BY[info.via].name; const direct = BY[id].pre.length >= 0;
     items.push({ id: nid(), name: n.name, orig: n.name, origin: 'prereq', status: 'ok', include: dir === 'foundations' || dir === 'targeted', auto: 'prereq', nodeIds: [id], conf: 'med', count: 0, from: [],

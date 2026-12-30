@@ -5,7 +5,7 @@
 // Stops with an error if a page, sw.js, the manifest, the styles or the scripts load a local file that was not copied.
 const fs = require('fs'); const path = require('path');
 const ROOT = path.resolve(__dirname, '..');
-const SITE = ['index.html', 'app.js', 'sync.js', 'accounts.js', 'profile.js', 'mastery.js', 'intake.js', 'goal.js', 'premium.js', 'premium-state.js', 'premium-pay.js', 'intake-ui.js', 'admin.html', 'admin.js', 'admin.css', 'privacy.html', 'terms.html', 'style.css', 'sw.js', 'manifest.webmanifest', 'icons', 'vendor', 'catalog'];
+const SITE = ['index.html', 'app.js', 'sync.js', 'accounts.js', 'profile.js', 'mastery.js', 'intake.js', 'goal.js', 'premium.js', 'premium-state.js', 'premium-pay.js', 'intake-ui.js', 'admin.html', 'admin.js', 'admin.css', 'privacy.html', 'terms.html', 'about.html', 'robots.txt', 'sitemap.xml', 'style.css', 'sw.js', 'manifest.webmanifest', 'icons', 'vendor', 'catalog'];
 const CLOUDFLARE = ['_headers', '_redirects', '404.html']; // from hosting/
 
 function filesIn(dir, rel = '') {
@@ -15,7 +15,7 @@ function filesIn(dir, rel = '') {
 function references(dir) {
   const out = []; const read = f => fs.existsSync(path.join(dir, f)) ? fs.readFileSync(path.join(dir, f), 'utf8') : '';
   const add = (from, name) => { const n = name.split(/[?#]/)[0].replace(/^\.?\//, ''); if (n && !/^[a-z][a-z0-9+.-]*:|^\/\//i.test(name)) out.push([from, n]); };
-  for (const f of ['index.html', 'admin.html', 'privacy.html', 'terms.html']) {
+  for (const f of ['index.html', 'admin.html', 'privacy.html', 'terms.html', 'about.html']) {
     if (!read(f)) out.push(['the site', f]);
     for (const m of read(f).matchAll(/<(?:script|link|img|a)\b[^>]*?\s(?:src|href)="([^"]+)"/g)) add(f, m[1]);
   }
