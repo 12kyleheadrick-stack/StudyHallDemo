@@ -1,0 +1,47 @@
+{
+ "date": "2026-12-30",
+ "sessions": 23,
+ "attempted": 23,
+ "avgRating": 4.956521739130435,
+ "bugCount": 0,
+ "counts": {
+  "P0": 0,
+  "P1": 0,
+  "P2": 3,
+  "P3": 1
+ },
+ "issues": [
+  {
+   "key": "todo-first|quick to-do list",
+   "kind": "todo-first",
+   "title": "Some students only want a to-do list",
+   "p": "P2",
+   "count": 2,
+   "types": 2
+  },
+  {
+   "key": "cannot-find|quick task box",
+   "kind": "cannot-find",
+   "title": "A student could not find a control by its name",
+   "p": "P2",
+   "count": 1,
+   "types": 1
+  },
+  {
+   "key": "cannot-find|Start timer",
+   "kind": "cannot-find",
+   "title": "A student could not find a control by its name",
+   "p": "P2",
+   "count": 1,
+   "types": 1
+  },
+  {
+   "key": "abandon|practice questions",
+   "kind": "abandon",
+   "title": "Distractible students leave mid-set",
+   "p": "P3",
+   "count": 1,
+   "types": 1
+  }
+ ]
+}
