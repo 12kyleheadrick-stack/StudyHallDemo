@@ -1,0 +1,163 @@
+{
+ "persona": {
+  "key": "tablet-parent",
+  "label": "Parent setting up a plan for a middle schooler on a tablet",
+  "age": 33,
+  "tech": 2,
+  "patience": 2,
+  "focus": "plan",
+  "device": "tablet",
+  "hours": 1,
+  "messy": 0.5,
+  "subjects": [
+   "Pre-Algebra",
+   "Science"
+  ],
+  "rare": true,
+  "id": "SIM-0261231T22-01",
+  "name": "Leila",
+  "planName": "Pre-Algebra",
+  "topicsText": "factoring\nexponents\nLinear equations\nDomain and range \nfactoring\n   ",
+  "daysToDeadline": 17,
+  "seed": 122401647
+ },
+ "device": "tablet",
+ "steps": [
+  {
+   "name": "first impression",
+   "ok": true,
+   "ms": 4017,
+   "clicks": 0,
+   "newFindings": 0
+  },
+  {
+   "name": "get a plan",
+   "ok": true,
+   "ms": 338,
+   "clicks": 1,
+   "newFindings": 0
+  },
+  {
+   "name": "look at today",
+   "ok": true,
+   "ms": 297,
+   "clicks": 2,
+   "newFindings": 1
+  },
+  {
+   "name": "practice questions",
+   "ok": true,
+   "ms": 2392,
+   "clicks": 6,
+   "newFindings": 0
+  },
+  {
+   "name": "stopwatch",
+   "ok": true,
+   "ms": 2294,
+   "clicks": 0,
+   "newFindings": 0
+  },
+  {
+   "name": "come back later",
+   "ok": true,
+   "ms": 833,
+   "clicks": 0,
+   "newFindings": 0
+  }
+ ],
+ "findings": [
+  {
+   "sev": "friction",
+   "kind": "tap-target",
+   "area": "look at today",
+   "text": "Tiny tap targets on today (tablet): ▾, ▾, ▾, ▾."
+  }
+ ],
+ "pageErrors": [],
+ "clicks": 9,
+ "gaveUp": false,
+ "probes": {
+  "first-screen": {
+   "horizontalOverflow": false,
+   "controls": 7,
+   "smallTargets": [],
+   "unnamedControls": [],
+   "inputsWithoutLabel": 0,
+   "unlabeledDetail": [],
+   "imagesNoAlt": 0,
+   "lowContrast": [],
+   "minFontPx": 12,
+   "visibleTextChars": 504
+  },
+  "today": {
+   "horizontalOverflow": false,
+   "controls": 55,
+   "smallTargets": [
+    "▾",
+    "▾",
+    "▾",
+    "▾"
+   ],
+   "unnamedControls": [],
+   "inputsWithoutLabel": 0,
+   "unlabeledDetail": [],
+   "imagesNoAlt": 0,
+   "lowContrast": [],
+   "minFontPx": 12,
+   "visibleTextChars": 1917
+  },
+  "practice": {
+   "horizontalOverflow": false,
+   "controls": 33,
+   "smallTargets": [],
+   "unnamedControls": [],
+   "inputsWithoutLabel": 0,
+   "unlabeledDetail": [],
+   "imagesNoAlt": 0,
+   "lowContrast": [],
+   "minFontPx": 12,
+   "visibleTextChars": 1209
+  }
+ },
+ "startedAt": 1798775155001,
+ "loadMs": 3918,
+ "firstScreenButtons": 5,
+ "tasksOnToday": 4,
+ "practiceAnswered": 3,
+ "totalMs": 10171,
+ "review": {
+  "label": "AI-GENERATED SIMULATED FEEDBACK — not a real student review",
+  "draft": false,
+  "rating": 4,
+  "short": "★★★★☆ ok so creating a plan was actually fine. But tiny tap targets on today (tablet): ▾, ▾, ▾, ▾. Would use again.",
+  "favoriteFeature": "creating a plan",
+  "biggestFrustration": "Tiny tap targets on today (tablet): ▾, ▾, ▾, ▾.",
+  "mostImportantSuggestion": "Raise touch targets to about 44px.",
+  "wouldContinue": "yes",
+  "answers": {
+   "1 liked most": "Creating a plan worked smoothly for me.",
+   "2 disliked": "Tiny tap targets on today (tablet): ▾, ▾, ▾, ▾.",
+   "3 confused": "Nothing confused me in the parts I tried.",
+   "4 unnecessary": "Nothing felt unnecessary in what I used.",
+   "5 hard to find": "Everything I looked for was findable.",
+   "6 worked well": "creating a plan, practice questions, the stopwatch, my plan still being there when I came back.",
+   "7 slow/frustrating": "tiny tap targets on today (tablet): ▾, ▾, ▾, ▾",
+   "8 expected but missing": "Nothing I expected was missing in the parts I tried.",
+   "9 use again if": "If this got fixed: Raise touch targets to about 44px.",
+   "10 stop using if": "The friction above keeps happening.",
+   "11 would change": "Raise touch targets to about 44px.",
+   "12 recommend": "Yes, to friends who want something simple."
+  },
+  "completedSteps": "6/6",
+  "liked": [
+   "Creating a plan worked smoothly."
+  ],
+  "disliked": [
+   "Tiny tap targets on today (tablet): ▾, ▾, ▾, ▾."
+  ],
+  "suggestions": [
+   "Raise touch targets to about 44px."
+  ]
+ }
+}

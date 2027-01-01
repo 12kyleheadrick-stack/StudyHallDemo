@@ -1,0 +1,141 @@
+{
+ "persona": {
+  "key": "todo-only",
+  "label": "Only wants a simple to-do list",
+  "age": 19,
+  "tech": 2,
+  "patience": 2,
+  "focus": "todo",
+  "device": "phone",
+  "hours": 1,
+  "messy": 0.4,
+  "subjects": [
+   "Homework"
+  ],
+  "id": "SIM-0261231T22-05",
+  "name": "Jun",
+  "planName": "Homework",
+  "topicsText": "chapter 1 review, key vocabulary, Practice test, past papers, lecture 3 notes",
+  "daysToDeadline": 23,
+  "seed": 29775916
+ },
+ "device": "phone",
+ "steps": [
+  {
+   "name": "first impression",
+   "ok": true,
+   "ms": 2311,
+   "clicks": 0,
+   "newFindings": 0
+  },
+  {
+   "name": "get a plan",
+   "ok": true,
+   "ms": 286,
+   "clicks": 1,
+   "newFindings": 0
+  },
+  {
+   "name": "look at today",
+   "ok": true,
+   "ms": 165,
+   "clicks": 1,
+   "newFindings": 0
+  },
+  {
+   "name": "quick to-do list",
+   "ok": true,
+   "ms": 231,
+   "clicks": 3,
+   "newFindings": 1
+  },
+  {
+   "name": "stopwatch",
+   "ok": true,
+   "ms": 2291,
+   "clicks": 0,
+   "newFindings": 0
+  },
+  {
+   "name": "come back later",
+   "ok": true,
+   "ms": 735,
+   "clicks": 0,
+   "newFindings": 0
+  }
+ ],
+ "findings": [
+  {
+   "sev": "idea",
+   "kind": "todo-first",
+   "area": "quick to-do list",
+   "text": "Jun only wanted a to-do list; the study-plan machinery around it is more than they need."
+  }
+ ],
+ "pageErrors": [],
+ "clicks": 5,
+ "gaveUp": false,
+ "probes": {
+  "first-screen": {
+   "horizontalOverflow": false,
+   "controls": 7,
+   "smallTargets": [],
+   "unnamedControls": [],
+   "inputsWithoutLabel": 0,
+   "unlabeledDetail": [],
+   "imagesNoAlt": 0,
+   "lowContrast": [],
+   "minFontPx": 12,
+   "visibleTextChars": 504
+  },
+  "today": {
+   "horizontalOverflow": false,
+   "controls": 55,
+   "smallTargets": [],
+   "unnamedControls": [],
+   "inputsWithoutLabel": 0,
+   "unlabeledDetail": [],
+   "imagesNoAlt": 0,
+   "lowContrast": [],
+   "minFontPx": 12,
+   "visibleTextChars": 1905
+  }
+ },
+ "startedAt": 1798775189249,
+ "loadMs": 2181,
+ "firstScreenButtons": 5,
+ "tasksOnToday": 4,
+ "totalMs": 6019,
+ "review": {
+  "label": "AI-GENERATED SIMULATED FEEDBACK — not a real student review",
+  "draft": false,
+  "rating": 5,
+  "short": "★★★★★ I liked creating a plan; it was simple. I got stuck: jun only wanted a to-do list; the study-plan machinery around it is more than they need. I would keep using it.",
+  "favoriteFeature": "creating a plan",
+  "biggestFrustration": "Jun only wanted a to-do list; the study-plan machinery around it is more than they need.",
+  "mostImportantSuggestion": "Make the quick to-do list prominent on Today instead of creating a new mode.",
+  "wouldContinue": "yes",
+  "answers": {
+   "1 liked most": "Creating a plan worked smoothly for me.",
+   "2 disliked": "Nothing bothered me enough to mention.",
+   "3 confused": "Nothing confused me in the parts I tried.",
+   "4 unnecessary": "The planning features were more than I needed; I only wanted a list.",
+   "5 hard to find": "Everything I looked for was findable.",
+   "6 worked well": "creating a plan, the Today list, the stopwatch, my plan still being there when I came back.",
+   "7 slow/frustrating": "Nothing felt slow.",
+   "8 expected but missing": "Nothing I expected was missing in the parts I tried.",
+   "9 use again if": "If this got fixed: Make the quick to-do list prominent on Today instead of creating a new mode.",
+   "10 stop using if": "I would only stop if it started losing my plan.",
+   "11 would change": "Make the quick to-do list prominent on Today instead of creating a new mode.",
+   "12 recommend": "Yes, to friends who want something simple."
+  },
+  "completedSteps": "6/6",
+  "liked": [
+   "Creating a plan worked smoothly."
+  ],
+  "disliked": [],
+  "suggestions": [
+   "Make the quick to-do list prominent on Today instead of creating a new mode."
+  ]
+ }
+}
