@@ -1,0 +1,700 @@
+{
+ "seed": "2027-01-02T04",
+ "target": "https://studymeadow.app/",
+ "generatedAt": "2027-01-02T09:03:02.909Z",
+ "status": "complete",
+ "count": 5,
+ "traces": [
+  {
+   "persona": {
+    "key": "tablet-parent",
+    "label": "Parent setting up a plan for a middle schooler on a tablet",
+    "age": 50,
+    "tech": 3,
+    "patience": 3,
+    "focus": "plan",
+    "device": "tablet",
+    "hours": 1,
+    "messy": 0.5,
+    "subjects": [
+     "Pre-Algebra",
+     "Science"
+    ],
+    "rare": true,
+    "id": "SIM-0270102T04-01",
+    "name": "Priya",
+    "planName": "Science",
+    "topicsText": "Past papers\nchapter 1 review\nlecture 3 notes\nPast papers",
+    "daysToDeadline": 15,
+    "seed": 197957543
+   },
+   "device": "tablet",
+   "steps": [
+    {
+     "name": "first impression",
+     "ok": true,
+     "ms": 2664,
+     "clicks": 0,
+     "newFindings": 0
+    },
+    {
+     "name": "get a plan",
+     "ok": true,
+     "ms": 5077,
+     "clicks": 6,
+     "newFindings": 0
+    },
+    {
+     "name": "look at today",
+     "ok": true,
+     "ms": 7,
+     "clicks": 0,
+     "newFindings": 0
+    },
+    {
+     "name": "practice questions",
+     "ok": true,
+     "ms": 2279,
+     "clicks": 2,
+     "newFindings": 1
+    },
+    {
+     "name": "stopwatch",
+     "ok": true,
+     "ms": 1734,
+     "clicks": 1,
+     "newFindings": 0
+    },
+    {
+     "name": "come back later",
+     "ok": true,
+     "ms": 745,
+     "clicks": 0,
+     "newFindings": 0
+    }
+   ],
+   "findings": [
+    {
+     "sev": "friction",
+     "kind": "self-check",
+     "area": "practice questions",
+     "text": "No built-in set for this topic. The app offers a self-check."
+    }
+   ],
+   "pageErrors": [],
+   "clicks": 9,
+   "gaveUp": false,
+   "probes": {
+    "first-screen": {
+     "horizontalOverflow": false,
+     "controls": 7,
+     "smallTargets": [],
+     "unnamedControls": [],
+     "inputsWithoutLabel": 0,
+     "unlabeledDetail": [],
+     "imagesNoAlt": 0,
+     "lowContrast": [],
+     "minFontPx": 12,
+     "visibleTextChars": 504
+    },
+    "plan-form": {
+     "horizontalOverflow": false,
+     "controls": 18,
+     "smallTargets": [
+      "Privacy policy"
+     ],
+     "unnamedControls": [],
+     "inputsWithoutLabel": 0,
+     "unlabeledDetail": [],
+     "imagesNoAlt": 0,
+     "lowContrast": [],
+     "minFontPx": 13,
+     "visibleTextChars": 419
+    },
+    "today": {
+     "horizontalOverflow": false,
+     "controls": 25,
+     "smallTargets": [],
+     "unnamedControls": [],
+     "inputsWithoutLabel": 0,
+     "unlabeledDetail": [],
+     "imagesNoAlt": 0,
+     "lowContrast": [],
+     "minFontPx": 12,
+     "visibleTextChars": 501
+    }
+   },
+   "startedAt": 1798880532427,
+   "loadMs": 2587,
+   "firstScreenButtons": 5,
+   "planErr": false,
+   "tasksOnToday": 2,
+   "totalMs": 12506,
+   "review": {
+    "label": "AI-GENERATED SIMULATED FEEDBACK — not a real student review",
+    "draft": false,
+    "rating": 4,
+    "short": "★★★★☆ ok so creating a plan was actually fine. But no built-in set for this topic. The app offers a self-check. Would use again.",
+    "favoriteFeature": "creating a plan",
+    "biggestFrustration": "No built-in set for this topic. The app offers a self-check.",
+    "mostImportantSuggestion": "Add questions for the topics that come up most often.",
+    "wouldContinue": "yes",
+    "answers": {
+     "1 liked most": "Creating a plan worked smoothly for me.",
+     "2 disliked": "No built-in set for this topic. The app offers a self-check.",
+     "3 confused": "Nothing confused me in the parts I tried.",
+     "4 unnecessary": "Nothing felt unnecessary in what I used.",
+     "5 hard to find": "Everything I looked for was findable.",
+     "6 worked well": "creating a plan, the Today list, the stopwatch, my plan still being there when I came back.",
+     "7 slow/frustrating": "Nothing felt slow.",
+     "8 expected but missing": "Nothing I expected was missing in the parts I tried.",
+     "9 use again if": "If this got fixed: Add questions for the topics that come up most often.",
+     "10 stop using if": "The friction above keeps happening.",
+     "11 would change": "Add questions for the topics that come up most often.",
+     "12 recommend": "Yes, to friends who want something simple."
+    },
+    "completedSteps": "6/6",
+    "liked": [
+     "Creating a plan worked smoothly."
+    ],
+    "disliked": [
+     "No built-in set for this topic. The app offers a self-check."
+    ],
+    "suggestions": [
+     "Add questions for the topics that come up most often."
+    ]
+   }
+  },
+  {
+   "persona": {
+    "key": "two-tabs",
+    "journey": "two-tabs",
+    "label": "Student with the app open in two tabs",
+    "age": 15,
+    "tech": 4,
+    "patience": 4,
+    "focus": "plan",
+    "device": "desktop",
+    "hours": 2,
+    "messy": 0,
+    "subjects": [
+     "Chemistry"
+    ],
+    "id": "SIM-0270102T04-02",
+    "name": "Elena",
+    "planName": "Chemistry",
+    "topicsText": "reaction rates, stoichiometry, electron configuration, periodic trends",
+    "daysToDeadline": 32,
+    "seed": 508532411
+   },
+   "device": "desktop",
+   "steps": [
+    {
+     "name": "first impression",
+     "ok": true,
+     "ms": 2471,
+     "clicks": 0,
+     "newFindings": 0
+    },
+    {
+     "name": "get a plan",
+     "ok": true,
+     "ms": 764,
+     "clicks": 0,
+     "newFindings": 0
+    },
+    {
+     "name": "use a second tab",
+     "ok": true,
+     "ms": 2405,
+     "clicks": 0,
+     "newFindings": 0
+    }
+   ],
+   "findings": [],
+   "pageErrors": [],
+   "clicks": 0,
+   "gaveUp": false,
+   "probes": {
+    "first-screen": {
+     "horizontalOverflow": false,
+     "controls": 7,
+     "smallTargets": [],
+     "unnamedControls": [],
+     "inputsWithoutLabel": 0,
+     "unlabeledDetail": [],
+     "imagesNoAlt": 0,
+     "lowContrast": [],
+     "minFontPx": 12,
+     "visibleTextChars": 504
+    }
+   },
+   "startedAt": 1798880544974,
+   "loadMs": 2363,
+   "firstScreenButtons": 5,
+   "totalMs": 5640,
+   "review": {
+    "label": "AI-GENERATED SIMULATED FEEDBACK — not a real student review",
+    "draft": false,
+    "rating": 5,
+    "short": "★★★★★ I used it as student with the app open in two tabs. Creating a plan was the strongest part. I did not hit any real problems. I would keep it in my rotation.",
+    "favoriteFeature": "creating a plan",
+    "biggestFrustration": null,
+    "mostImportantSuggestion": null,
+    "wouldContinue": "yes",
+    "answers": {
+     "1 liked most": "Creating a plan worked smoothly for me.",
+     "2 disliked": "Nothing bothered me enough to mention.",
+     "3 confused": "Nothing confused me in the parts I tried.",
+     "4 unnecessary": "Nothing felt unnecessary in what I used.",
+     "5 hard to find": "Everything I looked for was findable.",
+     "6 worked well": "creating a plan.",
+     "7 slow/frustrating": "Nothing felt slow.",
+     "8 expected but missing": "Nothing I expected was missing in the parts I tried.",
+     "9 use again if": "It already does what I need.",
+     "10 stop using if": "I would only stop if it started losing my plan.",
+     "11 would change": "No changes needed from this session.",
+     "12 recommend": "Yes, to friends who want something simple."
+    },
+    "completedSteps": "3/3",
+    "liked": [
+     "Creating a plan worked smoothly."
+    ],
+    "disliked": [],
+    "suggestions": []
+   }
+  },
+  {
+   "persona": {
+    "key": "keyboard-plan",
+    "journey": "keyboard-plan",
+    "label": "Student who makes a plan with the keyboard only",
+    "age": 25,
+    "tech": 4,
+    "patience": 3,
+    "focus": "plan",
+    "device": "desktop",
+    "hours": 2,
+    "messy": 0,
+    "subjects": [
+     "Statistics"
+    ],
+    "id": "SIM-0270102T04-03",
+    "name": "Sofia",
+    "planName": "Statistics",
+    "topicsText": "exponents\nquadratic formula\ninequalities\nlinear equations\nfactoring",
+    "daysToDeadline": 51,
+    "seed": 580706214
+   },
+   "device": "desktop",
+   "steps": [
+    {
+     "name": "first impression",
+     "ok": true,
+     "ms": 2542,
+     "clicks": 0,
+     "newFindings": 0
+    },
+    {
+     "name": "make a plan with the keyboard",
+     "ok": true,
+     "ms": 2704,
+     "clicks": 0,
+     "newFindings": 0
+    }
+   ],
+   "findings": [],
+   "pageErrors": [],
+   "clicks": 0,
+   "gaveUp": false,
+   "probes": {
+    "first-screen": {
+     "horizontalOverflow": false,
+     "controls": 7,
+     "smallTargets": [],
+     "unnamedControls": [],
+     "inputsWithoutLabel": 0,
+     "unlabeledDetail": [],
+     "imagesNoAlt": 0,
+     "lowContrast": [],
+     "minFontPx": 12,
+     "visibleTextChars": 504
+    }
+   },
+   "startedAt": 1798880551832,
+   "loadMs": 2455,
+   "firstScreenButtons": 5,
+   "totalMs": 5246,
+   "review": {
+    "label": "AI-GENERATED SIMULATED FEEDBACK — not a real student review",
+    "draft": false,
+    "rating": 5,
+    "short": "★★★★★ Usable daily.",
+    "favoriteFeature": null,
+    "biggestFrustration": null,
+    "mostImportantSuggestion": null,
+    "wouldContinue": "yes",
+    "answers": {
+     "1 liked most": "Nothing stood out as a clear favorite this session.",
+     "2 disliked": "Nothing bothered me enough to mention.",
+     "3 confused": "Nothing confused me in the parts I tried.",
+     "4 unnecessary": "Nothing felt unnecessary in what I used.",
+     "5 hard to find": "Everything I looked for was findable.",
+     "6 worked well": "Little worked cleanly this session.",
+     "7 slow/frustrating": "Nothing felt slow.",
+     "8 expected but missing": "Nothing I expected was missing in the parts I tried.",
+     "9 use again if": "It already does what I need.",
+     "10 stop using if": "I would only stop if it started losing my plan.",
+     "11 would change": "No changes needed from this session.",
+     "12 recommend": "Yes, to friends who want something simple."
+    },
+    "completedSteps": "2/2",
+    "liked": [],
+    "disliked": [],
+    "suggestions": []
+   }
+  },
+  {
+   "persona": {
+    "key": "busy",
+    "label": "Student with limited time and a busy schedule",
+    "age": 19,
+    "tech": 3,
+    "patience": 2,
+    "focus": "plan",
+    "device": "phone",
+    "hours": 0.5,
+    "messy": 0.3,
+    "tinyHours": true,
+    "subjects": [
+     "Nursing Pharmacology",
+     "Accounting"
+    ],
+    "id": "SIM-0270102T04-04",
+    "name": "Sam",
+    "planName": "Accounting",
+    "topicsText": "past papers, key vocabulary, lecture 3 notes, chapter 1 review, practice test, past papers",
+    "daysToDeadline": 50,
+    "seed": 817922532
+   },
+   "device": "phone",
+   "steps": [
+    {
+     "name": "first impression",
+     "ok": true,
+     "ms": 2580,
+     "clicks": 0,
+     "newFindings": 0
+    },
+    {
+     "name": "get a plan",
+     "ok": true,
+     "ms": 5149,
+     "clicks": 6,
+     "newFindings": 0
+    },
+    {
+     "name": "look at today",
+     "ok": true,
+     "ms": 6,
+     "clicks": 0,
+     "newFindings": 0
+    },
+    {
+     "name": "practice questions",
+     "ok": true,
+     "ms": 2272,
+     "clicks": 2,
+     "newFindings": 1
+    },
+    {
+     "name": "settings",
+     "ok": true,
+     "ms": 376,
+     "clicks": 2,
+     "newFindings": 0
+    },
+    {
+     "name": "stopwatch",
+     "ok": true,
+     "ms": 1765,
+     "clicks": 1,
+     "newFindings": 0
+    },
+    {
+     "name": "come back later",
+     "ok": true,
+     "ms": 951,
+     "clicks": 0,
+     "newFindings": 0
+    }
+   ],
+   "findings": [
+    {
+     "sev": "friction",
+     "kind": "self-check",
+     "area": "practice questions",
+     "text": "No built-in set for this topic. The app offers a self-check."
+    }
+   ],
+   "pageErrors": [],
+   "clicks": 11,
+   "gaveUp": false,
+   "probes": {
+    "first-screen": {
+     "horizontalOverflow": false,
+     "controls": 7,
+     "smallTargets": [],
+     "unnamedControls": [],
+     "inputsWithoutLabel": 0,
+     "unlabeledDetail": [],
+     "imagesNoAlt": 0,
+     "lowContrast": [],
+     "minFontPx": 12,
+     "visibleTextChars": 504
+    },
+    "plan-form": {
+     "horizontalOverflow": false,
+     "controls": 18,
+     "smallTargets": [
+      "Privacy policy"
+     ],
+     "unnamedControls": [],
+     "inputsWithoutLabel": 0,
+     "unlabeledDetail": [],
+     "imagesNoAlt": 0,
+     "lowContrast": [],
+     "minFontPx": 12.48,
+     "visibleTextChars": 407
+    },
+    "today": {
+     "horizontalOverflow": false,
+     "controls": 26,
+     "smallTargets": [],
+     "unnamedControls": [],
+     "inputsWithoutLabel": 0,
+     "unlabeledDetail": [],
+     "imagesNoAlt": 0,
+     "lowContrast": [],
+     "minFontPx": 12,
+     "visibleTextChars": 562
+    },
+    "settings": {
+     "horizontalOverflow": false,
+     "controls": 43,
+     "smallTargets": [
+      "clearChk"
+     ],
+     "unnamedControls": [],
+     "inputsWithoutLabel": 0,
+     "unlabeledDetail": [],
+     "imagesNoAlt": 0,
+     "lowContrast": [],
+     "minFontPx": 12.48,
+     "visibleTextChars": 1996
+    }
+   },
+   "startedAt": 1798880557116,
+   "loadMs": 2496,
+   "firstScreenButtons": 5,
+   "planErr": false,
+   "tasksOnToday": 2,
+   "totalMs": 13099,
+   "review": {
+    "label": "AI-GENERATED SIMULATED FEEDBACK — not a real student review",
+    "draft": false,
+    "rating": 4,
+    "short": "★★★★☆ No built-in set for this topic. The app offers a self-check. That's the problem. Creating a plan was fine. I will keep it.",
+    "favoriteFeature": "creating a plan",
+    "biggestFrustration": "No built-in set for this topic. The app offers a self-check.",
+    "mostImportantSuggestion": "Add questions for the topics that come up most often.",
+    "wouldContinue": "yes",
+    "answers": {
+     "1 liked most": "Creating a plan worked smoothly for me.",
+     "2 disliked": "No built-in set for this topic. The app offers a self-check.",
+     "3 confused": "Nothing confused me in the parts I tried.",
+     "4 unnecessary": "Nothing felt unnecessary in what I used.",
+     "5 hard to find": "Everything I looked for was findable.",
+     "6 worked well": "creating a plan, the Today list, settings (hours and color), the stopwatch, my plan still being there when I came back.",
+     "7 slow/frustrating": "Nothing felt slow.",
+     "8 expected but missing": "Nothing I expected was missing in the parts I tried.",
+     "9 use again if": "If this got fixed: Add questions for the topics that come up most often.",
+     "10 stop using if": "The friction above keeps happening.",
+     "11 would change": "Add questions for the topics that come up most often.",
+     "12 recommend": "Yes, to friends who want something simple."
+    },
+    "completedSteps": "7/7",
+    "liked": [
+     "Creating a plan worked smoothly."
+    ],
+    "disliked": [
+     "No built-in set for this topic. The app offers a self-check."
+    ],
+    "suggestions": [
+     "Add questions for the topics that come up most often."
+    ]
+   }
+  },
+  {
+   "persona": {
+    "key": "disorganized-hs",
+    "label": "High school student who struggles with organization",
+    "age": 18,
+    "tech": 3,
+    "patience": 3,
+    "focus": "plan",
+    "device": "phone",
+    "hours": 1.5,
+    "messy": 0.5,
+    "subjects": [
+     "Algebra 1",
+     "Biology",
+     "World History"
+    ],
+    "id": "SIM-0270102T04-05",
+    "name": "Ava",
+    "planName": "Biology",
+    "topicsText": "ecosystems\nDNA replication\nCell membrane \nMitosis",
+    "daysToDeadline": 25,
+    "seed": 909432222
+   },
+   "device": "phone",
+   "steps": [
+    {
+     "name": "first impression",
+     "ok": true,
+     "ms": 2456,
+     "clicks": 0,
+     "newFindings": 0
+    },
+    {
+     "name": "get a plan",
+     "ok": true,
+     "ms": 5195,
+     "clicks": 6,
+     "newFindings": 0
+    },
+    {
+     "name": "look at today",
+     "ok": true,
+     "ms": 7,
+     "clicks": 0,
+     "newFindings": 0
+    },
+    {
+     "name": "practice questions",
+     "ok": true,
+     "ms": 2410,
+     "clicks": 3,
+     "newFindings": 0
+    },
+    {
+     "name": "stopwatch",
+     "ok": true,
+     "ms": 1751,
+     "clicks": 1,
+     "newFindings": 0
+    },
+    {
+     "name": "come back later",
+     "ok": true,
+     "ms": 804,
+     "clicks": 0,
+     "newFindings": 0
+    }
+   ],
+   "findings": [],
+   "pageErrors": [],
+   "clicks": 10,
+   "gaveUp": false,
+   "probes": {
+    "first-screen": {
+     "horizontalOverflow": false,
+     "controls": 7,
+     "smallTargets": [],
+     "unnamedControls": [],
+     "inputsWithoutLabel": 0,
+     "unlabeledDetail": [],
+     "imagesNoAlt": 0,
+     "lowContrast": [],
+     "minFontPx": 12,
+     "visibleTextChars": 504
+    },
+    "plan-form": {
+     "horizontalOverflow": false,
+     "controls": 18,
+     "smallTargets": [
+      "Privacy policy"
+     ],
+     "unnamedControls": [],
+     "inputsWithoutLabel": 0,
+     "unlabeledDetail": [],
+     "imagesNoAlt": 0,
+     "lowContrast": [],
+     "minFontPx": 12.48,
+     "visibleTextChars": 407
+    },
+    "today": {
+     "horizontalOverflow": false,
+     "controls": 26,
+     "smallTargets": [],
+     "unnamedControls": [],
+     "inputsWithoutLabel": 0,
+     "unlabeledDetail": [],
+     "imagesNoAlt": 0,
+     "lowContrast": [],
+     "minFontPx": 12,
+     "visibleTextChars": 540
+    },
+    "practice": {
+     "horizontalOverflow": false,
+     "controls": 67,
+     "smallTargets": [],
+     "unnamedControls": [],
+     "inputsWithoutLabel": 0,
+     "unlabeledDetail": [],
+     "imagesNoAlt": 0,
+     "lowContrast": [],
+     "minFontPx": 12,
+     "visibleTextChars": 2462
+    }
+   },
+   "startedAt": 1798880570259,
+   "loadMs": 2333,
+   "firstScreenButtons": 5,
+   "planErr": false,
+   "tasksOnToday": 2,
+   "totalMs": 12623,
+   "review": {
+    "label": "AI-GENERATED SIMULATED FEEDBACK — not a real student review",
+    "draft": false,
+    "rating": 5,
+    "short": "★★★★★ ok so creating a plan was actually fine. No real complaints. Would use again.",
+    "favoriteFeature": "creating a plan",
+    "biggestFrustration": null,
+    "mostImportantSuggestion": null,
+    "wouldContinue": "yes",
+    "answers": {
+     "1 liked most": "Creating a plan worked smoothly for me.",
+     "2 disliked": "Nothing bothered me enough to mention.",
+     "3 confused": "Nothing confused me in the parts I tried.",
+     "4 unnecessary": "Nothing felt unnecessary in what I used.",
+     "5 hard to find": "Everything I looked for was findable.",
+     "6 worked well": "creating a plan, the Today list, practice questions, the stopwatch, my plan still being there when I came back.",
+     "7 slow/frustrating": "Nothing felt slow.",
+     "8 expected but missing": "Nothing I expected was missing in the parts I tried.",
+     "9 use again if": "It already does what I need.",
+     "10 stop using if": "I would only stop if it started losing my plan.",
+     "11 would change": "No changes needed from this session.",
+     "12 recommend": "Yes, to friends who want something simple."
+    },
+    "completedSteps": "6/6",
+    "liked": [
+     "Creating a plan worked smoothly."
+    ],
+    "disliked": [],
+    "suggestions": []
+   }
+  }
+ ]
+}
